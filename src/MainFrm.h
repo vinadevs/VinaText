@@ -292,8 +292,6 @@ public:
 	afx_msg void OnTerminalOpenNewPowerShellWindow();
 	afx_msg void OnTerminalOpenNewWSLWindow();
 	afx_msg void OnHostFileExplorer();
-	afx_msg void OnToolPythonPipWindow();
-	afx_msg void OnToolNodeJSNPMWindow();
 	afx_msg LRESULT OnGetTabToolTip(WPARAM wp, LPARAM lp);
 	afx_msg LRESULT OnAfxWmChangedActiveTab(WPARAM wParam, LPARAM lParam);
 	afx_msg LRESULT OnCopyData(WPARAM wParam, LPARAM lParam);
@@ -344,7 +342,6 @@ public:
 	afx_msg void OnOptionGetFullFilePathDoubleQuote();
 	afx_msg void OnOptionsGetSystemInformation();
 	afx_msg void OnOptionsGetPATHVariable();
-	afx_msg void OnOptionsGetWifiInformation();
 	afx_msg void OnPrintFileNow();
 	afx_msg void OnPrintFileSetupDlg();
 	afx_msg void OnPrintPageSetupDlg();

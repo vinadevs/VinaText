@@ -823,13 +823,7 @@ BEGIN
             MENUITEM "Toggle Comment\tAlt+K",       ID_EDITOR_TOGGLE_COMMENT
         END
         MENUITEM SEPARATOR
-        MENUITEM "Format Document\tCtrl+Shift+J", ID_DOCUMENT_FORMAT_FILE
-        MENUITEM SEPARATOR
-        POPUP "Package Manager(s)"
-        BEGIN
-            MENUITEM "NodeJS Package Manager (npm)", ID_TOOL_NODEJS_NPM_WINDOW
-            MENUITEM "Python Package Manager (pip3)", ID_TOOL_PYTHON_PIP_WINDOW
-        END
+        MENUITEM "Format Document\tCtrl+Shift+J",   ID_DOCUMENT_FORMAT_FILE
     END
     POPUP "Terminal"
     BEGIN
@@ -856,7 +850,6 @@ BEGIN
             MENUITEM "Print System Information",    ID_TOOL_GET_SYSTEM_INFO
             MENUITEM "Print PATH Environments",     ID_TOOL_GET_PATH_ENV_VARIABLE_INFO
             MENUITEM "Print File Information",      ID_DOCUMENT_FILE_SUMMARY
-            MENUITEM "Print Wifi Information",      ID_TOOL_GET_WIFI_INFO
         END
         MENUITEM SEPARATOR
         POPUP "String Generator"

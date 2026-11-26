@@ -217,10 +217,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWndEx)
 	ON_COMMAND(ID_FILE_SEND_MAIL, &CMainFrame::OnFileSendMailEx)
 	ON_UPDATE_COMMAND_UI(ID_FILE_SEND_MAIL, &CMainFrame::OnUpdateFileSendMailEx)
 	ON_COMMAND(ID_HOST_FILE_EXPLORER, &CMainFrame::OnHostFileExplorer)
-	ON_COMMAND(ID_TOOL_PYTHON_PIP_WINDOW, &CMainFrame::OnToolPythonPipWindow)
-	ON_COMMAND(ID_TOOL_NODEJS_NPM_WINDOW, &CMainFrame::OnToolNodeJSNPMWindow)
 	ON_COMMAND(ID_TOOL_GET_SYSTEM_INFO, &CMainFrame::OnOptionsGetSystemInformation)
-	ON_COMMAND(ID_TOOL_GET_WIFI_INFO, &CMainFrame::OnOptionsGetWifiInformation)
 	ON_COMMAND(ID_TOOL_GET_PATH_ENV_VARIABLE_INFO, &CMainFrame::OnOptionsGetPATHVariable)
 
 	// register messages
@@ -4080,75 +4077,6 @@ void CMainFrame::OnHostFileExplorer()
 {
 	CString strNavigatePath = GetCurrentDocFolder();
 	HostApplicaton(HOST_APP_TYPE::FILE_EXPLORER, _T(""), strNavigatePath);
-}
-
-void CMainFrame::OnToolPythonPipWindow()
-{
-	if (AppSettingMgr.m_strPythonFolderPath == _T("C:\\"))
-	{
-		AfxMessageBox(_T("Python Pip3 path does not exist, please set up it in Preference > Programming Settings > PythonFolderPath!"));
-		return;
-	}
-	if (!PathFileExists(AppSettingMgr.m_strPythonFolderPath))
-	{
-		CString strMsg;
-		strMsg.Format(_T("[Pip Path Error] \"%s\" does not exist...\n"), AppSettingMgr.m_strPythonFolderPath);
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMsg, BasicColors::orange);
-		return;
-	}
-	SetCurrentDirectoryW(AppSettingMgr.m_strPythonFolderPath);
-	HostApplicaton(HOST_APP_TYPE::TERMINAL_POWERSHELL, L"powershell.exe");
-	Sleep(500);
-	// clipboard process...
-	CString strClipBoardText = GetClipboardPlainText();
-	PushTextToClipBoard(_T(".\\python(ver).exe -m pip install -t Lib\\site-packages -U <package-name>"));
-	OSUtils::PatseClipboardToCMD(TemporarySettings.m_hLatestHostWND);
-	PushTextToClipBoard(strClipBoardText);
-}
-
-void CMainFrame::OnToolNodeJSNPMWindow()
-{
-	if (AppSettingMgr.m_strNodeJSFolderPath == _T("C:\\"))
-	{
-		AfxMessageBox(_T("NodeJS path does not exist, please set up it in Preference > Programming Settings > NodeJSFolderPath!"));
-		return;
-	}
-	if (!PathFileExists(AppSettingMgr.m_strNodeJSFolderPath))
-	{
-		CString strMsg;
-		strMsg.Format(_T("[NodeJS Path Error] \"%s\" does not exist...\n"), AppSettingMgr.m_strNodeJSFolderPath);
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMsg, BasicColors::orange);
-		return;
-	}
-	SetCurrentDirectoryW(AppSettingMgr.m_strNodeJSFolderPath);
-	HostApplicaton(HOST_APP_TYPE::TERMINAL_POWERSHELL, L"powershell.exe");
-	Sleep(500);
-	// clipboard process...
-	CString strClipBoardText = GetClipboardPlainText();
-	PushTextToClipBoard(_T("npm install <package_name>"));
-	OSUtils::PatseClipboardToCMD(TemporarySettings.m_hLatestHostWND);
-	PushTextToClipBoard(strClipBoardText);
-}
-
-void CMainFrame::OnOptionsGetWifiInformation()
-{
-	CString strMsg = _T("\n________________| INTERNET WIFI INFORMATION |______________________________\n");
-	CSystemInfo info;
-	std::vector<std::wstring> wifi = info.GetSystemWifiList();
-	if (wifi.empty())
-	{
-		strMsg += _T("> Error, can not access wifi information...\n");
-	}
-	else
-	{
-		for (const std::wstring& ssid : wifi)
-		{
-			strMsg += _T("> Getting password for [") + AppUtils::WStdToCString(ssid) + _T("] ...\n");
-			strMsg += _T("Password\t:\t") + AppUtils::WStdToCString(info.GetWifiPassword(ssid)) + _T("\n\n");
-		}
-	}
-	strMsg += _T("___________________________________________________________________________\n\n");
-	LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMsg);
 }
 
 void CMainFrame::OnOptionsGetSystemInformation()
