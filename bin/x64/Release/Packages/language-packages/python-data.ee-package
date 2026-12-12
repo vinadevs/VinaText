@@ -7,21 +7,6 @@
 // This file can be used, distributed or modified under MIT license
 //////////////////////////////////////////////////////////////////////////
 
-@@ configuration guide:
-- Please go to below website to download Python for windows:
-https://www.python.org/downloads/
-- After installion:
-+ Please change below path settings to your installed Python paths.
-+ Add setup Pip3 path in [Preference > General Settings > PythonFolderPath] also.
-- You can also add more key words to auto complete word list.
-- After editing this file, please reload (F4) your code file to active settings.
-
-@@ compiler path:
-..\Compilers\python.exe
-
-@@ debugger path:
-..\Compilers\python.exe
-
 @@ auto complete:
 and as assert async await break class continue def del elif else except finally for 
 from global if import in is lambda nonlocal not or pass raise return try while with yield 

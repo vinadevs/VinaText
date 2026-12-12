@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
 #include "Resource.h"
 #include "VinaTextApp.h"
 #include "SearchNavigatePathDlg.h"
@@ -16,8 +17,9 @@
 #include "AppSettings.h"
 #include "TreeHelper.h"
 #include "FindPathWorker.h"
-#include "VinaTextProgressBar.h"
-#include "LocalizationHandler.h"
+#include "SearchProgressDlg.h"
+#include "SearchFileText.h"
+#include "Log.h"
 
 // CSearchNavigatePathDlg dialog
 
@@ -36,13 +38,12 @@ CSearchNavigatePathDlg::CSearchNavigatePathDlg(const CString& strFolder, CWnd* p
 	m_bSearchWitheCreatedDate = FALSE;
 	m_bSearchInSubdirectory = TRUE;
 	m_bSearchWithoutMatchName = FALSE;
-	m_dMinFileSize = 0.0;
-	m_dMaxFileSize = FILE_SIZE_LIMITATION;
 	m_nRelaceResult = 0;
 }
 
 CSearchNavigatePathDlg::~CSearchNavigatePathDlg()
 {
+	*m_pAliveToken = false;   // a search waiting in OnBnClickedOk must not touch this window any more
 }
 
 void CSearchNavigatePathDlg::SetSearchFolder(const CString & strFolder)
@@ -65,14 +66,12 @@ void CSearchNavigatePathDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Text(pDX, IDC_EDIT_SEARCH_ON_PATH, m_strFolder);
 	DDX_Check(pDX, IDC_CHECK_SERACH_FILE_MATCH_CASE, m_bMatchCase);
 	DDX_Check(pDX, IDC_CHECK_SERACH_FILE_ONLY, m_bSearchFileOnly);
-	DDX_Check(pDX, IDC_CHECK_SERACH_FILE_ADD_TO_EDITOR, m_bAddResultToEditor);
+	DDX_Check(pDX, IDC_CHECK_ADD_TO_EDITOR, m_bAddResultToEditor);
 	DDX_Check(pDX, IDC_CHECK_SERACH_IN_SUBDIRECTORY, m_bSearchInSubdirectory);
 	DDX_Check(pDX, IDC_CHECK_SERACH_FILE_SIZE, m_bSearchWithSize);
 	DDX_Check(pDX, IDC_CHECK_DATE_MODIFIED_BETWEEN, m_bSearchWitheModifiedDate);
 	DDX_Check(pDX, IDC_CHECK_DATE_CREATED_BETWEEN, m_bSearchWitheCreatedDate);
 	DDX_Check(pDX, IDC_CHECK_SEARCH_WITHOUT_MATCH_NAME, m_bSearchWithoutMatchName);
-	DDX_Text(pDX, IDC_EDIT_MIN_FILE_SIZE, m_dMinFileSize);
-	DDX_Text(pDX, IDC_EDIT_MAX_FILE_SIZE, m_dMaxFileSize);
 	DDX_Control(pDX, IDC_DATETIMEPICKER_START, m_StartModifiedDatePicker);
 	DDX_Control(pDX, IDC_DATETIMEPICKER_END, m_EndModifiedDatePicker);
 	DDX_Check(pDX, IDC_CHECK_ADD_TO_SEARCH_FILE_RESULT_WINDOW, m_bAddResultToDockWindow);
@@ -83,18 +82,22 @@ void CSearchNavigatePathDlg::DoDataExchange(CDataExchange* pDX)
 
 BOOL CSearchNavigatePathDlg::OnInitDialog()
 {
-	m_strDlgCaption = _T("Search/Navigate Path");
 
 	CDlgBase::OnInitDialog();
 
 	// dialog translation
-	//SetDlgItemText(IDC_CHECK_ADD_TO_EDITOR, Native_Language("Add Result To New Editor"));
+	//SetDlgItemText(IDC_CHECK_ADD_TO_EDITOR, _T("Add Result To New Editor"));
 
 	// enable the browse button and put the control in file browse mode
-	m_EditFilePath.EnableFolderBrowseButton();
+	m_EditFilePath.EnableFolderBrowse();
 	m_EditFilePath.SetCueBanner(_T("Search path..."));
 	m_EditUndoRedo.SetCueBanner(_T("Search name..."));
 	m_EditUndoRedo2.SetWindowText(_T("*.*;"));
+	// file size in megabytes (decimals allowed); an empty box is no limit
+	SetDlgItemText(IDC_EDIT_MIN_FILE_SIZE, _T("0"));
+	SetDlgItemText(IDC_EDIT_MAX_FILE_SIZE, _T(""));
+	static_cast<CEdit*>(GetDlgItem(IDC_EDIT_MIN_FILE_SIZE))->SetCueBanner(_T("No minimum"));
+	static_cast<CEdit*>(GetDlgItem(IDC_EDIT_MAX_FILE_SIZE))->SetCueBanner(_T("No maximum"));
 
 	OnBnClickedCheckSerachFileSize();
 	OnBnClickedCheckDateCreatedBetween();
@@ -119,23 +122,9 @@ void CSearchNavigatePathDlg::PostNcDestroy()
 
 void CSearchNavigatePathDlg::OnCancel()
 {
-	if (m_hThreadFindBackground) // if find background is running, allow to stop thread...
-	{
-		DWORD dwExitCode = 0;
-		if (::GetExitCodeThread(m_hThreadFindBackground, &dwExitCode))
-		{
-			if (dwExitCode == STILL_ACTIVE)
-			{
-				dwExitCode = 0;
-				::TerminateThread(m_hThreadFindBackground, dwExitCode);
-				m_hThreadFindBackground = NULL;
-			}
-		}
-		GetDlgItem(IDC_BUTTON_SEARCH_PATH_NEXT_MATCH)->EnableWindow(TRUE);
-		GetDlgItem(IDOK)->EnableWindow(TRUE);
-		m_pFindProgressBar.reset();
-		return;
-	}
+	// a search that still runs (only when the window is closed by VinaText itself: the progress window keeps the
+	// user away from this one) is asked to stop; its thread ends on its own
+	if (m_pActiveFinder) m_pActiveFinder->RequestCancel();
 	CDlgBase::DestroyWindow();
 }
 
@@ -209,8 +198,30 @@ UINT CSearchNavigatePathDlg::FindBackgroundThreadProc(LPVOID pParam)
 	return 0; // thread completed successfully
 }
 
+// a size box in megabytes; an empty box: no limit (returns true with dValue < 0)
+static bool ReadSizeMB(CWnd* pDlg, UINT nId, double& dValue)
+{
+	CString strText;
+	pDlg->GetDlgItemText(nId, strText);
+	strText.Trim();
+	strText.Replace(_T(','), _T('.'));
+	if (strText.IsEmpty()) { dValue = -1; return true; }
+	LPTSTR pEnd = nullptr;
+	dValue = _tcstod(strText, &pEnd);
+	return pEnd && *pEnd == 0 && dValue >= 0 && dValue <= 1024.0 * 1024.0 * 1024.0;   // up to 1 PB
+}
+
+// the date of a picker with the time of day given (the pickers show dates only)
+static CTime DayTime(CDateTimeCtrl& picker, int nHour, int nMinute, int nSecond)
+{
+	CTime t;
+	picker.GetTime(t);
+	return CTime(t.GetYear(), t.GetMonth(), t.GetDay(), nHour, nMinute, nSecond);
+}
+
 void CSearchNavigatePathDlg::OnBnClickedOk()
 {
+	if (m_pActiveFinder) return;   // a search runs already
 	UpdateData();
 
 	CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
@@ -223,127 +234,130 @@ void CSearchNavigatePathDlg::OnBnClickedOk()
 	if (nIndex != -1)
 	{
 		strSearchTarget = strSearchTarget.Right(strSearchTarget.GetLength() - nIndex - 1).Trim();
-		if (strSearchTarget.IsEmpty())
+		if (strSearchTarget.IsEmpty() && !m_bSearchWithoutMatchName)
 		{
-			AfxMessageBox(_T("[Search Error] After character [:], search target will reset!"));
+			Msg::Show("Search.Navigate.EmptyAfterColon");
 			return;
 		}
 	}
-
-	if (PathFileExists(m_strFolder) && !strSearchTarget.IsEmpty() || m_bSearchWithoutMatchName)
+	if (strSearchTarget.IsEmpty() && !m_bSearchWithoutMatchName)
 	{
-		GetDlgItem(IDC_BUTTON_SEARCH_PATH_NEXT_MATCH)->EnableWindow(FALSE);
-		GetDlgItem(IDOK)->EnableWindow(FALSE);
-
-		BOOL bAppendResult;
-		if (m_nRelaceResult == 0)
-		{
-			bAppendResult = FALSE;
-			pFrame->ClearDataOnDockPane(DOCKABLE_PANE_TYPE::PATH_RESULT_PANE);
-		}
-		else
-		{
-			bAppendResult = TRUE;
-		}
-
-		CString strSearchFilter;
-		GetDlgItem(IDC_EDIT_PATH_FILTER)->GetWindowTextW(strSearchFilter);
-
-		auto startMeasureTime = OSUtils::StartBenchmark();
-		
-		CTime StartModifiedDate, EndModifiedDate, StartCreatedDate, EndCreatedDate;
-		if (m_bSearchWitheModifiedDate)
-		{
-			m_StartModifiedDatePicker.GetTime(StartModifiedDate);
-			m_EndModifiedDatePicker.GetTime(EndModifiedDate);
-		}
-		if (m_bSearchWitheCreatedDate)
-		{
-			m_StartCreatedDatePicker.GetTime(StartCreatedDate);
-			m_EndCreatedDatePicker.GetTime(EndCreatedDate);
-		}
-
-		// background search start...
-		CString strMessageProgressbar; strMessageProgressbar.Format(_T("Searching path..."));
-		m_pFindProgressBar = std::make_unique<CVinaTextProgressBar>(0, 100, strMessageProgressbar, PROGRESS_BAR_TYPE::TYPE_SEARCH);
-		m_pFindProgressBar->SetPos(0);
-
-		std::unique_ptr<CFindPathWorker> pFinder = std::make_unique<CFindPathWorker>(m_strFolder,
-			strSearchTarget,
-			strSearchFilter,
-			m_bMatchCase,
-			m_bSearchFileOnly
-			, m_bSearchWithSize,
-			m_bSearchWitheModifiedDate,
-			m_bSearchWitheCreatedDate,
-			m_bSearchInSubdirectory,
-			m_bSearchWithoutMatchName,
-			m_dMinFileSize,
-			m_dMaxFileSize,
-			StartModifiedDate,
-			EndModifiedDate,
-			StartCreatedDate,
-			EndCreatedDate);
-
-		DWORD dwExitCode = 0;
-		CWinThread* pThread = ::AfxBeginThread(FindBackgroundThreadProc, (LPVOID)pFinder.get(), THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED | THREAD_TERMINATE, NULL);
-		if (pThread)
-		{
-			m_hThreadFindBackground = pThread->m_hThread;
-			pThread->m_bAutoDelete = TRUE;
-			pThread->ResumeThread();
-		}
-		while (TRUE)
-		{
-			if (!::GetExitCodeThread(m_hThreadFindBackground, &dwExitCode))
-			{
-				break;
-			}
-			if (dwExitCode != STILL_ACTIVE)
-			{
-				break;
-			}
-			USE_THREAD_PUMP_UI;
-			if (m_pFindProgressBar && pFinder)
-			{
-				int nCurPos = pFinder->GetCurrentFindProgress();
-				m_pFindProgressBar->SetPos(nCurPos);
-				CString strMessageProgressbar;
-				strMessageProgressbar.Format(_T("Searching path %d%% completed..."), nCurPos);
-				m_pFindProgressBar->SetText(strMessageProgressbar);
-			}
-		}
-		m_hThreadFindBackground = NULL;
-		m_pFindProgressBar.reset();
-		GetDlgItem(IDC_BUTTON_SEARCH_PATH_NEXT_MATCH)->EnableWindow(TRUE);
-		GetDlgItem(IDOK)->EnableWindow(TRUE);
-
-		// update result to main thread...
-		if (m_bAddResultToDockWindow) // send data to dock window
-		{
-			pFrame->AddPathResultDataToPane(pFinder->m_pathResultDataList, strSearchTarget, pFinder->m_nTotalSearch, OSUtils::StopBenchmark(startMeasureTime), bAppendResult, m_bSearchWithoutMatchName);
-		}
-
-		if (m_bAddResultToEditor) // send data to editor window
-		{
-			CString strResultSearch;
-			for (int nItem = 0; nItem < pFinder->m_pathResultDataList.size(); nItem++)
-			{
-				strResultSearch += pFinder->m_pathResultDataList[nItem]._strPathName + _T(" | ") 
-								+ pFinder->m_pathResultDataList[nItem]._strLocation + _T(" | ")
-								+ pFinder->m_pathResultDataList[nItem]._strPathType + _T(" | ")
-								+ pFinder->m_pathResultDataList[nItem]._strPathSize + _T(" | ")
-								+ pFinder->m_pathResultDataList[nItem]._strReadOnly + _T(" | ")
-								+ pFinder->m_pathResultDataList[nItem]._strPathCreatedTime + _T(" | ")
-								+ pFinder->m_pathResultDataList[nItem]._strPathModifiedTime + EDITOR_NEW_LINE;
-			}
-			AppUtils::CreateNewEditorWithText(_T("Search Path Result"), strResultSearch);
-		}
-
+		Msg::Show("Search.Navigate.InvalidText");
+		return;
 	}
-	else
+	m_strFolder.Trim();
+	if (m_strFolder.IsEmpty() || !PathFileExists(m_strFolder) || !PathUtils::IsDirectory(m_strFolder))
 	{
-		AfxMessageBox(_T("[Search Error] Invalid search name!"));
+		Msg::Show("Search.Path.NotFound", { { L"path", m_strFolder } });
+		return;
+	}
+
+	// sizes in megabytes; an empty box is no limit
+	double dMinMB = -1, dMaxMB = -1;
+	if (m_bSearchWithSize)
+	{
+		if (!ReadSizeMB(this, IDC_EDIT_MIN_FILE_SIZE, dMinMB) || !ReadSizeMB(this, IDC_EDIT_MAX_FILE_SIZE, dMaxMB))
+		{
+			Msg::Show("Search.Navigate.SizeInvalid");
+			return;
+		}
+		if (dMinMB >= 0 && dMaxMB >= 0 && dMinMB > dMaxMB)
+		{
+			Msg::Show("Search.Navigate.SizeRange");
+			return;
+		}
+	}
+	const double dMinBytes = dMinMB < 0 ? 0.0 : dMinMB * 1024.0 * 1024.0;
+	const double dMaxBytes = dMaxMB < 0 ? -1.0 : dMaxMB * 1024.0 * 1024.0;
+
+	// whole days: from the start of the first day to the end of the last one
+	CTime StartModifiedDate, EndModifiedDate, StartCreatedDate, EndCreatedDate;
+	if (m_bSearchWitheModifiedDate)
+	{
+		StartModifiedDate = DayTime(m_StartModifiedDatePicker, 0, 0, 0);
+		EndModifiedDate = DayTime(m_EndModifiedDatePicker, 23, 59, 59);
+		if (StartModifiedDate > EndModifiedDate) { Msg::Show("Search.Navigate.DateRange"); return; }
+	}
+	if (m_bSearchWitheCreatedDate)
+	{
+		StartCreatedDate = DayTime(m_StartCreatedDatePicker, 0, 0, 0);
+		EndCreatedDate = DayTime(m_EndCreatedDatePicker, 23, 59, 59);
+		if (StartCreatedDate > EndCreatedDate) { Msg::Show("Search.Navigate.DateRange"); return; }
+	}
+
+	const BOOL bAppendResult = m_nRelaceResult != 0;
+	if (!bAppendResult)
+	{
+		pFrame->ClearDataOnDockPane(DOCKABLE_PANE_TYPE::PATH_RESULT_PANE);
+	}
+
+	CString strSearchFilter;
+	GetDlgItem(IDC_EDIT_PATH_FILTER)->GetWindowTextW(strSearchFilter);
+
+	auto startMeasureTime = OSUtils::StartBenchmark();
+	std::unique_ptr<CFindPathWorker> pFinder = std::make_unique<CFindPathWorker>(m_strFolder,
+		strSearchTarget,
+		strSearchFilter,
+		m_bMatchCase,
+		m_bSearchFileOnly,
+		m_bSearchWithSize,
+		m_bSearchWitheModifiedDate,
+		m_bSearchWitheCreatedDate,
+		m_bSearchInSubdirectory,
+		m_bSearchWithoutMatchName,
+		dMinBytes,
+		dMaxBytes,
+		StartModifiedDate,
+		EndModifiedDate,
+		StartCreatedDate,
+		EndCreatedDate);
+
+	// on a worker thread, with the progress window: its Stop button ends the search (the paths found so far are kept)
+	const std::shared_ptr<bool> pAlive = m_pAliveToken;
+	CWinThread* pThread = ::AfxBeginThread(FindBackgroundThreadProc, (LPVOID)pFinder.get(), THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED, NULL);
+	if (!pThread) return;
+	pThread->m_bAutoDelete = FALSE;   // the handle stays valid until the wait is over
+	m_pActiveFinder = pFinder.get();
+	{
+		CFindPathWorker* pWorker = pFinder.get();
+		CSearchProgressDlg progress(_T("Search All"),
+			m_bSearchWithoutMatchName ? SearchProgressHeading(_T("Listing every path"), CString(), m_strFolder) : SearchProgressHeading(_T("Searching for"), strSearchTarget, m_strFolder),
+			[pWorker]() { pWorker->RequestCancel(); }, this);
+		pThread->ResumeThread();
+		SearchFileText::WaitForThread(pThread->m_hThread, [&]()
+		{
+			CString strDetail;
+			strDetail.Format(_T("%d checked, %d found"), pWorker->GetCheckedCount(), pWorker->GetFoundCount());
+			progress.Update(pWorker->GetCurrentFindProgress(), pWorker->GetCurrentPath(), strDetail);
+		});
+	}
+	delete pThread;
+	if (!*pAlive) return;   // the window was closed meanwhile
+	m_pActiveFinder = nullptr;
+	if (pFinder->IsCancelled())
+	{
+		Log::Write(Log::Level::Info, Log::Component::Search, _T("Stopped by the user; the results are incomplete."));
+	}
+
+	if (m_bAddResultToDockWindow) // send data to dock window
+	{
+		pFrame->AddPathResultDataToPane(pFinder->m_pathResultDataList, strSearchTarget, pFinder->m_nTotalSearch, OSUtils::StopBenchmark(startMeasureTime), bAppendResult, m_bSearchWithoutMatchName);
+	}
+
+	if (m_bAddResultToEditor) // send data to editor window
+	{
+		CString strResultSearch;
+		for (const auto& data : pFinder->m_pathResultDataList)
+		{
+			strResultSearch += data._strPathName + _T(" | ")
+				+ data._strLocation + _T(" | ")
+				+ data._strPathType + _T(" | ")
+				+ data._strPathSize + _T(" | ")
+				+ data._strReadOnly + _T(" | ")
+				+ data._strPathCreatedTime + _T(" | ")
+				+ data._strPathModifiedTime + EDITOR_NEW_LINE;
+		}
+		AppUtils::CreateNewEditorWithText(_T("Search Path Result"), strResultSearch);
 	}
 }
 
@@ -405,7 +419,7 @@ void CSearchNavigatePathDlg::OnBnClickedButtonSearchPathNextMatch()
 	CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
 	ASSERT(pFrame);
 	if (!pFrame) return;
-	if (PathFileExists(m_strFolder) && !strSearchWhat.IsEmpty() || m_bSearchWithoutMatchName)
+	if (PathFileExists(m_strFolder) && !strSearchWhat.IsEmpty())
 	{
 		int nIndex = strSearchWhat.ReverseFind(':'); // after : search target will reset
 		if (nIndex != -1)
@@ -455,7 +469,7 @@ void CSearchNavigatePathDlg::OnBnClickedButtonSearchPathNextMatch()
 	}
 	else
 	{
-		AfxMessageBox(_T("[Search Error] Invalid search name!"));
+		Msg::Show("Search.Navigate.InvalidText");
 	}
 	m_EditUndoRedo.SetFocus();
 }

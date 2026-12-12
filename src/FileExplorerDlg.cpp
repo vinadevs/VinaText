@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "IconManager.h"
 #include "afxdialogex.h"
 #include "Resource.h"
 #include "FileExplorerDlg.h"
@@ -16,6 +17,7 @@
 #include "MainFrm.h"
 #include "EditorDoc.h"
 #include "AppSettings.h"
+#include "AppTheme.h"
 
 #ifndef TVS_EX_DOUBLEBUFFER
 #define TVS_EX_DOUBLEBUFFER 0x0004
@@ -76,7 +78,8 @@ END_MESSAGE_MAP()
 void CFileExplorerDlg::OnSize(UINT nType, int cx, int cy)
 {
 	CDialogEx::OnSize(nType, cx, cy);
-	CLockCtrlRedraw locker(this);
+	// no redraw lock: turning drawing off made the toolbar and the tree count as hidden while they were moved, so they
+	// were not repainted after the panel was resized with the mouse (gray area, stale pixels)
 	if (m_ExplorerToolBar.GetSafeHwnd())
 	{
 		CSize sizeToolbar = m_ExplorerToolBar.CalcFixedLayout(FALSE, TRUE);
@@ -93,12 +96,14 @@ void CFileExplorerDlg::OnSize(UINT nType, int cx, int cy)
 BOOL CFileExplorerDlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
+	// the pane does not paint its background over its controls (less flicker while resizing)
+	ModifyStyle(0, WS_CLIPCHILDREN);
 
 	// init control
 	m_FileExplorerCtrl.SendMessage(TVM_SETEXTENDEDSTYLE, 0, TVS_EX_DOUBLEBUFFER);
+	m_FileExplorerCtrl.ApplySettings(false); // before the tree is filled
 	m_FileExplorerCtrl.PopulateTree();
 	UpdateUIVisual();
-	m_FileExplorerCtrl.EnableToolTips(TRUE);
 	if (AppSettingMgr.m_bUseWin10ExplorerStyle)
 	{
 		SetWindowTheme(m_FileExplorerCtrl, L"Explorer", NULL);
@@ -141,6 +146,7 @@ BOOL CFileExplorerDlg::OnInitDialog()
 	}
 	m_ExplorerToolBar.CleanUpLockedImages();
 	m_ExplorerToolBar.LoadBitmap(IDR_EXPLORER_TOOLBAR_24, 0, 0, TRUE /* Locked */);
+	IconMgr.ApplyToToolBar(m_ExplorerToolBar, TRUE); // themed icons, rendered at the screen DPI
 	m_ExplorerToolBar.SetPaneStyle(m_ExplorerToolBar.GetPaneStyle() | CBRS_TOOLTIPS | CBRS_FLYBY);
 	m_ExplorerToolBar.SetPaneStyle(m_ExplorerToolBar.GetPaneStyle() & ~(CBRS_GRIPPER | CBRS_SIZE_DYNAMIC | CBRS_BORDER_TOP | CBRS_BORDER_BOTTOM | CBRS_BORDER_LEFT | CBRS_BORDER_RIGHT));
 	m_ExplorerToolBar.SetOwner(this);
@@ -152,8 +158,9 @@ BOOL CFileExplorerDlg::OnInitDialog()
 
 void CFileExplorerDlg::UpdateUIVisual()
 {
-	m_FileExplorerCtrl.SetTextColor(IS_LIGHT_THEME ? BasicColors::black : BasicColors::white);
-	m_FileExplorerCtrl.SetBkColor(AppSettingMgr.m_AppThemeColor);
+	m_FileExplorerCtrl.ApplySettings(true); // after a change in the Settings Center
+	m_FileExplorerCtrl.SetTextColor(THEME_COLOR(PanelForeground));
+	m_FileExplorerCtrl.SetBkColor(THEME_COLOR(PanelBackground));
 }
 
 #pragma warning(suppress: 26434)
@@ -224,9 +231,9 @@ void CFileExplorerDlg::OnRename()
 BOOL CExplorerToolBar::OnUserToolTip(CMFCToolBarButton * pButton, CString & strTTText) const
 {
 	if (pButton->m_nID == ID_EXPLORER_TB_GO_BACK)
-		strTTText = _T("Goto Previous Selected Path (Left Arrow)");
+		strTTText = _T("Go to Previous Selected Path (Left Arrow)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_GO_FORWARD)
-		strTTText = _T("Goto Next Selected Path (Right Arrow)");
+		strTTText = _T("Go to Next Selected Path (Right Arrow)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_REFRESH)
 		strTTText = _T("Refresh Explorer (F5)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_SEARCH_FILE)
@@ -244,6 +251,16 @@ BOOL CExplorerToolBar::OnUserToolTip(CMFCToolBarButton * pButton, CString & strT
 	else if (pButton->m_nID == ID_EXPLORER_TB_RENAME)
 		strTTText = _T("Rename Selected Path (F2)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_GOTO_PATH)
-		strTTText = _T("Goto Any Path (Ctrl+G)");
+		strTTText = _T("Go to Any Path (Ctrl+G)");
 	return TRUE;
+}
+
+void CFileExplorerDlg::RefreshIcons()
+{
+	if (!GetSafeHwnd()) return;
+	IconMgr.ApplyToToolBar(m_ExplorerToolBar, TRUE);
+	m_FileExplorerCtrl.RefreshIcons();
+	CRect rc;
+	GetClientRect(&rc);
+	SendMessage(WM_SIZE, SIZE_RESTORED, MAKELPARAM(rc.Width(), rc.Height())); // the toolbar height may have changed
 }

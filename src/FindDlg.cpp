@@ -7,6 +7,8 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
+#include "Log.h"
 #include "FindDlg.h"
 #include "afxdialogex.h"
 #include "AppUtil.h"
@@ -16,7 +18,7 @@
 #include "ScrollHelper.h"
 #include "ComboboxRegexHelper.h"
 #include "MainFrm.h"
-#include "VinaTextProgressBar.h"
+#include "SearchProgressDlg.h"
 #include "AppSettings.h"
 #include "FileUtil.h"
 #include "GuiUtils.h"
@@ -27,8 +29,9 @@
 IMPLEMENT_DYNAMIC(CFindDlg, CDialogEx)
 
 CFindDlg::CFindDlg(CWnd* pParent /*=NULL*/)
-	: CDialogEx(CFindDlg::IDD, pParent)
+	: CDlgBase(CFindDlg::IDD, pParent)
 {
+	SetPaneDialog(TRUE);
 	m_bMatchcase = FALSE;
 	m_bMatchregex = FALSE;
 	m_bMatchwords = FALSE;
@@ -41,7 +44,11 @@ CFindDlg::CFindDlg(CWnd* pParent /*=NULL*/)
 	m_pScrollHelper->SetDisplaySize(200, 560);
 }
 
-CFindDlg::~CFindDlg() {}
+CFindDlg::~CFindDlg()
+{
+	*m_pAliveToken = false;
+	if (m_pActiveFinder) m_pActiveFinder->RequestCancel();
+}
 
 UINT CFindDlg::FindBackgroundThreadProc(LPVOID pParam)
 {
@@ -56,7 +63,7 @@ UINT CFindDlg::FindBackgroundThreadProc(LPVOID pParam)
 
 void CFindDlg::DoDataExchange(CDataExchange* pDX)
 {
-	CDialogEx::DoDataExchange(pDX);
+	CDlgBase::DoDataExchange(pDX);
 	DDX_Control(pDX, ID_EDITOR_SEARCH_FILE_FILTER_EDIT, m_EditFilter);
 	DDX_Control(pDX, ID_EDITOR_SEARCH_PATH_SPECIFIC_EDIT, m_EditSpecialPath);
 	DDX_Control(pDX, ID_EDITOR_SEARCH_COMBO, m_comboSearchWhat);
@@ -72,7 +79,7 @@ void CFindDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, ID_EDITOR_SEARCH_REGEX_COMBO, m_combRegexPattern);
 }
 
-BEGIN_MESSAGE_MAP(CFindDlg, CDialogEx)
+BEGIN_MESSAGE_MAP(CFindDlg, CDlgBase)
 	ON_CBN_EDITCHANGE(ID_EDITOR_SEARCH_COMBO, OnSearchEditChange)
 	ON_EN_CHANGE(ID_EDITOR_SEARCH_FILE_FILTER_EDIT, OnFilterEditChange)
 	ON_BN_CLICKED(ID_EDITOR_SEARCH_NEXT, OnSearchNext)
@@ -82,8 +89,6 @@ BEGIN_MESSAGE_MAP(CFindDlg, CDialogEx)
 	ON_CBN_SELCHANGE(ID_EDITOR_SEARCH_COMBO, OnCbnSelchangeSearchEditCombo)
 	ON_CBN_SELCHANGE(ID_EDITOR_SEARCH_SCOPE_COMBO, OnCbnSelchangeSearchScope)
 	ON_CBN_SELCHANGE(ID_EDITOR_SEARCH_REGEX_COMBO, OnCbnSelchangeRegexPattern)
-	ON_WM_ERASEBKGND()
-	ON_WM_CTLCOLOR()
 	ON_WM_HSCROLL()
 	ON_WM_VSCROLL()
 	ON_WM_MOUSEWHEEL()
@@ -93,27 +98,16 @@ END_MESSAGE_MAP()
 
 BOOL CFindDlg::OnInitDialog()
 {
-	CDialogEx::OnInitDialog();
+	CDlgBase::OnInitDialog();
 
 	InitComboSearchScope();
 	InitComboRegexPattern();
 
-	SetWindowTheme(GetDlgItem(ID_EDITOR_SEARCH_GROUPBOX)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_SEARCH_CHECK_MATCH_CASE)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_SEARCH_CHECK_REGEX)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_SEARCH_CHECK_EXCLUDE_SUB_FOLDER)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_SEARCH_CHECK_MATCH_WHOLE)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_SEARCH_FILE_FILTER_STATIC)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_SEARCH_SCOPE_STATIC)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_SEARCH_FILE_SPECIFIC_PATH_STATIC)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_SEARCH_CHECK_APPEND_SEACH_RESULT)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_SEARCH_CHECK_SHOW_FILE_NAME)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_SEARCH_PATTERN_STATIC)->GetSafeHwnd(), L"wstr", L"wstr");
 	
 	OnCbnSelchangeSearchScope();
 
 	// enable the browse button and put the control in file browse mode
-	m_EditSpecialPath.EnableFolderBrowseButton();
+	m_EditSpecialPath.EnableFolderBrowse();
 
 	m_comboSearchWhat.SetCueBanner(_T("target..."));
 
@@ -161,7 +155,7 @@ BOOL CFindDlg::PreTranslateMessage(MSG* pMsg)
 			}
 		}
 	}
-	return CDialogEx::PreTranslateMessage(pMsg);
+	return CDlgBase::PreTranslateMessage(pMsg);
 }
 
 void CFindDlg::InitSearchReplaceFromEditor(const CString& strSearchWhat, BOOL bSelectEditbox)
@@ -331,28 +325,14 @@ void CFindDlg::OnSearchAll()
 	CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
 	ASSERT(pFrame);
 	if (!pFrame) return;
+	if (m_hThreadFindBackground) // a search runs already (its progress window has the Stop button)
+	{
+		if (m_pActiveFinder) m_pActiveFinder->RequestCancel();
+		return; // the running OnSearchAll shows what was found until then
+	}
 	if (m_bAppendResult == FALSE)
 	{
 		pFrame->ClearDataOnDockPane(DOCKABLE_PANE_TYPE::SEARCH_RESULT_PANE);
-	}
-
-	if (m_hThreadFindBackground) // if find background is running, allow to stop thread...
-	{
-		DWORD dwExitCode = 0;
-		if (::GetExitCodeThread(m_hThreadFindBackground, &dwExitCode))
-		{
-			if (dwExitCode == STILL_ACTIVE)
-			{
-				dwExitCode = 0;
-				::TerminateThread(m_hThreadFindBackground, dwExitCode);
-				m_hThreadFindBackground = NULL;
-			}
-		}
-		GetDlgItem(ID_EDITOR_SEARCH_ALL)->SetWindowTextW(_T("Search All"));
-		GetDlgItem(ID_EDITOR_SEARCH_NEXT)->EnableWindow(TRUE);
-		GetDlgItem(ID_EDITOR_SEARCH_PREVIOUS)->EnableWindow(TRUE);
-		m_pFindProgressBar.reset();
-		return;
 	}
 
 	UpdateSearchOptions();
@@ -392,59 +372,11 @@ void CFindDlg::OnSearchAll()
 			if (PathFileExists(strFilePath))
 			{
 				CString strContainerFoler = PathUtils::GetContainerPath(strFilePath);
-				GetDlgItem(ID_EDITOR_SEARCH_ALL)->SetWindowTextW(_T("Stop"));
-				GetDlgItem(ID_EDITOR_SEARCH_NEXT)->EnableWindow(FALSE);
-				GetDlgItem(ID_EDITOR_SEARCH_PREVIOUS)->EnableWindow(FALSE);
-				// background search start...
-				CString strMessageProgressbar;
-				strMessageProgressbar.Format(_T("Searching text..."));
-				m_pFindProgressBar = std::make_unique<CVinaTextProgressBar>(0, 100, strMessageProgressbar, PROGRESS_BAR_TYPE::TYPE_SEARCH);
-				m_pFindProgressBar->SetPos(0);
-				std::unique_ptr<CFindTextWorker> pFinder = std::make_unique<CFindTextWorker>();
-				pFinder->SetTargetSearchFolder(strContainerFoler);
-				pFinder->SetSearchWhat(strSearchWhat);
-				pFinder->SetSearchOptions(m_nSearchOptions);
-				pFinder->SetIncludeSubFolder(!m_bExcludeSubFolder);
-				pFinder->SetFileFilter(m_strFileFilter);
-				pFinder->SetParentWindow(this);
-				DWORD dwExitCode = 0;
-				CWinThread* pThread = ::AfxBeginThread(FindBackgroundThreadProc, (LPVOID)pFinder.get(), THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED | THREAD_TERMINATE, NULL);
-				if (pThread)
-				{
-					m_hThreadFindBackground = pThread->m_hThread;
-					pThread->m_bAutoDelete = TRUE;
-					pThread->ResumeThread();
-				}
-				while (TRUE)
-				{
-					if (!::GetExitCodeThread(m_hThreadFindBackground, &dwExitCode))
-					{
-						break;
-					}
-					if (dwExitCode != STILL_ACTIVE)
-					{
-						break;
-					}
-					USE_THREAD_PUMP_UI;
-					if (m_pFindProgressBar && pFinder)
-					{
-						int nCurPos = pFinder->GetCurrentFindProgress();
-						m_pFindProgressBar->SetPos(nCurPos);
-						CString strMessageProgressbar;
-						strMessageProgressbar.Format(_T("%s - %d%% completed..."), pFinder->GetCurrentSearchPath(), nCurPos);
-						m_pFindProgressBar->SetText(strMessageProgressbar);
-					}
-				}
-				m_hThreadFindBackground = NULL;
-				m_pFindProgressBar.reset();
-				ResultSearchData = pFinder->m_ResultSearchData;
-				GetDlgItem(ID_EDITOR_SEARCH_ALL)->SetWindowTextW(_T("Search All"));
-				GetDlgItem(ID_EDITOR_SEARCH_NEXT)->EnableWindow(TRUE);
-				GetDlgItem(ID_EDITOR_SEARCH_PREVIOUS)->EnableWindow(TRUE);
+				if (!RunFolderSearch(strContainerFoler, strSearchWhat, ResultSearchData)) return; // dialog destroyed while searching
 			}
 			else
 			{
-				AfxMessageBox(_T("[Search In Container Folder Error] current file path does not exist."));
+				Msg::Show("Search.Container.NoPath");
 				return;
 			}
 		}
@@ -453,7 +385,7 @@ void CFindDlg::OnSearchAll()
 	{
 		if (m_strSpecificPath.IsEmpty())
 		{
-			AfxMessageBox(_T("[Search In Path Error] specific path is empty."));
+			Msg::Show("Search.Path.Empty");
 			return;
 		}
 		if (PathFileExists(m_strSpecificPath))
@@ -461,81 +393,22 @@ void CFindDlg::OnSearchAll()
 			if (!PathUtils::IsDirectory(m_strSpecificPath))
 			{
 				CFindTextWorker finder;
+				finder.SetSearchWhat(strSearchWhat);
+				finder.SetSearchOptions(m_nSearchOptions);
 				finder.SetFileFilter(m_strFileFilter);
-				if (finder.CheckFileFilter(m_strFileFilter))
-				{
-					CRect rectEditor;
-					rectEditor.SetRectEmpty();
-					std::unique_ptr<CEditorCtrl> pEditor = std::make_unique<CEditorCtrl>();
-					pEditor->Create(_T("Search Editor"), WS_CHILD | WS_CLIPCHILDREN | WS_EX_RTLREADING, rectEditor, this, ID_EDITOR_CTRL_SEARCH);
-					if (::IsWindow(pEditor->GetSafeHwnd()))
-					{
-						pEditor->LoadFile(m_strSpecificPath);
-						ResultSearchData._nTotalSearchFile = 1;
-						if (CFindTextWorker::SearchAllInEditor(m_strSpecificPath, pEditor.get(), ResultSearchData, strSearchWhat, m_nSearchOptions))
-						{
-							ResultSearchData._nMatchedFiles = 1;
-						}
-					}
-				}
+				finder.SetOpenDocumentTexts(OpenDocuments::CollectTexts());
+				finder.FindInFile(m_strSpecificPath);
+				ResultSearchData = finder.m_ResultSearchData;
+				ReportSkippedFiles(finder.m_listSkippedFiles);
 			}
 			else
 			{
-				GetDlgItem(ID_EDITOR_SEARCH_ALL)->SetWindowTextW(_T("Stop"));
-				GetDlgItem(ID_EDITOR_SEARCH_NEXT)->EnableWindow(FALSE);
-				GetDlgItem(ID_EDITOR_SEARCH_PREVIOUS)->EnableWindow(FALSE);
-				// background search start...
-				CString strMessageProgressbar;
-				strMessageProgressbar.Format(_T("Searching text..."), strSearchWhat, m_strSpecificPath);
-				m_pFindProgressBar = std::make_unique<CVinaTextProgressBar>(0, 100, strMessageProgressbar, PROGRESS_BAR_TYPE::TYPE_SEARCH);
-				m_pFindProgressBar->SetPos(0);
-				std::unique_ptr<CFindTextWorker> pFinder = std::make_unique<CFindTextWorker>();
-				pFinder->SetTargetSearchFolder(m_strSpecificPath);
-				pFinder->SetSearchWhat(strSearchWhat);
-				pFinder->SetSearchOptions(m_nSearchOptions);
-				pFinder->SetIncludeSubFolder(!m_bExcludeSubFolder);
-				pFinder->SetFileFilter(m_strFileFilter);
-				pFinder->SetParentWindow(this);
-				DWORD dwExitCode = 0;
-				CWinThread* pThread = ::AfxBeginThread(FindBackgroundThreadProc, (LPVOID)pFinder.get(), THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED | THREAD_TERMINATE, NULL);
-				if (pThread)
-				{
-					m_hThreadFindBackground = pThread->m_hThread;
-					pThread->m_bAutoDelete = TRUE;
-					pThread->ResumeThread();
-				}
-				while (TRUE)
-				{
-					if (!::GetExitCodeThread(m_hThreadFindBackground, &dwExitCode))
-					{
-						break;
-					}
-					if (dwExitCode != STILL_ACTIVE)
-					{
-						break;
-					}
-					USE_THREAD_PUMP_UI;
-					if (m_pFindProgressBar && pFinder) // avoid crashing when stop searching
-					{
-						int nCurPos = pFinder->GetCurrentFindProgress();
-						m_pFindProgressBar->SetPos(nCurPos);
-						CString strMessageProgressbar;
-						strMessageProgressbar.Format(_T("%s - %d%% completed..."), pFinder->GetCurrentSearchPath(), nCurPos);
-						m_pFindProgressBar->SetText(strMessageProgressbar);
-					}
-				}
-				m_hThreadFindBackground = NULL;
-				m_pFindProgressBar.reset();
-				// update result to main thread...
-				ResultSearchData = pFinder->m_ResultSearchData;
-				GetDlgItem(ID_EDITOR_SEARCH_ALL)->SetWindowTextW(_T("Search All"));
-				GetDlgItem(ID_EDITOR_SEARCH_NEXT)->EnableWindow(TRUE);
-				GetDlgItem(ID_EDITOR_SEARCH_PREVIOUS)->EnableWindow(TRUE);
+				if (!RunFolderSearch(m_strSpecificPath, strSearchWhat, ResultSearchData)) return; // dialog destroyed while searching
 			}
 		}
 		else
 		{
-			AfxMessageBox(_T("[Search In Path Error] specific path does not exist."));
+			Msg::Show("Search.Path.NotFound", { { L"path", m_strSpecificPath } });
 			return;
 		}
 	}
@@ -547,6 +420,61 @@ void CFindDlg::OnSearchAll()
 	// send data to log window
 	pFrame->AddSearchResultDataToPane(ResultSearchData);
 	m_comboSearchWhat.SetFocusEx();
+}
+
+// Searches a folder on a worker thread while a progress window (CSearchProgressDlg) shows how far it is; its Stop
+// button ends the search early (the results found so far are kept).
+// Returns false when the dialog was destroyed meanwhile (the caller must return without touching members).
+bool CFindDlg::RunFolderSearch(const CString& strFolder, const CString& strSearchWhat, TEXT_RESULT_SEARCH_REPLACE_DATA& ResultSearchData)
+{
+	const std::shared_ptr<bool> pAlive = m_pAliveToken;
+	std::unique_ptr<CFindTextWorker> pFinder = std::make_unique<CFindTextWorker>();
+	pFinder->SetTargetSearchFolder(strFolder);
+	pFinder->SetSearchWhat(strSearchWhat);
+	pFinder->SetSearchOptions(m_nSearchOptions);
+	pFinder->SetIncludeSubFolder(!m_bExcludeSubFolder);
+	pFinder->SetFileFilter(m_strFileFilter);
+	pFinder->SetOpenDocumentTexts(OpenDocuments::CollectTexts());
+	CWinThread* pThread = ::AfxBeginThread(FindBackgroundThreadProc, (LPVOID)pFinder.get(), THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED, NULL);
+	if (pThread)
+	{
+		pThread->m_bAutoDelete = FALSE; // keeps the thread handle valid until the wait is over
+		m_hThreadFindBackground = pThread->m_hThread;
+		m_pActiveFinder = pFinder.get();
+		{
+			CFindTextWorker* pWorker = pFinder.get();
+			CSearchProgressDlg progress(_T("Search All"), SearchProgressHeading(_T("Searching for"), strSearchWhat, strFolder),
+				[pWorker]() { pWorker->RequestCancel(); }, this);
+			pThread->ResumeThread();
+			SearchFileText::WaitForThread(pThread->m_hThread, [&]()
+			{
+				progress.Update(pWorker->GetCurrentFindProgress(), pWorker->GetCurrentSearchPath());
+			});
+		}
+		delete pThread;
+		if (!*pAlive) return false;
+		m_pActiveFinder = nullptr;
+		m_hThreadFindBackground = NULL;
+	}
+	ResultSearchData = pFinder->m_ResultSearchData;
+	if (pFinder->IsCancelled())
+	{
+		Log::Write(Log::Level::Info, Log::Component::Search, _T("Stopped by the user; the results are incomplete."));
+	}
+	ReportSkippedFiles(pFinder->m_listSkippedFiles);
+	return true;
+}
+
+void CFindDlg::ReportSkippedFiles(const std::vector<SKIPPED_SEARCH_FILE>& skipped)
+{
+	if (skipped.empty()) return;
+	CString strLog;
+	for (auto const& file : skipped)
+	{
+		strLog += file._strPath + _T(" - ") + file._strReason + EDITOR_NEW_LINE_LF;
+	}
+	Log::Write(Log::Level::Info, Log::Component::Search, AfxCStringFormat(skipped.size() == 1 ? _T("%d file was not searched:") : _T("%d files were not searched:"), static_cast<int>(skipped.size())));
+	Log::Write(Log::Level::Info, Log::Component::Search, strLog);
 }
 
 void CFindDlg::OnClickCheckBoxRegex()
@@ -593,43 +521,6 @@ void CFindDlg::OnCbnSelchangeRegexPattern()
 {
 	ComboboxRegexHelper::SetSearchFields(m_comboSearchWhat, m_combRegexPattern);
 	OnSearchEditChange();
-}
-
-BOOL CFindDlg::OnEraseBkgnd(CDC * pDC)
-{
-	CRect rect;
-	GetClientRect(&rect);
-	CBrush myBrush(AppSettingMgr.m_AppThemeColor); 
-	CBrush *pOld = pDC->SelectObject(&myBrush);
-	BOOL bRes = pDC->PatBlt(0, 0, rect.Width(), rect.Height(), PATCOPY);
-	pDC->SelectObject(pOld); 
-	return bRes;
-}
-
-HBRUSH CFindDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
-{
-	HBRUSH hbr = CDialogEx::OnCtlColor(pDC, pWnd, nCtlColor);
-	if (pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_STATIC
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_GROUPBOX
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_CHECK_MATCH_WHOLE
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_CHECK_MATCH_CASE
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_CHECK_REGEX
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_CHECK_EXCLUDE_SUB_FOLDER
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_SCOPE_STATIC
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_FILE_FILTER_STATIC
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_FILE_SPECIFIC_PATH_STATIC
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_CHECK_APPEND_SEACH_RESULT
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_CHECK_SHOW_FILE_NAME
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_PATTERN_STATIC
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_NEXT
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_PREVIOUS
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_SEARCH_ALL)
-	{
-		pDC->SetTextColor(IS_LIGHT_THEME ? BasicColors::black : BasicColors::white);
-		pDC->SetBkMode(TRANSPARENT);
-		return CreateSolidBrush(AppSettingMgr.m_AppThemeColor);
-	}
-	return hbr;
 }
 
 void CFindDlg::SaveSearchString(const CString& strSearch)
@@ -680,13 +571,19 @@ BOOL CFindDlg::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
 
 void CFindDlg::OnSize(UINT nType, int cx, int cy)
 {
-	CDialogEx::OnSize(nType, cx, cy);
+	CDlgBase::OnSize(nType, cx, cy);
 
 	m_pScrollHelper->OnSize(nType, cx, cy);
 
-	const std::vector<int> buttonIDs = { ID_EDITOR_SEARCH_NEXT, ID_EDITOR_SEARCH_PREVIOUS, ID_EDITOR_SEARCH_ALL };
-	CRect rect; GetClientRect(&rect);
-	GuiUtils::ResizeControlsHorizontally(this, buttonIDs, rect.Width(), rect.Height());
+	// the buttons line up with the options box above them; on a narrow pane they wrap instead of cutting their labels
+	if (CWnd* pGroup = GetDlgItem(ID_EDITOR_SEARCH_GROUPBOX))
+	{
+		CRect group;
+		pGroup->GetWindowRect(&group);
+		ScreenToClient(&group);
+		GuiUtils::FitControlsInGroupBox(this, ID_EDITOR_SEARCH_GROUPBOX);
+		GuiUtils::LayoutButtonRows(this, { ID_EDITOR_SEARCH_NEXT, ID_EDITOR_SEARCH_PREVIOUS, ID_EDITOR_SEARCH_ALL }, group.left, group.right);
+	}
 }
 
 void CFindDlg::OnFilterEditChange()
@@ -854,7 +751,7 @@ void CFindDlg::OnSearchEditChange()
 
 void CFindDlg::OnDropFiles(HDROP hDropInfo)
 {
-	CDialogEx::OnDropFiles(hDropInfo);
+	CDlgBase::OnDropFiles(hDropInfo);
 	int nCntFiles = DragQueryFile(hDropInfo, -1, 0, 0);
 	if (nCntFiles == 1)
 	{

@@ -1,5 +1,6 @@
 // Minimal, exportable version of HPSLIB
 // Copyright (c) 2007, AlpineSoft http://www.alpinesoft.co.uk
+// GNU Lesser General Public License 2.1, see license/License-HPSLIB.txt
 
 #define WIN32_LEAN_AND_MEAN
 

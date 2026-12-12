@@ -9,14 +9,46 @@
 #pragma once
 
 #include "EditorDoc.h"
+#include "MinimapWnd.h"
 #include "Editor.h"
 #include "ViewBase.h"
 #include "StringHelper.h"
-#include "Compiler.h"
 #include "SpellChecker.h"
 
 class CMainFrame;
-class CVinaTextProgressBar;
+
+#define UMW_EDITOR_TEXT_MODIFIED (WM_APP + 321) // coalesced "text changed" side effects
+#define UMW_UNDO_SELECTION_COMMIT (WM_APP + 322) // record the selections after a multi-selection edit
+#define UMW_UNDO_SELECTION_RESTORE (WM_APP + 323) // restore selections after an undo/redo
+#define UMW_EDITOR_TAKE_FOCUS (WM_APP + 324) // a new document: the keyboard goes to its editor
+
+// One Scintilla selection (positions are document byte offsets)
+struct EditorSelectionRange
+{
+	int caret = 0;
+	int anchor = 0;
+	int caretVS = 0;  // virtual space after caret
+	int anchorVS = 0; // virtual space after anchor
+	int Start() const { return caret < anchor ? caret : anchor; }
+	int End() const { return caret < anchor ? anchor : caret; }
+	bool operator==(const EditorSelectionRange& o) const { return caret == o.caret && anchor == o.anchor && caretVS == o.caretVS && anchorVS == o.anchorVS; }
+};
+using EditorSelectionSnapshot = std::vector<EditorSelectionRange>;
+
+// Selections before/after one multi-selection edit, restored by undo/redo
+struct EditorUndoSelectionState
+{
+	EditorSelectionSnapshot selections;
+	int nMain = 0;
+	bool bRectangular = false;
+	EditorSelectionRange rectangular; // anchor/caret (+ virtual space) of a column selection
+};
+struct EditorUndoSelectionEntry
+{
+	EditorUndoSelectionState before;
+	EditorUndoSelectionState after;
+	bool bHasAfter = false;
+};
 
 class CEditorView : public CViewBase
 {
@@ -28,20 +60,26 @@ public:
 	CEditorDoc* GetEditorDocument() const;
 	CLanguageDatabase* GetLanguageDatabase() const;
 	CEditorCtrl *GetEditorCtrl() { return &m_EditorCtrl; };
+	unsigned int GetModificationCounter() const { return m_nDocModificationCounter; }   // changes with every edit
 	VINATEXT_SUPPORTED_LANGUAGE GetCurrentDocLanguague() { return m_CurrentDocLanguage; }
 	BOOL SaveFileAndInitilizeEditor(const CString& szPath);
 	void RenderIndicatorWordsAndCount(const CString & strWord, int nSearchOption = SCFIND_WHOLEWORD | SCFIND_MATCHCASE, BOOL bClearSelection = TRUE);
 	int SelectAllOccurrences(const CString& strWord, int nSearchOption = SCFIND_WHOLEWORD | SCFIND_MATCHCASE);
 	int BookmarkAllOccurrences(const CString& strWord, int nSearchOption = SCFIND_WHOLEWORD | SCFIND_MATCHCASE);
-	void ChangeToEditorReadOnly();
-	void DisableAllDocumemtReadOnly();
 	CString DetectCurrentDocLanguage();
 	void AddAutoCompleteFromFile(const CString & strFilePath);
 	void AddAutoCompleteFromFolder(const CString & strFolderPath);
-	void ReupdateTrackingBar();
-	void ToggleAddBreakPoint();
+	void RelayoutEditor();           // the editor and the minimap after a minimap setting changed
+	CMinimapWnd* GetMinimap() { return &m_Minimap; }
 	void ToggleAddBookmark();
 	void SetEncodingFromUser(int newEncoding) { m_encodingUser = newEncoding; }
+	void ApplyColumnSelectionKeymap(); // apply AppSettingMgr.m_bColumnSelectionMode to this editor
+	void SetLanguageMode(const CString& strLanguageId); // empty = automatic detection; never modifies the document
+	static void RefreshAllEditorSyntax(); // re-apply the syntax configuration to every open editor
+#ifdef _DEBUG
+	static int s_nTestPasteProbe; // tests: >= 0 counts Edit > Paste commands instead of reading the clipboard
+#endif
+	BOOL GetAutoClosingPair(int ch, int& closer); // language configuration (or legacy defaults)
 
 protected: 
 	virtual int OnCreate(LPCREATESTRUCT lpCreateStruct);
@@ -53,6 +91,41 @@ protected:
 	virtual BOOL OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult);
 	virtual void OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint);
 	virtual void UpdateFileLastWriteTime(const CString& strFilePath);
+public:
+	// the file on disk differs from what this document was loaded from / last saved to (external change kept
+	// with local unsaved edits, or a change not noticed yet): saving must ask before overwriting it
+	BOOL IsFileChangedOnDisk(const CString& strFilePath) const;
+	// Encoding menu
+	static constexpr int RELOAD_KEEP_ENCODING = INT_MIN;
+	BOOL ConfirmDiscardForReload();                    // unsaved changes: save / discard / cancel
+	BOOL ReloadFromDisk(int nEncoding = RELOAD_KEEP_ENCODING);
+	void ConvertToEncoding(int nEncoding, bool bBOM);
+	CString GetEOLStatusText();
+	void UpdateReloadCommand(CCmdUI* pCmdUI, int nEncoding);
+	void UpdateConvertCommand(CCmdUI* pCmdUI, int nEncoding, bool bBOM);
+	afx_msg void OnEncodingReloadUnicode(UINT nID);
+	afx_msg void OnUpdateEncodingReloadUnicode(CCmdUI* pCmdUI);
+	afx_msg void OnEncodingConvertUnicode(UINT nID);
+	afx_msg void OnUpdateEncodingConvertUnicode(CCmdUI* pCmdUI);
+	afx_msg void OnEncodingReloadCharset(UINT nID);
+	afx_msg void OnUpdateEncodingReloadCharset(CCmdUI* pCmdUI);
+	afx_msg void OnEncodingConvertCharset(UINT nID);
+	afx_msg void OnUpdateEncodingConvertCharset(CCmdUI* pCmdUI);
+	afx_msg void OnEncodingReloadOther();
+	afx_msg void OnUpdateEncodingReloadOther(CCmdUI* pCmdUI);
+	afx_msg void OnEncodingConvertOther();
+	afx_msg void OnUpdateEncodingConvertOther(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateEncodingPlaceholder(CCmdUI* pCmdUI);
+	CString m_strEolStatusCache;
+	int m_nUrlRenderFirstLine = -1;          // visible range / text revision the URL links were detected for
+	int m_nUrlRenderLines = -1;
+	unsigned int m_nUrlRenderCounter = 0;
+	unsigned int m_nEolStatusCounter = 0;
+	int m_nEolStatusMode = -1;
+	bool m_bEolMixed = false;
+	BOOL m_bExternalChangeKept = FALSE; // external change not loaded because the document had unsaved edits
+	BOOL m_bFileMissingKept = FALSE;    // file deleted on disk, document kept open
+protected:
 	virtual int WatchFileSystemState();
 
 // Implementation
@@ -79,6 +152,8 @@ public:
 	afx_msg void OnOptionsEditShowCopyHistory();
 	afx_msg void OnEmptyClipboard();
 	afx_msg void OnOptionsEditCut();
+	afx_msg void OnUpdateEditableCommand(CCmdUI* pCmdUI);
+	afx_msg void OnShowCompletions();
 	afx_msg void OnUpdateOptionsEditCut(CCmdUI* pCmdUI);
 	afx_msg void OnOptionsEditPaste();
 	afx_msg void OnUpdateOptionsEditPaste(CCmdUI* pCmdUI);
@@ -110,7 +185,7 @@ public:
 	afx_msg void OnUpdateOptionsEOLInfo(CCmdUI* pCmdUI);
 	afx_msg void OnUpdateOptionsCaretInfo(CCmdUI* pCmdUI);
 	afx_msg void OnUpdateOptionsLength(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateOptionsSelections(CCmdUI * pCmdUI);
+	afx_msg void OnUpdateIndicatorIndentation(CCmdUI* pCmdUI);
 	afx_msg void OnUpdateOptionsFileType(CCmdUI* pCmdUI);
 	afx_msg void OnUpdateOptionsEncoding(CCmdUI* pCmdUI);
 	afx_msg void OnOptionsEditRedo();
@@ -120,16 +195,6 @@ public:
 	afx_msg void OnOptionsEditSelectAllOccurrencesNotMCMW();
 	afx_msg void OnOptionsViewLinenumbers();
 	afx_msg void OnUpdateOptionsViewLinenumbers(CCmdUI* pCmdUI);
-	afx_msg void OnOptionsAddBreakPoint();
-	afx_msg void OnUpdateOptionsAddBreakPoint(CCmdUI* pCmdUI);
-	afx_msg void OnOptionsDeleteBreakPoint();
-	afx_msg void OnUpdateOptionsDeleteBreakPoint(CCmdUI* pCmdUI);
-	afx_msg void OnOptionsDeleteAllBreakPoint();
-	afx_msg void OnUpdateOptionsDeleteAllBreakPoints(CCmdUI* pCmdUI);
-	afx_msg void OnOptionsFindNextBreakPoint();
-	afx_msg void OnUpdateOptionsFindNextBreakPoint(CCmdUI* pCmdUI);
-	afx_msg void OnOptionsFindPrevBreakPoint();
-	afx_msg void OnUpdateOptionsFindPrevBreakPoint(CCmdUI* pCmdUI);
 	afx_msg void OnOptionsAddBookmark();
 	afx_msg void OnUpdateOptionsAddBookmark(CCmdUI* pCmdUI);
 	afx_msg void OnOptionsDeleteBookmark();
@@ -140,7 +205,6 @@ public:
 	afx_msg void OnUpdateOptionsToggleAutoComplete(CCmdUI* pCmdUI);
 	afx_msg void OnOptionsFindNextBookmark();
 	afx_msg void OnOptionsFindPrevBookmark();
-	afx_msg void OnOptionsGotopos();
 	afx_msg void OnOptionGotoline();
 	afx_msg void OnOptionSearch();
 	afx_msg void OnOptionReplace();
@@ -148,7 +212,7 @@ public:
 	afx_msg void OnUpdateOptionsWrapLine(CCmdUI* pCmdUI);
 	afx_msg void OnOptionsLongLineChecker();
 	afx_msg void OnUpdateOptionsLongLineChecker(CCmdUI* pCmdUI);
-	afx_msg void OnUpdateInsert(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateIndicatorMode(CCmdUI* pCmdUI);
 	afx_msg void OnOptionsToggleInsert();
 	afx_msg void OnOptionsFoldMargin();
 	afx_msg void OnOptionsSelectionMargin();
@@ -189,7 +253,6 @@ public:
 	afx_msg void OnOptionsIncreaseSelectionToWordRight();
 	afx_msg void OnOptionsIncreaseSelectionToPartLeft();
 	afx_msg void OnOptionsIncreaseSelectionToPartRight();
-	afx_msg void OnOptionsIncreaseSelectionToWord();
 	afx_msg void OnOptionsIncreaseSelectionToQuote();
 	afx_msg void OnOptionsIncreaseSelectionToLine();
 	afx_msg void OnOptionsDeleteLine();
@@ -246,18 +309,13 @@ public:
 	afx_msg void OnEditConvertToRandomCase();
 	afx_msg void OnEditOpenFromSelection();
 	afx_msg void OnEditRevealFromSelection();
+	afx_msg void OnMarkdownOpenPreview();
+	afx_msg void OnUpdateMarkdownOpenPreview(CCmdUI* pCmdUI);
 	afx_msg void OnUpdateEditShowAllCharacter(CCmdUI * pCmdUI);
 	afx_msg void OnEditChangeBidirectional();
 	afx_msg void OnUpdateEditChangeBidirectional(CCmdUI * pCmdUI);
 	afx_msg void OnOptionsStartMoniterFile();
 	afx_msg void OnUpdateStartMoniterFile(CCmdUI * pCmdUI);
-	afx_msg void OnEnableUserLexerLexerCPP();
-	afx_msg void OnEnableUserLexerLexerPython();
-	afx_msg void OnEnableUserLexerLexerHtmlXml();
-	afx_msg void OnEnableUserLexerLexerBashBatch();
-	afx_msg void OnEnableUserLexerLexerVBPascal();
-	afx_msg void OnDisableUserLexer();
-	afx_msg void OnAddLexerForFileExtension();
 	afx_msg void OnOptionAlignLeft();
 	afx_msg void OnOptionAlignRight();
 	afx_msg void OnOptionAlignCenter();
@@ -288,34 +346,31 @@ public:
 	afx_msg void OnOptionsRemoveFromCharXToYInLine();
 	afx_msg void OnOptionsLineTranspose();
 	afx_msg void OnOptionsSplitSelectionIntoLines();
-	afx_msg void OnOptionsSelectionAddPreviousLine();
-	afx_msg void OnOptionsSelectionAddNextLine();
+	afx_msg void OnOptionsSelectionAddPreviousLine(); // Add Cursor Above
+	afx_msg void OnOptionsSelectionAddNextLine(); // Add Cursor Below
 	afx_msg void OnOptionsSelectionInvert();
 
+	// VS Code style selection commands (EditorViewSelection.cpp)
+	afx_msg void OnSelectionExpand();
+	afx_msg void OnSelectionShrink();
+	afx_msg void OnSelectionCopyLineUp();
+	afx_msg void OnSelectionCopyLineDown();
+	afx_msg void OnSelectionAddCursorsToLineEnds();
+	afx_msg void OnSelectionAddNextOccurrence();
+	afx_msg void OnSelectionAddPreviousOccurrence();
+	afx_msg void OnSelectionSelectAllOccurrences();
+	afx_msg void OnSelectionToggleCtrlClickMultiCursor();
+	afx_msg void OnLanguageModeSelect();
+	afx_msg void OnUpdateSelectionReadCommand(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateSelectionEditCommand(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateSelectionMultiCursorCommand(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateSelectionShrink(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateSelectionMoveLineUp(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateSelectionMoveLineDown(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateSelectionCtrlClickMultiCursor(CCmdUI* pCmdUI);
+	afx_msg void OnUpdateSelectionColumnMode(CCmdUI* pCmdUI);
+
 	// run codes
-	afx_msg void OnExecutePython();
-	afx_msg void OnExecuteHTML();
-	afx_msg void OnExecuteCPP();
-	afx_msg void OnExecuteJava();
-	afx_msg void OnExecuteJavaScript();
-	afx_msg void OnExecutePascal();
-	afx_msg void OnExecuteCShape();
-	afx_msg void OnExecuteC();
-	afx_msg void OnExecuteAssembly();
-	afx_msg void OnExecuteBatch();
-	afx_msg void OnExecutePHP();
-	afx_msg void OnExecuteVisualBasic();
-	afx_msg void OnExecuteSQL();
-	afx_msg void OnExecutePowerShell();
-	afx_msg void OnExecuteVerilog();
-	afx_msg void OnExecutePerl();
-	afx_msg void OnExecuteRuby();
-	afx_msg void OnExecuteGo();
-	afx_msg void OnExecuteTCL();
-	afx_msg void OnExecuteAutoIT();
-	afx_msg void OnExecuteRust();
-	afx_msg void OnExecuteR();
-	afx_msg void OnExecuteFreeBasic();
 
 	// from document menu
 	afx_msg void OnDocumentShowSystemMenu();
@@ -323,6 +378,7 @@ public:
 	afx_msg void OnDocumentExpandAllBrackets();
 	afx_msg void OnDocumentCollapseAllBrackets();
 	afx_msg void OnDocumentToggleCurrentBracket();
+	afx_msg void OnDocumentToggleAllBrackets();
 	afx_msg void OnDocumentToggleBracketlevel1();
 	afx_msg void OnDocumentToggleBracketlevel2();
 	afx_msg void OnDocumentToggleBracketlevel3();
@@ -332,11 +388,6 @@ public:
 	afx_msg void OnDocumentToggleBracketlevel7();
 	afx_msg void OnDocumentToggleBracketlevel8();
 	afx_msg void OnDocumentToggleBracketlevel9();
-	afx_msg void OnDocumentShowBracketsMap();
-	afx_msg void OnDocumentFormatFile();
-	afx_msg void OnUpdateDocumentFormatFile(CCmdUI * pCmdUI);
-	afx_msg void OnDocumentShowTrackingBar();
-	afx_msg void OnUpdateDocumentShowTrackingBar(CCmdUI * pCmdUI);
 	afx_msg void OnDocumentSetReadOnly();
 	afx_msg void OnUpdateDocumentSetReadOnly(CCmdUI * pCmdUI);
 	afx_msg void OnDocumentSetLargeFileEditMode();
@@ -346,28 +397,16 @@ public:
 	afx_msg void OnUpdateDocumentDisplayWhiteSpace(CCmdUI * pCmdUI);
 	afx_msg void OnDocumentDisplayEOL();
 	afx_msg void OnUpdateDocumentDisplayEOL(CCmdUI * pCmdUI);
-	afx_msg void OnDocumentGoogleIt();
-	afx_msg void OnDocumentGoogleStackoverflow();
-	afx_msg void OnDocumentWikiIt();
-	afx_msg void OnDocumentGoogleTranlate();
-	afx_msg void OnDocumentTranlateText();
-	afx_msg void OnOptionsCopyTranslateResult();
-	afx_msg void OnOptionsGenerateTranslateResult();
 	afx_msg void OnViewDisplayTabIndentation();
 	afx_msg void OnUpdateDisplayTabIndentation(CCmdUI * pCmdUI);
 	afx_msg void OnReplace4SpacesByTab();
 	afx_msg void OnReplaceTabBy4Spaces();
 	afx_msg void OnOptionsDecreaseTabIndentation();
 	afx_msg void OnOptionsIncreaseTabIndentation();
-	afx_msg void OnFileSummary();
 	afx_msg void OnOptionsScrollRightView();
 	afx_msg	void OnOptionsScrollLeftView();
-	afx_msg void OnOptionsSyncScrollRightView();
-	afx_msg void OnOptionsSyncScrollLeftView();
 	afx_msg void OnOptionsSyncZoomInView();
 	afx_msg void OnOptionsSyncZoomOutView();
-	afx_msg void OnOptionsSyncScrollUpView();
-	afx_msg void OnOptionsSyncScrollDownView();
 	afx_msg void OnOptionsZoomResetView();
 	afx_msg void OnOptionsEnableSyncScrolling();
 	afx_msg void OnOptionsScrollToCaret();
@@ -379,32 +418,15 @@ public:
 	afx_msg void OnOptionsEditSpellChecker();
 	afx_msg void OnOptionsEditMisspelledReplaceWith();
 	afx_msg void OnOptionsUpdateEditSpellChecker(CCmdUI * pCmdUI);
-	afx_msg void OnOptionsUpdateFileSummary(CCmdUI * pCmdUI);
+	afx_msg void OnUpdateSpellReplace(CCmdUI* pCmdUI);
+	afx_msg void OnSpellSuggestion(UINT nID);
+	afx_msg void OnSpellAddToDictionary();
+	afx_msg void OnSpellIgnoreAll();
+	afx_msg void OnSpellLanguage();
+	void AddSpellingSuggestionsToMenu(CMenu* pMenu, CPoint point);
+	void ReplaceSpellingRange(Sci_Position start, Sci_Position end, const CString& strNew);
 
 	// from build menu
-	afx_msg void OnOpenFileLanguageConfigPython();
-	afx_msg void OnOpenFileLanguageConfigHTML();
-	afx_msg void OnOpenFileLanguageConfigCPP();
-	afx_msg void OnOpenFileLanguageConfigJavaScript();
-	afx_msg void OnOpenFileLanguageConfigC();
-	afx_msg void OnOpenFileLanguageConfigCShape();
-	afx_msg void OnOpenFileLanguageConfigJava();
-	afx_msg void OnOpenFileLanguageConfigAssembly();
-	afx_msg void OnOpenFileLanguageConfigBatch();
-	afx_msg void OnOpenFileLanguageConfigPascal();
-	afx_msg void OnOpenFileLanguageConfigSQL();
-	afx_msg void OnOpenFileLanguageConfigPerl();
-	afx_msg void OnOpenFileLanguageConfigPHP();
-	afx_msg void OnOpenFileLanguageConfigPowerShell();
-	afx_msg void OnOpenFileLanguageConfigVerilog();
-	afx_msg void OnOpenFileLanguageConfigRuby();
-	afx_msg void OnOpenFileLanguageConfigGo();
-	afx_msg void OnOpenFileLanguageConfigTCL();
-	afx_msg void OnOpenFileLanguageConfigAutoIT();
-	afx_msg void OnOpenFileLanguageConfigR();
-	afx_msg void OnOpenFileLanguageConfigRust();
-	afx_msg void OnOpenFileLanguageConfigVisualBasic();
-	afx_msg void OnOpenFileLanguageConfigFreeBasic();
 
 	// from terminal
 	afx_msg void OnTerminalRunSelectedText();
@@ -415,10 +437,15 @@ public:
 	afx_msg void OnUpdateTerminalRunSelectedText(CCmdUI* pCmdUI);
 
 	// from worker threads
-	afx_msg LRESULT OnCompilerNotifyProgress(WPARAM wParam, LPARAM lParam);
-	afx_msg LRESULT OnCompilerNotifyBuildExitCode(WPARAM wParam, LPARAM lParam);
-	afx_msg LRESULT OnCompilerNotifyRunExitCode(WPARAM wParam, LPARAM lParam);
-	afx_msg LRESULT OnCompilerNotifyDebugExitCode(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnEditorTextModified(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnEditorTakeFocus(WPARAM wParam, LPARAM lParam);
+	bool TakeEditorFocusIfFree();
+	int m_nFocusRetries = 0;
+public:
+	void RequestEditorFocus(); // a new document: the keyboard goes to its editor once the tab is made
+public:
+	afx_msg LRESULT OnUndoSelectionCommit(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnUndoSelectionRestore(WPARAM wParam, LPARAM lParam);
 
 	// from Tools menu
 	afx_msg void OnToolCreateGUID();
@@ -427,32 +454,6 @@ public:
 	afx_msg void OnToolCreateSha256();
 	afx_msg void OnToolCreateSha1();
 
-	afx_msg void OnBuildSource();
-	afx_msg void OnRemoveAllDebugPointer();
-
-	// debugger Operations
-	afx_msg void OnStartDebugger();
-	afx_msg void OnShowCallStack();
-	afx_msg void OnStopDebugger();
-	afx_msg void OnRestartDebugger();
-	afx_msg void OnStepOver();
-	afx_msg void OnStepInto();
-	afx_msg void OnStepOut();
-	afx_msg void OnWatchVariableValue();
-	afx_msg void OnWatchVariableType();
-	afx_msg void OnShowBuildErrors();
-	afx_msg void OnGenerateBuildFile();
-	afx_msg void OnUpdateStopDebugger(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateStartDebugger(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateReStartDebugger(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateShowCallStack(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateStepInto(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateStepOver(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateStepOut(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateWatchVariableValue(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateWatchVariableType(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateShowBuildErrors(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateGenerateBuildFile(CCmdUI* pCmdUI);
 
 protected:
 
@@ -468,6 +469,7 @@ protected:
 	BOOL BlockComment(BLOCK_COMMENT_OPERATION blockCommentOperation);
 	BOOL Comment();
 	BOOL UnComment(BOOL bBlockComment = TRUE);
+	BOOL CommentEachSelection(const std::function<BOOL()>& operation, BOOL bLineBased);
 	BOOL CanResetHightlight();
 	void DoFileSaveAs();
 	BOOL IsCommentLineCode(const CString& strLine);
@@ -475,26 +477,33 @@ protected:
 	void ConvertSlash(int option);
 	void TextAlignment(CTextAlignment::Alignment option);
 	void TextAlignmentNotKeepLine(CTextAlignment::Alignment option);
-	CString TranlateText(CString strSelectedText, int nLineEnd);
 	CString GetClipboardPlainText();
 	CString GetClipboardAsFormatID(UINT idFormatID);
 	void UpdateEditCommandComment(CCmdUI * pCmdUI);
 	void GetMatchedWordsOnFile(std::vector<CString>& listWord, const CString & inputChars);
 	void ToggleBracketAslevel(int level);
+	void SyncScrollOtherViews();                    // Synchronize Scrolling: this view scrolled
+	void FollowSyncScroll(int nLines, int nPixels); // Synchronize Scrolling: another view scrolled
+	int m_nSyncFirstLine = 0;                       // the scroll position seen last (to know how far it moved)
+	int m_nSyncXOffset = 0;
+	bool m_bSyncPositionKnown = false;
+	// line commands (Edit > Insert, Delete, Lines): the selected lines, or every line
+	void GetCommandLineRange(int& firstLine, int& lastLine, BOOL bAllLinesWhenNoSelection = TRUE);
+	// Edit > Convert Case and Text: each selection, else the word at the caret
+	void InsertTextAtSelections(const CString& text);
+	void PasteInAllFiles(BOOL bAtStart);
+	afx_msg void OnUpdatePasteInAllFiles(CCmdUI* pCmdUI);
+	BOOL TransformSelections(const std::function<CString(const CString&)>& fn);
+	BOOL EditCommandLines(const std::function<void(std::vector<CString>&)>& fn, BOOL bAllLinesWhenNoSelection = TRUE);
 	void StartSpellChecker();
+public:
+	void UpdateSpellCheckerSettings(); // the spelling language changed in the Settings Center
+protected:
 	BOOL CHAR_ADDED_PROCESSOR(SCNotification *pScinNotification);
-	void OpenFileLanguageConfig(const CString & strLexerName);
 	void AdjustEditorPosition(int cx, int cy);
-	void ResetMultipleSelectionsBuffer();
-	void ChangeUserLexer(const CString& strLexerName);
-	void UpdateDockPaneBreakpoint(int nLineNumber, BOOL bDeleteFromList, const CString & strPathName, const CString & strProcessName);
 	void UpdateDockPaneBookmark(int nLineNumber, BOOL bDeleteFromList, const CString& strPathName);
 
 	// run program...
-	void RunExeAfterCompile();
-	void RunGDBDebuggerAfterCompile();
-	void RunJavaExeAfterCompile(const CString& strCommandLine);
-	void RunJavaDebuggerAfterCompile();
 
 	void DoConvertTextFormat(CONVERT_TEXT_FORMAT formatText, BOOL bEncode);
 
@@ -502,14 +511,10 @@ protected:
 	int m_nSpaceDelta = 0;
 	int m_nIndicatorPos = 0;
 	int m_nIndicatorCount = 0;
-	int m_nLatestCaretPosition = 0;
-	int m_nIncreaseSelectionSearchFlag = 0;
-	int m_nOriginalMultiCaretColumn = 0;
 	int m_nFirstVisualLineModified = 0;
 	int m_encodingUser = TF_INT;
 	CString m_czLexerFromFile;
 	CString m_strTab;
-	CString m_strSelectedWord;
 	CString m_strCurrentDocLanguageName;
 	BOOL m_bChangedExtensionFile = FALSE;
 	BOOL m_bToggleMoniterFileRealTime = FALSE;
@@ -517,7 +522,6 @@ protected:
 	BOOL m_bIsIndicatorChar = FALSE;
 	BOOL m_bIsDeltaSpaceEnable = FALSE;
 	BOOL m_bDocumentReadOnly = FALSE;
-	BOOL m_bSelectionByMouseDrag = TRUE;
 	BOOL m_bIsWatchFileProcessing = FALSE;
 	BOOL m_bEnableSpellChecker = FALSE;
 	BOOL m_bCtrlPress = FALSE;
@@ -526,26 +530,80 @@ protected:
 	BOOL m_bBackSpaceKeyDown = FALSE;
 	BOOL m_bEnableLargeFileEditMode = FALSE;
 	FILETIME m_FileSystemTime = {};
+
+	// VS Code style selection state (per view, see EditorViewSelection.cpp)
+	enum class SelectionMouseTracking { None, AltAddCursor, ColumnDrag };
+	unsigned int m_nDocModificationCounter = 0;   // incremented on every text change
+	BOOL m_bTextModifiedNotifyPending = FALSE;     // UMW_EDITOR_TEXT_MODIFIED already posted
+	// undo/redo keeps every cursor of a multi-selection edit (Scintilla 5.0 restores a single caret)
+	std::map<int, EditorUndoSelectionEntry> m_UndoSelections; // container undo action token -> selections
+	size_t m_nUndoSelectionStoredRanges = 0;
+	int m_nUndoSelectionNextToken = 0x40000000;    // distinct from other SCI_ADDUNDOACTION tokens (positions)
+	int m_nUndoSelectionOpenToken = -1;            // edit in progress, "after" not recorded yet
+	int m_nUndoSelectionRestoreToken = -1;         // reached by the running undo/redo
+	BOOL m_bUndoSelectionRestoreUndo = TRUE;       // restore "before" (undo) or "after" (redo)
+	std::vector<EditorSelectionSnapshot> m_SmartSelectHistory; // Expand Selection history (for Shrink)
+	EditorSelectionSnapshot m_SmartSelectLastApplied;
+	unsigned int m_nSmartSelectDocVersion = 0;
+	int m_nAddCursorDesiredX = -1; // desired document x (pixels) for chained Add Cursor Above/Below
+	EditorSelectionSnapshot m_AddCursorLastSelections;
+	unsigned int m_nAddCursorDocVersion = 0;
+	std::string m_strOccurrenceWordSession; // word selected from an empty caret => whole word matching
+	BOOL m_bAltComboUsed = FALSE; // swallow the Alt key-up after an Alt shortcut / Alt+Click
+	SelectionMouseTracking m_MouseTracking = SelectionMouseTracking::None;
+	int m_nMouseTrackSelection = -1;
+	int m_nColumnDragAnchor = 0;
+	int m_nColumnDragAnchorVS = 0;
+	DWORD m_dwLastColumnClickTime = 0;
+	CPoint m_ptLastColumnClick;
+	BOOL m_bSelectionInfoDirty = TRUE;
+	CString m_strSelectionInfoCache;
+
+	LRESULT Sci(UINT msg, WPARAM wParam = 0, LPARAM lParam = 0) { return m_EditorCtrl.DoCommand(msg, wParam, lParam); }
+	EditorSelectionSnapshot GetSelectionSnapshot();
+	void ApplySelectionSnapshot(const EditorSelectionSnapshot& snapshot, int nMainSelection);
+	void SetSelectionsInPlace(const EditorSelectionSnapshot& snapshot, int nMainSelection);
+	void ConvertRectangularToMultipleSelection();
+	std::string GetTextBytes(int nStart, int nEnd);
+	std::string GetDocumentEOL();
+	BOOL MoveSelectedLines(int nDirection);
+	BOOL CopySelectedLines(BOOL bDown);
+	void AddCursorVertical(int nDirection);
+	void AddOccurrence(BOOL bForward);
+	int SelectAllOccurrencesOfSelection();
+	int GetOccurrenceSearchFlags(const std::string& strText);
+	BOOL HandleSelectionMouseMessage(MSG* pMsg);
+	BOOL HandleSelectionKeyMessage(MSG* pMsg);
+	void UpdateColumnDrag(CPoint pt);
+	BOOL GetPositionWithVirtualSpace(CPoint pt, int& nPos, int& nVirtualSpace);
+	BOOL IsPointInEditorMargin(CPoint pt);
+	BOOL CopyMultipleSelectionsToClipboard(BOOL bCut);
+	BOOL PasteDistributedToCursors();
+	void ProcessMultiCaretCharAdded(int ch);
+	BOOL ProcessMultiCaretEnter();
+	BOOL ProcessMultiCaretBackspace();
+	CString GetSelectionStatusText();
+	void CaptureUndoSelectionState(EditorUndoSelectionState& state);
+	void RestoreUndoSelectionState(const EditorUndoSelectionState& state);
+	void OnUndoSelectionBeforeModify(int nModificationType);
+	void OnUndoSelectionContainerAction(int nModificationType, int nToken);
+	void ApplyPendingUndoSelection();
 	CEditorCtrl m_EditorCtrl;
+	CMinimapWnd m_Minimap;           // next to the editor (Text Editor > Minimap)
 	// Auto Complete Dataset
 	typedef std::vector<CString> LangKeywordDataset;
 	typedef std::set<CString> AutoCompelteDataset;
 	typedef std::set<CString> UpdateWordsDataset;
-	typedef std::unordered_set<int> MatchedLineDataset;
 	LangKeywordDataset    m_LangKeywordDataset;
 	AutoCompelteDataset   m_AutoCompelteDataset;
 	UpdateWordsDataset    m_UpdateWordsDataset;
-	MatchedLineDataset    m_MatchedLineDataset;
 	CSpellChecker         m_SpellChecker;
-	std::vector<int>	  m_LineMultipleCaretsBuffer;
-	std::unordered_set<int> m_PositionMultipleCaretsBuffer;
-	std::unique_ptr<CVinaTextProgressBar> m_pBuildProgressBar = NULL;
+	// the misspelled word of the open context menu
+	CString               m_SpellMenuWord;
+	Sci_Position          m_SpellMenuStart = 0, m_SpellMenuEnd = 0;
+	std::vector<CString>  m_SpellMenuSuggestions;
 	VINATEXT_SUPPORTED_LANGUAGE m_CurrentDocLanguage = VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_TEXT;
 
-public: // for compiler...
-	BuildSessionInfo m_BuildSessionInfo;
-	void LOG_BUILD_INFO_MESSAGE_SHELL(const CString & strCMD, const CString & m_strCurrentDocLanguageName);
-	void LOG_BUILD_INFO_MESSAGE(const CString& strCMD, const CString& strLanguage, BOOL bDebugMode = FALSE, const CString& strFileBuildconfig = _T(""));
 };
 
 #ifndef _DEBUG  

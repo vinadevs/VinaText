@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "IconManager.h"
 #include "resource.h"
 #include "QuickSearchDialog.h"
 #include "afxdialogex.h"
@@ -22,7 +23,7 @@
 IMPLEMENT_DYNAMIC(CQuickSearchDialog, CDialogEx)
 
 CQuickSearchDialog::CQuickSearchDialog(CWnd* pParent /*=NULL*/)
-	: CDialogEx(IDD_DIALOG_QUICK_SEARCH_AND_REPLACE, pParent)
+	: CDlgBase(IDD_DIALOG_QUICK_SEARCH_AND_REPLACE, pParent)
 {
 	m_pImglist = NULL;
 	m_pFont = NULL;
@@ -41,11 +42,11 @@ CQuickSearchDialog::~CQuickSearchDialog()
 
 void CQuickSearchDialog::DoDataExchange(CDataExchange* pDX)
 {
-	CDialogEx::DoDataExchange(pDX);
+	CDlgBase::DoDataExchange(pDX);
 	DDX_Control(pDX, IDC_TAB_QUICK_SEARCH, m_CTabCtrl);
 }
 
-BEGIN_MESSAGE_MAP(CQuickSearchDialog, CDialogEx)
+BEGIN_MESSAGE_MAP(CQuickSearchDialog, CDlgBase)
 	ON_WM_MOVING()
 	ON_WM_SIZE()
 	ON_NOTIFY(TCN_SELCHANGE, IDC_TAB_QUICK_SEARCH, &CQuickSearchDialog::OnTcnSelchangeTab)
@@ -57,7 +58,7 @@ void CQuickSearchDialog::PostNcDestroy()
 {
 	/*Close & Delete a modeless Dialogs.
 	A proper Way is : Override PostNcDestroy, OnOk() and OnCancel() for the Modeless Dialogs*/
-	CDialogEx::PostNcDestroy();
+	CDlgBase::PostNcDestroy();
 	delete this;
 	CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
 	ASSERT(pFrame);
@@ -68,7 +69,7 @@ void CQuickSearchDialog::PostNcDestroy()
 void CQuickSearchDialog::OnCancel()
 {
 	SaveDialogState();
-	CDialogEx::DestroyWindow();
+	CDlgBase::DestroyWindow();
 }
 
 void CQuickSearchDialog::SetParentView(CEditorView* pEditorView)
@@ -185,7 +186,7 @@ BOOL CQuickSearchDialog::OnInitDialog()
 		}
 	}
 
-	CDialogEx::OnInitDialog();
+	CDlgBase::OnInitDialog();
 
 	GetClientRect(&m_SaveRect);
 
@@ -197,32 +198,35 @@ BOOL CQuickSearchDialog::OnInitDialog()
 	}
 
 	m_pImglist = new CImageList();
-	m_pImglist->Create(16, 16, ILC_COLOR32 | ILC_MASK, 0, 2);
-	m_pImglist->Add(AfxGetApp()->LoadIcon(IDR_SEARCH));
-	m_pImglist->Add(AfxGetApp()->LoadIcon(IDR_REPLACE));
+	if (IconMgr.IsClassic())
+	{
+		m_pImglist->Create(16, 16, ILC_COLOR32 | ILC_MASK, 0, 2);
+		m_pImglist->Add(AfxGetApp()->LoadIcon(IDR_SEARCH));
+		m_pImglist->Add(AfxGetApp()->LoadIcon(IDR_REPLACE));
+	}
 	m_CTabCtrl.SetImageList(m_pImglist);
+	// themed icons: made for the tab background of the current theme (and again when it changes)
+	if (!IconMgr.IsClassic()) m_CTabCtrl.SetThemedIcons({ "search.find", "search.replace" }, 16);
 
-	m_CTabCtrl.InsertItem(0, _T("     Search     "), 0);
-	m_CTabCtrl.InsertItem(1, _T("     Replace     "), 1);
+	// the tabs use the dialog font (Segoe UI); the page dialogs fill the area below the tabs
+	m_CTabCtrl.SetPadding(CSize(Scale(8), Scale(3)));
+	m_CTabCtrl.InsertItem(0, _T("Search"), 0);
+	m_CTabCtrl.InsertItem(1, _T("Replace"), 1);
 
-	m_pFont = new CFont();
-	m_pFont->CreatePointFont(100, _T("Tahoma"));
-	GetDlgItem(IDC_TAB_QUICK_SEARCH)->SetFont(m_pFont, TRUE);
-
-	CRect rect;
-	m_CTabCtrl.GetClientRect(&rect);
+	const CRect rect = TabPageRect();
 
 	// find dialog
 	m_FindDlg.Create(IDD_DLG_QUICK_SEARCH, &m_CTabCtrl);
-	m_FindDlg.SetWindowPos(NULL, 0, 23, rect.Width(), rect.Height(), SWP_SHOWWINDOW | SWP_NOZORDER);
+	m_FindDlg.SetWindowPos(NULL, rect.left, rect.top, rect.Width(), rect.Height(), SWP_SHOWWINDOW | SWP_NOZORDER);
 	m_FindDlg.ShowWindow(SW_SHOW);
 	m_pCurrentTabShow = &m_FindDlg;
 
 	// replace dialog
 	m_FindAndReplaceDlg.Create(IDD_DIALOG_QUICK_REPLACE, &m_CTabCtrl);
-	m_FindAndReplaceDlg.SetWindowPos(NULL, 0, 23, rect.Width(), rect.Height(), SWP_SHOWWINDOW | SWP_NOZORDER);
+	m_FindAndReplaceDlg.SetWindowPos(NULL, rect.left, rect.top, rect.Width(), rect.Height(), SWP_SHOWWINDOW | SWP_NOZORDER);
 	m_FindAndReplaceDlg.ShowWindow(SW_HIDE);
 
+	PlaceCloseButton();
 	UpdateData(FALSE);
 	//attemted an unsupported operation
 	return TRUE;  // return TRUE unless you set the focus to a control 
@@ -231,7 +235,6 @@ BOOL CQuickSearchDialog::OnInitDialog()
 
 void CQuickSearchDialog::OnTcnSelchangeTab(NMHDR * pNMHDR, LRESULT * pResult)
 {
-	// TODO: Add your control notification handler code here
 	if (m_pCurrentTabShow != NULL)
 	{
 		m_pCurrentTabShow->ShowWindow(SW_HIDE);
@@ -270,7 +273,7 @@ void CQuickSearchDialog::OnTcnSelchangeTab(NMHDR * pNMHDR, LRESULT * pResult)
 
 void CQuickSearchDialog::OnMoving(UINT nSide, LPRECT lpRect)
 {
-	CDialogEx::OnMoving(nSide, lpRect);
+	CDlgBase::OnMoving(nSide, lpRect);
 	// Find Current location of the dialog
 	CRect CurRect;
 	GetWindowRect(&CurRect);
@@ -299,9 +302,29 @@ static void OffsetChildWindow(CWnd* child, int dx, int dy, int dw, int dh)
 	child->Invalidate(FALSE);
 }
 
+void CQuickSearchDialog::PlaceCloseButton()
+{
+	// the dialog template gives the X a fixed size: at 150 % scaling it hung below the tab strip
+	CWnd* pClose = GetDlgItem(IDCANCEL);
+	if (!pClose || !m_CTabCtrl.GetSafeHwnd()) return;
+	CRect client;
+	GetClientRect(&client);
+	const int margin = Scale(2);
+	const int size = (std::max)(Scale(12), static_cast<int>(TabPageRect().top) - Scale(1) - margin * 2);
+	// wider than tall: themed buttons keep room on both sides of their text
+	const int width = size + Scale(12);
+	pClose->SetWindowPos(&CWnd::wndTop, client.right - width - margin, margin, width, size, SWP_NOACTIVATE);
+}
+
+CRect CQuickSearchDialog::TabPageRect()
+{
+	// the area of the tab control below its tabs (tab control coordinates: the pages are its children)
+	return m_CTabCtrl.PageRect();
+}
+
 void CQuickSearchDialog::OnSize(UINT nType, int cx, int cy)
 {
-	CDialogEx::OnSize(nType, cx, cy);
+	CDlgBase::OnSize(nType, cx, cy);
 	if (!cx || !cy) return;
 	int dx = cx - m_SaveRect.right;
 	int dy = cy - m_SaveRect.bottom;
@@ -311,13 +334,15 @@ void CQuickSearchDialog::OnSize(UINT nType, int cx, int cy)
 	{
 		m_CTabCtrl.MoveWindow(0, 0, cx, cy);
 	}
+	const CRect page = TabPageRect();
+	PlaceCloseButton();
 	if (m_FindDlg.m_hWnd != NULL)
 	{
-		m_FindDlg.MoveWindow(0, 25, cx, cy);
+		m_FindDlg.MoveWindow(page);
 	}
 	if (m_FindAndReplaceDlg.m_hWnd != NULL)
 	{
-		m_FindAndReplaceDlg.MoveWindow(0, 25, cx, cy);
+		m_FindAndReplaceDlg.MoveWindow(page);
 	}
 	GetClientRect(&m_SaveRect);
 }

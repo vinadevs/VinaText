@@ -65,9 +65,5 @@ CDocument* HostManager::HostApplicaton(const HOST_APP_TYPE& appType, const CStri
 		NULL,
 		bOpenFileMode);
 	}
-	else if (appType == HOST_APP_TYPE::FILE_EXPLORER)
-	{
-		return AppUtils::GetVinaTextApp()->CreateNewFileExplorerDocument(strAppArguments);
-	}
 	return NULL;
 }

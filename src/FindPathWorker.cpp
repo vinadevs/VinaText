@@ -8,11 +8,7 @@
 
 #include "stdafx.h"
 #include "FindPathWorker.h"
-#include "AppUtil.h"
 #include "PathUtil.h"
-#include "OSUtil.h"
-
-constexpr int InitialProgress = 20;
 
 CFindPathWorker::CFindPathWorker(CString strFolder,
 	CString strSearchTarget,
@@ -30,212 +26,222 @@ CFindPathWorker::CFindPathWorker(CString strFolder,
 	CTime EndModifiedDate,
 	CTime StartCreatedDate,
 	CTime EndCreatedDate)
+	: m_strFolder(strFolder), m_strSearchTarget(strSearchTarget), m_bMatchCase(bMatchCase), m_bSearchFileOnly(bSearchFileOnly),
+	m_bSearchWithSize(bSearchWithSize), m_bSearchWitheModifiedDate(bSearchWitheModifiedDate), m_bSearchWitheCreatedDate(bSearchWitheCreatedDate),
+	m_bSearchInSubdirectory(bSearchInSubdirectory), m_bSearchWithoutMatchName(bSearchWithoutMatchName),
+	m_dMinFileSize(dMinFileSize), m_dMaxFileSize(dMaxFileSize),
+	m_StartModifiedDate(StartModifiedDate), m_EndModifiedDate(EndModifiedDate), m_StartCreatedDate(StartCreatedDate), m_EndCreatedDate(EndCreatedDate),
+	m_Filter(strSearchFilter)
 {
-	m_strFolder = strFolder;
-	m_strSearchTarget = strSearchTarget;
-	m_bMatchCase = bMatchCase;
-	m_bSearchFileOnly = bSearchFileOnly;
-	m_bSearchWithSize = bSearchWithSize;
-	m_bSearchWitheModifiedDate = bSearchWitheModifiedDate;
-	m_bSearchWitheCreatedDate = bSearchWitheCreatedDate;
-	m_bSearchInSubdirectory = bSearchInSubdirectory;
-	m_bSearchWithoutMatchName = bSearchWithoutMatchName;
-	m_dMinFileSize = dMinFileSize;
-	m_dMaxFileSize = dMaxFileSize;
-	m_StartModifiedDate = StartModifiedDate;
-	m_EndModifiedDate = EndModifiedDate;
-	m_StartCreatedDate = StartCreatedDate;
-	m_EndCreatedDate = EndCreatedDate;
-	m_FileFilters = AppUtils::SplitterCString(strSearchFilter, ";");
+	m_strSearchTargetLower = m_strSearchTarget;
+	m_strSearchTargetLower.MakeLower();
+	NormalizeFolder();
 }
 
 CFindPathWorker::CFindPathWorker(CString strFolder)
+	: m_strFolder(strFolder)
 {
-	m_strFolder = strFolder;
+	NormalizeFolder();
+}
+
+// backslashes, no trailing backslash except after a drive ("C:\"), as the Path Result window shows locations
+void CFindPathWorker::NormalizeFolder()
+{
+	m_strFolder.Replace(_T('/'), _T('\\'));
+	while (m_strFolder.GetLength() > 3 && m_strFolder.Right(1) == _T("\\")) m_strFolder.Truncate(m_strFolder.GetLength() - 1);
+	if (m_strFolder.GetLength() == 2 && m_strFolder[1] == _T(':')) m_strFolder += _T("\\");
+}
+
+namespace
+{
+	// FindFirstFileEx accepts paths longer than MAX_PATH with the \\?\ prefix
+	CString ListPattern(const CString& strFolder)
+	{
+		CString strPattern = strFolder;
+		if (strPattern.Right(1) != _T("\\")) strPattern += _T("\\");
+		strPattern += _T("*");
+		if (strPattern.GetLength() >= MAX_PATH - 12 && strPattern.Left(4) != _T("\\\\?\\"))
+		{
+			if (strPattern.Left(2) == _T("\\\\")) strPattern = _T("\\\\?\\UNC\\") + strPattern.Mid(2);
+			else strPattern = _T("\\\\?\\") + strPattern;
+		}
+		return strPattern;
+	}
+
+	CString JoinPath(const CString& strFolder, const CString& strName)
+	{
+		return strFolder.Right(1) == _T("\\") ? strFolder + strName : strFolder + _T("\\") + strName;
+	}
+
+	// the entries of one folder, without "." and ".."; false: the folder can't be read
+	template <typename F>
+	bool ForEachEntry(const CString& strFolder, F&& onEntry)
+	{
+		WIN32_FIND_DATAW fd;
+		HANDLE hFind = ::FindFirstFileExW(ListPattern(strFolder), FindExInfoBasic, &fd, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
+		if (hFind == INVALID_HANDLE_VALUE) return false;
+		do
+		{
+			if (fd.cFileName[0] == L'.' && (fd.cFileName[1] == 0 || (fd.cFileName[1] == L'.' && fd.cFileName[2] == 0))) continue;
+			CFindPathWorker::Entry entry;
+			entry.strName = fd.cFileName;
+			entry.dwAttributes = fd.dwFileAttributes;
+			entry.ullSize = (static_cast<ULONGLONG>(fd.nFileSizeHigh) << 32) | fd.nFileSizeLow;
+			entry.ftCreated = fd.ftCreationTime;
+			entry.ftModified = fd.ftLastWriteTime;
+			if (!onEntry(entry)) break;
+		} while (::FindNextFileW(hFind, &fd));
+		::FindClose(hFind);
+		return true;
+	}
+
+	CString SizeText(ULONGLONG ullSize)
+	{
+		std::unique_ptr<char, decltype(&free)> text(PathUtils::SizeMemoryToString(ullSize), &free);
+		return CString(text.get());
+	}
+
+	// a FILETIME (UTC) as a local CTime; false when it is not a valid time
+	bool LocalTime(const FILETIME& ft, CTime& time)
+	{
+		if (ft.dwHighDateTime == 0 && ft.dwLowDateTime == 0) return false;
+		SYSTEMTIME utc, local;
+		if (!::FileTimeToSystemTime(&ft, &utc) || !::SystemTimeToTzSpecificLocalTime(nullptr, &utc, &local)) return false;
+		if (local.wYear < 1971 || local.wYear > 3000) return false;
+		time = CTime(local);
+		return true;
+	}
+}
+
+CString CFindPathWorker::FormatTime(const FILETIME& ft)
+{
+	// the format of the Path Result window (PathUtils::GetFileTimePropertyCString)
+	SYSTEMTIME utc, local;
+	if (!::FileTimeToSystemTime(&ft, &utc) || !::SystemTimeToTzSpecificLocalTime(nullptr, &utc, &local)) return CString();
+	TCHAR bufTime[256] = {}, bufDate[256] = {};
+	::GetTimeFormat(LOCALE_USER_DEFAULT, 0, &local, nullptr, bufTime, _countof(bufTime));
+	::GetDateFormat(LOCALE_USER_DEFAULT, 0, &local, nullptr, bufDate, _countof(bufDate));
+	return CString(bufTime) + _T(" - Date: ") + bufDate;
+}
+
+void CFindPathWorker::SetCurrentPath(const CString& strPath)
+{
+	CSingleLock lock(&m_csPath, TRUE);
+	m_strCurrentPath = strPath;
+}
+
+CString CFindPathWorker::GetCurrentPath() const
+{
+	CSingleLock lock(&m_csPath, TRUE);
+	return m_strCurrentPath;
+}
+
+bool CFindPathWorker::Matches(const Entry& entry) const
+{
+	const bool folder = entry.IsFolder();
+	if (folder && m_bSearchFileOnly) return false;
+	// the filter (for example *.cpp;*.h or !*.obj) applies to the names of files and folders alike: *.* finds both
+	if (!m_Filter.MatchFile(entry.strName)) return false;
+	if (!m_bSearchWithoutMatchName)
+	{
+		if (m_bMatchCase)
+		{
+			if (entry.strName.Find(m_strSearchTarget) < 0) return false;
+		}
+		else
+		{
+			CString strLower = entry.strName;
+			strLower.MakeLower();
+			if (strLower.Find(m_strSearchTargetLower) < 0) return false;
+		}
+	}
+	if (m_bSearchWithSize)
+	{
+		// a folder has no size of its own: a size condition finds files only
+		if (folder) return false;
+		const double size = static_cast<double>(entry.ullSize);
+		if (size < m_dMinFileSize) return false;
+		if (m_dMaxFileSize >= 0 && size > m_dMaxFileSize) return false;
+	}
+	if (m_bSearchWitheModifiedDate)
+	{
+		CTime t;
+		if (!LocalTime(entry.ftModified, t) || t < m_StartModifiedDate || t > m_EndModifiedDate) return false;
+	}
+	if (m_bSearchWitheCreatedDate)
+	{
+		CTime t;
+		if (!LocalTime(entry.ftCreated, t) || t < m_StartCreatedDate || t > m_EndCreatedDate) return false;
+	}
+	return true;
+}
+
+void CFindPathWorker::AddResult(const CString& strFolder, const Entry& entry)
+{
+	PATH_RESULT_DATA data;
+	data._strPathName = entry.strName;
+	data._strLocation = strFolder;
+	data._strPathType = entry.IsFolder() ? _T("Folder") : _T("File");
+	if (!entry.IsFolder()) data._strPathSize = SizeText(entry.ullSize);
+	data._strReadOnly = (entry.dwAttributes & FILE_ATTRIBUTE_READONLY) ? _T("Yes") : _T("No");
+	data._strPathCreatedTime = FormatTime(entry.ftCreated);
+	data._strPathModifiedTime = FormatTime(entry.ftModified);
+	m_pathResultDataList.push_back(std::move(data));
+}
+
+void CFindPathWorker::ListFolder(const CString& strFolder, int nDepth)
+{
+	if (m_bCancel) return;
+	SetCurrentPath(strFolder);
+	std::vector<CString> subFolders;
+	ForEachEntry(strFolder, [&](const Entry& entry)
+	{
+		if (m_bCancel) return false;
+		++m_nChecked;
+		if (Matches(entry))
+		{
+			AddResult(strFolder, entry);
+			++m_nFound;
+		}
+		// symbolic links and junctions to folders are not entered (they can loop back), nor excluded folders
+		if (entry.IsFolder() && !(entry.dwAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && !m_Filter.ExcludeFolder(entry.strName))
+		{
+			subFolders.push_back(JoinPath(strFolder, entry.strName));
+		}
+		return true;
+	});
+	if (!m_bSearchInSubdirectory || nDepth > 512) return;
+	for (const auto& strSub : subFolders)
+	{
+		if (m_bCancel) return;
+		ListFolder(strSub, nDepth + 1);
+	}
 }
 
 void CFindPathWorker::FindPathWithCondition()
 {
-	std::vector<CString> vecPath;
-	m_nFindProgress = InitialProgress;
-	PathUtils::GetAllPathFromFolder(m_strFolder, vecPath, m_bSearchInSubdirectory);
-	m_nTotalSearch = (int)vecPath.size();
-	for (int i = 0; i < vecPath.size(); i++)
-	{
-		if (PathFileExists(vecPath[i]) && CheckFileFilter(vecPath[i]))
-		{
-			// do search file
-			if (m_bSearchFileOnly)
-			{
-				if (PathUtils::IsDirectory(vecPath[i])) continue;
-			}
-			CString strLastLevelPath = PathUtils::GetLastLevelPath(vecPath[i]);
-			if (m_bSearchWithoutMatchName)
-			{
-				GetPathInformation(vecPath[i], strLastLevelPath);
-			}
-			else
-			{
-				if (m_bMatchCase)
-				{
-					if (strLastLevelPath.Find(m_strSearchTarget) != -1)
-					{
-						GetPathInformation(vecPath[i], strLastLevelPath);
-					}
-				}
-				else
-				{
-					CString strOriginalLastLevelPath = strLastLevelPath;
-					strLastLevelPath.MakeLower();
-					if (strLastLevelPath.Find(m_strSearchTarget.MakeLower()) != -1)
-					{
-						GetPathInformation(vecPath[i], strOriginalLastLevelPath);
-					}
-				}
-			}
-		}
-		// update progress
-		m_nFindProgress = InitialProgress + static_cast<int>((i + 1) * 80 / m_nTotalSearch);
-	}
+	m_nFindProgress = -1;
+	ListFolder(m_strFolder, 0);
+	m_nTotalSearch = m_nChecked;
+	m_nFindProgress = 100;
 }
 
 void CFindPathWorker::FindAllFiles()
 {
-	std::vector<CString> vecFilePath;
-	PathUtils::GetAllPathFromFolder(m_strFolder, vecFilePath, FALSE);
-	m_nTotalSearch = (int)vecFilePath.size();
-	for (int i = 0; i < vecFilePath.size(); i++)
+	ForEachEntry(m_strFolder, [&](const Entry& entry)
 	{
-		// do search file
-		if (PathUtils::IsDirectory(vecFilePath[i])) continue;
-
-		PATH_RESULT_DATA data;
-
-		data._strPathName = PathUtils::GetLastLevelPath(vecFilePath[i]);
-		data._strLocation = PathUtils::GetContainerPath(vecFilePath[i]);
-
-		data._strPathType = _T("File");
-		LONGLONG llFileSize = PathUtils::GetFileSize(vecFilePath[i]);
-		data._strPathSize = CString(std::unique_ptr<char>(PathUtils::SizeMemoryToString(llFileSize)).get());
-
-		if (PathUtils::IsFileReadOnly(vecFilePath[i]))
-		{
-			data._strReadOnly += _T("Yes");
-		}
-		else
-		{
-			data._strReadOnly += _T("No");
-		}
-
-		data._strPathCreatedTime = PathUtils::GetFileTimePropertyCString(vecFilePath[i], FILE_TIME_PROPERTY::FILE_TIME_CREATED);
-		data._strPathModifiedTime = PathUtils::GetFileTimePropertyCString(vecFilePath[i], FILE_TIME_PROPERTY::FILE_TIME_LAST_MODIFIED);
-
-		m_pathResultDataList.push_back(data);
-	}
+		++m_nTotalSearch;
+		if (!entry.IsFolder()) AddResult(m_strFolder, entry);
+		return true;
+	});
 }
 
 void CFindPathWorker::FindAllFolders()
 {
-	std::vector<CString> vecFilePath;
-	PathUtils::GetAllPathFromFolder(m_strFolder, vecFilePath, FALSE);
-	m_nTotalSearch = (int)vecFilePath.size();
-	for (int i = 0; i < vecFilePath.size(); i++)
+	ForEachEntry(m_strFolder, [&](const Entry& entry)
 	{
-		// do search folder
-		if (PathUtils::IsDirectory(vecFilePath[i]))
-		{
-			PATH_RESULT_DATA data;
-
-			data._strPathName = PathUtils::GetLastLevelPath(vecFilePath[i]);
-			data._strLocation = PathUtils::GetContainerPath(vecFilePath[i]);
-
-			data._strPathType = _T("Folder");
-
-			if (PathUtils::IsFileReadOnly(vecFilePath[i]))
-			{
-				data._strReadOnly += _T("Yes");
-			}
-			else
-			{
-				data._strReadOnly += _T("No");
-			}
-
-			data._strPathCreatedTime = PathUtils::GetFileTimePropertyCString(vecFilePath[i], FILE_TIME_PROPERTY::FILE_TIME_CREATED);
-			data._strPathModifiedTime = PathUtils::GetFileTimePropertyCString(vecFilePath[i], FILE_TIME_PROPERTY::FILE_TIME_LAST_MODIFIED);
-
-			m_pathResultDataList.push_back(data);
-		}
-	}
-}
-
-int CFindPathWorker::GetCurrentFindProgress() const
-{
-	return m_nFindProgress;
-}
-
-void CFindPathWorker::GetPathInformation(const CString & strPath, const CString & strLastLevelPath)
-{
-	PATH_RESULT_DATA data;
-
-	data._strPathName = strLastLevelPath;
-	data._strLocation = PathUtils::GetContainerPath(strPath);
-	if (PathUtils::IsDirectory(strPath))
-	{
-		data._strPathType = _T("Folder");
-	}
-	else
-	{
-		data._strPathType = _T("File");
-		LONGLONG llFileSize = PathUtils::GetFileSize(strPath);
-		if (m_bSearchWithSize && (llFileSize < m_dMinFileSize || llFileSize > m_dMaxFileSize))
-		{
-			return;
-		}
-		data._strPathSize = CString(std::unique_ptr<char>(PathUtils::SizeMemoryToString(llFileSize)).get());
-	}
-
-	if (PathUtils::IsFileReadOnly(strPath))
-	{
-		data._strReadOnly += _T("Yes");
-	}
-	else
-	{
-		data._strReadOnly += _T("No");
-	}
-
-	if (m_bSearchWitheModifiedDate)
-	{
-		CTime _PathModifiedTime = PathUtils::GetFileTimeProperty(strPath, FILE_TIME_PROPERTY::FILE_TIME_LAST_MODIFIED);
-		if (_PathModifiedTime < m_StartModifiedDate || _PathModifiedTime > m_EndModifiedDate)
-		{
-			return;
-		}
-	}
-
-	if (m_bSearchWitheCreatedDate)
-	{
-		CTime _PathCreatedTime = PathUtils::GetFileTimeProperty(strPath, FILE_TIME_PROPERTY::FILE_TIME_CREATED);
-		if (_PathCreatedTime < m_StartCreatedDate || _PathCreatedTime > m_EndCreatedDate)
-		{
-			return;
-		}
-	}
-
-	data._strPathCreatedTime = PathUtils::GetFileTimePropertyCString(strPath, FILE_TIME_PROPERTY::FILE_TIME_CREATED);
-	data._strPathModifiedTime = PathUtils::GetFileTimePropertyCString(strPath, FILE_TIME_PROPERTY::FILE_TIME_LAST_MODIFIED);
-
-	m_pathResultDataList.push_back(data);
-}
-
-BOOL CFindPathWorker::CheckFileFilter(const CString & strFilePath)
-{
-	if (m_FileFilters.empty()) return TRUE;
-	if (m_FileFilters[0].Trim() == _T("*.*")) return TRUE;
-	CString strFileExt = PathUtils::GetFileExtention(strFilePath);
-	if (std::find_if(m_FileFilters.begin(), m_FileFilters.end(), [&](CString &strExt) {
-		return strExt.Trim().Mid(2) == strFileExt.Trim();
-	}) != m_FileFilters.end()) {
-		return TRUE;
-	}
-	return FALSE;
+		++m_nTotalSearch;
+		if (entry.IsFolder()) AddResult(m_strFolder, entry);
+		return true;
+	});
 }

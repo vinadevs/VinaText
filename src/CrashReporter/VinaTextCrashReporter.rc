@@ -1,0 +1,113 @@
+// VinaTextCrashReporter.exe resources (dialogs scale with the monitor DPI: per-monitor v2 manifest)
+#include <winres.h>
+#include "resource.h"
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+IDI_APP ICON "..\\..\\res\\app.ico"
+
+
+IDD_CRASH DIALOGEX 0, 0, 356, 262
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+EXSTYLE WS_EX_APPWINDOW
+CAPTION "VinaText has encountered an unexpected error"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    ICON            "", IDC_WARNICON, 12, 12, 20, 20, SS_ICON | SS_REALSIZEIMAGE
+    LTEXT           "VinaText has unexpectedly stopped working.", IDC_HEADING, 42, 10, 302, 14, SS_NOPREFIX
+    LTEXT           "A diagnostic crash report has been generated to help the developer identify and fix the problem.\n\nYou can help improve VinaText by reporting this issue on GitHub.", IDC_MESSAGE, 42, 27, 302, 44, SS_NOPREFIX
+    GROUPBOX        "Diagnostic information", IDC_INFO_GROUP, 42, 74, 302, 82
+    LTEXT           "Application version:", IDC_LBL_VERSION, 52, 88, 80, 9, SS_NOPREFIX
+    LTEXT           "", IDC_VAL_VERSION, 136, 88, 200, 9, SS_NOPREFIX | SS_ENDELLIPSIS
+    LTEXT           "Operating system:", IDC_LBL_OS, 52, 101, 80, 9, SS_NOPREFIX
+    LTEXT           "", IDC_VAL_OS, 136, 101, 200, 9, SS_NOPREFIX | SS_ENDELLIPSIS
+    LTEXT           "Exception:", IDC_LBL_EXCEPTION, 52, 114, 80, 9, SS_NOPREFIX
+    LTEXT           "", IDC_VAL_EXCEPTION, 136, 114, 200, 9, SS_NOPREFIX | SS_ENDELLIPSIS
+    LTEXT           "Faulting module:", IDC_LBL_MODULE, 52, 127, 80, 9, SS_NOPREFIX
+    LTEXT           "", IDC_VAL_MODULE, 136, 127, 200, 9, SS_NOPREFIX | SS_ENDELLIPSIS
+    LTEXT           "Crash report:", IDC_LBL_STATUS, 52, 140, 80, 9, SS_NOPREFIX
+    LTEXT           "", IDC_VAL_STATUS, 136, 140, 200, 9, SS_NOPREFIX | SS_ENDELLIPSIS
+    PUSHBUTTON      "View Report &Details...", IDC_DETAILS, 42, 164, 98, 14
+    PUSHBUTTON      "&Copy Diagnostic Summary", IDC_COPY, 144, 164, 98, 14
+    PUSHBUTTON      "Open Report &Folder", IDC_FOLDER, 246, 164, 98, 14
+    PUSHBUTTON      "&Save Diagnostic Report...", IDC_SAVE, 42, 182, 98, 14
+    PUSHBUTTON      "De&lete Report", IDC_DELETE, 144, 182, 98, 14
+    AUTOCHECKBOX    "Start without reopening the previous &documents (safe mode)", IDC_SAFEMODE, 42, 204, 302, 10
+    DEFPUSHBUTTON   "&Report on GitHub...", IDC_GITHUB, 112, 238, 84, 15
+    PUSHBUTTON      "R&estart VinaText", IDC_RESTART, 200, 238, 72, 15
+    PUSHBUTTON      "Close", IDCANCEL, 276, 238, 68, 15
+END
+
+IDD_DETAILS DIALOGEX 0, 0, 420, 300
+STYLE DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX
+CAPTION "Crash Report Details"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    LTEXT           "The diagnostic summary is what you can share. The local information below it, and the crash dump, stay on this computer.", IDC_NOTE, 8, 6, 404, 18, SS_NOPREFIX
+    EDITTEXT        IDC_TEXT, 8, 26, 404, 230, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP
+    AUTOCHECKBOX    "&Include recent log lines (sanitized; review them before you share them)", IDC_INCLUDELOG, 8, 262, 300, 10
+    PUSHBUTTON      "&Copy Diagnostic Summary", IDC_COPY, 236, 280, 104, 14
+    DEFPUSHBUTTON   "Close", IDCANCEL, 344, 280, 68, 14
+END
+
+IDD_GITHUB DIALOGEX 0, 0, 420, 300
+STYLE DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+CAPTION "Report on GitHub"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    LTEXT           "GitHub Issues are public. Only the text below goes into the new issue form; the crash dump is not attached. Review it here, then review and submit the issue on GitHub yourself. A GitHub account is needed to submit it.", IDC_NOTE, 8, 6, 404, 26, SS_NOPREFIX
+    EDITTEXT        IDC_TEXT, 8, 34, 404, 212, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP
+    AUTOCHECKBOX    "&Include recent log lines (sanitized)", IDC_INCLUDELOG, 8, 252, 200, 10
+    LTEXT           "", IDC_SHORTENED, 8, 265, 404, 9, SS_NOPREFIX
+    PUSHBUTTON      "&Search Existing Issues", IDC_SEARCH, 8, 280, 96, 14
+    PUSHBUTTON      "&Copy", IDC_COPY, 196, 280, 68, 14
+    DEFPUSHBUTTON   "&Open GitHub", IDOK, 268, 280, 72, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 344, 280, 68, 14
+END
+
+IDD_MANAGER DIALOGEX 0, 0, 470, 260
+STYLE DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX
+EXSTYLE WS_EX_APPWINDOW
+CAPTION "VinaText Crash Reports"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    LTEXT           "Crash reports stay on this computer. Nothing is sent anywhere unless you report a crash on GitHub yourself.", IDC_NOTE, 8, 6, 380, 18, SS_NOPREFIX
+    CONTROL         "", IDC_LIST, "SysListView32", LVS_REPORT | LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP, 8, 26, 380, 212
+    PUSHBUTTON      "&Details...", IDC_DETAILS, 394, 26, 68, 14
+    PUSHBUTTON      "&Report on GitHub...", IDC_GITHUB, 394, 44, 68, 14
+    PUSHBUTTON      "&Mark as Reported", IDC_MARK, 394, 62, 68, 14
+    PUSHBUTTON      "&Copy Summary", IDC_COPY, 394, 80, 68, 14
+    PUSHBUTTON      "&Export...", IDC_SAVE, 394, 98, 68, 14
+    PUSHBUTTON      "De&lete", IDC_DELETE, 394, 122, 68, 14
+    PUSHBUTTON      "Delete &All...", IDC_DELETEALL, 394, 140, 68, 14
+    PUSHBUTTON      "Open &Folder", IDC_FOLDER, 394, 164, 68, 14
+    PUSHBUTTON      "Close", IDCANCEL, 394, 224, 68, 14
+    LTEXT           "", IDC_STATUS, 8, 243, 454, 10, SS_NOPREFIX | SS_ENDELLIPSIS
+END
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 2,0,0,0
+ PRODUCTVERSION 2,0,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "Vinadevs"
+            VALUE "FileDescription", "VinaText Crash Reporter"
+            VALUE "FileVersion", "2.0.0.0"
+            VALUE "InternalName", "VinaTextCrashReporter.exe"
+            VALUE "LegalCopyright", "Copyright (C) 2023-2026 Vinadevs. MIT License."
+            VALUE "OriginalFilename", "VinaTextCrashReporter.exe"
+            VALUE "ProductName", "VinaText"
+            VALUE "ProductVersion", "2.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

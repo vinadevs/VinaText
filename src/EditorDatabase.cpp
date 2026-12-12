@@ -41,16 +41,6 @@ void CLanguageDatabase::SetLanguageAutoComplete(const CString & str)
 	m_strKeyWords = str;
 }
 
-void CLanguageDatabase::SetCompilerPath(const CString & str)
-{
-	m_strCompilerPath = str;
-}
-
-void CLanguageDatabase::SetDebuggerPath(const CString & str)
-{
-	m_steDebuggerPath = str;
-}
-
 CString CLanguageDatabase::GetLanguageName() const
 {
 	return m_strLanguageName;
@@ -79,14 +69,4 @@ CString CLanguageDatabase::GetLanguageCommentEnd() const
 CString CLanguageDatabase::GetLanguageKeyWords() const
 {
 	return m_strKeyWords;
-}
-
-CString CLanguageDatabase::GetCompilerPath() const
-{
-	return m_strCompilerPath;
-}
-
-CString CLanguageDatabase::GetDebuggerPath() const
-{
-	return m_steDebuggerPath;
 }

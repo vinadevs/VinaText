@@ -1,0 +1,40 @@
+// VinaTextCrashReporter resources
+#pragma once
+
+#define IDI_APP                 101
+#define IDD_CRASH               200
+#define IDD_DETAILS             201
+#define IDD_GITHUB              202
+#define IDD_MANAGER             203
+
+#define IDC_WARNICON            1000
+#define IDC_HEADING             1001
+#define IDC_MESSAGE             1002
+#define IDC_INFO_GROUP          1003
+#define IDC_VAL_VERSION         1004
+#define IDC_VAL_OS              1005
+#define IDC_VAL_EXCEPTION       1006
+#define IDC_VAL_MODULE          1007
+#define IDC_VAL_STATUS          1008
+#define IDC_SAFEMODE            1009
+#define IDC_DETAILS             1010
+#define IDC_COPY                1011
+#define IDC_FOLDER              1012
+#define IDC_SAVE                1013
+#define IDC_DELETE              1014
+#define IDC_GITHUB              1015
+#define IDC_RESTART             1016
+#define IDC_TEXT                1017
+#define IDC_INCLUDELOG          1018
+#define IDC_SEARCH              1019
+#define IDC_NOTE                1020
+#define IDC_LIST                1021
+#define IDC_MARK                1022
+#define IDC_DELETEALL           1023
+#define IDC_STATUS              1024
+#define IDC_LBL_VERSION         1025
+#define IDC_LBL_OS              1026
+#define IDC_LBL_EXCEPTION       1027
+#define IDC_LBL_MODULE          1028
+#define IDC_LBL_STATUS          1029
+#define IDC_SHORTENED           1030

@@ -22,7 +22,6 @@ public:
 	BOOL IsPreviewMode() const;
 	void SetPreviewMode(BOOL bFlag);
 	void PreprocessSaveFile(LPCTSTR lpszPathName);
-	void OnFileSendMailEx(); // enable email
 
 	// Implementation
 public:

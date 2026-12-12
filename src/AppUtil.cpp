@@ -7,32 +7,54 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
+#include "Log.h"
 #include "AppUtil.h"
+#include "DialogTheme.h"
 #include "PathUtil.h"
 #include "OSUtil.h"
 #include "VinaTextApp.h"
 #include "MainFrm.h"
 #include "EditorDoc.h"
 #include "EditorView.h"
+#include "MinimapWnd.h"
 #include "ImageDoc.h"
 #include "PdfDoc.h"
 #include "MediaDoc.h"
-#include "FileExplorerDoc.h"
 #include "HostDoc.h"
-#include "WebDoc.h"
 #include "FileUtil.h"
 #include "AppSettings.h"
 #include "TemporarySettings.h"
-#include "tinyXml\tinyxml.h"
 #include "StringHelper.h"        
 #include <imm.h>
+#include "TerminalCtrl.h"
 #include "afxtaskdialog.h"
+#include "MarkdownPreview.h"
+#include "TextCompare.h"
 
 #pragma warning(disable:4996)
 
 ///////////////// EDITOR HELPERS //////////////////////////
 
 static unsigned int g_uiCodePage = CP_THREAD_ACP;	
+
+bool AppUtils::OpenClipboardPatiently(HWND hOwner, DWORD dwTimeoutMs)
+{
+	const ULONGLONG start = ::GetTickCount64();
+	for (;;)
+	{
+		if (::OpenClipboard(hOwner)) return true;
+		if (::GetTickCount64() - start >= dwTimeoutMs) return false;
+		::Sleep(10);
+	}
+}
+
+bool AppUtils::WaitForClipboard(HWND hOwner, DWORD dwTimeoutMs)
+{
+	if (!OpenClipboardPatiently(hOwner, dwTimeoutMs)) return false;
+	::CloseClipboard();
+	return true;
+}
 
 CString AppUtils::ColorToRGBCString(COLORREF color)
 {
@@ -731,26 +753,6 @@ void AppUtils::ToRandomCase(std::wstring & str)
 	}
 }
 
-BOOL AppUtils::TinyXML2Format(const CString & strFile)
-{
-	TiXmlDocument doc;
-	doc.LoadFile(CStringToStd(strFile).c_str());
-	if (doc.Error())
-	{
-		char str[512];
-		memset(str, '\0', 512);
-		sprintf(str, "[Format Information] Error in %s: %s\n", doc.Value(), doc.ErrorDesc());
-		CString strErrorMessage(str);
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strErrorMessage);
-		return FALSE;
-	}
-	if (doc.SaveFile())
-	{
-		return TRUE;
-	}
-	return FALSE;
-}
-
 void AppUtils::CreateNewEditorWithText(const CString & strTitle, const CString & strText)
 {
 	GetVinaTextApp()->OnFileNewEditor();
@@ -1123,29 +1125,6 @@ CDocument* AppUtils::GetExistedDocument(CString strFile)
 	return NULL;
 }
 
-CDocument* AppUtils::GetExistedWebDocument(const CString& strTitle)
-{
-	if (!strTitle.IsEmpty())
-	{
-		POSITION posTemplate = AfxGetApp()->GetFirstDocTemplatePosition();
-		while (posTemplate)
-		{
-			CDocTemplate* doctempl = AfxGetApp()->GetNextDocTemplate(posTemplate);
-			if (!doctempl) return NULL;
-			POSITION posDoc = doctempl->GetFirstDocPosition();
-			while (posDoc)
-			{
-				CDocument* pDocTarget = doctempl->GetNextDoc(posDoc);
-				if (pDocTarget && pDocTarget->GetTitle() == strTitle && pDocTarget->IsKindOf(RUNTIME_CLASS(CWebDoc)))
-				{
-					return pDocTarget;
-				}
-			}
-		}
-	}
-	return NULL;
-}
-
 CDocument * AppUtils::GetDocumentFromTitle(const CString& strTitle)
 {
 	if (!strTitle.IsEmpty())
@@ -1272,12 +1251,18 @@ void AppUtils::CloseDeletedDocument(CView * pCloseView, const CString & strFileD
 void AppUtils::CloseAllDocument()
 {
 	int nAnwser = IDNO;
-	if (GetModifiedDocumentCount() > 1)
+	if (GetModifiedDocumentCount() > 0) // also with a single modified document: it was closed without asking
 	{
-		nAnwser = AfxMessageBox(_T("Do you want to save all modified files?"), MB_YESNOCANCEL | MB_ICONINFORMATION);
+		nAnwser = Msg::Show("File.CloseAll.SaveChanges", { { L"count", GetModifiedDocumentCount() } });
 		if (IDYES == nAnwser)
 		{
-			SaveAllModifiedDocuments();
+			if (!SaveAllModifiedDocuments())
+			{
+				// never close a document whose save failed or was cancelled
+				CloseAllDocumentUnmodified();
+				Msg::Show("File.CloseAll.SomeNotSaved");
+				return;
+			}
 			AfxGetApp()->CloseAllDocuments(TRUE);
 			return;
 		}
@@ -1536,13 +1521,13 @@ BOOL AppUtils::CanCloseAllDocumentRight(CView * pActiveView)
 	return FALSE;
 }
 
-void AppUtils::SaveAllModifiedDocuments(BOOL bIsClosingApp/* = FALSE*/)
+BOOL AppUtils::SaveAllModifiedDocuments(BOOL bIsClosingApp/* = FALSE*/)
 {
 	POSITION posTemplate = AfxGetApp()->GetFirstDocTemplatePosition();
 	while (posTemplate)
 	{
 		CDocTemplate *doctempl = AfxGetApp()->GetNextDocTemplate(posTemplate);
-		if (!doctempl) return;
+		if (!doctempl) return FALSE;
 		POSITION posDoc = doctempl->GetFirstDocPosition();
 		while (posDoc)
 		{
@@ -1568,34 +1553,13 @@ void AppUtils::SaveAllModifiedDocuments(BOOL bIsClosingApp/* = FALSE*/)
 			}
 		}
 	}
-	if (!bIsClosingApp) LOG_OUTPUT_MESSAGE_COLOR(_T("> Saved all modified documents..."));
-}
-
-void AppUtils::BackupAllModifiedDocuments(BOOL bIsClosingApp/* = FALSE*/)
-{
-	POSITION posTemplate = AfxGetApp()->GetFirstDocTemplatePosition();
-	while (posTemplate)
+	const int nNotSaved = GetModifiedDocumentCount();
+	if (!bIsClosingApp)
 	{
-		CDocTemplate* doctempl = AfxGetApp()->GetNextDocTemplate(posTemplate);
-		if (!doctempl) return;
-		POSITION posDoc = doctempl->GetFirstDocPosition();
-		while (posDoc)
-		{
-			CDocument* pDoc = doctempl->GetNextDoc(posDoc);
-			if (pDoc && pDoc->IsModified())
-			{
-				if (pDoc->IsKindOf(RUNTIME_CLASS(CEditorDoc)))
-				{
-					CEditorDoc* pEditorDoc = dynamic_cast<CEditorDoc*>(pDoc);
-					if (pEditorDoc)
-					{
-						pEditorDoc->OnFileBackUp();
-					}
-				}
-			}
-		}
+		if (nNotSaved == 0) Log::Write(Log::Level::Info, Log::Component::Documents, _T("Saved all modified documents."));
+		else Log::Writef(Log::Level::Info, Log::Component::FileIO, _T("%d document(s) not saved (failed or cancelled)"), nNotSaved);
 	}
-	if (!bIsClosingApp) LOG_OUTPUT_MESSAGE_COLOR(_T("> Backed up all modified documents..."));
+	return nNotSaved == 0;
 }
 
 CDocument* AppUtils::CreateDocumentFromFile(const CString & strFile)
@@ -1630,19 +1594,10 @@ CDocument * AppUtils::CreateDocumentCheckFileExistence(const CString & strFile)
 	const int REPLACE_FILE_ID = 201;
 	const int OPEN_FILE_ID = 202;
 	const int CANCEL_ID = 203;
-	auto fTaskReplaceDialog = [&](const CString& strFileName) -> BOOL
+	auto fTaskReplaceDialog = [&](const CString& strFileName) -> int
 	{
-		CString strMessage = _T("[Warning] The location already has a file named \"%s\". Please choose your option:");
-		strMessage.Format(strMessage, strFileName);
-		CTaskDialog dlg(_T(""), strMessage, _T("VinaText"), 0/*TDCBF_OK_BUTTON*/);
-		dlg.SetMainIcon(TD_WARNING_ICON);
-		dlg.AddCommandControl(REPLACE_FILE_ID, _T("Replace this file"));
-		dlg.AddCommandControl(OPEN_FILE_ID, _T("Open this file"));
-		dlg.AddCommandControl(CANCEL_ID, _T("Cancel"));
-		dlg.SetDialogWidth(300);
-		dlg.SetDefaultCommandControl(REPLACE_FILE_ID);
-		dlg.DoModal();
-		return dlg.GetSelectedCommandControlID();
+		const int answer = Msg::Show("File.Create.Exists", { { L"file", strFileName } });
+		return answer == IDYES ? REPLACE_FILE_ID : (answer == IDNO ? OPEN_FILE_ID : CANCEL_ID);
 	};
 
 	if (!PathFileExists(strFile))
@@ -1769,10 +1724,6 @@ std::vector<CDocument*> AppUtils::GetAllDocumentTypes(DOCUMENT_TYPE type)
 						vecDocs.push_back(pDocTarget);
 					}
 					else if (type == DOCUMENT_TYPE::DOC_HOST && pDocTarget->IsKindOf(RUNTIME_CLASS(CHostDoc)))
-					{
-						vecDocs.push_back(pDocTarget);
-					}
-					else if (type == DOCUMENT_TYPE::DOC_EXPLORER && pDocTarget->IsKindOf(RUNTIME_CLASS(CFileExplorerDoc)))
 					{
 						vecDocs.push_back(pDocTarget);
 					}
@@ -1943,10 +1894,6 @@ int AppUtils::GetDocumentTypeCount(DOCUMENT_TYPE type)
 						nCount++;
 					}
 					else if (type == DOCUMENT_TYPE::DOC_HOST && pDocTarget->IsKindOf(RUNTIME_CLASS(CHostDoc)))
-					{
-						nCount++;
-					}
-					else if (type == DOCUMENT_TYPE::DOC_EXPLORER && pDocTarget->IsKindOf(RUNTIME_CLASS(CFileExplorerDoc)))
 					{
 						nCount++;
 					}
@@ -2282,27 +2229,6 @@ CString AppUtils::GetLanguageStringName(VINATEXT_SUPPORTED_LANGUAGE language)
 	return strLanguage;
 }
 
-const VINATEXT_SUPPORTED_LANGUAGE arrLangSupportDebugger[] = {
-	VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C,
-	VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP,
-	VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PYTHON,
-	VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVASCRIPT,
-	VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PASCAL,
-	// update more...
-};
-
-BOOL AppUtils::IsLanguageSupportDebugger(VINATEXT_SUPPORTED_LANGUAGE language)
-{
-	for (int i = 0; i < _countof(arrLangSupportDebugger); ++i)
-	{
-		if (language == arrLangSupportDebugger[i])
-		{
-			return TRUE;
-		}
-	}
-	return FALSE;
-}
-
 const VINATEXT_SUPPORTED_LANGUAGE arrLangSupportErrorAnnotation[] = {
 	VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C,
 	VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP,
@@ -2341,7 +2267,7 @@ BOOL AppUtils::IsLanguageSupportLexer(VINATEXT_SUPPORTED_LANGUAGE language)
 	return FALSE;
 }
 
-void AppUtils::UpdateSettingsForVinatext()
+void AppUtils::UpdateSettingsForVinatext(BOOL bKeepIndentation)
 {
 	POSITION posTemplate = AfxGetApp()->GetFirstDocTemplatePosition();
 	while (posTemplate)
@@ -2363,7 +2289,22 @@ void AppUtils::UpdateSettingsForVinatext()
 							CEditorCtrl* pEditor = pTmpDoc->GetEditorCtrl();
 							if (pEditor)
 							{
+								// choices made for this document only (View menu) stay as they are
+								std::vector<int> hiddenMargins;
+								for (int i = 0; i < VINATEXT_MAXIMUM_MARGIN; ++i)
+									if (pEditor->DoCommand(SCI_GETMARGINWIDTHN, i) == 0) hiddenMargins.push_back(i);
+								const auto nGuides = pEditor->DoCommand(SCI_GETINDENTATIONGUIDES);
+								const auto nUseTabs = pEditor->DoCommand(SCI_GETUSETABS), nTabWidth = pEditor->DoCommand(SCI_GETTABWIDTH), nIndent = pEditor->DoCommand(SCI_GETINDENT);
 								pEditor->InitilizeSetting(pTmpDoc->GetDocLanguageDatabase());
+								if (CEditorView* pView = pTmpDoc->GetEditorView()) pView->UpdateSpellCheckerSettings();
+								if (bKeepIndentation)
+								{
+									pEditor->DoCommand(SCI_SETUSETABS, nUseTabs);
+									pEditor->DoCommand(SCI_SETTABWIDTH, nTabWidth);
+									pEditor->DoCommand(SCI_SETINDENT, nIndent);
+								}
+								for (int i : hiddenMargins) pEditor->DoCommand(SCI_SETMARGINWIDTHN, i, 0);
+								pEditor->DoCommand(SCI_SETINDENTATIONGUIDES, nGuides);
 							}
 						}
 					}
@@ -2371,101 +2312,21 @@ void AppUtils::UpdateSettingsForVinatext()
 			}
 		}
 	}
+	CMinimapWnd::ApplySettingsToAll(); // every minimap (split views too): settings, colors, width
+	CTerminalCtrl::ApplySettingsToAll(); // terminal tabs: colors, fonts, scrollback
+	UpdatePanesForSettings();
+}
+
+void AppUtils::UpdatePanesForSettings()
+{
+	DialogTheme::NotifyThemeChanged(); // open dialogs take the new colors
+	MarkdownPreview::OnSettingsChanged(); // Markdown previews: theme, syntax colors, Markdown settings
+	TextCompare::OnSettingsChanged();     // comparisons: theme, syntax colors, Text Compare settings
 	UPDATE_MAIN_FRAME(MAIN_FRAME_UPDATE_MSG::MAIN_FRAME_UPDATE_ALL_DOCKPANE,
 		MAIN_FRAME_UPDATE_HINT::MAIN_FRAME_UPDATE_HINT_SETTING_CHANGED);
 }
 
 ///////////////// GLOBAL HELPERS //////////////////////////
-
-void LOG_MESSAGE(LOG_TARGET target, LPCTSTR lpszMsg, COLORREF col)
-{
-	CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-	if (pFrame)
-	{
-		pFrame->PrintMessage(target, lpszMsg, col);
-	}
-}
-
-void LOG_OUTPUT_MESSAGE_LAST_ERROR()
-{
-	LOG_MESSAGE(LOG_TARGET::MESSAGE_WINDOW, _T("> ") + OSUtils::GetLastErrorAsString(), BasicColors::orange);
-}
-
-void LOG_OUTPUT_MESSAGE_COLOR(LPCTSTR lpszMsg, COLORREF col)
-{
-	LOG_MESSAGE(LOG_TARGET::MESSAGE_WINDOW, lpszMsg, col);
-}
-
-void LOG_OUTPUT_MESSAGE_FORMAT(const TCHAR* Fmt, ...)
-{
-	va_list args;
-	va_start(args, Fmt);
-	CString strMsg;
-	strMsg.FormatV(Fmt, args);
-	va_end(args);
-	COLORREF col = IS_LIGHT_THEME ? BasicColors::black : BasicColors::white;
-	LOG_MESSAGE(LOG_TARGET::MESSAGE_WINDOW, strMsg, col);
-}
-
-void LOG_OUTPUT_MESSAGE_WITH_TIME(LPCTSTR lpszMsg, COLORREF col)
-{
-	CString strCurrentTime = _T(" : ") + OSUtils::DateToCStringABDHMSY(OSUtils::GetCurrentTimeEx());
-	LOG_MESSAGE(LOG_TARGET::MESSAGE_WINDOW, lpszMsg + strCurrentTime, col);
-}
-
-void LOG_BUILD_MESSAGE_COLOR(LPCTSTR lpszMsg, COLORREF col)
-{
-	LOG_MESSAGE(LOG_TARGET::BUILD_WINDOW, lpszMsg, col);
-}
-
-void LOG_BUILD_MESSAGE_FORMAT(const TCHAR * Fmt, ...)
-{
-	va_list args;
-	va_start(args, Fmt);
-	CString strMsg;
-	strMsg.FormatV(Fmt, args);
-	va_end(args);
-	COLORREF col = IS_LIGHT_THEME ? BasicColors::black : BasicColors::white;
-	LOG_MESSAGE(LOG_TARGET::BUILD_WINDOW, strMsg, col);
-}
-
-void LOG_OUTPUT_MESSAGE_ACTIVE_PANE(LPCTSTR lpszMsg, COLORREF col)
-{
-	CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-	if (pFrame)
-	{
-		pFrame->PrintMessage(LOG_TARGET::MESSAGE_WINDOW, lpszMsg, col);
-		pFrame->ActiveDockPane(DOCKABLE_PANE_TYPE::LOG_MESSAGE_PANE);
-	}
-}
-
-void LOG_BUILD_MESSAGE_ACTIVE_PANE(LPCTSTR lpszMsg, COLORREF col)
-{
-	CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-	if (pFrame)
-	{
-		pFrame->PrintMessage(LOG_TARGET::BUILD_WINDOW, lpszMsg, col);
-		pFrame->ActiveDockPane(DOCKABLE_PANE_TYPE::BUILD_PANE);
-	}
-}
-
-void LOG_MESSAGE_FROM_THREAD(LOG_TARGET target, CMainFrame* pFrame, LPCTSTR lpszMsg, COLORREF col, CDocument * pDoc)
-{
-	if (pFrame)
-	{
-		pFrame->PrintMessage(target, lpszMsg, col);
-	}
-}
-
-int AfxMessageBoxFormat(int MB_ICON, const TCHAR * Fmt, ...)
-{
-	va_list args;
-	va_start(args, Fmt);
-	CString strMsg;
-	strMsg.FormatV(Fmt, args);
-	va_end(args);
-	return AfxMessageBox(strMsg, MB_ICON);
-}
 
 CString AfxCStringFormat(const TCHAR * Fmt, ...)
 {

@@ -10,27 +10,6 @@
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// for save as image
-//
-
-class CImageSaveDialog : public CFileDialog
-{
-public:
-	// Constructors
-	CImageSaveDialog(BOOL bOpenFileDialog, // TRUE for FileOpen, FALSE for FileSaveAs
-		LPCTSTR lpszDefExt = NULL,
-		LPCTSTR lpszFileName = NULL,
-		DWORD dwFlags = OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT,
-		LPCTSTR lpszFilter = NULL,
-		CWnd* pParentWnd = NULL,
-		DWORD dwSize = 0,
-		BOOL bVistaStyle = TRUE);
-
-	virtual void OnTypeChange();
-};
-
-/////////////////////////////////////////////////////////////////////////////
-//
 // for save as text
 //
 

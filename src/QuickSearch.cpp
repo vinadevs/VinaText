@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
 #include "Resource.h"
 #include "QuickSearch.h"
 #include "afxdialogex.h"
@@ -26,7 +27,7 @@
 IMPLEMENT_DYNAMIC(CQuickSearch, CDialogEx)
 
 CQuickSearch::CQuickSearch(CWnd* pParent /*=NULL*/)
-	: CDialogEx(IDD_DLG_QUICK_SEARCH, pParent)
+	: CDlgBase(IDD_DLG_QUICK_SEARCH, pParent)
 {
 }
 
@@ -78,7 +79,7 @@ unsigned int CQuickSearch::GetSearchOption()
 
 void CQuickSearch::DoDataExchange(CDataExchange* pDX)
 {
-	CDialogEx::DoDataExchange(pDX);
+	CDlgBase::DoDataExchange(pDX);
 	DDX_Control(pDX, ID_EDITOR_QUICK_SEARCH_COMBO, m_comboSearchWhat);
 	DDX_Control(pDX, ID_EDITOR_QUICK_SEARCH_OPTION_COMBO, m_comboSearchOption);
 	DDX_Control(pDX, ID_EDITOR_QUICK_SEARCH_RESULT_COMBO, m_comboSearchResult);
@@ -86,7 +87,7 @@ void CQuickSearch::DoDataExchange(CDataExchange* pDX)
 
 BOOL CQuickSearch::OnInitDialog()
 {
-	CDialogEx::OnInitDialog();
+	CDlgBase::OnInitDialog();
 	InitComboSearchOption();
 	InitComboSearchResult();
 	m_comboSearchWhat.SetCueBanner(_T("target..."));
@@ -127,10 +128,10 @@ BOOL CQuickSearch::PreTranslateMessage(MSG * pMsg)
 			}
 		}
 	}
-	return CDialogEx::PreTranslateMessage(pMsg);
+	return CDlgBase::PreTranslateMessage(pMsg);
 }
 
-BEGIN_MESSAGE_MAP(CQuickSearch, CDialogEx)
+BEGIN_MESSAGE_MAP(CQuickSearch, CDlgBase)
 	ON_CBN_EDITCHANGE(ID_EDITOR_QUICK_SEARCH_COMBO, &CQuickSearch::OnSearchEditChange)
 	ON_BN_CLICKED(ID_EDITOR_QUICK_SEARCH_NEXT, &CQuickSearch::OnBnClickedEditorQuickSearchNext)
 	ON_BN_CLICKED(ID_EDITOR_QUICK_SEARCH_PREVIOUS, &CQuickSearch::OnBnClickedEditorQuickSearchPrevious)
@@ -268,7 +269,7 @@ void CQuickSearch::OnBnClickedEditorQuickSearchAll()
 	}
 	if (bCantFoundWord)
 	{
-		::MessageBox(AfxGetMainWnd()->m_hWnd, AfxCStringFormat(_T("Word not found: %s"), strSearchWhat), _T("Search All Text"), MB_ICONINFORMATION);
+		Msg::Show("Search.NoResults", { { L"text", strSearchWhat } });
 		m_comboSearchWhat.SetFocus();
 	}
 }
@@ -361,6 +362,8 @@ void CQuickSearch::OnCbnSelchangeEditorQuickSearchCombo()
 		{
 			if (AppSettingMgr.m_bEnableAutoSearchWhenTyping)
 			{
+				// typing extends the current match: search again from its start, not from its end
+				pView->GetEditorCtrl()->GotoPosition(pView->GetEditorCtrl()->GetSelectionStartPosition());
 				pView->RenderIndicatorWordsAndCount(strSearchWhat, m_nSearchOptions);
 				DoSearchNext(strSearchWhat, TRUE, FALSE);
 			}
@@ -477,6 +480,8 @@ void CQuickSearch::OnSearchEditChange()
 		{
 			if (AppSettingMgr.m_bEnableAutoSearchWhenTyping)
 			{
+				// typing extends the current match: search again from its start, not from its end
+				pView->GetEditorCtrl()->GotoPosition(pView->GetEditorCtrl()->GetSelectionStartPosition());
 				pView->RenderIndicatorWordsAndCount(strSearchWhat, m_nSearchOptions);
 				DoSearchNext(strSearchWhat, TRUE, FALSE);
 			}

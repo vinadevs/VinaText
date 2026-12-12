@@ -7,6 +7,10 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "MenuUtils.h"
+#include "Messages.h"
+#include "Log.h"
+#include "IconManager.h"
 // SHARED_HANDLERS can be defined in an ATL project implementing preview, thumbnail
 // and search filter handlers and allows sharing of document code with that project.
 #ifndef SHARED_HANDLERS
@@ -16,21 +20,20 @@
 #include "MainFrm.h"
 #include "EditorDoc.h"
 #include "EditorView.h"
+#include "EncodingCatalog.h"
+#include <unordered_set>
+#include "CodePageMFCDlg.h"
 
 #include "GuiUtils.h"
 #include "AppUtil.h"
 #include "RAIIUtils.h"
-#include "MultiThreadWorker.h"
-#include "VinaTextProgressBar.h"
 #include "EditorDatabase.h"
 #include "AppSettings.h"
 #include "TemporarySettings.h"
 #include "SearchEngine.h"
-#include "DirectoryNotifier.h"
-#include "Debugger.h"
-#include "Compiler.h"
 #include "TextFormatConverter.h"
-#include "WebHandler.h"
+#include <bitset>
+#include <random>
 #include "Textfile.h"
 #include "StringHelper.h"
 
@@ -45,7 +48,11 @@
 #include "BookMarkPathDlg.h"
 #include "QuickGotoLine.h"
 
-#include "LocalizationHandler.h"
+#include "LanguageModeDlg.h"
+#include "SyntaxConfigDlg.h"
+#include "MarkdownPreview.h"
+#include "TextCompare.h"
+
 
 #pragma warning(disable:4996 4127)
 
@@ -62,11 +69,11 @@
 #define START_SPELL_CHECKER_TIMER (WM_APP + 314)
 #define SPELL_CHECKER_INTERVAL 500
 
-// tracking bar
-#define TRACKING_BAR_LEFT_POSITION 5
-#define TRACKING_BAR_LINE_WIDTH 3
-#define TRACKING_BAR_OFFSET_TOP 25
-#define TRACKING_BAR_OFFSET_BOTTOM 90
+// a new document: the keyboard goes to its editor once the creation is over (see RequestEditorFocus)
+#define EDITOR_FOCUS_TIMER (WM_APP + 315)
+#define EDITOR_FOCUS_INTERVAL 120
+#define EDITOR_FOCUS_RETRIES 4
+
 
 // keep current view
 #define BACKUP_VISIBLE_EDITOR_STATE \
@@ -102,8 +109,267 @@
 // verify sync view actions
 #define VERIFY_SYNC_ACTION_VIEW \
 if (AppUtils::GetDocumentTypeCount(DOCUMENT_TYPE::DOC_EDITOR) == 1) { \
-	AfxMessageBox(_T("This operation requests at least 2 opened text files!")); \
+	Msg::Show("Editor.Sync.NeedTwoDocuments"); \
 	return; \
+}
+
+// Edit > Remove: drops the words of line already in seen (words are split at spaces and tabs).
+// The indentation and the spacing between the kept words stay as they were.
+static CString RemoveDuplicateWords(const CString& line, std::unordered_set<std::wstring>& seen, bool bIgnoreCase)
+{
+	CString out;
+	int i = 0;
+	const int n = line.GetLength();
+	auto isGap = [](TCHAR c) { return c == _T(' ') || c == _T('\t'); };
+	while (i < n && isGap(line[i])) ++i;
+	out = line.Left(i); // the indentation
+	bool bAnyWord = false;
+	CString gap;
+	while (i < n)
+	{
+		int w = i;
+		while (i < n && !isGap(line[i])) ++i;
+		CString word = line.Mid(w, i - w);
+		CString key = word;
+		if (bIgnoreCase) key.MakeLower();
+		if (seen.insert(std::wstring(key)).second)
+		{
+			if (bAnyWord) out += gap;
+			out += word;
+			bAnyWord = true;
+		}
+		w = i;
+		while (i < n && isGap(line[i])) ++i;
+		gap = line.Mid(w, i - w);
+	}
+	if (bAnyWord) out += gap; // the trailing spaces
+	else out.Empty();          // every word was a duplicate: the line is left empty
+	return out;
+}
+
+// Edit > Convert Case: upper or lower case in the user's language (every alphabet, not only A to Z)
+static CString MapLetterCase(const CString& s, DWORD flags)
+{
+	if (s.IsEmpty()) return s;
+	flags |= LCMAP_LINGUISTIC_CASING;
+	const int n = LCMapStringEx(LOCALE_NAME_USER_DEFAULT, flags, s, s.GetLength(), NULL, 0, NULL, NULL, 0);
+	if (n <= 0) return s;
+	CString out;
+	LCMapStringEx(LOCALE_NAME_USER_DEFAULT, flags, s, s.GetLength(), out.GetBuffer(n), n, NULL, NULL, 0);
+	out.ReleaseBuffer(n);
+	return out;
+}
+
+// a new word starts at s[i]: helloWorld (lower to upper), XMLParser (the last capital before lower case)
+static bool IsCaseBoundary(const CString& s, int i)
+{
+	if (i <= 0 || !IsCharUpper(s[i])) return false;
+	if (IsCharLower(s[i - 1]) || (s[i - 1] >= _T('0') && s[i - 1] <= _T('9'))) return true;
+	return IsCharUpper(s[i - 1]) && i + 1 < s.GetLength() && IsCharLower(s[i + 1]);
+}
+
+enum class IdentifierCase { Lower, Upper, Title, Camel };
+
+// Edit > Convert Case > camelCase, snake_case, kebab-case...: in each line, the words (split at spaces, _ - .
+// and at case changes) joined with separator. The indentation and the spaces at the end of a line stay.
+static CString ToIdentifierStyle(const CString& s, const CString& separator, IdentifierCase style)
+{
+	auto isSep = [](TCHAR c) { return c == _T(' ') || c == _T('\t') || c == _T('_') || c == _T('-') || c == _T('.'); };
+	CString out;
+	int i = 0;
+	const int n = s.GetLength();
+	while (i < n)
+	{
+		// one line
+		int lineEnd = i;
+		while (lineEnd < n && s[lineEnd] != _T('\r') && s[lineEnd] != _T('\n')) ++lineEnd;
+		int a = i, b = lineEnd;
+		while (a < b && (s[a] == _T(' ') || s[a] == _T('\t'))) ++a;
+		while (b > a && (s[b - 1] == _T(' ') || s[b - 1] == _T('\t'))) --b;
+		std::vector<CString> words;
+		CString word;
+		for (int j = a; j < b; ++j)
+		{
+			if (isSep(s[j]) || IsCaseBoundary(s, j))
+			{
+				if (!word.IsEmpty()) words.push_back(word);
+				word.Empty();
+				if (isSep(s[j])) continue;
+			}
+			word += s[j];
+		}
+		if (!word.IsEmpty()) words.push_back(word);
+		out += s.Mid(i, a - i);
+		for (size_t w = 0; w < words.size(); ++w)
+		{
+			CString x = MapLetterCase(words[w], style == IdentifierCase::Upper ? LCMAP_UPPERCASE : LCMAP_LOWERCASE);
+			if (style == IdentifierCase::Title || (style == IdentifierCase::Camel && w > 0))
+				x = MapLetterCase(x.Left(1), LCMAP_UPPERCASE) + x.Mid(1);
+			if (w) out += separator;
+			out += x;
+		}
+		out += s.Mid(b, lineEnd - b);
+		// the line break
+		i = lineEnd;
+		while (i < n && (s[i] == _T('\r') || s[i] == _T('\n'))) out += s[i++];
+	}
+	return out;
+}
+
+// pasted text: its line breaks (CR LF, CR or LF) made the file's
+static CString ToEditorLineBreaks(const CString& text, const CString& eol)
+{
+	CString out;
+	for (int i = 0; i < text.GetLength(); ++i)
+	{
+		if (text[i] == _T('\r')) { out += eol; if (i + 1 < text.GetLength() && text[i + 1] == _T('\n')) ++i; }
+		else if (text[i] == _T('\n')) out += eol;
+		else out += text[i];
+	}
+	return out;
+}
+
+// Edit > Convert Text: the format's name for messages
+static CString TextFormatName(CONVERT_TEXT_FORMAT format)
+{
+	switch (format)
+	{
+	case CONVERT_TEXT_FORMAT::BASE64_TYPE: return _T("Base64");
+	case CONVERT_TEXT_FORMAT::HEXA_TYPE: return _T("hexadecimal");
+	case CONVERT_TEXT_FORMAT::DECIMAL_TYPE: return _T("decimal");
+	case CONVERT_TEXT_FORMAT::BINARY_TYPE: return _T("binary");
+	case CONVERT_TEXT_FORMAT::OCTA_TYPE: return _T("octal");
+	default: return _T("encoded");
+	}
+}
+
+// Edit > Convert Text > To ...: the bytes written as Base64, hexadecimal (32 bytes a line),
+// or decimal, binary or octal numbers separated by spaces
+static std::string EncodeTextBytes(CONVERT_TEXT_FORMAT format, const std::string& bytes, const std::string& eol)
+{
+	if (format == CONVERT_TEXT_FORMAT::BASE64_TYPE) return base64_encode(bytes);
+	std::string out;
+	char buf[16];
+	for (size_t i = 0; i < bytes.size(); ++i)
+	{
+		const unsigned char b = static_cast<unsigned char>(bytes[i]);
+		switch (format)
+		{
+		case CONVERT_TEXT_FORMAT::HEXA_TYPE:
+			if (i && i % 32 == 0) out += eol;
+			sprintf_s(buf, "%02X", b);
+			break;
+		case CONVERT_TEXT_FORMAT::DECIMAL_TYPE: sprintf_s(buf, i ? " %u" : "%u", b); break;
+		case CONVERT_TEXT_FORMAT::OCTA_TYPE: sprintf_s(buf, i ? " %o" : "%o", b); break;
+		case CONVERT_TEXT_FORMAT::BINARY_TYPE: sprintf_s(buf, "%s%s", i ? " " : "", std::bitset<8>(b).to_string().c_str()); break;
+		default: return bytes;
+		}
+		out += buf;
+	}
+	return out;
+}
+
+// Edit > Convert Text > From ...: FALSE (and no change) when the text is not valid data of that format.
+// Spaces and line breaks between the values are allowed.
+static BOOL DecodeTextBytes(CONVERT_TEXT_FORMAT format, const std::string& text, std::string& bytes)
+{
+	bytes.clear();
+	auto isSpace = [](char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; };
+	std::string packed; // the text without spaces and line breaks
+	for (char c : text) if (!isSpace(c)) packed += c;
+	if (packed.empty()) return FALSE;
+	switch (format)
+	{
+	case CONVERT_TEXT_FORMAT::BASE64_TYPE:
+	{
+		// A-Z a-z 0-9 + / (or the URL forms - _), then at most two '='
+		size_t n = packed.size();
+		size_t pad = 0;
+		while (n > 0 && packed[n - 1] == '=') { --n; ++pad; }
+		if (pad > 2) return FALSE;
+		for (size_t i = 0; i < n; ++i)
+		{
+			const char c = packed[i];
+			if (!isalnum(static_cast<unsigned char>(c)) && c != '+' && c != '/' && c != '-' && c != '_') return FALSE;
+		}
+		if (n % 4 == 1 || (pad && (n + pad) % 4 != 0)) return FALSE;
+		std::string data = packed.substr(0, n);
+		while (data.size() % 4) data += '='; // the padding may be left out
+		bytes = base64_decode(data);
+		return TRUE;
+	}
+	case CONVERT_TEXT_FORMAT::HEXA_TYPE:
+	{
+		if (packed.size() % 2) return FALSE;
+		for (size_t i = 0; i < packed.size(); i += 2)
+		{
+			if (!isxdigit(static_cast<unsigned char>(packed[i])) || !isxdigit(static_cast<unsigned char>(packed[i + 1]))) return FALSE;
+			bytes += static_cast<char>(std::stoi(packed.substr(i, 2), nullptr, 16));
+		}
+		return TRUE;
+	}
+	case CONVERT_TEXT_FORMAT::BINARY_TYPE:
+	{
+		// groups of 8 bits, with or without spaces between them
+		if (packed.size() % 8) return FALSE;
+		for (size_t i = 0; i < packed.size(); i += 8)
+		{
+			unsigned v = 0;
+			for (size_t j = i; j < i + 8; ++j)
+			{
+				if (packed[j] != '0' && packed[j] != '1') return FALSE;
+				v = v * 2 + (packed[j] - '0');
+			}
+			bytes += static_cast<char>(v);
+		}
+		return TRUE;
+	}
+	case CONVERT_TEXT_FORMAT::DECIMAL_TYPE:
+	case CONVERT_TEXT_FORMAT::OCTA_TYPE:
+	{
+		// numbers from 0 to 255 separated by spaces
+		const int base = format == CONVERT_TEXT_FORMAT::DECIMAL_TYPE ? 10 : 8;
+		std::string token;
+		auto flush = [&]() -> BOOL
+		{
+			if (token.empty()) return TRUE;
+			if (token.size() > 3) return FALSE;
+			unsigned v = 0;
+			for (char c : token)
+			{
+				if (c < '0' || c >= '0' + base) return FALSE;
+				v = v * base + (c - '0');
+			}
+			if (v > 255) return FALSE;
+			bytes += static_cast<char>(v);
+			token.clear();
+			return TRUE;
+		};
+		for (char c : text)
+		{
+			if (isSpace(c)) { if (!flush()) return FALSE; }
+			else token += c;
+		}
+		return flush();
+	}
+	default:
+		return FALSE;
+	}
+}
+
+// lines containing every comma separated word of strWords
+static bool LineContainsAll(const CString& line, const std::vector<CString>& words)
+{
+	for (const auto& w : words) if (!w.IsEmpty() && line.Find(w) < 0) return false;
+	return true;
+}
+
+// A..Z, then AA, AB, ... (like spreadsheet columns); a lower case start letter gives lower case labels
+static CString AlphabeticLabel(int n, bool bLower)
+{
+	CString s;
+	for (++n; n > 0; n = (n - 1) / 26) s.Insert(0, static_cast<TCHAR>((bLower ? _T('a') : _T('A')) + (n - 1) % 26));
+	return s;
 }
 
 // CEditorView
@@ -125,6 +391,94 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND(ID_EDIT_COPY_HISTORY, OnOptionsEditShowCopyHistory)
 	ON_COMMAND(ID_EDIT_CUT, OnOptionsEditCut)
 	ON_UPDATE_COMMAND_UI(ID_EDIT_CUT, OnUpdateOptionsEditCut)
+	ON_COMMAND(ID_SHOW_COMPLETIONS, OnShowCompletions)
+	ON_UPDATE_COMMAND_UI(ID_SHOW_COMPLETIONS, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_TOOL_TO_BASE64, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_TOOLS_CONVERT_TEXT_TO_HEXA, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_TOOLS_CONVERT_TEXT_TO_DECIMAL, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_TOOLS_CONVERT_TEXT_TO_BINARY, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_TOOLS_CONVERT_TEXT_TO_OCTA, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_TOOL_FROM_BASE64, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_TOOLS_CONVERT_TEXT_FROM_HEXA, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_TOOLS_CONVERT_TEXT_FROM_DECIMAL, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_TOOLS_CONVERT_TEXT_FROM_BINARY, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_TOOLS_CONVERT_TEXT_FROM_OCTA, OnUpdateEditableCommand)
+	// commands that change the text: not available in a read-only document
+	ON_UPDATE_COMMAND_UI(ID_DECREASE_TAB_INDENTATION, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_INCREASE_TAB_INDENTATION, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DELETE_LEFT_WORD, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DELETE_RIGHT_WORD, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DELETE_TO_BEGIN_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DELETE_TO_END_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_PASCAL_CASE_TO_SPLIT_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_SNAKE_CASE_TO_SPLIT_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_DOT_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_INVERT_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_LOWER_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_LOWER_CASE_SNAKE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_LOWER_KEBAB_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_PASCAL_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_PASCAL_KEBAB_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_PASCAL_SNAKE_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_RANDOM_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_REVERSE_TEXT, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_SENTENCE_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_TIILE_UPPER, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_UPPER_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_UPPER_CASE_CAMEL, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_UPPER_CASE_SNAKE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_TO_UPPER_KEBAB_CASE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_ALIGN_CENTER, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_ALIGN_CENTER_MOT_KEEP_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_ALIGN_JUSTIFY, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_ALIGN_JUSTIFY_MOT_KEEP_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_ALIGN_LEFT, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_ALIGN_LEFT_MOT_KEEP_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_ALIGN_RIGHT, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_ALIGN_RIGHT_MOT_KEEP_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_CONVERT_BACKSLASH_TO_DOUBLESLASH, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_CONVERT_BACKSLASH_TO_FOWARDSLASH, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_CONVERT_FOWARDSLASH_TO_BACKSLASH, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_DELETE_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_DELETE_LINE_CONTAIN, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_DELETE_LINE_NOT_CONTAIN, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_END_INDEXING_NUMBER_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_INDEXING_ALPHABET_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_INDEXING_NUMBER_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_INDEXING_ROMAN_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_INSERT_LINE_ABOVE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_INSERT_LINE_BELOW, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_INSERT_X_AFTER_WORD_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_INSERT_X_AT_BEGIN_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_INSERT_X_AT_END_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_INSERT_X_AT_POSITION_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_INSERT_X_BEFORE_WORD_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_JOIN_LINE_WITH_DEMILITER, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_AFTER_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_BEFORE_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_DUPLICATE_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_DUPLICATE_LINE_NOT_KEEP, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_DUPLICATE_MACTCH_CASE_WORD, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_DUPLICATE_WORD, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_DUPLICATE_WORD_IN_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_EMPTY_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_FROM_CHAR_X_Y_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_FROM_X_Y_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_HEADING_SPACE_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_SPACE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_REMOVE_TRAILING_SPACE_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_SELECTION_TO_DOUBLE_QUOTE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_SORT_LINE_ASCENDING, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_SORT_LINE_AZ, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_SORT_LINE_DECENDING, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_SORT_LINE_ZA, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_SPLIT_LINE_WITH_DEMILITER, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_TRIM_SPACE_LINE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_INSERT_FILE_AS_TEXT, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_LINE_TRANSPOSE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_OPTIONS_REPLACE_SPACE_BY_TAB, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_OPTIONS_REPLACE_TAB_BY_SPACE, OnUpdateEditableCommand)
+	ON_UPDATE_COMMAND_UI(ID_VIEW_INSERT_BETWEEN_LINE, OnUpdateEditableCommand)
 	ON_COMMAND(ID_EDIT_PASTE, OnOptionsEditPaste)
 	ON_UPDATE_COMMAND_UI(ID_EDIT_PASTE, OnUpdateOptionsEditPaste)
 	ON_COMMAND(ID_EDIT_PASTE_HTML, OnOptionsEditPasteHTML)
@@ -136,6 +490,8 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND(ID_EDIT_PATSE_FORWARD_SLASH, OnPasteWithForwardSlash)
 	ON_UPDATE_COMMAND_UI(ID_EDIT_PATSE_FORWARD_SLASH, OnUpdateOptionsPasteWithForwardSlash)
 	ON_COMMAND(ID_EDIT_PATSE_BEGIN_ALL_FILE, OnPasteAtBeginAllFile)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_PATSE_BEGIN_ALL_FILE, OnUpdatePasteInAllFiles)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_PATSE_END_ALL_FILE, OnUpdatePasteInAllFiles)
 	ON_COMMAND(ID_EDIT_PATSE_END_ALL_FILE, OnPasteAtEndAllFile)
 	ON_COMMAND(ID_EDIT_SELECTION_TO_DOUBLE_QUOTE, OnOptionsEditSelectionToDoubleQuote)
 	ON_COMMAND(ID_SELECTION_TO_NEXT_PARAGRAPH, OnOptionsEditSelectionToNextParagraph)
@@ -156,7 +512,7 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_EDITOR_EOL, OnUpdateOptionsEOLInfo)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_CARET_INFO, OnUpdateOptionsCaretInfo)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_MATCHEDS, OnUpdateOptionsLength)
-	ON_UPDATE_COMMAND_UI(ID_INDICATOR_SELECTIONS, OnUpdateOptionsSelections)
+	ON_UPDATE_COMMAND_UI(ID_INDICATOR_INDENTATION, OnUpdateIndicatorIndentation)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_CURRENT_LANGUAGE, OnUpdateOptionsFileType)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_ENCODING, OnUpdateOptionsEncoding)
 	ON_UPDATE_COMMAND_UI(ID_OPTIONS_VIEW_LINENUMBERS, OnUpdateOptionsViewLinenumbers)
@@ -180,29 +536,18 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_UPDATE_COMMAND_UI(ID_TOGGLE_AUTO_COMPLETE, OnUpdateOptionsToggleAutoComplete)
 	ON_COMMAND(ID_EDIT_FIND, OnOptionSearch)
 	ON_COMMAND(ID_EDIT_REPLACE, OnOptionReplace)
-	ON_UPDATE_COMMAND_UI(ID_INDICATOR_OVR, OnUpdateInsert)
+	ON_UPDATE_COMMAND_UI(ID_INDICATOR_EDITOR_MODE, OnUpdateIndicatorMode)
 	ON_COMMAND(ID_TOGGLE_INSERT, OnOptionsToggleInsert)
 	ON_COMMAND(ID_OPTIONS_FOLD_MARGIN, OnOptionsFoldMargin)
 	ON_UPDATE_COMMAND_UI(ID_OPTIONS_FOLD_MARGIN, OnUpdateOptionsFoldMargin)
 	ON_COMMAND(ID_OPTIONS_SELECTION_MARGIN, OnOptionsSelectionMargin)
 	ON_UPDATE_COMMAND_UI(ID_OPTIONS_SELECTION_MARGIN, OnUpdateOptionsSelectionMargin)
-	ON_COMMAND(ID_OPTIONS_ADD_NEW_BREAKPOINT, OnOptionsAddBreakPoint)
-	ON_UPDATE_COMMAND_UI(ID_OPTIONS_ADD_NEW_BREAKPOINT, OnUpdateOptionsAddBreakPoint)
-	ON_COMMAND(ID_OPTIONS_DELETE_BREAKPOINT, OnOptionsDeleteBreakPoint)
-	ON_UPDATE_COMMAND_UI(ID_OPTIONS_DELETE_BREAKPOINT, OnUpdateOptionsDeleteBreakPoint)
-	ON_COMMAND(ID_OPTIONS_DELETE_ALL_BREAKPOINT, OnOptionsDeleteAllBreakPoint)
-	ON_UPDATE_COMMAND_UI(ID_OPTIONS_DELETE_ALL_BREAKPOINT, OnUpdateOptionsDeleteAllBreakPoints)
-	ON_COMMAND(ID_OPTIONS_FIND_NEXT_BREAKPOINT, OnOptionsFindNextBreakPoint)
-	ON_UPDATE_COMMAND_UI(ID_OPTIONS_FIND_NEXT_BREAKPOINT, OnUpdateOptionsFindNextBreakPoint)
-	ON_COMMAND(ID_OPTIONS_FIND_PREV_BREAKPOINT, OnOptionsFindPrevBreakPoint)
-	ON_UPDATE_COMMAND_UI(ID_OPTIONS_FIND_PREV_BREAKPOINT, OnUpdateOptionsFindPrevBreakPoint)
 	ON_COMMAND(ID_OPTIONS_ADD_BOOKMARK, OnOptionsAddBookmark)
 	ON_UPDATE_COMMAND_UI(ID_OPTIONS_ADD_BOOKMARK, OnUpdateOptionsAddBookmark)
 	ON_COMMAND(ID_OPTIONS_DELETE_BOOKMARK, OnOptionsDeleteBookmark)
 	ON_COMMAND(ID_OPTIONS_DELETE_ALL_BOOKMARK, OnOptionsDeleteAllBookmark)
 	ON_COMMAND(ID_OPTIONS_FIND_NEXT_BOOKMARK, OnOptionsFindNextBookmark)
 	ON_COMMAND(ID_OPTIONS_FIND_PREV_BOOKMARK, OnOptionsFindPrevBookmark)
-	ON_COMMAND(ID_OPTIONS_GOTOPOS, OnOptionsGotopos)
 	ON_COMMAND(ID_OPTIONS_WRAPLINE, OnOptionsWrapLine)
 	ON_UPDATE_COMMAND_UI(ID_OPTIONS_WRAPLINE, OnUpdateOptionsWrapLine)
 	ON_COMMAND(ID_DISPLAY_LONG_LINE_CHECKER, OnOptionsLongLineChecker)
@@ -267,6 +612,20 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND(ID_DOCUMENT_DISPLAY_EOL, OnDocumentDisplayEOL)
 	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_DISPLAY_EOL, OnUpdateDocumentDisplayEOL)
 	ON_COMMAND(ID_EOL_WINDOW_CRLF, OnOptionsEOLToCRLF)
+	ON_COMMAND_RANGE(ID_ENCODING_RELOAD_ANSI, ID_ENCODING_RELOAD_UTF32BE, OnEncodingReloadUnicode)
+	ON_UPDATE_COMMAND_UI_RANGE(ID_ENCODING_RELOAD_ANSI, ID_ENCODING_RELOAD_UTF32BE, OnUpdateEncodingReloadUnicode)
+	ON_COMMAND_RANGE(ID_ENCODING_CONVERT_ANSI, ID_ENCODING_CONVERT_UTF32BE_BOM, OnEncodingConvertUnicode)
+	ON_UPDATE_COMMAND_UI_RANGE(ID_ENCODING_CONVERT_ANSI, ID_ENCODING_CONVERT_UTF32BE_BOM, OnUpdateEncodingConvertUnicode)
+	ON_COMMAND_RANGE(EncodingCatalog::ID_RELOAD_FIRST, EncodingCatalog::ID_RELOAD_FIRST + 99, OnEncodingReloadCharset)
+	ON_UPDATE_COMMAND_UI_RANGE(EncodingCatalog::ID_RELOAD_FIRST, EncodingCatalog::ID_RELOAD_FIRST + 99, OnUpdateEncodingReloadCharset)
+	ON_COMMAND_RANGE(EncodingCatalog::ID_CONVERT_FIRST, EncodingCatalog::ID_CONVERT_FIRST + 99, OnEncodingConvertCharset)
+	ON_UPDATE_COMMAND_UI_RANGE(EncodingCatalog::ID_CONVERT_FIRST, EncodingCatalog::ID_CONVERT_FIRST + 99, OnUpdateEncodingConvertCharset)
+	ON_COMMAND(ID_FILE_OPEN_AS_ENCODING, OnEncodingReloadOther)
+	ON_UPDATE_COMMAND_UI(ID_FILE_OPEN_AS_ENCODING, OnUpdateEncodingReloadOther)
+	ON_COMMAND(ID_FILE_SAVE_AS_ENCODING, OnEncodingConvertOther)
+	ON_UPDATE_COMMAND_UI(ID_FILE_SAVE_AS_ENCODING, OnUpdateEncodingConvertOther)
+	ON_UPDATE_COMMAND_UI(ID_ENCODING_RELOAD_CHARSET, OnUpdateEncodingPlaceholder)
+	ON_UPDATE_COMMAND_UI(ID_ENCODING_CONVERT_CHARSET, OnUpdateEncodingPlaceholder)
 	ON_COMMAND(ID_EOL_LINUX_LF, OnOptionsEOLToLF)
 	ON_COMMAND(ID_EOL_MACOS_CR, OnOptionsEOLToCR)
 	ON_UPDATE_COMMAND_UI(ID_EOL_WINDOW_CRLF, OnUpdateOptionsEOLToCRLF)
@@ -288,18 +647,13 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND(ID_DOCUMENT_TO_RANDOM_CASE, OnEditConvertToRandomCase)
 	ON_COMMAND(ID_EDIT_OPEN_FROM_SELECTION, OnEditOpenFromSelection)
 	ON_COMMAND(ID_EDIT_REVEAL_PATH_FROM_SELECTION, OnEditRevealFromSelection)
+	ON_COMMAND(ID_MARKDOWN_OPEN_PREVIEW, OnMarkdownOpenPreview)
+	ON_UPDATE_COMMAND_UI(ID_MARKDOWN_OPEN_PREVIEW, OnUpdateMarkdownOpenPreview)
 	ON_UPDATE_COMMAND_UI(ID_EDIT_SHOW_ALL_CHARACTOR, OnUpdateEditShowAllCharacter)
 	ON_COMMAND(ID_CHANGE_TEXT_BIDIRECTIONAL, OnEditChangeBidirectional)
 	ON_UPDATE_COMMAND_UI(ID_CHANGE_TEXT_BIDIRECTIONAL, OnUpdateEditChangeBidirectional)
 	ON_COMMAND(ID_START_MONITER_FILE, OnOptionsStartMoniterFile)
 	ON_UPDATE_COMMAND_UI(ID_START_MONITER_FILE, OnUpdateStartMoniterFile)
-	ON_COMMAND(ID_DOCUMENT_TEXT_LEXER_CPP, OnEnableUserLexerLexerCPP)
-	ON_COMMAND(ID_DOCUMENT_TEXT_LEXER_PYTHON, OnEnableUserLexerLexerPython)
-	ON_COMMAND(ID_DOCUMENT_TEXT_LEXER_HTML_XML, OnEnableUserLexerLexerHtmlXml)
-	ON_COMMAND(ID_DOCUMENT_TEXT_LEXER_BASH_BATCH, OnEnableUserLexerLexerBashBatch)
-	ON_COMMAND(ID_DOCUMENT_TEXT_LEXER_VB_PASCAL, OnEnableUserLexerLexerVBPascal)
-	ON_COMMAND(ID_DOCUMENT_TEXT_LEXER_NON, OnDisableUserLexer)
-    ON_COMMAND(ID_DOCUMENT_TEXT_LEXER_EXTENSION, OnAddLexerForFileExtension)
 	ON_COMMAND(ID_EDIT_ALIGN_LEFT, OnOptionAlignLeft)
 	ON_COMMAND(ID_EDIT_ALIGN_RIGHT, OnOptionAlignRight)
 	ON_COMMAND(ID_EDIT_ALIGN_CENTER, OnOptionAlignCenter)
@@ -312,8 +666,6 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND(ID_EDIT_CONVERT_BACKSLASH_TO_FOWARDSLASH, OnOptionsConvertBackSlashToForwardSlash)
 	ON_COMMAND(ID_EDIT_CONVERT_FOWARDSLASH_TO_BACKSLASH, OnOptionsConvertForwardSlashToBackSlash)
 	ON_COMMAND(ID_EDIT_CONVERT_BACKSLASH_TO_DOUBLESLASH, OnOptionsConvertBackSlashToDoubleSlash)
-	ON_COMMAND(ID_DOCUMENT_TRANSLATE_COPY, OnOptionsCopyTranslateResult)
-	ON_COMMAND(ID_DOCUMENT_TRANSLATE_GENERATE, OnOptionsGenerateTranslateResult)
 	ON_COMMAND(ID_VIEW_ZOOM_IN, OnOptionsSyncZoomInView)
 	ON_COMMAND(ID_VIEW_ZOOM_OUT, OnOptionsSyncZoomOutView)
 	ON_COMMAND(ID_VIEW_ZOOM_RESET, OnOptionsZoomResetView)
@@ -332,26 +684,6 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND(ID_EDIT_SCROLL_TO_CARET, OnOptionsScrollToCaret)
 
 	// from debug menu
-	ON_COMMAND(ID_DEBUGGER_START, OnStartDebugger)
-	ON_COMMAND(ID_DEBUGGER_STOP, OnStopDebugger)
-	ON_COMMAND(ID_DEBUGGER_VARIABLE_VALUE, OnWatchVariableValue)
-	ON_COMMAND(ID_DEBUGGER_VARIABLE_TYPE, OnWatchVariableType)
-	ON_COMMAND(ID_DEBUGGER_CALL_STACK, OnShowCallStack)
-	ON_COMMAND(ID_DEBUGGER_RESTART, OnRestartDebugger)
-	ON_COMMAND(ID_DEBUGGER_STEPINTO, OnStepInto)
-	ON_COMMAND(ID_DEBUGGER_STEPOVER, OnStepOver)
-	ON_COMMAND(ID_DEBUGGER_STEPOUT, OnStepOut)
-	ON_COMMAND(ID_OPTIONS_SHOW_ERROR, OnShowBuildErrors)
-	ON_UPDATE_COMMAND_UI(ID_DEBUGGER_RESTART, OnUpdateReStartDebugger)
-	ON_UPDATE_COMMAND_UI(ID_DEBUGGER_CALL_STACK, OnUpdateShowCallStack)
-	ON_UPDATE_COMMAND_UI(ID_DEBUGGER_STEPINTO, OnUpdateStepInto)
-	ON_UPDATE_COMMAND_UI(ID_DEBUGGER_STEPOVER, OnUpdateStepOver)
-	ON_UPDATE_COMMAND_UI(ID_DEBUGGER_STEPOUT, OnUpdateStepOut)
-	ON_UPDATE_COMMAND_UI(ID_DEBUGGER_STOP, OnUpdateStopDebugger)
-	ON_UPDATE_COMMAND_UI(ID_DEBUGGER_START, OnUpdateStartDebugger)
-	ON_UPDATE_COMMAND_UI(ID_DEBUGGER_VARIABLE_VALUE, OnUpdateWatchVariableValue)
-	ON_UPDATE_COMMAND_UI(ID_DEBUGGER_VARIABLE_TYPE, OnUpdateWatchVariableType)
-	ON_UPDATE_COMMAND_UI(ID_OPTIONS_SHOW_ERROR, OnUpdateShowBuildErrors)
 
 	// from terminal...
 	ON_COMMAND(ID_RUN_SELECTED_TEXT, OnTerminalRunSelectedText)
@@ -361,11 +693,11 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND(ID_RUN_ACTIVE_FILE_AS_ADMIN, OnTerminalRunActiveFileAsAdmin)
 	ON_UPDATE_COMMAND_UI(ID_RUN_ACTIVE_FILE_AS_ADMIN, OnUpdateTerminalRunActiveFileAsAdmin)
 
-	// from compiler...
-	ON_MESSAGE(UWM_GUI_WORKER_HANDLER_NOTIFY_PROGRESS, OnCompilerNotifyProgress)
-	ON_MESSAGE(UWM_GUI_WORKER_HANDLER_BUILD_NOTIFY_EXIT_CODE, OnCompilerNotifyBuildExitCode)
-	ON_MESSAGE(UWM_GUI_WORKER_HANDLER_RUN_NOTIFY_EXIT_CODE, OnCompilerNotifyRunExitCode)
-	ON_MESSAGE(UWM_GUI_WORKER_HANDLER_DEBUG_NOTIFY_EXIT_CODE, OnCompilerNotifyDebugExitCode)
+	// from worker messages
+	ON_MESSAGE(UMW_EDITOR_TEXT_MODIFIED, OnEditorTextModified)
+	ON_MESSAGE(UMW_EDITOR_TAKE_FOCUS, OnEditorTakeFocus)
+	ON_MESSAGE(UMW_UNDO_SELECTION_COMMIT, OnUndoSelectionCommit)
+	ON_MESSAGE(UMW_UNDO_SELECTION_RESTORE, OnUndoSelectionRestore)
 
 	// from Editor menu
 	ON_COMMAND(ID_DOCUMENT_SHOW_MENU_SYSTEM, OnDocumentShowSystemMenu)
@@ -373,6 +705,7 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND(ID_DOCUMENT_EXPAND_BRACKETS, OnDocumentExpandAllBrackets)
 	ON_COMMAND(ID_DOCUMENT_COLLAPSE_BRACKETS, OnDocumentCollapseAllBrackets)
 	ON_COMMAND(ID_DOCUMENT_TOGGLE_CURRENT_BRACKET, OnDocumentToggleCurrentBracket)
+	ON_COMMAND(ID_DOCUMENT_TOGGLE_ALL_BRACKETS, OnDocumentToggleAllBrackets)
 	ON_COMMAND(ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_1, OnDocumentToggleBracketlevel1)
 	ON_COMMAND(ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_2, OnDocumentToggleBracketlevel2)
 	ON_COMMAND(ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_3, OnDocumentToggleBracketlevel3)
@@ -382,25 +715,15 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND(ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_7, OnDocumentToggleBracketlevel7)
 	ON_COMMAND(ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_8, OnDocumentToggleBracketlevel8)
 	ON_COMMAND(ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_9, OnDocumentToggleBracketlevel9)
-	ON_COMMAND(ID_DOCUMENT_SHOW_FUNCTION_LIST, OnDocumentShowBracketsMap)
-	ON_COMMAND(ID_DOCUMENT_FORMAT_FILE, OnDocumentFormatFile)
-	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_FORMAT_FILE, OnUpdateDocumentFormatFile)
-	ON_COMMAND(ID_EDITOR_SHOW_TRACKING_BAR, OnDocumentShowTrackingBar)
-	ON_UPDATE_COMMAND_UI(ID_EDITOR_SHOW_TRACKING_BAR, OnUpdateDocumentShowTrackingBar)
 	ON_COMMAND(ID_DOCUMENT_SET_READ_ONLY, OnDocumentSetReadOnly)
 	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_SET_READ_ONLY, OnUpdateDocumentSetReadOnly)
 	ON_COMMAND(ID_DOCUMENT_SET_EDIT_LARGE_FILE, OnDocumentSetLargeFileEditMode)
 	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_SET_EDIT_LARGE_FILE, OnUpdateDocumentSetLargeFileEditMode)
 	ON_COMMAND(ID_DOCUMENT_HIDE_LINES, OnDocumentHideLines)
-	ON_COMMAND(ID_DOCUMENT_GOOGLE_IT, OnDocumentGoogleIt)
-	ON_COMMAND(ID_DOCUMENT_GOOGLE_STACKOVERFLOW, OnDocumentGoogleStackoverflow)
-	ON_COMMAND(ID_DOCUMENT_WIKI_IT,  OnDocumentWikiIt)
-	ON_COMMAND(ID_DOCUMENT_TRANSLATE_WEB, OnDocumentGoogleTranlate)
-	ON_COMMAND(ID_DOCUMENT_TRANSLATE, OnDocumentTranlateText)
 	ON_COMMAND(ID_DISPLAY_TAB_INDENT, OnViewDisplayTabIndentation)
 	ON_UPDATE_COMMAND_UI(ID_DISPLAY_TAB_INDENT, OnUpdateDisplayTabIndentation)
 	ON_COMMAND(ID_EDIT_EMPTY_CLIPBOARD, OnEmptyClipboard)
-	ON_COMMAND(ID_SELECTION_TO_WORD, OnOptionsIncreaseSelectionToWord)
+	ON_COMMAND(ID_SELECTION_TO_WORD, OnSelectionAddNextOccurrence)
 	ON_COMMAND(ID_SELECTION_TO_QUOTE, OnOptionsIncreaseSelectionToQuote)
 	ON_COMMAND(ID_SELECTION_TO_LINE, OnOptionsIncreaseSelectionToLine)
 	ON_COMMAND(ID_EDIT_DELETE_LINE, OnOptionsDeleteLine)
@@ -415,6 +738,34 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND(ID_ADD_PREIVOUS_LINE_SELECTION, OnOptionsSelectionAddPreviousLine)
 	ON_COMMAND(ID_ADD_NEXT_LINE_SELECTION, OnOptionsSelectionAddNextLine)
 	ON_COMMAND(ID_INVERT_SELECTION, OnOptionsSelectionInvert)
+	// VS Code style Selection menu (EditorViewSelection.cpp)
+	ON_COMMAND(ID_SELECTION_EXPAND, OnSelectionExpand)
+	ON_COMMAND(ID_SELECTION_SHRINK, OnSelectionShrink)
+	ON_COMMAND(ID_SELECTION_COPY_LINE_UP, OnSelectionCopyLineUp)
+	ON_COMMAND(ID_SELECTION_COPY_LINE_DOWN, OnSelectionCopyLineDown)
+	ON_COMMAND(ID_SELECTION_ADD_CURSORS_TO_LINE_ENDS, OnSelectionAddCursorsToLineEnds)
+	ON_COMMAND(ID_SELECTION_ADD_NEXT_OCCURRENCE, OnSelectionAddNextOccurrence)
+	ON_COMMAND(ID_SELECTION_ADD_PREVIOUS_OCCURRENCE, OnSelectionAddPreviousOccurrence)
+	ON_COMMAND(ID_SELECTION_SELECT_ALL_OCCURRENCES, OnSelectionSelectAllOccurrences)
+	ON_COMMAND(ID_SELECTION_CTRL_CLICK_MULTI_CURSOR, OnSelectionToggleCtrlClickMultiCursor)
+	ON_COMMAND(ID_LANGUAGE_MODE_SELECT, OnLanguageModeSelect)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_SELECT_ALL, OnUpdateSelectionReadCommand)
+	ON_UPDATE_COMMAND_UI(ID_SELECTION_EXPAND, OnUpdateSelectionReadCommand)
+	ON_UPDATE_COMMAND_UI(ID_SELECTION_SHRINK, OnUpdateSelectionShrink)
+	ON_UPDATE_COMMAND_UI(ID_SELECTION_COPY_LINE_UP, OnUpdateSelectionEditCommand)
+	ON_UPDATE_COMMAND_UI(ID_SELECTION_COPY_LINE_DOWN, OnUpdateSelectionEditCommand)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_MOVE_SELECTED_LINE_UP, OnUpdateSelectionMoveLineUp)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_MOVE_SELECTED_LINE_DOWN, OnUpdateSelectionMoveLineDown)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_DUPLICATE_SELECTION, OnUpdateSelectionEditCommand)
+	ON_UPDATE_COMMAND_UI(ID_ADD_PREIVOUS_LINE_SELECTION, OnUpdateSelectionMultiCursorCommand)
+	ON_UPDATE_COMMAND_UI(ID_ADD_NEXT_LINE_SELECTION, OnUpdateSelectionMultiCursorCommand)
+	ON_UPDATE_COMMAND_UI(ID_SELECTION_ADD_CURSORS_TO_LINE_ENDS, OnUpdateSelectionMultiCursorCommand)
+	ON_UPDATE_COMMAND_UI(ID_SELECTION_ADD_NEXT_OCCURRENCE, OnUpdateSelectionMultiCursorCommand)
+	ON_UPDATE_COMMAND_UI(ID_SELECTION_ADD_PREVIOUS_OCCURRENCE, OnUpdateSelectionMultiCursorCommand)
+	ON_UPDATE_COMMAND_UI(ID_SELECTION_SELECT_ALL_OCCURRENCES, OnUpdateSelectionMultiCursorCommand)
+	ON_UPDATE_COMMAND_UI(ID_SELECTION_TO_WORD, OnUpdateSelectionMultiCursorCommand)
+	ON_UPDATE_COMMAND_UI(ID_SELECTION_CTRL_CLICK_MULTI_CURSOR, OnUpdateSelectionCtrlClickMultiCursor)
+	ON_UPDATE_COMMAND_UI(ID_SELECTION_WITH_COLUMN_MODE, OnUpdateSelectionColumnMode)
 
 	// load auto complete data set from external resource
 	ON_COMMAND(ID_DOCUMENT_ADD_AC_DATASET_FROM_FILE, OnAddAutoCompleteFromFile)
@@ -425,6 +776,11 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND(ID_EDIT_SPELL_CHECK, OnOptionsEditSpellChecker)
 	ON_COMMAND(ID_EDIT_SPELL_CHECK_REPLACE, OnOptionsEditMisspelledReplaceWith)
 	ON_UPDATE_COMMAND_UI(ID_EDIT_SPELL_CHECK, OnOptionsUpdateEditSpellChecker)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_SPELL_CHECK_REPLACE, OnUpdateSpellReplace)
+	ON_COMMAND_RANGE(ID_SPELL_SUGGESTION_FIRST, ID_SPELL_SUGGESTION_LAST, OnSpellSuggestion)
+	ON_COMMAND(ID_SPELL_ADD_TO_DICTIONARY, OnSpellAddToDictionary)
+	ON_COMMAND(ID_SPELL_IGNORE_ALL, OnSpellIgnoreAll)
+	ON_COMMAND(ID_EDIT_SPELL_LANGUAGE, OnSpellLanguage)
 
 	// from Tools menu
 	ON_COMMAND(ID_TOOL_CREATE_GUID, OnToolCreateGUID)
@@ -433,32 +789,7 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND(ID_TOOL_CREATE_SHA256, OnToolCreateSha256)
 	ON_COMMAND(ID_TOOL_CREATE_SHA1, OnToolCreateSha1)
 	ON_COMMAND(ID_TOOL_CREATE_TIMEDATE, OnOptionsGenerateTimeDate)
-	ON_COMMAND(ID_DOCUMENT_FILE_SUMMARY, OnFileSummary)
-	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_FILE_SUMMARY, OnOptionsUpdateFileSummary)
 
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_PYTHON, OnOpenFileLanguageConfigPython)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_HTML, OnOpenFileLanguageConfigHTML)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_CPP, OnOpenFileLanguageConfigCPP)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_JAVASCRIPT, OnOpenFileLanguageConfigJavaScript)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_C, OnOpenFileLanguageConfigC)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_CSHAPE, OnOpenFileLanguageConfigCShape)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_JAVA, OnOpenFileLanguageConfigJava)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_ASSEMBLY, OnOpenFileLanguageConfigAssembly)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_BATCH, OnOpenFileLanguageConfigBatch)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_PASCAL, OnOpenFileLanguageConfigPascal)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_SQL, OnOpenFileLanguageConfigSQL)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_PERL, OnOpenFileLanguageConfigPerl)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_PHP, OnOpenFileLanguageConfigPHP)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_POWERSHELL, OnOpenFileLanguageConfigPowerShell)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_VERILOG, OnOpenFileLanguageConfigVerilog)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_RUBY, OnOpenFileLanguageConfigRuby)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_GO, OnOpenFileLanguageConfigGo)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_TCL, OnOpenFileLanguageConfigTCL)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_AUTOIT, OnOpenFileLanguageConfigAutoIT)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_R, OnOpenFileLanguageConfigR)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_RUST, OnOpenFileLanguageConfigRust)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_VISUALBASIC, OnOpenFileLanguageConfigVisualBasic)
-	ON_COMMAND(ID_LANGUAGE_FILE_CONFIG_FREEBASIC, OnOpenFileLanguageConfigFreeBasic)
 
 END_MESSAGE_MAP()
 
@@ -466,11 +797,6 @@ END_MESSAGE_MAP()
 
 CEditorView::~CEditorView()
 {
-	CEditorDoc *pDoc = GetEditorDocument();
-	if (pDoc && PathFileExists(pDoc->GetPathName()))
-	{
-		VinaTextDebugger.RemoveBreakPointDataInFile(pDoc->GetPathName());
-	}
 }
 
 BOOL CEditorView::PreCreateWindow(CREATESTRUCT& cs)
@@ -491,35 +817,28 @@ int CEditorView::OnCreate(LPCREATESTRUCT lpCreateStruct)
 		TRACE(_T("[Error] The VinaText editor not created."));
 		return -1;
 	}
+	ApplyColumnSelectionKeymap(); // Shift+Arrow column selection mode and Ctrl+Shift+Alt+Arrow column keys
+	m_Minimap.Create(this, &m_EditorCtrl);
 	return 0;
 }
 
-void CEditorView::OnDraw(CDC* pDC)
+void CEditorView::OnDraw(CDC* /*pDC*/)
 {
-	if (AppSettingMgr.m_bShowTrackingBar && m_MatchedLineDataset.size() > 0)
-	{
-		CEditorDoc* pDoc = GetEditorDocument();
-		ASSERT_VALID(pDoc);
-		if (pDoc)
-		{
-			CRect rect;
-			GetClientRect(&rect);
-			int nRectHeight = rect.Height();
-			CPen pen(PS_SOLID, TRACKING_BAR_LINE_WIDTH, BasicColors::red);
-			CPen* pOldPen = pDC->SelectObject(&pen);
-			for (auto const& line : m_MatchedLineDataset)
-			{
-				int nY = line * (nRectHeight - TRACKING_BAR_OFFSET_BOTTOM) / m_EditorCtrl.GetLineCount() + TRACKING_BAR_OFFSET_TOP;
-				pDC->MoveTo(rect.Width() - TRACKING_BAR_LEFT_POSITION, nY);
-				pDC->LineTo(rect.Width(), nY);
-			}
-			pDC->SelectObject(pOldPen);
-		}
-	}
+	// the editor and the minimap cover the whole view
 }
 
 BOOL CEditorView::PreTranslateMessage(MSG * pMsg)
 {
+	// a new input message starts a new edit: record the cursors left by the previous multi-selection edit
+	// (keeps one undo cursor state per edit even for bursts of posted WM_CHAR, e.g. from an IME)
+	if (m_nUndoSelectionOpenToken >= 0)
+	{
+		OnUndoSelectionCommit(0, 0);
+	}
+	if (pMsg->message >= WM_MOUSEFIRST && pMsg->message <= WM_MOUSELAST && HandleSelectionMouseMessage(pMsg))
+	{
+		return TRUE;
+	}
 	switch (pMsg->message)
 	{
 		case WM_RBUTTONDOWN:
@@ -539,61 +858,31 @@ BOOL CEditorView::PreTranslateMessage(MSG * pMsg)
 		case WM_MOUSEWHEEL:
 		{
 			short sDelta = GET_WHEEL_DELTA_WPARAM(pMsg->wParam);
-			if (AppSettingMgr.m_bEnableSynchronizeScrolling)
+			if ((GetKeyState(VK_CONTROL) & 0x8000))
 			{
-				if ((GetKeyState(VK_SHIFT) & 0x8000))
+				if (sDelta > 0) // wheel mouse up
 				{
-					if (sDelta > 0) // wheel mouse up
-					{
-						OnOptionsSyncScrollLeftView();
-					}
-					else
-					{
-						OnOptionsSyncScrollRightView();
-					}
-					return TRUE;
+					OnOptionsSyncZoomInView();
 				}
 				else
 				{
-					if (sDelta > 0) // wheel mouse up
-					{
-						OnOptionsSyncScrollUpView();
-					}
-					else
-					{
-						OnOptionsSyncScrollDownView();
-					}
-					return TRUE;
+					OnOptionsSyncZoomOutView();
 				}
+				return TRUE;
 			}
-			else
+			else if ((GetKeyState(VK_SHIFT) & 0x8000))
 			{
-				if ((GetKeyState(VK_CONTROL) & 0x8000))
+				if (sDelta > 0) // wheel mouse up
 				{
-					if (sDelta > 0) // wheel mouse up
-					{
-						OnOptionsSyncZoomInView();
-					}
-					else
-					{
-						OnOptionsSyncZoomOutView();
-					}
-					return TRUE;
+					OnOptionsScrollLeftView();
 				}
-				else if ((GetKeyState(VK_SHIFT) & 0x8000))
+				else
 				{
-					if (sDelta > 0) // wheel mouse up
-					{
-						OnOptionsScrollLeftView();
-					}
-					else
-					{
-						OnOptionsScrollRightView();
-					}
-					return TRUE;
+					OnOptionsScrollRightView();
 				}
+				return TRUE;
 			}
-			break;
+			break; // Scintilla scrolls; with Synchronize Scrolling on, the other views follow (SCN_UPDATEUI)
 		}
 		case WM_MBUTTONDOWN:
 		{
@@ -606,8 +895,10 @@ BOOL CEditorView::PreTranslateMessage(MSG * pMsg)
 			switch (pMsg->wParam)
 			{
 				case VK_MENU:
-					if (m_EditorCtrl.IsMultiOrRectangleSelection())
+					// Alt was used for a shortcut or Alt+Click: do not activate the menu bar on release
+					if (m_bAltComboUsed || m_EditorCtrl.IsMultiOrRectangleSelection())
 					{
+						m_bAltComboUsed = FALSE;
 						m_EditorCtrl.SetFocus();
 						return TRUE;
 					}
@@ -618,6 +909,10 @@ BOOL CEditorView::PreTranslateMessage(MSG * pMsg)
 		case WM_SYSKEYDOWN:
 		case WM_KEYDOWN:
 		{
+			if (pMsg->hwnd == m_EditorCtrl.GetSafeHwnd() && HandleSelectionKeyMessage(pMsg))
+			{
+				return TRUE;
+			}
 			if (AfxGetMainWnd()->PreTranslateMessage(pMsg))
 			{
 				return TRUE;
@@ -626,26 +921,6 @@ BOOL CEditorView::PreTranslateMessage(MSG * pMsg)
 			{
 				switch (pMsg->wParam)
 				{
-				case VK_F5:
-					if (GetKeyState(VK_SHIFT) & 0x8000)
-					{
-						OnStopDebugger();
-						break;
-					}
-					OnStartDebugger();
-					break;
-				case 'D':
-					if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_SHIFT) & 0x8000))
-					{
-						OnOptionsDuplicateSelection();
-						return TRUE;
-					}
-					else if ((GetKeyState(VK_CONTROL) & 0x8000))
-					{
-						OnOptionsIncreaseSelectionToWord();
-						return TRUE;
-					}
-					break;
 				case 'R':
 					if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_SHIFT) & 0x8000))
 					{
@@ -662,11 +937,6 @@ BOOL CEditorView::PreTranslateMessage(MSG * pMsg)
 					if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_SHIFT) & 0x8000))
 					{
 						OnEditComment();
-						return TRUE;
-					}
-					else if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_MENU) & 0x8000))
-					{
-						OnShowCallStack();
 						return TRUE;
 					}
 					break;
@@ -687,17 +957,12 @@ BOOL CEditorView::PreTranslateMessage(MSG * pMsg)
 				case 'M':
 					if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_SHIFT) & 0x8000))
 					{
-						m_EditorCtrl.ToggleAllFoldings();
+						OnDocumentToggleAllBrackets();
 						return TRUE;
 					}
 					else if ((GetKeyState(VK_CONTROL) & 0x8000))
 					{
-						m_EditorCtrl.ToggleCurrentFolding();
-						return TRUE;
-					}
-					else if ((GetKeyState(VK_MENU) & 0x8000))
-					{
-						OnDocumentShowBracketsMap();
+						OnDocumentToggleCurrentBracket();
 						return TRUE;
 					}
 					break;
@@ -714,12 +979,13 @@ BOOL CEditorView::PreTranslateMessage(MSG * pMsg)
 					}
 					break;
 				case 'J':
+					// Ctrl+Shift+J was Format Document (removed): swallow it, otherwise it toggles read-only below
+					// or is translated to a line feed control character that Scintilla inserts
 					if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_SHIFT) & 0x8000))
 					{
-						OnDocumentFormatFile();
 						return TRUE;
 					}
-					else if ((GetKeyState(VK_CONTROL) & 0x8000))
+					if ((GetKeyState(VK_CONTROL) & 0x8000))
 					{
 						OnDocumentSetReadOnly();
 						return TRUE;
@@ -733,12 +999,7 @@ BOOL CEditorView::PreTranslateMessage(MSG * pMsg)
 					}
 					break;
 				case 'L':
-					if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_SHIFT) & 0x8000))
-					{
-						OnOptionsDeleteLine();
-						return TRUE;
-					}
-					else if ((GetKeyState(VK_CONTROL) & 0x8000))
+					if ((GetKeyState(VK_CONTROL) & 0x8000))
 					{
 						OnOptionsIncreaseSelectionToLine();
 						return TRUE;
@@ -794,19 +1055,6 @@ BOOL CEditorView::PreTranslateMessage(MSG * pMsg)
 						}
 						return TRUE;
 					}
-					else if (GetKeyState(VK_CONTROL) & 0x8000)
-					{
-						CString strSelectedWord = m_EditorCtrl.GetSelectedText();
-						if (strSelectedWord.IsEmpty())
-						{
-							OnOptionsEditSelectAll();
-						}
-						else if (strSelectedWord.GetLength() < m_EditorCtrl.GetTextLength())
-						{
-							SelectAllOccurrences(strSelectedWord);
-						}
-						return TRUE;
-					}
 					else if ((GetKeyState(VK_MENU) & 0x8000))
 					{
 						OnOptionsToggleAutoComplete();
@@ -821,7 +1069,7 @@ BOOL CEditorView::PreTranslateMessage(MSG * pMsg)
 					}
 					break;
 				case VK_RETURN:
-					if (AppSettingMgr.m_bEnableProcessIndentationTab && AppUtils::IsLanguageSupportLexer(m_CurrentDocLanguage) && !m_bEnableLargeFileEditMode)
+					if (AppSettingMgr.m_bEnableProcessIndentationTab && AppUtils::IsLanguageSupportLexer(m_CurrentDocLanguage) && !m_bEnableLargeFileEditMode && m_EditorCtrl.GetSelectionNumber() == SINGLE_SELECTION)
 					{
 						AutoIndentationText();
 					}
@@ -829,83 +1077,12 @@ BOOL CEditorView::PreTranslateMessage(MSG * pMsg)
 				case VK_SPACE:
 					if (GetKeyState(VK_CONTROL) & 0x8000)
 					{
-						CString strWord = m_EditorCtrl.GetRecentAddedText();
-						if (!strWord.IsEmpty())
-						{
-							ShowAutoCompleteByAddedWord(strWord);
-						}
+						OnShowCompletions();
 						return TRUE;
 					}
 					break;
-				case VK_DELETE:
-				{
-					if (m_EditorCtrl.IsTextSelected())
-					{
-						m_EditorCtrl.Clear();
-					}
-					else 
-					{
-						m_EditorCtrl.RemoveTextRange(m_EditorCtrl.GetCurrentPosition(), 1);
-					}
-					return TRUE;
-				}
 				case VK_BACK:
 					m_bBackSpaceKeyDown = TRUE;
-					break;
-				case VK_F1:
-					OnDocumentTranlateText();
-					return TRUE;
-				case VK_F3:
-					OnDocumentGoogleIt();
-					return TRUE;
-				case VK_F10:
-					OnStepOver();
-					return TRUE;
-				case VK_F11:
-					if ((GetKeyState(VK_SHIFT) & 0x8000))
-					{
-						OnStepOut();
-						return TRUE;
-					}
-					else
-					{
-						OnStepInto();
-						return TRUE;
-					}
-				case VK_F12:
-					if ((GetKeyState(VK_SHIFT) & 0x8000))
-					{
-						OnWatchVariableType();
-						return TRUE;
-					}
-					else
-					{
-						OnWatchVariableValue();
-						return TRUE;
-					}
-				case VK_UP:
-					if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_SHIFT) & 0x8000))
-					{
-						OnOptionsMoveSelectedLineUp();
-						return TRUE;
-					}
-					else if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_MENU) & 0x8000))
-					{
-						OnOptionsSelectionAddPreviousLine();
-						return TRUE;
-					}
-					break;
-				case VK_DOWN:
-					if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_SHIFT) & 0x8000))
-					{
-						OnOptionsMoveSelectedLineDown();
-						return TRUE;
-					}
-					else if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_MENU) & 0x8000))
-					{
-						OnOptionsSelectionAddNextLine();
-						return TRUE;
-					}
 					break;
 				}
 			}
@@ -925,25 +1102,27 @@ void CEditorView::OnInitialUpdate()
 	// view will create an empty editor when path file does not exist, so do not need to check path exist
 	CString strEditorPathName = pDoc->GetPathName();
 
-	if (AppSettingMgr.m_bCheckFileSizeBeforeOpen && PathUtils::GetFileSize(strEditorPathName) > FILE_SIZE_LIMITATION)
-	{
-		if (IDNO == AfxMessageBox(_T("[File Size Warning] This file is very big, continue open?"), MB_YESNO | MB_ICONWARNING))
-		{
-			return;
-		}
-	}
-
 	if (strEditorPathName.IsEmpty())
 	{
-		pDoc->SetTitle(AppSettingMgr.CreateDocumentUndefTitle());
+		pDoc->AssignUntitledTitle(); // keeps the number when the view is initialized again
 		// set default new file eol
 		m_EditorCtrl.DoCommand(SCI_SETEOLMODE, AppSettingMgr.m_DefaultFileEOL);
+		// however the document was made (Ctrl+N, menus, a double click on the tab bar, a new tab group, the last tab
+		// closed, start-up), typing and Ctrl+V go into its editor
+		RequestEditorFocus();
 	}
 	else
 	{
 		// load file content to editor
+		const bool bWasLargeFileMode = m_EditorCtrl.IsLargeFileMode();
 		m_EditorCtrl.LoadFile(strEditorPathName, m_encodingUser);
 		pDoc->SetModifiedFlag(FALSE); // disable save file when file path exist
+		m_bEnableLargeFileEditMode = m_EditorCtrl.IsLargeFileMode();
+		if (m_bEnableLargeFileEditMode && !bWasLargeFileMode)
+		{
+			Log::Write(Log::Level::Info, Log::Component::Editor, AfxCStringFormat(_T("%s is %d MB or more: opened in large file mode (no syntax highlighting, folding, word wrap, autocomplete, automatic indentation or word highlighting). Edit > Large File Edit Mode turns it off."),
+				(LPCTSTR)strEditorPathName, AppSettingMgr.m_nLargeFileThresholdMB));
+		}
 	}
 
 	// set the modification notifications
@@ -955,6 +1134,7 @@ void CEditorView::OnInitialUpdate()
 	m_EditorCtrl.InitilizeSetting(pDatabase);
 	m_EditorCtrl.ResetUndoSavePoint();
 	m_EditorCtrl.ResetMapUndoRedoSelection();
+	m_Minimap.OnDocumentLoaded(); // loaded or reloaded: no changed lines
 	m_LangKeywordDataset = AppUtils::SplitterCString(pDatabase->GetLanguageKeyWords(), " ");
 
 	// update MDI tab Icon
@@ -1190,63 +1370,21 @@ CString CEditorView::DetectCurrentDocLanguage()
 		m_CurrentDocLanguage = VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_TEXT;
 		m_strCurrentDocLanguageName = AppUtils::GetFileTypeByExtension(m_EditorCtrl.GetFileExtension());
 	}
+	// display name of the language definition
+	if (const Syntax::LanguageDefinition* pLanguage = m_EditorCtrl.GetSyntaxLanguage())
+	{
+		m_strCurrentDocLanguageName = Syntax::FromUtf8(pLanguage->displayName);
+	}
 	return m_strCurrentDocLanguageName;
-}
-
-void CEditorView::LOG_BUILD_INFO_MESSAGE_SHELL(const CString& strCMD, const CString& m_strCurrentDocLanguageName)
-{
-	CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
-	ASSERT(pFrame);
-	if (!pFrame) return;
-	pFrame->ClearDataOnDockPane(DOCKABLE_PANE_TYPE::BUILD_PANE);
-	LOG_BUILD_INFO_MESSAGE(strCMD, m_strCurrentDocLanguageName);
-}
-
-void CEditorView::LOG_BUILD_INFO_MESSAGE(const CString& strCMD, const CString& m_strCurrentDocLanguageName, BOOL bDebugMode, const CString& strFileBuildconfig /*= _T("")*/)
-{
-	m_EditorCtrl.ClearAllAnnotationText();
-	if (m_pDocument->IsModified())
-	{
-		if (AppSettingMgr.m_bAutoSaveDocumentWhenbuild)
-		{
-			m_pDocument->OnSaveDocument(m_pDocument->GetPathName());
-		}
-		else
-		{
-			LOG_BUILD_MESSAGE_COLOR(_T("[Build Warning] Current file has been modified but not saved yet. This build will used previous script data...\n"), BasicColors::orange);
-		}
-	}
-	CString strPathName = m_pDocument->GetPathName();
-	CString strFileName = PathUtils::GetFilenameFromPath(strPathName);
-	CString strFileNameNoExt = PathUtils::GetFileNameWithoutExtension(strFileName);
-	CString strBuildMode= bDebugMode ? _T("debug mode") : _T("release mode");
-	CString strTitleBuild = _T(">------ VinaText build started | Project: %s | Configuration: %s for Windows platform ------");
-	strTitleBuild.Format(strTitleBuild, strFileNameNoExt, strBuildMode);
-	CString strCurrentTime = OSUtils::DateToCStringABDHMSY(OSUtils::GetCurrentTimeEx());
-	LOG_BUILD_MESSAGE_COLOR(strTitleBuild, IS_LIGHT_THEME? BasicColors::black : BasicColors::light_orange);
-	LOG_BUILD_MESSAGE_COLOR(_T("[SystemTime] ") + strCurrentTime, IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-	LOG_BUILD_MESSAGE_COLOR(_T("[MainFile] " + strPathName), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-	LOG_BUILD_MESSAGE_COLOR(_T("[Language] " + m_strCurrentDocLanguageName), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-	LOG_BUILD_MESSAGE_COLOR(_T("[CommandLine] ") + strCMD, IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-	if (PathFileExists(strFileBuildconfig))
-	{
-		CString strMessage = _T("[Message] Generated file build configuration %s...");
-		strMessage.Format(strMessage, strFileBuildconfig);
-		LOG_BUILD_MESSAGE_COLOR(strMessage, IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-	}
-	if (bDebugMode)
-	{
-		LOG_BUILD_MESSAGE_COLOR(_T("[Message] Start build process for debug mode..."), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-	}
-	else
-	{
-		LOG_BUILD_MESSAGE_COLOR(_T("[Message] Start build process for release mode..."), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-	}
-	ActiveDockWindow(DOCKABLE_PANE_TYPE::BUILD_PANE);
 }
 
 BOOL CEditorView::CHAR_ADDED_PROCESSOR(SCNotification * pScinNotification)
 {
+	int nCloser = 0;
+	if ((pScinNotification->ch == '{' || pScinNotification->ch == '[' || pScinNotification->ch == '(') && !GetAutoClosingPair(pScinNotification->ch, nCloser))
+	{
+		return TRUE; // not an auto-closing pair of this language (or inside a comment/string)
+	}
 	if (m_EditorCtrl.GetSelectionNumber() == SINGLE_SELECTION)
 	{
 		if (pScinNotification->ch == '{')
@@ -1285,6 +1423,15 @@ BOOL CEditorView::CHAR_ADDED_PROCESSOR(SCNotification * pScinNotification)
 
 void CEditorView::OnTimer(UINT_PTR nIDEvent)
 {
+	if (nIDEvent == EDITOR_FOCUS_TIMER)
+	{
+		if (!TakeEditorFocusIfFree() || --m_nFocusRetries <= 0)
+		{
+			KillTimer(EDITOR_FOCUS_TIMER);
+			m_nFocusRetries = 0;
+		}
+		return;
+	}
 	if (nIDEvent == START_MONITER_FILE_TIMER)
 	{
 		if (!m_bIsWatchFileProcessing)
@@ -1297,7 +1444,7 @@ void CEditorView::OnTimer(UINT_PTR nIDEvent)
 		if (m_bEnableSpellChecker)
 		{
 			KillTimer(START_SPELL_CHECKER_TIMER);
-			StartSpellChecker();
+			if (!m_bEnableLargeFileEditMode) StartSpellChecker();
 		}
 	}
 	CViewBase::OnTimer(nIDEvent);
@@ -1316,26 +1463,8 @@ void CEditorView::OnContextMenu(CWnd* /* pWnd */, CPoint point)
 #pragma warning(suppress: 26496)
 		AFXASSUME(pSubMenu != NULL);
 		if (!pSubMenu) return;
-		VinaTextLocalization.TranslateContextMenu(pSubMenu);
 
 		CString stSelectedScript = m_EditorCtrl.GetSelectedText().Trim();
-
-		//clang-format and can be used to format C/C++/Java/JavaScript/Objective-C/Protobuf/C# code
-		if (m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C
-			&& m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP
-			&& m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CSHAPE
-			&& m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVA
-			&& m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVASCRIPT
-			&& m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_HTML
-			&& m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_XML
-			&& m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PYTHON
-			&& m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JSON
-			&& m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_TYPESCRIPT
-			&& m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PROTOBUF
-			|| m_EditorCtrl.IsReadOnlyEditor())
-		{
-			pSubMenu->DeleteMenu(ID_DOCUMENT_FORMAT_FILE, MF_BYCOMMAND);
-		}
 
 		CLanguageDatabase* pDatabase = GetLanguageDatabase();
 		if (pDatabase && (pDatabase->GetLanguageCommentEnd().IsEmpty() &&
@@ -1352,6 +1481,14 @@ void CEditorView::OnContextMenu(CWnd* /* pWnd */, CPoint point)
 			pSubMenu->DeleteMenu(ID_EDIT_OPEN_FROM_SELECTION, MF_BYCOMMAND);
 			pSubMenu->DeleteMenu(ID_EDIT_REVEAL_PATH_FROM_SELECTION, MF_BYCOMMAND);
 		}
+		if (!MarkdownPreview::IsMarkdownDocument(pDoc))
+		{
+			pSubMenu->DeleteMenu(ID_MARKDOWN_OPEN_PREVIEW, MF_BYCOMMAND);
+		}
+		if (pSubMenu->GetMenuItemCount() > 0 && pSubMenu->GetMenuItemID(0) == 0)
+		{
+			pSubMenu->DeleteMenu(0, MF_BYPOSITION); // no separator at the top
+		}
 
 		if (!PathFileExists(pDoc->GetPathName()))
 		{
@@ -1359,62 +1496,25 @@ void CEditorView::OnContextMenu(CWnd* /* pWnd */, CPoint point)
 			pSubMenu->DeleteMenu(ID_DOCUMENT_FILE_SUMMARY, MF_BYCOMMAND);
 		}
 
-		if (m_EditorCtrl.IsReadOnlyEditor())
+		if (!m_bEnableSpellChecker)
 		{
-			pSubMenu->DeleteMenu(ID_EDIT_CUT, MF_BYCOMMAND);
-			pSubMenu->RemoveMenu(2, MF_BYPOSITION);
-			pSubMenu->CheckMenuItem(ID_DOCUMENT_SET_READ_ONLY, MF_CHECKED | MF_BYCOMMAND);
+			pSubMenu->DeleteMenu(ID_EDIT_SPELL_CHECK_REPLACE, MF_BYCOMMAND);
 		}
-
-		if (m_bToggleShowAllCharater)
-		{
-			pSubMenu->CheckMenuItem(ID_EDIT_SHOW_ALL_CHARACTOR, MF_CHECKED | MF_BYCOMMAND);
-		}
-
-		if (m_bToggleMoniterFileRealTime)
-		{
-			pSubMenu->CheckMenuItem(ID_START_MONITER_FILE, MF_CHECKED | MF_BYCOMMAND);
-		}
-		
-		if (m_EditorCtrl.IsEditorInWrapMode())
-		{
-			pSubMenu->CheckMenuItem(ID_OPTIONS_WRAPLINE, MF_CHECKED | MF_BYCOMMAND);
-		}
-
-		if (m_EditorCtrl.GetBidirectionalRightToLeft())
-		{
-			pSubMenu->CheckMenuItem(ID_CHANGE_TEXT_BIDIRECTIONAL, MF_CHECKED | MF_BYCOMMAND);
-		}
-
-		if (m_EditorCtrl.GetDisplayLinenumbers())
-		{
-			pSubMenu->CheckMenuItem(ID_OPTIONS_VIEW_LINENUMBERS, MF_CHECKED | MF_BYCOMMAND);
-		}
-
-		if (m_EditorCtrl.GetDisplaySelection())
-		{
-			pSubMenu->CheckMenuItem(ID_OPTIONS_SELECTION_MARGIN, MF_CHECKED | MF_BYCOMMAND);
-		}
-
-		if (m_EditorCtrl.GetDisplayFolding())
-		{
-			pSubMenu->CheckMenuItem(ID_OPTIONS_FOLD_MARGIN, MF_CHECKED | MF_BYCOMMAND);
-		}
-
-		if (AppSettingMgr.m_bEnableAutoComplete)
-		{
-			pSubMenu->CheckMenuItem(ID_TOGGLE_AUTO_COMPLETE, MF_CHECKED | MF_BYCOMMAND);
-		}
-
-		if (m_bEnableSpellChecker)
-		{
-			pSubMenu->CheckMenuItem(ID_EDIT_SPELL_CHECK, MF_CHECKED | MF_BYCOMMAND);
-			pSubMenu->AppendMenu(MF_STRING , ID_EDIT_SPELL_CHECK_REPLACE, _T("Missspelled Replace With..."));
-		}
+		AddSpellingSuggestionsToMenu(pSubMenu, point);
+		MenuUtils::Tidy(pSubMenu);
 
 		m_EditorCtrl.SetContextMenuPopupFlag(TRUE);
 		// system menu style
-		pSubMenu->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point.x, point.y, this);
+		IconMgr.ApplyToMenu(pSubMenu->GetSafeHmenu()); // icons of the active icon theme
+		// the main frame owns the menu: it updates the enabled/checked states and routes the commands to this view
+		if (point.x == -1 && point.y == -1)
+		{
+			const sptr_t pos = m_EditorCtrl.DoCommand(SCI_GETCURRENTPOS);
+			point.x = static_cast<int>(m_EditorCtrl.DoCommand(SCI_POINTXFROMPOSITION, 0, pos));
+			point.y = static_cast<int>(m_EditorCtrl.DoCommand(SCI_POINTYFROMPOSITION, 0, pos));
+			m_EditorCtrl.ClientToScreen(&point);
+		}
+		pSubMenu->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point.x, point.y, AppUtils::GetMainFrame());
 		m_EditorCtrl.SetContextMenuPopupFlag(FALSE);
 	}
 	SetFocus();
@@ -1437,103 +1537,38 @@ BOOL CEditorView::SaveFileAndInitilizeEditor(const CString& szPath)
 				{
 					m_LangKeywordDataset.clear();
 				}
+				m_SpellChecker.SetKeywords(m_LangKeywordDataset);
 			}
 		}
 		// update modified time
 		UpdateFileLastWriteTime(szPath);
+		m_bExternalChangeKept = FALSE;
+		m_bFileMissingKept = FALSE;
 	}
 	return bSaveResult;
 }
 
 void CEditorView::Replace4SpacesByTab(BOOL bTabToSpace)
 {
-	CString strEditorScript;
-	int nVisualLine = m_EditorCtrl.GetFirstVisibleLine();
-	m_EditorCtrl.GetText(strEditorScript);
-	if (bTabToSpace)
+	// the selected lines, else every line
+	EditCommandLines([bTabToSpace](std::vector<CString>& lines)
 	{
-		strEditorScript.Replace(EDITOR_TAB, EDITOR_TAB_4SPACE);
-	}
-	else
-	{
-		strEditorScript.Replace(EDITOR_TAB_4SPACE, EDITOR_TAB);
-	}
-	m_EditorCtrl.SetTextToEditor(strEditorScript);
-	m_EditorCtrl.SetFirstVisibleLine(nVisualLine);
+		for (CString& line : lines)
+		{
+			if (bTabToSpace) line.Replace(_T("\t"), _T("    "));
+			else line.Replace(_T("    "), _T("\t"));
+		}
+	});
 }
 
 void CEditorView::OnEditComment()
 {
-#if 0
-	auto pLangDatabase = GetLanguageDatabase();
-	if (!pLangDatabase) return;
-	CString strCommentBlockStart = pLangDatabase->GetLanguageCommentStart().Trim();
-	CString strCommentBlockEnd = pLangDatabase->GetLanguageCommentEnd().Trim();
-	if (strCommentBlockStart.IsEmpty() || strCommentBlockEnd.IsEmpty()) return;
-
-	m_EditorCtrl.BeginUndoTransactions();
-
-	CString strInput = m_EditorCtrl.GetSelectedText();
-	if (strInput.IsEmpty())
-	{
-		int nCurrentLine = m_EditorCtrl.GetCurrentLine();
-		m_EditorCtrl.GetTextFromLine(nCurrentLine, strInput);
-		CString strTemp = strInput;
-		if (strTemp.Trim().IsEmpty()) return;
-		int pos0 = m_EditorCtrl.GetLineStartPosition(nCurrentLine - 1);
-		int pos1 = AppUtils::FindFirstCharacterNotOf(strInput, _T(" \t"));
-		int pos2 = m_EditorCtrl.GetLineEndPosition(nCurrentLine - 1);
-		m_EditorCtrl.InsertText(strCommentBlockStart, pos0 + pos1);
-		m_EditorCtrl.InsertText(strCommentBlockEnd, pos2 + 2);
-	}
-	else
-	{
-		int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-		int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-		m_EditorCtrl.InsertText(strCommentBlockStart, lStartPos);
-		m_EditorCtrl.InsertText(strCommentBlockEnd, lEndPos + 2);
-	}
-
-	m_EditorCtrl.EndUndoTransactions();
-#endif
-	BlockComment(BLOCK_COMMENT_OPERATION::COMMENT_ACTION);
+	CommentEachSelection([this]() { return BlockComment(BLOCK_COMMENT_OPERATION::COMMENT_ACTION); }, TRUE);
 }
 
 void CEditorView::OnEditUnComment()
 {
-#if 0
-	auto pLangDatabase = GetLanguageDatabase();
-	if (!pLangDatabase) return;
-	CString strCommentBlockStart = pLangDatabase->GetLanguageCommentStart().Trim();
-	CString strCommentBlockEnd = pLangDatabase->GetLanguageCommentEnd().Trim();
-	if (strCommentBlockStart.IsEmpty() || strCommentBlockEnd.IsEmpty()) return;
-
-	m_EditorCtrl.BeginUndoTransactions();
-
-	CString strInput = m_EditorCtrl.GetSelectedText();
-	if (strInput.IsEmpty())
-	{
-		int nCurrentLine = m_EditorCtrl.GetCurrentLine();
-		m_EditorCtrl.GetTextFromLine(nCurrentLine, strInput);
-		CString strTemp = strInput;
-		if (strTemp.Trim().IsEmpty()) return;
-		int pos0 = m_EditorCtrl.GetLineStartPosition(nCurrentLine - 1);
-		int pos1 = AppUtils::FindFirstCharacterNotOf(strInput, _T(" \t"));
-		int pos2 = m_EditorCtrl.GetLineEndPosition(nCurrentLine - 1);
-		m_EditorCtrl.InsertText(strCommentBlockStart, pos0 + pos1);
-		m_EditorCtrl.InsertText(strCommentBlockEnd, pos2 + 2);
-	}
-	else
-	{
-		int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-		int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-		m_EditorCtrl.InsertText(strCommentBlockStart, lStartPos);
-		m_EditorCtrl.InsertText(strCommentBlockEnd, lEndPos + 2);
-	}
-
-	m_EditorCtrl.EndUndoTransactions();
-#endif
-	BlockComment(BLOCK_COMMENT_OPERATION::UNCOMMENT_ACTION);
+	CommentEachSelection([this]() { return BlockComment(BLOCK_COMMENT_OPERATION::UNCOMMENT_ACTION); }, TRUE);
 }
 
 void CEditorView::OnUpdateEditUnComment(CCmdUI * pCmdUI)
@@ -1548,198 +1583,85 @@ void CEditorView::OnUpdateEditComment(CCmdUI * pCmdUI)
 
 void CEditorView::OnToggleComment()
 {
-#if 0
-	auto pLangDatabase = GetLanguageDatabase();
-	if (!pLangDatabase) return;
-	CString strCommentBlockStart = pLangDatabase->GetLanguageCommentStart().Trim();
-	CString strCommentBlockEnd = pLangDatabase->GetLanguageCommentEnd().Trim();
-	if (strCommentBlockStart.IsEmpty() || strCommentBlockEnd.IsEmpty()) return;
-
-	m_EditorCtrl.BeginUndoTransactions();
-
-	CString strInput = m_EditorCtrl.GetSelectedText();
-	if (strInput.IsEmpty())
-	{
-		int nCurrentLine = m_EditorCtrl.GetCurrentLine();
-		m_EditorCtrl.GetTextFromLine(nCurrentLine, strInput);
-		CString strTemp = strInput;
-		if (strTemp.Trim().IsEmpty()) return;
-		int pos0 = m_EditorCtrl.GetLineStartPosition(nCurrentLine - 1);
-		int pos1 = AppUtils::FindFirstCharacterNotOf(strInput, _T(" \t"));
-		int pos2 = m_EditorCtrl.GetLineEndPosition(nCurrentLine - 1);
-		m_EditorCtrl.InsertText(strCommentBlockStart, pos0 + pos1);
-		m_EditorCtrl.InsertText(strCommentBlockEnd, pos2 + 2);
-	}
-	else
-	{
-		int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-		int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-		m_EditorCtrl.InsertText(strCommentBlockStart, lStartPos);
-		m_EditorCtrl.InsertText(strCommentBlockEnd, lEndPos + 2);
-	}
-
-	m_EditorCtrl.EndUndoTransactions();
-#endif
-	BlockComment(BLOCK_COMMENT_OPERATION::TOGGLE_ACTION);
+	CommentEachSelection([this]() { return BlockComment(BLOCK_COMMENT_OPERATION::TOGGLE_ACTION); }, TRUE);
 }
 
 void CEditorView::OnBlockComment()
 {
-#if 0
-	auto pLangDatabase = GetLanguageDatabase();
-	if (!pLangDatabase) return;
-	CString strCommentBlockStart = pLangDatabase->GetLanguageCommentStart().Trim();
-	CString strCommentBlockEnd = pLangDatabase->GetLanguageCommentEnd().Trim();
-	if (strCommentBlockStart.IsEmpty() || strCommentBlockEnd.IsEmpty()) return;
-
-	m_EditorCtrl.BeginUndoTransactions();
-
-	CString strInput = m_EditorCtrl.GetSelectedText();
-	if (strInput.IsEmpty())
-	{
-		int nCurrentLine = m_EditorCtrl.GetCurrentLine();
-		m_EditorCtrl.GetTextFromLine(nCurrentLine, strInput);
-		CString strTemp = strInput;
-		if (strTemp.Trim().IsEmpty()) return;
-		int pos0 = m_EditorCtrl.GetLineStartPosition(nCurrentLine - 1);
-		int pos1 = AppUtils::FindFirstCharacterNotOf(strInput, _T(" \t"));
-		int pos2 = m_EditorCtrl.GetLineEndPosition(nCurrentLine - 1);
-		m_EditorCtrl.InsertText(strCommentBlockStart, pos0 + pos1);
-		m_EditorCtrl.InsertText(strCommentBlockEnd, pos2 + 2);
-	}
-	else
-	{
-		int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-		int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-		m_EditorCtrl.InsertText(strCommentBlockStart, lStartPos);
-		m_EditorCtrl.InsertText(strCommentBlockEnd, lEndPos + 2);
-	}
-
-	m_EditorCtrl.EndUndoTransactions();
-#endif
-	Comment();
+	CommentEachSelection([this]() { return Comment(); }, FALSE);
 }
 
 void CEditorView::OnBlockUnComment()
 {
-#if 0
-	auto pLangDatabase = GetLanguageDatabase();
-	if (!pLangDatabase) return;
-	CString strCommentSymbol = pLangDatabase->GetLanguageCommentSymbol().Trim();
-	if (strCommentSymbol.IsEmpty()) return;
+	CommentEachSelection([this]() { return UnComment(); }, FALSE);
+}
 
-	CString strInput = m_EditorCtrl.GetSelectedText();
-	if (strInput.IsEmpty())
+// Runs a comment operation written for one selection on every selection of a multiple selection.
+// Selections are processed from the bottom of the document to the top, so an edit never moves a selection that is
+// still to be processed; selections already processed are moved by the length change of each later edit.
+// Line based operations handle each line once (selections sharing lines are handled with the lower one).
+BOOL CEditorView::CommentEachSelection(const std::function<BOOL()>& operation, BOOL bLineBased)
+{
+	const int nSelections = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETSELECTIONS));
+	if (nSelections <= 1 || m_EditorCtrl.DoCommand(SCI_SELECTIONISRECTANGLE) || m_EditorCtrl.IsReadOnlyEditor())
 	{
-		int nCurrentLine = m_EditorCtrl.GetCurrentLine();
-		m_EditorCtrl.GetTextFromLine(nCurrentLine, strInput);
-
-		CString strTemp = strInput;
-		if (strTemp.Trim().Left(2) == pLangDatabase->GetLanguageCommentStart()
-			&& strTemp.Trim().Right(2) == pLangDatabase->GetLanguageCommentEnd())
-		{
-			int pos = AppUtils::FindFirstCharacterNotOf(strInput, _T(" \t,."));
-			if (pos == -1) return;
-			strInput = strInput.Mid(0, pos) + strTemp.Mid(2, strTemp.GetLength() - 4);
-		}
-		else
-		{
-			if (strInput == m_EditorCtrl.GetEOLCString()) return;
-			int pos = AppUtils::FindFirstCharacterNotOf(strInput, _T(" \t,."));
-			if (pos == -1) return;
-			CString strCmp = strInput.Mid(pos, 1);
-			if (strCommentSymbol.GetLength() == 2)
-			{
-				strCmp = strInput.Mid(pos, 2);
-			}
-			if (strCmp == strCommentSymbol)
-			{
-				CString str = strInput.Mid(0, pos) + strInput.Mid(pos + 1);
-				if (strCommentSymbol.GetLength() == 2)
-				{
-					str = strInput.Mid(0, pos) + strInput.Mid(pos + 2);
-				}
-				strInput = str;
-			}
-		}
-		int lselected_startpos = (int)m_EditorCtrl.DoCommand(SCI_POSITIONFROMLINE, nCurrentLine - 1, 0);
-		int lselected_endpos = (int)m_EditorCtrl.DoCommand(SCI_GETLINEENDPOSITION, nCurrentLine - 1, 0);
-		m_EditorCtrl.DoCommand(SCI_SETTARGETRANGE, lselected_startpos, lselected_endpos);
-
-		char* bufUtf8 = NULL;
-		CREATE_BUFFER_FROM_CSTRING(bufUtf8, strInput)
-			m_EditorCtrl.DoCommand(SCI_REPLACETARGET, strInput.GetLength(), (LPARAM)bufUtf8);
-		DELETE_POINTER_CPP_ARRAY(bufUtf8);
-
-		m_EditorCtrl.DoCommand(SCI_SETSEL, lselected_startpos, lselected_startpos + strInput.GetLength());
+		return operation();
 	}
-	else
+	struct Range { Sci_Position anchor; Sci_Position caret; bool main; };
+	std::vector<Range> ranges;
+	const int nMain = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETMAINSELECTION));
+	for (int i = 0; i < nSelections; ++i)
 	{
-		CString strInputNew;
-		CString strTemp = strInput;
-		if (strTemp.Trim().Left(2) == pLangDatabase->GetLanguageCommentStart()
-			&& strTemp.Trim().Right(2) == pLangDatabase->GetLanguageCommentEnd())
-		{
-			int pos = AppUtils::FindFirstCharacterNotOf(strInput, _T(" \t,."));
-			if (pos == -1)
-			{
-				return;
-			}
-			strInputNew = strInput.Mid(0, pos) + strTemp.Mid(2, strTemp.GetLength() - 4);
-		}
-		else
-		{
-			CStringArray arrLine;
-			AppUtils::SplitCString(strInput, m_EditorCtrl.GetEOLCString(), arrLine);
-			for (int i = 0; i < arrLine.GetSize(); ++i)
-			{
-				if (arrLine[i] == m_EditorCtrl.GetEOLCString() || arrLine[i].IsEmpty()) continue;
-				int pos = AppUtils::FindFirstCharacterNotOf(arrLine[i], _T(" \t,."));
-				if (pos == -1)
-				{
-					return;
-				}
-				CString strCmp = arrLine[i].Mid(pos, 1);
-				if (strCommentSymbol.GetLength() == 2)
-				{
-					strCmp = arrLine[i].Mid(pos, 2);
-				}
-				if (strCmp == strCommentSymbol)
-				{
-					CString str = arrLine[i].Mid(0, pos) + arrLine[i].Mid(pos + 1);
-					if (strCommentSymbol.GetLength() == 2)
-					{
-						str = arrLine[i].Mid(0, pos) + arrLine[i].Mid(pos + 2);
-					}
-					strInputNew.Append(str);
-					if (i != arrLine.GetSize() - 1)
-					{
-						strInputNew.Append(m_EditorCtrl.GetEOLCString());
-					}
-				}
-				else
-				{
-					CString str = +arrLine[i];
-					strInputNew.Append(str);
-					if (i != arrLine.GetSize() - 1)
-					{
-						strInputNew.Append(m_EditorCtrl.GetEOLCString());
-					}
-				}
-			}
-		}
-		int lselected_startpos = (int)m_EditorCtrl.GetSelectionStartPosition();
-		int lselected_endpos = (int)m_EditorCtrl.GetSelectionEndPosition();
-		m_EditorCtrl.DoCommand(SCI_SETTARGETRANGE, lselected_startpos, lselected_endpos);
-
-		char* bufUtf8 = NULL;
-		CREATE_BUFFER_FROM_CSTRING(bufUtf8, strInputNew)
-			m_EditorCtrl.DoCommand(SCI_REPLACETARGET, strInputNew.GetLength(), (LPARAM)bufUtf8);
-		DELETE_POINTER_CPP_ARRAY(bufUtf8);
-		m_EditorCtrl.DoCommand(SCI_SETSEL, lselected_startpos, lselected_startpos + strInputNew.GetLength());
+		ranges.push_back({ static_cast<Sci_Position>(m_EditorCtrl.DoCommand(SCI_GETSELECTIONNANCHOR, i)),
+			static_cast<Sci_Position>(m_EditorCtrl.DoCommand(SCI_GETSELECTIONNCARET, i)), i == nMain });
 	}
-#endif
-	UnComment();
+	std::sort(ranges.begin(), ranges.end(), [](const Range& a, const Range& b)
+		{ return (std::min)(a.anchor, a.caret) > (std::min)(b.anchor, b.caret); });
+
+	BOOL bResult = FALSE;
+	std::vector<Range> done;
+	Sci_Position lastFirstLine = -1;
+	m_EditorCtrl.BeginUndoTransactions();
+	for (const Range& range : ranges)
+	{
+		const Sci_Position start = (std::min)(range.anchor, range.caret);
+		const Sci_Position end = (std::max)(range.anchor, range.caret);
+		const Sci_Position firstLine = static_cast<Sci_Position>(m_EditorCtrl.DoCommand(SCI_LINEFROMPOSITION, start));
+		Sci_Position endLine = static_cast<Sci_Position>(m_EditorCtrl.DoCommand(SCI_LINEFROMPOSITION, end));
+		if (endLine > firstLine && end == static_cast<Sci_Position>(m_EditorCtrl.DoCommand(SCI_POSITIONFROMLINE, endLine)))
+		{
+			--endLine;
+		}
+		if (bLineBased && lastFirstLine >= 0 && endLine >= lastFirstLine)
+		{
+			continue; // its lines were handled together with a selection below
+		}
+		const Sci_Position lengthBefore = static_cast<Sci_Position>(m_EditorCtrl.DoCommand(SCI_GETLENGTH));
+		m_EditorCtrl.DoCommand(SCI_SETSEL, range.anchor, range.caret);
+		if (operation()) bResult = TRUE;
+		const Sci_Position delta = static_cast<Sci_Position>(m_EditorCtrl.DoCommand(SCI_GETLENGTH)) - lengthBefore;
+		for (Range& previous : done)
+		{
+			previous.anchor += delta;
+			previous.caret += delta;
+		}
+		done.push_back({ static_cast<Sci_Position>(m_EditorCtrl.DoCommand(SCI_GETANCHOR)),
+			static_cast<Sci_Position>(m_EditorCtrl.DoCommand(SCI_GETCURRENTPOS)), range.main });
+		lastFirstLine = firstLine;
+	}
+	m_EditorCtrl.EndUndoTransactions();
+
+	// restore every selection; the main selection stays the main one
+	for (size_t i = 0; i < done.size(); ++i)
+	{
+		if (i == 0) m_EditorCtrl.DoCommand(SCI_SETSELECTION, done[i].caret, done[i].anchor);
+		else m_EditorCtrl.DoCommand(SCI_ADDSELECTION, done[i].caret, done[i].anchor);
+	}
+	for (size_t i = 0; i < done.size(); ++i)
+	{
+		if (done[i].main) m_EditorCtrl.DoCommand(SCI_SETMAINSELECTION, i);
+	}
+	return bResult;
 }
 
 void CEditorView::UpdateEditCommandComment(CCmdUI * pCmdUI)
@@ -1844,7 +1766,9 @@ BOOL CEditorView::BlockComment(BLOCK_COMMENT_OPERATION blockCommentOperation)
 			}
 			else if (blockCommentOperation == BLOCK_COMMENT_OPERATION::UNCOMMENT_ACTION)
 			{
-				return UnComment(FALSE);
+				// languages without a line comment: remove "/* line */" per line like Add Comment adds it;
+				// when no line was commented that way, the stream uncomment below (UnComment) is tried
+				isSingleLineAdvancedMode = true;
 			}
 			else if (blockCommentOperation == BLOCK_COMMENT_OPERATION::TOGGLE_ACTION)
 			{
@@ -2393,6 +2317,13 @@ BOOL CEditorView::UnComment(BOOL bBlockComment)
 
 	m_EditorCtrl.EndUndoTransactions();
 #endif
+	// every comment removed by the loop below belongs to one undo step (SCI_BEGINUNDOACTION nests)
+	struct UndoGroup
+	{
+		CEditorCtrl& editor;
+		explicit UndoGroup(CEditorCtrl& e) : editor(e) { editor.BeginUndoTransactions(); }
+		~UndoGroup() { editor.EndUndoTransactions(); }
+	} undoGroup(m_EditorCtrl);
 	do
 	{
 		int selectionStart = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETSELECTIONSTART));
@@ -2451,7 +2382,12 @@ BOOL CEditorView::UnComment(BOOL bBlockComment)
 			else if ((blnStartCommentAfter[iSelStart] && (posStartCommentAfter[iSelStart] < selectionEnd))
 				&& (blnEndCommentBefore[iSelEnd] && (posEndCommentBefore[iSelEnd] >  selectionStart)))
 			{
+				// the selection contains a whole comment: remove the first comment that starts inside it
+				// (the start position was never set here before, so the removal hit an undefined position)
+				posStartComment = posStartCommentAfter[iSelStart];
 				posEndComment = posEndCommentAfter[iSelStart];
+				if (posEndComment <= posStartComment)
+					return retVal;
 			}
 			else
 				return retVal;
@@ -2542,6 +2478,16 @@ void CEditorView::DoFileSaveAs()
 	pDoc->OnFileSaveAs();
 }
 
+BOOL CEditorView::IsFileChangedOnDisk(const CString& strFilePath) const
+{
+	if (m_bExternalChangeKept) return TRUE;
+	WIN32_FILE_ATTRIBUTE_DATA attributes;
+	if (strFilePath.IsEmpty() || !GetFileAttributesEx(strFilePath, GetFileExInfoStandard, &attributes)) return FALSE;
+	const FILETIME zero = {};
+	if (CompareFileTime(&m_FileSystemTime, &zero) == 0) return FALSE; // never loaded from this path
+	return CompareFileTime(&m_FileSystemTime, &attributes.ftLastWriteTime) != 0;
+}
+
 void CEditorView::UpdateFileLastWriteTime(const CString& strFilePath)
 {
 	if (strFilePath.IsEmpty() || !PathFileExists(strFilePath)) return;
@@ -2580,6 +2526,11 @@ int CEditorView::WatchFileSystemState()
 
 	if (!PathFileExists(strFile))
 	{
+		if (m_bFileMissingKept)
+		{
+			m_bIsWatchFileProcessing = FALSE; // already asked: the document stays open until it is saved or closed
+			return nFileState | FILE_SYSTEM_STATE::FILE_UNCHANGED;
+		}
 		nFileState |= FILE_SYSTEM_STATE::FILE_DELETED;
 	}
 	else if (GetFileAttributesEx(strFile, GetFileExInfoStandard, &attributes) != 0)
@@ -2603,11 +2554,14 @@ int CEditorView::WatchFileSystemState()
 	{
 		if (nFileState & FILE_SYSTEM_STATE::FILE_DELETED)
 		{
-			CString strMsg;
-			strMsg.Format(_T(R"([System Warning] %s has been deleted from file system, do you want keep it on VinaText?)"), strFile);
-			if (IDYES == AfxMessageBox(strMsg, MB_YESNO | MB_ICONWARNING))
+			if (IDYES == Msg::Show("File.External.DeletedKeep", { { L"file", strFile } }))
 			{
-				pDoc->OnSaveDocument(strFile);
+				// keep the text; nothing is written until the user saves
+				m_bFileMissingKept = TRUE;
+				pDoc->SetModifiedFlag(TRUE);
+				AppUtils::UpdateModifiedDocumentTitle(pDoc, TRUE);
+				m_bIsWatchFileProcessing = FALSE;
+				return nFileState;
 			}
 			else 
 			{
@@ -2619,31 +2573,54 @@ int CEditorView::WatchFileSystemState()
 		{
 			if (nFileState & FILE_SYSTEM_STATE::FILE_CHANGED_READONLY)
 			{
-				if (!m_EditorCtrl.IsReadOnlyEditor() && m_bDocumentReadOnly)
+				// the editor follows the attribute; "Allow Editing" (which removes the attribute) is not asked here
+				m_EditorCtrl.SyncReadOnlyWithFile(m_bDocumentReadOnly);
+				if (CMainFrame* pFrame = AppUtils::GetMainFrame())
 				{
-					OnDocumentSetReadOnly();
-					CString strCurrentTime = OSUtils::DateToCStringABDHMSY(OSUtils::GetCurrentTimeEx());
+					pFrame->PostMessage(WM_COMMAND, (WPARAM)UMW_SET_READ_ONLY_TAB_MDI);
+					pFrame->PostMessage(WM_COMMAND, (WPARAM)UMW_SET_COLOR_ACTIVE_TAB_MDI);
+				}
+				if (m_bDocumentReadOnly)
+				{
 					if (AppSettingMgr.m_bDisplayMessageBoxForFileChange)
 					{
-						AfxMessageBox(_T("[System Warning] At ") + strCurrentTime + _T(", ") + strFile + _T(" has changed to read only file!"));
+						Msg::Show("File.External.ReadOnly", { { L"file", strFile } });
 					}
 					else
 					{
-						LOG_OUTPUT_MESSAGE_ACTIVE_PANE(_T("> [System Warning] At ") + strCurrentTime + _T(", ") + strFile + _T(" has changed to read only file..."), BasicColors::orange);
+						Log::Write(Log::Level::Warning, Log::Component::FileIO, strFile + _T(" became read-only."));
 					}
 				}
 				else
 				{
-					OnDocumentSetReadOnly();
-					CString strCurrentTime = OSUtils::DateToCStringABDHMSY(OSUtils::GetCurrentTimeEx());
 					if (AppSettingMgr.m_bDisplayMessageBoxForFileChange)
 					{
-						AfxMessageBox(_T("[System Warning] At ") + strCurrentTime + _T(", ") + strFile + _T(" has removed read only attribute!"));
+						Msg::Show("File.External.Writable", { { L"file", strFile } });
 					}
 					else
 					{
-						LOG_OUTPUT_MESSAGE_ACTIVE_PANE(_T("> [System Warning] At ") + strCurrentTime + _T(", ") + strFile + _T(" has removed read only attribute..."), BasicColors::orange);
+						Log::Write(Log::Level::Warning, Log::Component::FileIO, strFile + _T(" is no longer read-only."));
 					}
+				}
+			}
+			if ((nFileState & FILE_SYSTEM_STATE::FILE_CONTENT_MODIFIED) && m_bFileMissingKept)
+			{
+				// the file was created again by another program: its content is not this document's
+				m_bFileMissingKept = FALSE;
+				m_bExternalChangeKept = TRUE;
+				nFileState &= ~FILE_SYSTEM_STATE::FILE_CONTENT_MODIFIED;
+			}
+			if ((nFileState & FILE_SYSTEM_STATE::FILE_CONTENT_MODIFIED) && pDoc->IsModified())
+			{
+				// never replace unsaved edits without asking
+				if (IDYES == Msg::Show("File.External.ChangedWithEdits", { { L"file", strFile } }))
+				{
+					m_bExternalChangeKept = FALSE;
+				}
+				else
+				{
+					m_bExternalChangeKept = TRUE;
+					nFileState &= ~FILE_SYSTEM_STATE::FILE_CONTENT_MODIFIED;
 				}
 			}
 			if (nFileState & FILE_SYSTEM_STATE::FILE_CONTENT_MODIFIED)
@@ -2656,14 +2633,13 @@ int CEditorView::WatchFileSystemState()
 					m_EditorCtrl.ResetMapUndoRedoSelection();
 
 					UpdateFileLastWriteTime(strFile);
-					CString strCurrentTime = OSUtils::DateToCStringABDHMSY(OSUtils::GetCurrentTimeEx());
 					if (AppSettingMgr.m_bDisplayMessageBoxForFileChange)
 					{
-						AfxMessageBox(_T("[System Warning] At ") + strCurrentTime + _T(", ") + strFile + _T(" has been modified by other process, file content updated!"));
+						Msg::Show("File.External.Reloaded", { { L"file", strFile } });
 					}
 					else
 					{
-						LOG_OUTPUT_MESSAGE_ACTIVE_PANE(_T("> [System Warning] At ") + strCurrentTime + _T(", ") + strFile + _T(" has been modified by other process, file content updated..."), BasicColors::orange);
+						Log::Write(Log::Level::Warning, Log::Component::FileIO, strFile + _T(" was changed by another program and reloaded."));
 					}
 					AppUtils::UpdateModifiedDocumentTitle(m_pDocument, FALSE);
 				}
@@ -2673,18 +2649,6 @@ int CEditorView::WatchFileSystemState()
 	}
 	m_bIsWatchFileProcessing = FALSE;
 	return nFileState;
-}
-
-void CEditorView::ToggleAddBreakPoint()
-{
-	if (!m_EditorCtrl.IsLineHasBreakPoint(m_EditorCtrl.GetCurrentLine()))
-	{
-		OnOptionsAddBreakPoint();
-	}
-	else
-	{
-		OnOptionsDeleteBreakPoint();
-	}
 }
 
 void CEditorView::ToggleAddBookmark()
@@ -2727,43 +2691,20 @@ BOOL CEditorView::IsCommentLineCode(const CString & strLine)
 
 void CEditorView::OnOptionsEditCopy()
 {
-	AppSettingMgr.m_MultipleClipboardBuffer.clear();
-	int nSels = m_EditorCtrl.GetSelectionNumber();
-	if (nSels > 1)
+	// several stream selections: one selection per line in document order (rectangular: native column copy)
+	if (m_EditorCtrl.GetSelectionNumber() > SINGLE_SELECTION && !m_EditorCtrl.IsRectangleSelection())
 	{
-		AppSettingMgr.m_MultipleClipboardBuffer.reserve(nSels);
-		for (int i = 0; i < nSels; ++i)
-		{
-			CString strSelectedTextI = m_EditorCtrl.GetSelectedTextAtSelection(i);
-			if (!strSelectedTextI.IsEmpty())
-			{
-				AppSettingMgr.m_MultipleClipboardBuffer.push_back(strSelectedTextI);
-			}
-		}
-		CString strClipBoardNewText;
-		for (int i = 0; i < AppSettingMgr.m_MultipleClipboardBuffer.size(); ++i)
-		{
-			if (i != AppSettingMgr.m_MultipleClipboardBuffer.size() - 1)
-			{
-				strClipBoardNewText += AppSettingMgr.m_MultipleClipboardBuffer[i] + m_EditorCtrl.GetEOLCString();
-			}
-			else
-			{
-				strClipBoardNewText += AppSettingMgr.m_MultipleClipboardBuffer[i];
-			}
-		}
-		PushTextToClipBoard(strClipBoardNewText);
+		CopyMultipleSelectionsToClipboard(FALSE);
+		return;
+	}
+	AppSettingMgr.m_MultipleClipboardBuffer.clear();
+	if (m_EditorCtrl.IsRectangleSelection() || !m_EditorCtrl.IsSelectionEmpty())
+	{
+		m_EditorCtrl.Copy();
 	}
 	else
 	{
-		if (m_EditorCtrl.GetSelectedText().IsEmpty())
-		{
-			m_EditorCtrl.CopyLine();
-		}
-		else
-		{
-			m_EditorCtrl.Copy();
-		}
+		m_EditorCtrl.CopyLine();
 	}
 }
 
@@ -2815,14 +2756,26 @@ void CEditorView::OnOptionsEditCopyWithQuote()
 
 void CEditorView::OnOptionsEditVisibleCopy()
 {
-	int nFirstVisualLine = m_EditorCtrl.GetFirstVisibleLine();
-	int nbLineOnScreen = static_cast<int>(m_EditorCtrl.DoCommand(SCI_LINESONSCREEN));
-	int nbLines = min(nbLineOnScreen, 400);
-	int nEndLineOnScreen = nFirstVisualLine + nbLines;
-	int nFirstVisualPos = m_EditorCtrl.GetLineStartPosition(nFirstVisualLine);
-	int nEndPosOnScreen = m_EditorCtrl.GetLineEndPosition(nEndLineOnScreen);
-	m_EditorCtrl.SetSelectionRange(nFirstVisualPos, nEndPosOnScreen);
-	m_EditorCtrl.Copy();
+	// the document lines shown in the window (folded lines are not shown); the selection is not changed
+	const Sci_Position firstDisplayLine = m_EditorCtrl.DoCommand(SCI_GETFIRSTVISIBLELINE);
+	const Sci_Position nOnScreen = m_EditorCtrl.DoCommand(SCI_LINESONSCREEN);
+	const Sci_Position firstLine = m_EditorCtrl.DoCommand(SCI_DOCLINEFROMVISIBLE, firstDisplayLine);
+	const Sci_Position lastLine = m_EditorCtrl.DoCommand(SCI_DOCLINEFROMVISIBLE, firstDisplayLine + (std::max)(nOnScreen, static_cast<Sci_Position>(1)) - 1);
+	const CString eol = m_EditorCtrl.GetEOLCString();
+	CString strText;
+	bool bFirst = true;
+	for (Sci_Position line = firstLine; line <= lastLine; ++line)
+	{
+		if (!m_EditorCtrl.DoCommand(SCI_GETLINEVISIBLE, line)) continue;
+		CString strLine;
+		const Sci_Position a = m_EditorCtrl.DoCommand(SCI_POSITIONFROMLINE, line), b = m_EditorCtrl.DoCommand(SCI_GETLINEENDPOSITION, line);
+		if (b > a) m_EditorCtrl.GetTextRange(strLine, static_cast<size_t>(a), static_cast<size_t>(b));
+		if (!bFirst) strText += eol;
+		strText += strLine;
+		bFirst = false;
+	}
+	CT2A utf8(strText, CP_UTF8);
+	m_EditorCtrl.DoCommand(SCI_COPYTEXT, strlen(utf8.m_psz), reinterpret_cast<LPARAM>(utf8.m_psz));
 }
 
 void CEditorView::OnOptionsEditShowCopyHistory()
@@ -2863,64 +2816,38 @@ void CEditorView::OnEmptyClipboard()
 	{
 		EmptyClipboard();
 		CloseClipboard();
-		AfxMessageBox(_T("The clipboard data has been cleared!"), MB_ICONINFORMATION);
+		Msg::Show("Editor.Clipboard.Cleared");
 	}
 }
 
 void CEditorView::OnOptionsEditCut()
 {
 	AppSettingMgr.m_MultipleClipboardBuffer.clear();
-	if (!m_EditorCtrl.IsReadOnlyEditor())
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
+	if (m_EditorCtrl.GetSelectionNumber() > SINGLE_SELECTION && !m_EditorCtrl.IsRectangleSelection())
 	{
-		int nSels = m_EditorCtrl.GetSelectionNumber();
-		if (nSels > 1)
-		{
-			// get selection buffers
-			AppSettingMgr.m_MultipleClipboardBuffer.reserve(nSels);
-			for (int i = 0; i < nSels; ++i)
-			{
-				CString strSelectedTextI = m_EditorCtrl.GetSelectedTextAtSelection(i);
-				if (!strSelectedTextI.IsEmpty())
-				{
-					AppSettingMgr.m_MultipleClipboardBuffer.push_back(strSelectedTextI);
-				}
-			}
-			CString strClipBoardNewText;
-			for (int i = 0; i < AppSettingMgr.m_MultipleClipboardBuffer.size(); ++i)
-			{
-				if (i != AppSettingMgr.m_MultipleClipboardBuffer.size() - 1)
-				{
-					strClipBoardNewText += AppSettingMgr.m_MultipleClipboardBuffer[i] + m_EditorCtrl.GetEOLCString();
-				}
-				else
-				{
-					strClipBoardNewText += AppSettingMgr.m_MultipleClipboardBuffer[i];
-				}
-			}
-			PushTextToClipBoard(strClipBoardNewText);
-
-			// remove selection buffers
-			m_EditorCtrl.BeginUndoTransactions();
-			for (int i = nSels - 1; i >= 0; --i)
-			{
-				// remove selection buffers
-				m_EditorCtrl.ReplaceSelectionNWithText(_T(""), i);
-			}
-			m_EditorCtrl.EndUndoTransactions();
-		}
-		else
-		{
-			CString strSelectedText = m_EditorCtrl.GetSelectedText();
-			if (strSelectedText.IsEmpty())
-			{
-				m_EditorCtrl.CutLine();
-			}
-			else
-			{
-				m_EditorCtrl.Cut();
-			}
-		}
+		CopyMultipleSelectionsToClipboard(TRUE); // one undo action, other cursors are kept
+		return;
 	}
+	if (m_EditorCtrl.IsRectangleSelection() || !m_EditorCtrl.IsSelectionEmpty())
+	{
+		m_EditorCtrl.Cut(); // native: keeps the column clipboard format for rectangular selections
+	}
+	else
+	{
+		m_EditorCtrl.CutLine();
+	}
+}
+
+void CEditorView::OnUpdateEditableCommand(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(!m_EditorCtrl.IsReadOnlyEditor());
+}
+
+void CEditorView::OnShowCompletions()
+{
+	const CString strWord = m_EditorCtrl.GetRecentAddedText();
+	if (!strWord.IsEmpty()) ShowAutoCompleteByAddedWord(strWord);
 }
 
 void CEditorView::OnUpdateOptionsEditCut(CCmdUI * pCmdUI)
@@ -2938,159 +2865,143 @@ void CEditorView::OnUpdateOptionsEditCut(CCmdUI * pCmdUI)
 	}
 }
 
+#ifdef _DEBUG
+int CEditorView::s_nTestPasteProbe = -1;
+#endif
+
 void CEditorView::OnOptionsEditPaste()
 {
-	if (m_EditorCtrl.CanPaste())
+#ifdef _DEBUG
+	if (s_nTestPasteProbe >= 0) { ++s_nTestPasteProbe; return; }
+#endif
+	if (!m_EditorCtrl.CanPaste()) return;
+	// N clipboard lines into N cursors, otherwise native paste:
+	// the whole clipboard at every cursor (SC_MULTIPASTE_EACH) and column paste for rectangular clipboard data
+	if (m_EditorCtrl.GetSelectionNumber() > SINGLE_SELECTION && PasteDistributedToCursors())
 	{
-		if (AppSettingMgr.m_MultipleClipboardBuffer.empty())
-		{
-			m_EditorCtrl.Paste();
-		}
-		else
-		{
-			int nSels = m_EditorCtrl.GetSelectionNumber();
-			if (nSels > 1)
-			{
-				m_EditorCtrl.BeginUndoTransactions();
-				std::vector<int> beforePasteCarets, afterPasteCarets;
-				beforePasteCarets.reserve(nSels); afterPasteCarets.reserve(nSels);
-				for (int i = 0; i < nSels; ++i)
-				{
-					beforePasteCarets.push_back(m_EditorCtrl.GetSelectionNumberCaret(i));
-				}
-				std::sort(beforePasteCarets.begin(), beforePasteCarets.end());
-				for (int i = 0; i < beforePasteCarets.size(); ++i)
-				{
-					if (i == 0)
-					{
-						m_EditorCtrl.InsertTextAtSelectionNumber(AppSettingMgr.m_MultipleClipboardBuffer[i], beforePasteCarets[i]);
-						afterPasteCarets.push_back(beforePasteCarets[i] + AppSettingMgr.m_MultipleClipboardBuffer[i].GetLength());
-					}
-					else
-					{
-						int caretPos = beforePasteCarets[i];
-						for (int j = 0; j < i; ++j)
-						{
-							caretPos += AppSettingMgr.m_MultipleClipboardBuffer[j].GetLength();
-						}
-						m_EditorCtrl.InsertTextAtSelectionNumber(AppSettingMgr.m_MultipleClipboardBuffer[i], caretPos);
-						afterPasteCarets.push_back(caretPos + AppSettingMgr.m_MultipleClipboardBuffer[i].GetLength());
-					}
-				}
-				for (int i = 0; i < afterPasteCarets.size(); ++i)
-				{
-					m_EditorCtrl.DoCommand(SCI_ADDSELECTION, afterPasteCarets[i], afterPasteCarets[i]);
-				}
-				m_EditorCtrl.DoCommand(SCI_DROPSELECTIONN, 0, 0);
-				m_EditorCtrl.EndUndoTransactions();
-			}
-			else
-			{
-				m_EditorCtrl.Paste();
-			}
-		}
+		return;
 	}
+	// right after a copy, clipboard history or a clipboard manager may still be reading the clipboard; Scintilla
+	// gives up after a few milliseconds, silently, so wait until it is free (the first Ctrl+V did nothing before)
+	if (!AppUtils::WaitForClipboard(m_EditorCtrl.GetSafeHwnd()))
+	{
+		Msg::Status("Editor.Clipboard.Busy");
+		return;
+	}
+	m_EditorCtrl.Paste();
 }
 
 void CEditorView::OnUpdateOptionsEditPaste(CCmdUI * pCmdUI)
 {
-	pCmdUI->Enable(m_EditorCtrl.CanPaste());
+#ifdef _DEBUG
+	if (s_nTestPasteProbe >= 0) { pCmdUI->Enable(m_EditorCtrl.CanPaste()); return; }
+#endif
+	pCmdUI->Enable(m_EditorCtrl.CanPaste() && ::CountClipboardFormats() > 0);
 }
 
 void CEditorView::OnOptionsEditPasteHTML()
 {
-	UINT cfid = RegisterClipboardFormat(TEXT("HTML Format"));
-
-	if (!IsClipboardFormatAvailable(cfid))
-		return;
-
-	CString strClipBoardText = GetClipboardAsFormatID(cfid);
-	if (!strClipBoardText.IsEmpty() && m_EditorCtrl.CanPaste())
-	{
-		m_EditorCtrl.ReplaceSelectionWithText(strClipBoardText);
-	}
+	// the HTML markup of what was copied (from a browser or an Office app), not its plain text
+	InsertTextAtSelections(GetClipboardAsFormatID(::RegisterClipboardFormat(_T("HTML Format"))));
 }
 
 void CEditorView::OnUpdateOptionsEditPasteHTML(CCmdUI * pCmdUI)
 {
-	pCmdUI->Enable(m_EditorCtrl.CanPaste());
+	pCmdUI->Enable(!m_EditorCtrl.IsReadOnlyEditor() && ::IsClipboardFormatAvailable(::RegisterClipboardFormat(_T("HTML Format"))));
 }
 
 void CEditorView::OnOptionsEditPasteRFT()
 {
-	UINT cfid = RegisterClipboardFormat(TEXT("Rich Text Format"));
-
-	if (!IsClipboardFormatAvailable(cfid))
-		return;
-
-	CString strClipBoardText = GetClipboardAsFormatID(cfid);
-	if (!strClipBoardText.IsEmpty() && m_EditorCtrl.CanPaste())
-	{
-		m_EditorCtrl.ReplaceSelectionWithText(strClipBoardText);
-	}
+	// the RTF code of what was copied (from Word, WordPad...), not its plain text
+	InsertTextAtSelections(GetClipboardAsFormatID(::RegisterClipboardFormat(_T("Rich Text Format"))));
 }
 
 void CEditorView::OnUpdateOptionsEditPasteRFT(CCmdUI * pCmdUI)
 {
-	pCmdUI->Enable(m_EditorCtrl.CanPaste());
+	pCmdUI->Enable(!m_EditorCtrl.IsReadOnlyEditor() && ::IsClipboardFormatAvailable(::RegisterClipboardFormat(_T("Rich Text Format"))));
+}
+
+// Inserts text in place of each selection (or at each caret), as one undo step; line breaks become the file's
+void CEditorView::InsertTextAtSelections(const CString& text)
+{
+	if (m_EditorCtrl.IsReadOnlyEditor() || text.IsEmpty()) return;
+	const CString strText = ToEditorLineBreaks(text, m_EditorCtrl.GetEOLCString());
+	CT2A utf8(strText, CP_UTF8);
+	const Sci_Position nBytes = static_cast<Sci_Position>(strlen(utf8.m_psz));
+	std::vector<std::pair<Sci_Position, Sci_Position>> ranges;
+	const int nSel = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETSELECTIONS));
+	for (int i = 0; i < nSel; ++i)
+		ranges.emplace_back(m_EditorCtrl.DoCommand(SCI_GETSELECTIONNSTART, i), m_EditorCtrl.DoCommand(SCI_GETSELECTIONNEND, i));
+	std::sort(ranges.begin(), ranges.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
+	m_EditorCtrl.DoCommand(SCI_BEGINUNDOACTION);
+	for (const auto& r : ranges)
+	{
+		m_EditorCtrl.DoCommand(SCI_SETTARGETRANGE, r.first, r.second);
+		m_EditorCtrl.DoCommand(SCI_REPLACETARGET, nBytes, reinterpret_cast<LPARAM>(utf8.m_psz));
+	}
+	m_EditorCtrl.DoCommand(SCI_ENDUNDOACTION);
+	if (ranges.size() == 1) m_EditorCtrl.DoCommand(SCI_GOTOPOS, ranges[0].first + nBytes);
+	m_EditorCtrl.DoCommand(SCI_SCROLLCARET);
 }
 
 CString CEditorView::GetClipboardPlainText()
 {
-	if (!OpenClipboard())
-		return CString();
-
-#ifdef UNICODE
-	HANDLE hglb = ::GetClipboardData(CF_UNICODETEXT);
-#else
-	HANDLE hglb = ::GetClipboardData(CF_TEXT);
-#endif
-	if (hglb == NULL)
+	CString strText;
+	if (!::IsClipboardFormatAvailable(CF_UNICODETEXT) || !AppUtils::OpenClipboardPatiently(m_hWnd)) return strText;
+	HANDLE hData = ::GetClipboardData(CF_UNICODETEXT);
+	if (hData)
 	{
-		CloseClipboard();
-		return CString();
-	}
-	CString strClipBoardText = reinterpret_cast<LPTSTR>(::GlobalLock(hglb));
-	if (!strClipBoardText.IsEmpty())
-	{
-		::GlobalUnlock(hglb);
+		const wchar_t* p = static_cast<const wchar_t*>(::GlobalLock(hData));
+		if (p)
+		{
+			// at most the size of the data: the text may lack its closing zero
+			const size_t nMax = ::GlobalSize(hData) / sizeof(wchar_t);
+			strText = CString(p, static_cast<int>(wcsnlen(p, nMax)));
+			::GlobalUnlock(hData);
+		}
 	}
 	CloseClipboard();
-	return strClipBoardText;
+	return strText;
 }
 
 CString CEditorView::GetClipboardAsFormatID(UINT idFormatID)
 {
-	if (!OpenClipboard())
-		return CString();
-
-	HANDLE hglb = ::GetClipboardData(idFormatID);
-
-	if (hglb == NULL)
+	// a text format kept as bytes: HTML Format (UTF-8, its fragment only) or Rich Text Format (ASCII)
+	std::string bytes;
+	if (!::IsClipboardFormatAvailable(idFormatID) || !AppUtils::OpenClipboardPatiently(m_hWnd)) return CString();
+	HANDLE hData = ::GetClipboardData(idFormatID);
+	if (hData)
 	{
-		CloseClipboard();
-		return CString();
-	}
-
-	auto strClipBoardText = reinterpret_cast<LPSTR>(::GlobalLock(hglb));
-	CString str(strClipBoardText);
-	if (!str.IsEmpty())
-	{
-		::GlobalUnlock(hglb);
+		const char* p = static_cast<const char*>(::GlobalLock(hData));
+		if (p)
+		{
+			bytes.assign(p, strnlen(p, ::GlobalSize(hData)));
+			::GlobalUnlock(hData);
+		}
 	}
 	CloseClipboard();
-	return str;
+	if (idFormatID != ::RegisterClipboardFormat(_T("HTML Format"))) return CString(CA2W(bytes.c_str(), CP_ACP));
+	// CF_HTML: a header gives the byte offsets of the copied part (StartFragment, EndFragment)
+	auto offset = [&](const char* key) -> long long
+	{
+		const size_t k = bytes.find(key);
+		return k == std::string::npos ? -1 : _atoi64(bytes.c_str() + k + strlen(key));
+	};
+	long long a = offset("StartFragment:"), b = offset("EndFragment:");
+	if (a < 0 || b < a || b > static_cast<long long>(bytes.size()))
+	{
+		a = offset("StartHTML:");
+		b = offset("EndHTML:");
+	}
+	std::string html = (a >= 0 && b >= a && b <= static_cast<long long>(bytes.size())) ? bytes.substr(static_cast<size_t>(a), static_cast<size_t>(b - a)) : bytes;
+	return CString(CA2W(html.c_str(), CP_UTF8));
 }
 
 void CEditorView::OnPasteWithDoubleQuote()
 {
-	CString strClipBoardText = GetClipboardPlainText();
-	if (m_EditorCtrl.CanPaste() && !strClipBoardText.IsEmpty())
-	{
-		PushTextToClipBoard(_T("\"") + strClipBoardText + _T("\""));
-		m_EditorCtrl.Paste();
-		PushTextToClipBoard(strClipBoardText);
-	}
+	// the clipboard text in double quotes; the clipboard itself is not changed
+	const CString strText = GetClipboardPlainText();
+	if (!strText.IsEmpty()) InsertTextAtSelections(_T("\"") + strText + _T("\""));
 }
 
 void CEditorView::OnUpdateOptionsPasteWithDoubleQuote(CCmdUI * pCmdUI)
@@ -3100,49 +3011,20 @@ void CEditorView::OnUpdateOptionsPasteWithDoubleQuote(CCmdUI * pCmdUI)
 
 void CEditorView::OnPasteAtBeginAllFile()
 {
-	VERIFY_SYNC_ACTION_VIEW
-	auto fSycnAction = [](CEditorDoc* pDoc) -> void {
-		if (pDoc) {
-			auto pView = pDoc->GetEditorView();
-			if (pView) 
-			{
-				auto pEditor = pView->GetEditorCtrl();
-				pEditor->GotoPosition(0);
-				pEditor->DoCommand(SCI_PASTE);
-			}
-		}
-	};
-	AppUtils::SyncActionAllEditorDocuments(fSycnAction, GetEditorDocument());
+	PasteInAllFiles(TRUE);
 }
 
 void CEditorView::OnPasteAtEndAllFile()
 {
-	VERIFY_SYNC_ACTION_VIEW
-	auto fSycnAction = [](CEditorDoc* pDoc) -> void {
-		if (pDoc) {
-			auto pView = pDoc->GetEditorView();
-			if (pView)
-			{
-				auto pEditor = pView->GetEditorCtrl();
-				pEditor->GotoPosition(pEditor->GetTextLength());
-				pEditor->DoCommand(SCI_PASTE);
-			}
-		}
-	};
-	AppUtils::SyncActionAllEditorDocuments(fSycnAction, GetEditorDocument());
+	PasteInAllFiles(FALSE);
 }
 
 void CEditorView::OnPasteWithForwardSlash()
 {
-	CString strClipBoardText = GetClipboardPlainText();
-	if (m_EditorCtrl.CanPaste() && !strClipBoardText.IsEmpty())
-	{
-		CString strClipBoardNewText = strClipBoardText;
-		strClipBoardNewText.Replace(_T("\\"), _T("/"));
-		PushTextToClipBoard(strClipBoardNewText);
-		m_EditorCtrl.Paste();
-		PushTextToClipBoard(strClipBoardText);
-	}
+	// the clipboard text with \ turned into /; the clipboard itself is not changed
+	CString strText = GetClipboardPlainText();
+	strText.Replace(_T('\\'), _T('/'));
+	InsertTextAtSelections(strText);
 }
 
 void CEditorView::OnUpdateOptionsPasteWithForwardSlash(CCmdUI * pCmdUI)
@@ -3152,23 +3034,7 @@ void CEditorView::OnUpdateOptionsPasteWithForwardSlash(CCmdUI * pCmdUI)
 
 void CEditorView::OnOptionsEditSelectionToDoubleQuote()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
-	{
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
-		{
-			m_EditorCtrl.SetTextToEditor(_T("\"") + stScript + _T("\""));
-		}
-		else
-		{
-			stSelectedScript = _T("\"") + stSelectedScript + _T("\"");
-			m_EditorCtrl.ReplaceSelectionWithText(stSelectedScript);
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	TransformSelections([](const CString& s) { return _T("\"") + s + _T("\""); });
 }
 
 void CEditorView::OnOptionsEditSelectionToNextParagraph()
@@ -3196,6 +3062,7 @@ void CEditorView::OnOptionsEditUndo()
 	if (m_EditorCtrl.IsAllowUndo())
 	{
 		m_EditorCtrl.Undo();
+		ApplyPendingUndoSelection(); // put back every cursor of a multi-selection edit
 	}
 	if (!m_EditorCtrl.IsAllowUndo() && !m_pDocument->IsModified())
 	{
@@ -3223,7 +3090,7 @@ void CEditorView::OnOptionsEditUndoAll()
 			nActionCount++;
 			OnOptionsEditUndo();
 		}
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> Undo all %d actions..."), nActionCount);
+		Log::Writef(Log::Level::Info, Log::Component::Editor, _T("Undid all %d actions."), nActionCount);
 	}
 }
 
@@ -3242,7 +3109,7 @@ void CEditorView::OnOptionsEditRedoAll()
 			nActionCount++;
 			OnOptionsEditRedo();
 		}
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> Redo all %d actions..."), nActionCount);
+		Log::Writef(Log::Level::Info, Log::Component::Editor, _T("Redid all %d actions."), nActionCount);
 	}
 }
 
@@ -3303,44 +3170,39 @@ void CEditorView::OnUpdateOptionsEditRedoAllFile(CCmdUI * pCmdUI)
 
 void CEditorView::OnUpdateOptionsEOLInfo(CCmdUI* pCmdUI)
 {
-	pCmdUI->SetText(m_EditorCtrl.GetEOLName());
+	pCmdUI->SetText(GetEOLStatusText());
 	pCmdUI->Enable(TRUE);
 }
 
 void CEditorView::OnUpdateOptionsCaretInfo(CCmdUI * pCmdUI)
 {
-	CString strInfo;
-	int lLine = m_EditorCtrl.GetCurrentLine();
-	int lColumn = m_EditorCtrl.GetCurrentColumn();
-	int lPos = m_EditorCtrl.GetCurrentPosition();
-	int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-	int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-	int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-	int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-	if (m_EditorCtrl.IsSelectionEmpty())
+	// recomputed only when the selection or the text changed (SCN_UPDATEUI / SCN_MODIFIED)
+	if (m_bSelectionInfoDirty || m_strSelectionInfoCache.IsEmpty())
 	{
-		strInfo.Format(IDS_INDICATOR_CARET_INFO_CURRENT, lLine, lColumn, lPos);
+		m_strSelectionInfoCache = GetSelectionStatusText();
+		m_bSelectionInfoDirty = FALSE;
 	}
-	else
-	{
-		strInfo.Format(IDS_INDICATOR_CARET_INFO_SELECTED, lLineEnd - lLineStart + 1,  lEndPos - lStartPos);
-	}
-	pCmdUI->SetText(strInfo);
+	pCmdUI->SetText(m_strSelectionInfoCache);
 	pCmdUI->Enable(TRUE);
 }
 
 void CEditorView::OnUpdateOptionsLength(CCmdUI * pCmdUI)
 {
+	// shown only while the selected word has occurrences (an empty pane takes no room)
 	CString strLine;
-	strLine.Format(IDS_LENGTH_INDICATOR, m_nIndicatorCount);
+	if (m_nIndicatorCount > 0) strLine.Format(IDS_LENGTH_INDICATOR, m_nIndicatorCount);
 	pCmdUI->SetText(strLine);
 	pCmdUI->Enable(TRUE);
 }
 
-void CEditorView::OnUpdateOptionsSelections(CCmdUI * pCmdUI)
+void CEditorView::OnUpdateIndicatorIndentation(CCmdUI* pCmdUI)
 {
+	// the indentation of this document: what Tab inserts (SCI_GETINDENT 0: the tab width)
+	const bool bTabs = m_EditorCtrl.DoCommand(SCI_GETUSETABS) != 0;
+	int nSize = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETINDENT));
+	if (nSize <= 0 || bTabs) nSize = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETTABWIDTH));
 	CString strLine;
-	strLine.Format(IDS_SELECTIONS_INDICATOR, m_EditorCtrl.GetSelectionNumber());
+	strLine.Format(bTabs ? _T("Tab Size: %d") : _T("Spaces: %d"), nSize);
 	pCmdUI->SetText(strLine);
 	pCmdUI->Enable(TRUE);
 }
@@ -3348,26 +3210,16 @@ void CEditorView::OnUpdateOptionsSelections(CCmdUI * pCmdUI)
 void CEditorView::OnUpdateOptionsFileType(CCmdUI * pCmdUI)
 {
 	CString strLine = DetectCurrentDocLanguage();
-	strLine.Format(IDS_CURRENT_LANGUAGE_INDICATOR, strLine);
+	if (m_bEnableLargeFileEditMode) strLine += _T("  (large file mode)");
+	strLine.Format(IDS_CURRENT_LANGUAGE_INDICATOR, (LPCTSTR)strLine);
 	pCmdUI->SetText(strLine);
 	pCmdUI->Enable(TRUE);
 }
 
 void CEditorView::OnUpdateOptionsEncoding(CCmdUI * pCmdUI)
 {
-	//Code page can be set to 65001 (UTF-8), 932 (Japanese Shift-JIS), 936 (Simplified Chinese GBK),
-	//949 (Korean Unified Hangul Code), 950 (Traditional Chinese Big5), or 1361 (Korean Johab).
 	CString strLine;
-	CString strCodePageName = m_EditorCtrl.GetEncodingName();
-	if (!PathFileExists(m_pDocument->GetPathName()))
-	{
-		strCodePageName = _T("UTF-8");
-	}
-	else if (strCodePageName.IsEmpty())
-	{
-		strCodePageName = _T("Undefined");
-	}
-	strLine.Format(IDS_ENCODING_INDICATOR, strCodePageName);
+	strLine.Format(IDS_ENCODING_INDICATOR, (LPCTSTR)m_EditorCtrl.GetEncodingName());
 	pCmdUI->SetText(strLine);
 	pCmdUI->Enable(TRUE);
 }
@@ -3377,6 +3229,7 @@ void CEditorView::OnOptionsEditRedo()
 	if (m_EditorCtrl.IsAllowRedo())
 	{
 		m_EditorCtrl.Redo();
+		ApplyPendingUndoSelection();
 	}
 }
 
@@ -3387,7 +3240,8 @@ void CEditorView::OnUpdateOptionsEditRedo(CCmdUI * pCmdUI)
 
 void CEditorView::OnOptionsEditSelectAll()
 {
-	m_EditorCtrl.SelectAll();
+	m_EditorCtrl.SelectAll(); // one selection covering the whole document (replaces multiple selections)
+	m_EditorCtrl.SetFocus();
 }
 
 void CEditorView::OnOptionsEditSelectAllOccurrences()
@@ -3405,25 +3259,6 @@ void CEditorView::OnOptionsViewLinenumbers()
 	m_EditorCtrl.SetDisplayLinenumbers(!m_EditorCtrl.GetDisplayLinenumbers());
 }
 
-void CEditorView::UpdateDockPaneBreakpoint(int nLineNumber, BOOL bDeleteFromList, const CString& strPathName, const CString& strProcessName)
-{
-	// update dock pane
-	CMainFrame* pFrame = AppUtils::GetMainFrame();
-	if (!pFrame) return;
-
-	CString strTextLine;
-	m_EditorCtrl.GetTextFromLine(nLineNumber, strTextLine);
-
-	BREAKPOINT_LINE_DATA data;
-	data._bDeleteFromList = bDeleteFromList;
-	data._nLineNumber = nLineNumber;
-	data._strLine = strTextLine;
-	data._strTargetFile = strPathName;
-	data._strProcessName = strProcessName;
-	data._strTargetLanguage = m_strCurrentDocLanguageName;
-	pFrame->AddBreakpointLineDataToPane(data);
-}
-
 void CEditorView::UpdateDockPaneBookmark(int nLineNumber, BOOL bDeleteFromList, const CString& strPathName)
 {
 	// update dock pane
@@ -3439,106 +3274,6 @@ void CEditorView::UpdateDockPaneBookmark(int nLineNumber, BOOL bDeleteFromList, 
 	data._strLine = strTextLine;
 	data._strTargetFile = strPathName;
 	pFrame->AddBookmarkLineDataToPane(data);
-}
-
-void CEditorView::OnOptionsAddBreakPoint()
-{
-	CEditorDoc *pDoc = GetEditorDocument();
-	if (!pDoc) return;
-	CString strPathName = pDoc->GetPathName();
-	if (!PathFileExists(strPathName)) return;
-	CString strLine;
-	m_EditorCtrl.GetTextFromLine(m_EditorCtrl.GetCurrentLine(), strLine);
-	if (!strLine.Trim().IsEmpty() && !IsCommentLineCode(strLine))
-	{
-		if (m_EditorCtrl.AddBreakPoint(m_CurrentDocLanguage, m_EditorCtrl.GetCurrentLine(), strPathName))
-		{
-			UpdateDockPaneBreakpoint(m_EditorCtrl.GetCurrentLine(), FALSE, strPathName, PathUtils::GetFileNameWithoutExtension(pDoc->GetTitle()));
-		}
-	}
-}
-
-void CEditorView::OnUpdateOptionsAddBreakPoint(CCmdUI * pCmdUI)
-{
-	int curLine = m_EditorCtrl.GetCurrentLine();
-	CString strLine;
-	m_EditorCtrl.GetTextFromLine(curLine, strLine);
-	pCmdUI->Enable(!m_EditorCtrl.IsLineHasBreakPoint(curLine)
-	&& AppUtils::IsLanguageSupportDebugger(m_CurrentDocLanguage) && !IsCommentLineCode(strLine));
-}
-
-void CEditorView::OnOptionsDeleteBreakPoint()
-{
-	CEditorDoc *pDoc = GetEditorDocument();
-	if (!pDoc) return;
-	CString strPathName = pDoc->GetPathName();
-	if (!PathFileExists(strPathName)) return;
-	if (m_EditorCtrl.DeleteBreakPoint(m_CurrentDocLanguage, m_EditorCtrl.GetCurrentLine(), strPathName))
-	{
-		UpdateDockPaneBreakpoint(m_EditorCtrl.GetCurrentLine(), TRUE, strPathName, PathUtils::GetFileNameWithoutExtension(pDoc->GetTitle()));
-	}
-}
-
-void CEditorView::OnUpdateOptionsDeleteBreakPoint(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(m_EditorCtrl.IsLineHasBreakPoint(m_EditorCtrl.GetCurrentLine()));
-}
-
-void CEditorView::OnOptionsDeleteAllBreakPoint()
-{
-	if (ThreadWorkerMgr.IsDebuggerRunning())
-	{
-		VinaTextDebugger.RemoveAllBreakPointDataInLanguage(m_CurrentDocLanguage);
-		CMainFrame* pFrame = AppUtils::GetMainFrame();
-		if (!pFrame) return;
-		pFrame->RemoveAllBreakPointDebuggerDoc(m_CurrentDocLanguage);
-	}
-	else
-	{
-		POSITION p1 = AfxGetApp()->GetFirstDocTemplatePosition();
-		while (p1)
-		{
-			CDocTemplate *doctempl = AfxGetApp()->GetNextDocTemplate(p1);
-			POSITION p2 = doctempl->GetFirstDocPosition();
-			while (p2)
-			{
-				CEditorDoc* pDoc = dynamic_cast<CEditorDoc*>(doctempl->GetNextDoc(p2));
-				if (pDoc && pDoc->GetEditorView() &&  AppUtils::IsLanguageSupportDebugger(pDoc->GetEditorView()->GetCurrentDocLanguague()))
-				{
-					pDoc->GetEditorCtrl()->DeleteAllBreakPoint();
-					if (PathFileExists(pDoc->GetPathName()))
-					{
-						VinaTextDebugger.RemoveBreakPointDataInFile(pDoc->GetPathName());
-					}
-				}
-			}
-		}
-	}
-}
-
-void CEditorView::OnUpdateOptionsDeleteAllBreakPoints(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(m_EditorCtrl.HasBreakPoints());
-}
-
-void CEditorView::OnOptionsFindNextBreakPoint()
-{
-	m_EditorCtrl.FindNextBreakPoint();
-}
-
-void CEditorView::OnUpdateOptionsFindNextBreakPoint(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(m_EditorCtrl.HasBreakPoints());
-}
-
-void CEditorView::OnOptionsFindPrevBreakPoint()
-{
-	m_EditorCtrl.FindPreviousBreakPoint();
-}
-
-void CEditorView::OnUpdateOptionsFindPrevBreakPoint(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(m_EditorCtrl.HasBreakPoints());
 }
 
 void CEditorView::OnOptionsAddBookmark()
@@ -3594,7 +3329,7 @@ void CEditorView::OnOptionsToggleAutoComplete()
 	TOGGLE_FLAG(AppSettingMgr.m_bEnableAutoComplete);
 	if (!AppSettingMgr.m_bEnableAutoComplete)
 	{
-		LOG_OUTPUT_MESSAGE_COLOR(_T("> Auto show complete list box was disable, you can use Ctrl + Space instead."));
+		Log::Write(Log::Level::Info, Log::Component::Editor, _T("Automatic completion lists are turned off. Press Ctrl+Space to show the list."));
 	}
 }
 
@@ -3605,20 +3340,12 @@ void CEditorView::OnUpdateOptionsToggleAutoComplete(CCmdUI * pCmdUI)
 
 void CEditorView::OnOptionsFindNextBookmark()
 {
-	m_EditorCtrl.FindNextBreakPoint();
+	m_EditorCtrl.FindNextBookmark();
 }
 
 void CEditorView::OnOptionsFindPrevBookmark()
 {
-	m_EditorCtrl.FindPreviousBreakPoint();
-}
-
-void CEditorView::OnOptionsGotopos()
-{
-	CMainFrame* pFrame = AppUtils::GetMainFrame();
-	if (!pFrame) return;
-	CString strCurLine = AppUtils::IntToCString(m_EditorCtrl.GetCurrentLine());
-	pFrame->InitSearchReplaceFromEditor(strCurLine, SEARCH_REPLACE_GOTO_DLG_TYPE::GOTO);
+	m_EditorCtrl.FindPreviousBookmark();
 }
 
 void CEditorView::OnOptionGotoline()
@@ -3661,18 +3388,16 @@ void CEditorView::OnUpdateOptionsLongLineChecker(CCmdUI * pCmdUI)
 	pCmdUI->SetCheck(m_EditorCtrl.IsEditorLongLineCheckerEnable());
 }
 
-void CEditorView::OnUpdateInsert(CCmdUI * pCmdUI)
+void CEditorView::OnUpdateIndicatorMode(CCmdUI* pCmdUI)
 {
+	// the modes that change what typing does; nothing in the usual case (the pane then takes no room)
 	CString strText;
-	if (m_EditorCtrl.GetOverstrike())
-	{
-		strText.LoadString(ID_INDICATOR_OVR);
-	}
-	else
-	{
-		strText.LoadString(ID_INDICATOR_INS);
-	}
+	auto add = [&strText](LPCTSTR s) { if (!strText.IsEmpty()) strText += _T("  |  "); strText += s; };
+	if (m_EditorCtrl.GetOverstrike()) add(_T("Overtype"));
+	if (AppSettingMgr.m_bColumnSelectionMode) add(_T("Column Selection"));
+	if (m_EditorCtrl.IsReadOnlyEditor()) add(_T("Read Only"));
 	pCmdUI->SetText(strText);
+	pCmdUI->Enable(TRUE);
 }
 
 void CEditorView::OnOptionsToggleInsert()
@@ -3741,688 +3466,105 @@ void CEditorView::OnOptionsSelectToPartRight()
 
 void CEditorView::OnOptionsRemoveDuplicateLineNotKeep()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
+	// lines that occur more than once all go
+	EditCommandLines([](std::vector<CString>& lines)
 	{
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
-		{
-			typedef std::map<std::wstring, int> line_record;
-			line_record lines;
-			int line_number = 1;
-			std::wstring line;
-			std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-			while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-			{
-				AppUtils::ReplaceAllInWStdString(line, L"\n", L"");
-				AppUtils::ReplaceAllInWStdString(line, L"\r", L"");
-				line_record::iterator existing = lines.find(line);
-				if (existing != lines.end()) // if it was already in the map
-				{
-					existing->second = -1;    // indicate that it's duplicated
-				}
-				else
-				{
-					lines.insert(std::make_pair(line, line_number)); // otherwise, add it to map
-				}
-				++line_number;
-			}
-
-			line_record::iterator pos;
-
-			std::vector<line_record::iterator> sortable_lines;
-
-			for (pos = lines.begin(); pos != lines.end(); ++pos)
-			{
-				if (pos->second != -1)
-				{
-					sortable_lines.push_back(pos);
-				}
-			}
-
-			struct inline_struct_by_line_number
-			{
-				bool operator()(line_record::iterator a, line_record::iterator b)
-				{
-					return a->second < b->second;
-				}
-			};
-
-			std::sort(sortable_lines.begin(), sortable_lines.end(), inline_struct_by_line_number());
-
-			CString strNewScripts;
-			for (int i = 0; i < sortable_lines.size(); i++)
-			{
-				strNewScripts += AppUtils::WStdToCString(sortable_lines[i]->first) + m_EditorCtrl.GetEOLCString();
-			}
-			m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-		}
-		else
-		{
-			int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-			int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-			int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-			int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-			int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-			int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-			typedef std::map<std::wstring, int> line_record;
-			line_record lines;
-			int line_number = 1;
-
-			for (int i = lLineStart; i <= lLineEnd; ++i)
-			{
-				CString strCurLineText;
-				m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-				AppUtils::ReplaceAllInWStdString(AppUtils::CStringToWStd(strCurLineText), L"\n", L"");
-				AppUtils::ReplaceAllInWStdString(AppUtils::CStringToWStd(strCurLineText), L"\r", L"");
-				line_record::iterator existing = lines.find(AppUtils::CStringToWStd(strCurLineText));
-				if (existing != lines.end()) // if it was already in the map
-				{
-					existing->second = -1;    // indicate that it's duplicated
-				}
-				else
-				{
-					lines.insert(std::make_pair(AppUtils::CStringToWStd(strCurLineText), line_number)); // otherwise, add it to map
-				}
-				++line_number;
-			}
-
-			line_record::iterator pos;
-
-			std::vector<line_record::iterator> sortable_lines;
-
-			for (pos = lines.begin(); pos != lines.end(); ++pos)
-			{
-				if (pos->second != -1)
-				{
-					sortable_lines.push_back(pos);
-				}
-			}
-
-			struct inline_struct_by_line_number
-			{
-				bool operator()(line_record::iterator a, line_record::iterator b)
-				{
-					return a->second < b->second;
-				}
-			};
-
-			std::sort(sortable_lines.begin(), sortable_lines.end(), inline_struct_by_line_number());
-
-			CString strNewScripts;
-			for (int i = 0; i < sortable_lines.size(); i++)
-			{
-				strNewScripts += AppUtils::WStdToCString(sortable_lines[i]->first) + m_EditorCtrl.GetEOLCString();
-			}
-
-			m_EditorCtrl.SetStartSelection(StartLinePos);
-			m_EditorCtrl.SetEndSelection(EndLinePos);
-			m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+		std::unordered_map<std::wstring, int> count;
+		for (const CString& line : lines) ++count[std::wstring(line)];
+		lines.erase(std::remove_if(lines.begin(), lines.end(), [&](const CString& l) { return count[std::wstring(l)] > 1; }), lines.end());
+	});
 }
 
 void CEditorView::OnOptionsRemoveDuplicateLine()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
+	// the first of equal lines stays
+	EditCommandLines([](std::vector<CString>& lines)
 	{
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
-		{
-			typedef std::map<std::wstring, int> line_record;
-			line_record lines;
-			int line_number = 1;
-			std::wstring line;
-			std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-			while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-			{
-				AppUtils::ReplaceAllInWStdString(line, L"\n", L"");
-				AppUtils::ReplaceAllInWStdString(line, L"\r", L"");
-				line_record::iterator existing = lines.find(line);
-				if (existing == lines.end()) // if it was already in the map
-				{
-					lines.insert(std::make_pair(line, line_number)); // otherwise, add it to map
-				}
-				++line_number;
-			}
-
-			line_record::iterator pos;
-
-			std::vector<line_record::iterator> sortable_lines;
-
-			for (pos = lines.begin(); pos != lines.end(); ++pos)
-			{
-				if (pos->second != -1)
-				{
-					sortable_lines.push_back(pos);
-				}
-			}
-
-			struct inline_struct_by_line_number
-			{
-				bool operator()(line_record::iterator a, line_record::iterator b)
-				{
-					return a->second < b->second;
-				}
-			};
-
-			std::sort(sortable_lines.begin(), sortable_lines.end(), inline_struct_by_line_number());
-
-			CString strNewScripts;
-			for (int i = 0; i < sortable_lines.size(); i++)
-			{
-				strNewScripts += AppUtils::WStdToCString(sortable_lines[i]->first) + m_EditorCtrl.GetEOLCString();
-			}
-			m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-		}
-		else
-		{
-			int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-			int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-			int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-			int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-			int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-			int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-			typedef std::map<std::wstring, int> line_record;
-			line_record lines;
-			int line_number = 1;
-
-			for (int i = lLineStart; i <= lLineEnd; ++i)
-			{
-				CString strCurLineText;
-				m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-				AppUtils::ReplaceAllInWStdString(AppUtils::CStringToWStd(strCurLineText), L"\n", L"");
-				AppUtils::ReplaceAllInWStdString(AppUtils::CStringToWStd(strCurLineText), L"\r", L"");
-				line_record::iterator existing = lines.find(AppUtils::CStringToWStd(strCurLineText));
-				if (existing == lines.end()) // if it was already in the map
-				{
-					lines.insert(std::make_pair(AppUtils::CStringToWStd(strCurLineText), line_number)); // otherwise, add it to map
-				}
-				++line_number;
-			}
-
-			line_record::iterator pos;
-
-			std::vector<line_record::iterator> sortable_lines;
-
-			for (pos = lines.begin(); pos != lines.end(); ++pos)
-			{
-				if (pos->second != -1)
-				{
-					sortable_lines.push_back(pos);
-				}
-			}
-
-			struct inline_struct_by_line_number
-			{
-				bool operator()(line_record::iterator a, line_record::iterator b)
-				{
-					return a->second < b->second;
-				}
-			};
-
-			std::sort(sortable_lines.begin(), sortable_lines.end(), inline_struct_by_line_number());
-
-			CString strNewScripts;
-			for (int i = 0; i < sortable_lines.size(); i++)
-			{
-				strNewScripts += AppUtils::WStdToCString(sortable_lines[i]->first) + m_EditorCtrl.GetEOLCString();
-			}
-
-			m_EditorCtrl.SetStartSelection(StartLinePos);
-			m_EditorCtrl.SetEndSelection(EndLinePos);
-			m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+		std::unordered_set<std::wstring> seen;
+		std::vector<CString> out;
+		for (const CString& line : lines) if (seen.insert(std::wstring(line)).second) out.push_back(line);
+		lines.swap(out);
+	});
 }
 
 void CEditorView::OnOptionsRemoveDuplicateWordInLine()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
+	// in each line on its own, case matched
+	EditCommandLines([](std::vector<CString>& lines)
 	{
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
+		for (CString& line : lines)
 		{
-			std::wstring line;
-			std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-			CString strNewScripts;
-			while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-			{
-				CString strLine = AppUtils::WStdToCString(line);
-				strLine.Replace(_T("\n"), _T(""));
-				CString strTemp = strLine;
-				if (!strTemp.Trim().IsEmpty())
-				{
-					std::wstring newLine = AppUtils::RemoveDuplicateWordInString(line);
-					strNewScripts += AppUtils::WStdToCString(newLine).Trim() + m_EditorCtrl.GetEOLCString();
-				}
-			}
-
-			m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
+			std::unordered_set<std::wstring> seen;
+			line = RemoveDuplicateWords(line, seen, false);
 		}
-		else
-		{
-			int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-			int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-			int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-			int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-			int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-			int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-			CString strNewScripts;
-			for (int i = lLineStart; i <= lLineEnd; ++i)
-			{
-				CString strCurLineText;
-				m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-				CString strTemp = strCurLineText;
-				if (!strTemp.Trim().IsEmpty())
-				{
-					std::wstring newLine = AppUtils::RemoveDuplicateWordInString(AppUtils::CStringToWStd(strCurLineText));
-					strNewScripts += AppUtils::WStdToCString(newLine).Trim() + m_EditorCtrl.GetEOLCString();
-				}
-			}
-
-			m_EditorCtrl.SetStartSelection(StartLinePos);
-			m_EditorCtrl.SetEndSelection(EndLinePos);
-			m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	});
 }
 
 void CEditorView::OnOptionsRemoveDuplicateWord()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-		CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
+	// across all the lines, case ignored
+	EditCommandLines([](std::vector<CString>& lines)
 	{
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
-		{
-			CStringArray arrLine;
-			std::vector<std::wstring> vecOutString;
-			std::unordered_set<std::wstring> hash_tab;
-			AppUtils::SplitCString(stScript, m_EditorCtrl.GetEOLCString(), arrLine);
-			for (int i = 0; i < arrLine.GetSize(); ++i)
-			{
-				std::vector<std::wstring> vecCString = AppUtils::SplitterWStdString(AppUtils::CStringToWStd(arrLine[i]), L" ");
-				std::wstring line = L"";
-				for (auto const& str : vecCString)
-				{
-					std::wstring wordCase = str;
-					boost::to_lower(wordCase);
-					while (hash_tab.find(str) == hash_tab.end()
-						&& hash_tab.find(wordCase) == hash_tab.end())
-					{
-						line += str + L" ";
-						hash_tab.insert(str);
-					}
-				}
-
-				boost::trim(line);
-				if (!line.empty())
-				{
-					vecOutString.push_back(line);
-				}
-			}
-			std::wstring strSTD = StringHelper::JoinStdString<std::wstring>(L"\n", vecOutString);
-			m_EditorCtrl.SetTextToEditor(AppUtils::WStdToCString(strSTD));
-		}
-		else
-		{
-			int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-			int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-			int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-			int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-			int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-			int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-			CString strNewScripts;
-			std::vector<std::wstring> vecOutString;
-			std::unordered_set<std::wstring> hash_tab;
-			for (int i = lLineStart; i <= lLineEnd; ++i)
-			{
-				CString strCurLineText;
-				m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-				std::vector<std::wstring> vecCString = AppUtils::SplitterWStdString(AppUtils::CStringToWStd(strCurLineText), L" ");
-				std::wstring line = L"";
-				for (auto const& str : vecCString)
-				{
-					std::wstring wordCase = str;
-					boost::to_lower(wordCase);
-					while (hash_tab.find(str) == hash_tab.end()
-						&& hash_tab.find(wordCase) == hash_tab.end())
-					{
-						line += str + L" ";
-						hash_tab.insert(str);
-					}
-				}
-
-				boost::trim(line);
-				if (!line.empty())
-				{
-					vecOutString.push_back(line);
-				}
-			}
-			std::wstring strSTD = StringHelper::JoinStdString<std::wstring>(L"\n", vecOutString);
-			strNewScripts = AppUtils::WStdToCString(strSTD);
-			m_EditorCtrl.SetStartSelection(StartLinePos);
-			m_EditorCtrl.SetEndSelection(EndLinePos);
-			m_EditorCtrl.ReplaceSelectionWithText(strNewScripts);
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+		std::unordered_set<std::wstring> seen;
+		for (CString& line : lines) line = RemoveDuplicateWords(line, seen, true);
+	});
 }
 
 void CEditorView::OnOptionsRemoveDuplicateMatchCaseWord()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-		CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
+	// across all the lines, case matched
+	EditCommandLines([](std::vector<CString>& lines)
 	{
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
-		{
-			CStringArray arrLine;
-			std::vector<std::wstring> vecOutString;
-			std::unordered_set<std::wstring> hash_tab;
-			AppUtils::SplitCString(stScript, m_EditorCtrl.GetEOLCString(), arrLine);
-			for (int i = 0; i < arrLine.GetSize(); ++i)
-			{
-				std::vector<std::wstring> vecCString = AppUtils::SplitterWStdString(AppUtils::CStringToWStd(arrLine[i]), L" ");
-				std::wstring line = L"";
-				for (auto const& str : vecCString)
-				{
-					while (hash_tab.find(str) == hash_tab.end())
-					{
-						line += str + L" ";
-						hash_tab.insert(str);
-					}
-				}
-
-				boost::trim(line);
-				if (!line.empty())
-				{
-					vecOutString.push_back(line);
-				}
-			}
-			std::wstring strSTD = StringHelper::JoinStdString<std::wstring>(L"\n", vecOutString);
-			m_EditorCtrl.SetTextToEditor(AppUtils::WStdToCString(strSTD));
-		}
-		else
-		{
-			int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-			int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-			int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-			int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-			int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-			int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-			CString strNewScripts;
-			std::vector<std::wstring> vecOutString;
-			std::unordered_set<std::wstring> hash_tab;
-			for (int i = lLineStart; i <= lLineEnd; ++i)
-			{
-				CString strCurLineText;
-				m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-				std::vector<std::wstring> vecCString = AppUtils::SplitterWStdString(AppUtils::CStringToWStd(strCurLineText), L" ");
-				std::wstring line = L"";
-				for (auto const& str : vecCString)
-				{
-					while (hash_tab.find(str) == hash_tab.end())
-					{
-						line += str + L" ";
-						hash_tab.insert(str);
-					}
-				}
-
-				boost::trim(line);
-				if (!line.empty())
-				{
-					vecOutString.push_back(line);
-				}
-			}
-			std::wstring strSTD = StringHelper::JoinStdString<std::wstring>(L"\n", vecOutString);
-			strNewScripts = AppUtils::WStdToCString(strSTD);
-			m_EditorCtrl.SetStartSelection(StartLinePos);
-			m_EditorCtrl.SetEndSelection(EndLinePos);
-			m_EditorCtrl.ReplaceSelectionWithText(strNewScripts);
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+		std::unordered_set<std::wstring> seen;
+		for (CString& line : lines) line = RemoveDuplicateWords(line, seen, false);
+	});
 }
 
 void CEditorView::OnOptionsRemoveEmptyLine()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
+	// empty lines and lines of only spaces or tabs
+	EditCommandLines([](std::vector<CString>& lines)
 	{
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
-		{
-			std::wstring line;
-			std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-			CString strNewScripts;
-			while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-			{
-				CString strLine = AppUtils::WStdToCString(line);
-				strLine.Replace(_T("\n"), _T(""));
-				CString strTemp = strLine;
-				if (!strTemp.Trim().IsEmpty())
-				{
-					strNewScripts += strLine + m_EditorCtrl.GetEOLCString();
-				}
-			}
-
-			m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength() -2));
-		}
-		else
-		{
-			int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-			int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-			int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-			int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-			int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-			int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-			CString strNewScripts;
-			for (int i = lLineStart; i <= lLineEnd; ++i)
-			{
-				CString strCurLineText;
-				m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-				CString strTemp = strCurLineText;
-				if (!strTemp.Trim().IsEmpty())
-				{
-					strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-				}
-			}
-
-			m_EditorCtrl.SetStartSelection(StartLinePos);
-			m_EditorCtrl.SetEndSelection(EndLinePos);
-			m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+		lines.erase(std::remove_if(lines.begin(), lines.end(), [](const CString& l) { CString t(l); return t.Trim().IsEmpty(); }), lines.end());
+	});
 }
 
 void CEditorView::OnOptionsRemoveLineContainX()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_strDlgCaption = _T("Remove line contain word...");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_strDlgCaption = _T("Delete Lines Containing Word (several words: separate them with commas)");
+	if (dlg.DoModal() != IDOK) return;
+	std::vector<CString> words = AppUtils::SplitterCString(dlg.m_sXInput, ",");
+	words.erase(std::remove_if(words.begin(), words.end(), [](const CString& w) { return w.IsEmpty(); }), words.end());
+	if (words.empty())
 	{
-		if (dlg.m_sXInput.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-		std::vector<CString> vecX = AppUtils::SplitterCString(dlg.m_sXInput, ",");
-		auto fChecker = [&](const CString& strLine) -> BOOL
-		{
-			int nCount = 0;
-			for (auto const& x : vecX)
-			{
-				if (strLine.Find(x) != -1) nCount++;
-			}
-			if (nCount == static_cast<int>(vecX.size()))
-			{
-				return TRUE;
-			}
-			else
-			{
-				return FALSE;
-			}
-		};
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-				CString strNewScripts;
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					if (fChecker(strLine) == FALSE)
-					{
-						strNewScripts += strLine + m_EditorCtrl.GetEOLCString();
-					}
-				}
-
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-				int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-				int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-				CString strNewScripts;
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					if (fChecker(strCurLineText) == FALSE)
-					{
-						strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					}
-				}
-
-				m_EditorCtrl.SetStartSelection(StartLinePos);
-				m_EditorCtrl.SetEndSelection(EndLinePos);
-				m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	EditCommandLines([&](std::vector<CString>& lines)
+	{
+		lines.erase(std::remove_if(lines.begin(), lines.end(), [&](const CString& l) { return LineContainsAll(l, words); }), lines.end());
+	});
 }
 
 void CEditorView::OnOptionsRemoveLineNotContainX()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_strDlgCaption = _T("Remove line NOT contain word...");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_strDlgCaption = _T("Delete Lines Not Containing Word (several words: separate them with commas)");
+	if (dlg.DoModal() != IDOK) return;
+	std::vector<CString> words = AppUtils::SplitterCString(dlg.m_sXInput, ",");
+	words.erase(std::remove_if(words.begin(), words.end(), [](const CString& w) { return w.IsEmpty(); }), words.end());
+	if (words.empty())
 	{
-		if (dlg.m_sXInput.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-		std::vector<CString> vecX = AppUtils::SplitterCString(dlg.m_sXInput, ",");
-		auto fChecker = [&](const CString& strLine) -> BOOL
-		{
-			int nCount = 0;
-			for (auto const& x : vecX)
-			{
-				if (strLine.Find(x) != -1) nCount++;
-			}
-			if (nCount == static_cast<int>(vecX.size()))
-			{
-				return TRUE;
-			}
-			else
-			{
-				return FALSE;
-			}
-		};
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-				CString strNewScripts;
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					if (fChecker(strLine))
-					{
-						strNewScripts += strLine + m_EditorCtrl.GetEOLCString();
-					}
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-				int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-				int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-				CString strNewScripts;
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					if (fChecker(strCurLineText))
-					{
-						strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					}
-				}
-				m_EditorCtrl.SetStartSelection(StartLinePos);
-				m_EditorCtrl.SetEndSelection(EndLinePos);
-				m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	EditCommandLines([&](std::vector<CString>& lines)
+	{
+		lines.erase(std::remove_if(lines.begin(), lines.end(), [&](const CString& l) { return !LineContainsAll(l, words); }), lines.end());
+	});
 }
 
 void CEditorView::OnOptionsTrimLine()
@@ -4442,49 +3584,37 @@ void CEditorView::OnOptionsTrimHeadingLine()
 
 void CEditorView::OnOptionsInsertFileAsText()
 {
-	// Default File Filter
-	CString strDefaultFilter = PathUtils::GetDataBaseFileFilter();
-	CFileDialog fileDlg(TRUE, NULL, _T("*.*"), OFN_FILEMUSTEXIST, strDefaultFilter);
-	fileDlg.m_ofn.lpstrTitle = _T("Please select file to insert...");
-	if (fileDlg.DoModal() != IDOK)
-	{
-		return;
-	}
-	CString stFilePath = fileDlg.GetPathName();
-
+	// the text of a file in place of the selection (at the caret)
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
+	CFileDialog fileDlg(TRUE, NULL, NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, _T("All Files (*.*)|*.*||"), this);
+	fileDlg.m_ofn.lpstrTitle = _T("Insert Text from File");
+	if (fileDlg.DoModal() != IDOK) return;
 	CString stScript;
-	if (PathUtils::OpenFile(stFilePath, stScript))
-	{
-		int lCurPos = m_EditorCtrl.GetCurrentPosition();
-		m_EditorCtrl.InsertText(stScript, lCurPos);
-	}
+	if (PathUtils::OpenFile(fileDlg.GetPathName(), stScript)) InsertTextAtSelections(stScript);
 	m_EditorCtrl.SetFocus();
 }
 
 void CEditorView::OnOptionsInsertLineAbove()
 {
-	int lCurPos = m_EditorCtrl.GetCurrentPosition();
-	int lCurLine = m_EditorCtrl.GetLineFromPosition(lCurPos);
-	int lStartPosLine = m_EditorCtrl.GetLineStartPosition(lCurLine);
-	m_EditorCtrl.InsertText(m_EditorCtrl.GetEOLCString(), lStartPosLine);
+	// an empty line above the caret line; the caret goes to it
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
+	const Sci_Position line = m_EditorCtrl.DoCommand(SCI_LINEFROMPOSITION, m_EditorCtrl.DoCommand(SCI_GETCURRENTPOS));
+	const Sci_Position start = m_EditorCtrl.DoCommand(SCI_POSITIONFROMLINE, line);
+	CT2A eol(m_EditorCtrl.GetEOLCString(), CP_UTF8);
+	m_EditorCtrl.DoCommand(SCI_INSERTTEXT, start, reinterpret_cast<LPARAM>(eol.m_psz));
+	m_EditorCtrl.DoCommand(SCI_GOTOPOS, start);
 	m_EditorCtrl.SetFocus();
 }
 
 void CEditorView::OnOptionsInsertLineBelow()
 {
-	int lCurPos = m_EditorCtrl.GetCurrentPosition();
-	int lCurLine = m_EditorCtrl.GetLineFromPosition(lCurPos);
-	int lEndPosLine = m_EditorCtrl.GetLineEndPosition(lCurLine);
-	m_EditorCtrl.InsertText(m_EditorCtrl.GetEOLCString(), lEndPosLine);
-	m_EditorCtrl.SetFocus();
-}
-
-void CEditorView::OnOptionsDuplicateSelection()
-{
-	if (m_EditorCtrl.IsTextSelected())
-		m_EditorCtrl.DoCommand(SCI_SELECTIONDUPLICATE);
-	else
-		m_EditorCtrl.DoCommand(SCI_LINEDUPLICATE);
+	// an empty line below the caret line; the caret goes to it
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
+	const Sci_Position line = m_EditorCtrl.DoCommand(SCI_LINEFROMPOSITION, m_EditorCtrl.DoCommand(SCI_GETCURRENTPOS));
+	const Sci_Position end = m_EditorCtrl.DoCommand(SCI_GETLINEENDPOSITION, line);
+	CT2A eol(m_EditorCtrl.GetEOLCString(), CP_UTF8);
+	m_EditorCtrl.DoCommand(SCI_INSERTTEXT, end, reinterpret_cast<LPARAM>(eol.m_psz));
+	m_EditorCtrl.DoCommand(SCI_GOTOPOS, end + static_cast<Sci_Position>(strlen(eol.m_psz)));
 	m_EditorCtrl.SetFocus();
 }
 
@@ -4509,112 +3639,6 @@ void CEditorView::OnOptionsIncreaseSelectionToPartLeft()
 void CEditorView::OnOptionsIncreaseSelectionToPartRight()
 {
 	m_EditorCtrl.DoCommand(SCI_WORDPARTRIGHTEXTEND);
-	m_EditorCtrl.SetFocus();
-}
-
-void CEditorView::ResetMultipleSelectionsBuffer()
-{
-	m_strSelectedWord.Empty();
-	m_nLatestCaretPosition = 0;
-	m_PositionMultipleCaretsBuffer.clear();
-	m_nIncreaseSelectionSearchFlag = SCFIND_WHOLEWORD | SCFIND_MATCHCASE;
-	m_bSelectionByMouseDrag = FALSE;
-}
-
-void CEditorView::OnOptionsIncreaseSelectionToWord()
-{
-	auto fAddNewSelection = [&](int lNextPos, int lAnchorPos) -> BOOL {
-		m_nLatestCaretPosition = lNextPos + m_strSelectedWord.GetLength();
-		if (m_PositionMultipleCaretsBuffer.find(m_nLatestCaretPosition) != m_PositionMultipleCaretsBuffer.end()) return FALSE;
-		m_PositionMultipleCaretsBuffer.insert(m_nLatestCaretPosition);
-		if (m_nLatestCaretPosition != lAnchorPos)
-		{
-			m_EditorCtrl.DoCommand(SCI_ADDSELECTION, m_nLatestCaretPosition, lNextPos);
-			m_EditorCtrl.RemoveEachIndicatorHightLight(lNextPos, m_nLatestCaretPosition);
-		}
-		else
-		{
-			lNextPos = m_EditorCtrl.FindNextMatchWordPostion(m_strSelectedWord, lAnchorPos, m_nIncreaseSelectionSearchFlag);
-			if (lNextPos >= 0)
-			{
-				m_EditorCtrl.DoCommand(SCI_ADDSELECTION, m_nLatestCaretPosition, lNextPos);
-				m_EditorCtrl.RemoveEachIndicatorHightLight(lNextPos, m_nLatestCaretPosition);
-			}
-		}
-		return TRUE;
-	};
-
-	BOOL bIsSearchFromStartFile = FALSE;
-	m_EditorCtrl.SetIncreaseSelectionMode(FALSE, FALSE);
-	int nSels = m_EditorCtrl.GetSelectionNumber();
-	if (nSels == 1 && m_EditorCtrl.GetSelectedText().IsEmpty()) // reset conditions
-	{
-		m_EditorCtrl.DoCommand(SCI_MULTIPLESELECTADDNEXT);
-		m_EditorCtrl.SetLineCenterKeepView(m_EditorCtrl.GetCurrentLine());
-		ResetMultipleSelectionsBuffer();
-		m_strSelectedWord = m_EditorCtrl.GetSelectedText();
-		// mark all to decide stop at next word or not...
-		RenderIndicatorWordsAndCount(m_strSelectedWord);
-	}
-	else
-	{ 
-		if (!m_EditorCtrl.GetSelectedText().IsEmpty())
-		{
-			if (m_bSelectionByMouseDrag)
-			{
-				m_nIncreaseSelectionSearchFlag = SCFIND_MATCHCASE;
-			}
-			m_bSelectionByMouseDrag = TRUE;
-			m_strSelectedWord = m_EditorCtrl.GetSelectedText();
-			// mark all to decide stop at next word or not...
-			RenderIndicatorWordsAndCount(m_strSelectedWord);
-		}
-		if (!m_strSelectedWord.IsEmpty())
-		{
-			if (m_nLatestCaretPosition == 0) {
-				m_nLatestCaretPosition = m_EditorCtrl.GetSelectionEndPosition();
-				m_PositionMultipleCaretsBuffer.insert(m_nLatestCaretPosition);
-			}
-			int lNextPos = m_EditorCtrl.FindNextMatchWordPostion(m_strSelectedWord, m_nLatestCaretPosition, m_nIncreaseSelectionSearchFlag);
-			int lAnchorPos = m_EditorCtrl.GetCurrentAnchor();
-			if (lNextPos >= 0)
-			{
-				if (fAddNewSelection(lNextPos, lAnchorPos))
-					m_EditorCtrl.SetLineCenterKeepView(m_EditorCtrl.GetCurrentLine());
-			}
-			else // search from start file position if there is no more match word...
-			{
-				bIsSearchFromStartFile = TRUE;
-				lNextPos = m_EditorCtrl.FindNextMatchWordPostion(m_strSelectedWord, 0, m_nIncreaseSelectionSearchFlag);
-				if (lNextPos >= 0)
-				{
-					if (fAddNewSelection(lNextPos, lAnchorPos))
-						m_EditorCtrl.SetLineCenterDisplay(m_EditorCtrl.GetCurrentLine());
-				}
-			}
-		}
-		else
-		{
-			if (nSels > 1)
-			{
-				std::vector<int> beforeSelectCarets;
-				beforeSelectCarets.reserve(nSels);
-				for (int i = 0; i < nSels; ++i)
-				{
-					beforeSelectCarets.push_back(m_EditorCtrl.GetSelectionNumberCaret(i));
-				}
-				for (int i = 0; i < beforeSelectCarets.size(); ++i)
-				{
-					int wordStart = m_EditorCtrl.GetWordStartPosition(beforeSelectCarets[i], TRUE);
-					int wordEnd = m_EditorCtrl.GetWordEndPosition(beforeSelectCarets[i], TRUE);
-					m_EditorCtrl.DoCommand(SCI_ADDSELECTION, wordEnd, wordStart);
-				}
-				m_EditorCtrl.UpdateMainSelectionInCurrentView();
-			}
-		}
-	}
-	// save information for multiple undo redo transactions
-	m_EditorCtrl.SetIncreaseSelectionMode(TRUE, bIsSearchFromStartFile);
 	m_EditorCtrl.SetFocus();
 }
 
@@ -4698,512 +3722,295 @@ void CEditorView::OnOptionsDeleteLine()
 	m_EditorCtrl.SetFocus();
 }
 
-void CEditorView::OnOptionsSelectionColumnMode()
-{
-	LOG_OUTPUT_MESSAGE_ACTIVE_PANE(_T("> Selection by column mode can be used with [Ctrl + Shift + Arrow Up/Down] or [Alt + Left Mouse Drag] or [Shift + Alt + Arrow Key]..."), BasicColors::orange);
-}
-
 void CEditorView::OnOptionsInsertXAtBeginLine()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_strDlgCaption = _T("Insert Word At Begin Line");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_strDlgCaption = _T("Insert at Start of Lines");
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_sXInput.IsEmpty())
 	{
-		if (dlg.m_sXInput.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				CString strNewScripts;
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					strNewScripts += dlg.m_sXInput + strLine + m_EditorCtrl.GetEOLCString();
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					int lLineStartPos = m_EditorCtrl.GetLineStartPosition(i);
-					m_EditorCtrl.InsertText(dlg.m_sXInput, lLineStartPos);
-				}
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	const CString what = dlg.m_sXInput;
+	EditCommandLines([&](std::vector<CString>& lines) { for (CString& line : lines) line = what + line; });
 }
 
 void CEditorView::OnOptionsInsertXAtEndLine()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_strDlgCaption = _T("Insert Word At End Line");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_strDlgCaption = _T("Insert at End of Lines");
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_sXInput.IsEmpty())
 	{
-		if (dlg.m_sXInput.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				CString strNewScripts;
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					strNewScripts += strLine + dlg.m_sXInput + m_EditorCtrl.GetEOLCString();
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					int lLineEndPos = m_EditorCtrl.GetLineEndPosition(i);
-					m_EditorCtrl.InsertText(dlg.m_sXInput, lLineEndPos);
-				}
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	const CString what = dlg.m_sXInput;
+	EditCommandLines([&](std::vector<CString>& lines) { for (CString& line : lines) line += what; });
 }
 
 void CEditorView::OnOptionsInsertEndLineNumberIndex()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_sXInput = _T("0");
-	dlg.m_strDlgCaption = _T("Add suffix number for each line...");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_sXInput = _T("1");
+	dlg.m_strDlgCaption = _T("Line Number Suffix: first number");
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_sXInput.Trim().IsEmpty())
 	{
-		if (dlg.m_sXInput.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-		int nIndex = AppUtils::CStringToInt(dlg.m_sXInput);
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				CString strNewScripts;
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					strNewScripts += strLine + AppUtils::IntToCString(nIndex) + m_EditorCtrl.GetEOLCString();
-					nIndex++;
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					int lLineEndPos = m_EditorCtrl.GetLineEndPosition(i);
-					m_EditorCtrl.InsertText(AppUtils::IntToCString(nIndex), lLineEndPos);
-					nIndex++;
-				}
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	int n = AppUtils::CStringToInt(dlg.m_sXInput);
+	EditCommandLines([&](std::vector<CString>& lines) { for (CString& line : lines) line += _T(" - ") + AppUtils::IntToCString(n++); });
 }
 
 void CEditorView::OnOptionsInsertLineNumberIndex()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_sXInput = _T("0");
-	dlg.m_strDlgCaption = _T("Add prefix number for each line...");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_sXInput = _T("1");
+	dlg.m_strDlgCaption = _T("Line Number Prefix: first number");
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_sXInput.Trim().IsEmpty())
 	{
-		if (dlg.m_sXInput.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-		int nIndex = AppUtils::CStringToInt(dlg.m_sXInput);
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				CString strNewScripts;
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					strNewScripts += AppUtils::IntToCString(nIndex) + _T(" - ") + strLine + m_EditorCtrl.GetEOLCString();
-					nIndex++;
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					int lLineStartPos = m_EditorCtrl.GetLineStartPosition(i);
-					m_EditorCtrl.InsertText(AppUtils::IntToCString(nIndex) + _T(" - "), lLineStartPos);
-					nIndex++;
-				}
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	int n = AppUtils::CStringToInt(dlg.m_sXInput);
+	EditCommandLines([&](std::vector<CString>& lines) { for (CString& line : lines) line = AppUtils::IntToCString(n++) + _T(" - ") + line; });
 }
 
 void CEditorView::OnOptionsInsertLineAlphabetIndex()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
 	dlg.m_sXInput = _T("A");
-	dlg.m_strDlgCaption = _T("Add prefix alphabet for each line...");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_strDlgCaption = _T("Alphabetic Prefix: first letter");
+	if (dlg.DoModal() != IDOK) return;
+	const CString start = dlg.m_sXInput.Trim();
+	if (start.IsEmpty())
 	{
-		if (dlg.m_sXInput.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-
-		wchar_t nIndexChar = dlg.m_sXInput[0];
-		if (dlg.m_sXInput.Trim().GetLength() != 1 || !isalpha(nIndexChar))
-		{
-			AfxMessageBox(_T("[Error] Input must be a single character aphabet!"));
-			return;
-		}
-
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				CString strNewScripts;
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					strNewScripts += CString(static_cast<char>(nIndexChar)) + _T(" - ") + strLine + m_EditorCtrl.GetEOLCString();
-					nIndexChar++;
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					int lLineStartPos = m_EditorCtrl.GetLineStartPosition(i);
-					m_EditorCtrl.InsertText(CString(static_cast<char>(nIndexChar)) + _T(" - "), lLineStartPos);
-					nIndexChar++;
-				}
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	const TCHAR c = start[0];
+	if (start.GetLength() != 1 || !((c >= _T('A') && c <= _T('Z')) || (c >= _T('a') && c <= _T('z'))))
+	{
+		Msg::Show("Editor.Input.SingleLetter");
+		return;
+	}
+	const bool bLower = c >= _T('a');
+	int n = c - (bLower ? _T('a') : _T('A'));
+	EditCommandLines([&](std::vector<CString>& lines) { for (CString& line : lines) line = AlphabeticLabel(n++, bLower) + _T(" - ") + line; });
 }
 
 void CEditorView::OnOptionsInsertLineRomanIndex()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_sXInput = _T("0");
-	dlg.m_strDlgCaption = _T("Add prefix roman numerals for each line...");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_sXInput = _T("1");
+	dlg.m_strDlgCaption = _T("Roman Numeral Prefix: first number");
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_sXInput.Trim().IsEmpty())
 	{
-		if (dlg.m_sXInput.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-		int nIndex = AppUtils::CStringToInt(dlg.m_sXInput);
-		if (nIndex > 3999 || nIndex < 1)
-		{
-			AfxMessageBox(_T("[Error] Input is limited from 1 to 3999!"));
-			return;
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
+	}
+	int n = AppUtils::CStringToInt(dlg.m_sXInput);
+	int first = 0, last = 0;
+	GetCommandLineRange(first, last, TRUE);
+	if (n < 1 || n + (last - first) > 3999) // every line needs a number from 1 to 3999
+	{
+		Msg::Show("Editor.Input.Range", { { L"min", 1 }, { L"max", 3999 - (last - first) } });
+		return;
+	}
+	EditCommandLines([&](std::vector<CString>& lines) { for (CString& line : lines) line = AppUtils::DecimalToRomanNumerals(n++) + _T(" - ") + line; });
+}
 
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				CString strNewScripts;
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					strNewScripts += AppUtils::DecimalToRomanNumerals(nIndex) + _T(" - ") + strLine + m_EditorCtrl.GetEOLCString();
-					nIndex++;
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
+// The lines a line command works on: the lines of the selection (a selection ending at the start of a line
+// does not take that line), else every line (the empty line after a final line break is not taken),
+// else only the caret line when bAllLinesWhenNoSelection is false.
+void CEditorView::GetCommandLineRange(int& firstLine, int& lastLine, BOOL bAllLinesWhenNoSelection)
+{
+	const int lineCount = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETLINECOUNT));
+	if (!m_EditorCtrl.IsSelectionEmpty())
+	{
+		const Sci_Position selStart = m_EditorCtrl.DoCommand(SCI_GETSELECTIONSTART);
+		const Sci_Position selEnd = m_EditorCtrl.DoCommand(SCI_GETSELECTIONEND);
+		firstLine = static_cast<int>(m_EditorCtrl.DoCommand(SCI_LINEFROMPOSITION, selStart));
+		lastLine = static_cast<int>(m_EditorCtrl.DoCommand(SCI_LINEFROMPOSITION, selEnd));
+		if (lastLine > firstLine && m_EditorCtrl.DoCommand(SCI_POSITIONFROMLINE, lastLine) == selEnd) --lastLine;
+		return;
+	}
+	if (!bAllLinesWhenNoSelection)
+	{
+		firstLine = lastLine = static_cast<int>(m_EditorCtrl.DoCommand(SCI_LINEFROMPOSITION, m_EditorCtrl.DoCommand(SCI_GETCURRENTPOS)));
+		return;
+	}
+	firstLine = 0;
+	lastLine = lineCount - 1;
+	if (lastLine > 0 && m_EditorCtrl.DoCommand(SCI_POSITIONFROMLINE, lastLine) == m_EditorCtrl.DoCommand(SCI_GETLINEENDPOSITION, lastLine)) --lastLine;
+}
 
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					int lLineStartPos = m_EditorCtrl.GetLineStartPosition(i);
-					m_EditorCtrl.InsertText(AppUtils::DecimalToRomanNumerals(nIndex) + _T(" - "), lLineStartPos);
-					nIndex++;
-				}
-			}
+// Replaces the lines of a line command (GetCommandLineRange) with fn(lines), as one undo step.
+// fn may change, add or remove lines. The line break after the last line stays as it was.
+// When the number of lines stays the same, only the changed lines are replaced, so bookmarks and folds stay put. Returns FALSE when nothing changed.
+BOOL CEditorView::EditCommandLines(const std::function<void(std::vector<CString>&)>& fn, BOOL bAllLinesWhenNoSelection)
+{
+	if (m_EditorCtrl.IsReadOnlyEditor()) return FALSE;
+	const BOOL bHadSelection = !m_EditorCtrl.IsSelectionEmpty();
+	int firstLine = 0, lastLine = 0;
+	GetCommandLineRange(firstLine, lastLine, bAllLinesWhenNoSelection);
+	const int lineCount = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETLINECOUNT));
+	Sci_Position start = m_EditorCtrl.DoCommand(SCI_POSITIONFROMLINE, firstLine);
+	Sci_Position end = m_EditorCtrl.DoCommand(SCI_GETLINEENDPOSITION, lastLine);
+	CString strText;
+	if (end > start) m_EditorCtrl.GetTextRange(strText, static_cast<size_t>(start), static_cast<size_t>(end));
+	// the lines, split at any line break
+	std::vector<CString> lines;
+	{
+		int from = 0;
+		for (int i = 0; i < strText.GetLength(); ++i)
+		{
+			if (strText[i] != _T('\r') && strText[i] != _T('\n')) continue;
+			lines.push_back(strText.Mid(from, i - from));
+			if (strText[i] == _T('\r') && i + 1 < strText.GetLength() && strText[i + 1] == _T('\n')) ++i;
+			from = i + 1;
+		}
+		lines.push_back(strText.Mid(from));
+	}
+	const std::vector<CString> before = lines;
+	fn(lines);
+	if (lines == before) return FALSE;
+	const CString eol = m_EditorCtrl.GetEOLCString();
+	CString strNew;
+	for (size_t i = 0; i < lines.size(); ++i)
+	{
+		if (i) strNew += eol;
+		strNew += lines[i];
+	}
+	if (lines.empty())
+	{
+		// every line removed: its line break goes too (the one after it, else the one before it)
+		if (lastLine + 1 < lineCount) end = m_EditorCtrl.DoCommand(SCI_POSITIONFROMLINE, lastLine + 1);
+		else if (firstLine > 0) start = m_EditorCtrl.DoCommand(SCI_GETLINEENDPOSITION, firstLine - 1);
+	}
+	const int nFirstVisible = m_EditorCtrl.GetFirstVisibleLine();
+	const Sci_Position caretLine = m_EditorCtrl.DoCommand(SCI_LINEFROMPOSITION, m_EditorCtrl.DoCommand(SCI_GETCURRENTPOS));
+	CT2A utf8(strNew, TF_UTF8);
+	const Sci_Position nBytes = static_cast<Sci_Position>(strlen(utf8.m_psz));
+	m_EditorCtrl.DoCommand(SCI_BEGINUNDOACTION);
+	if (lines.size() == before.size())
+	{
+		// as many lines as before: only the changed lines are replaced (bookmarks, markers and folds stay on their lines)
+		for (int i = static_cast<int>(lines.size()) - 1; i >= 0; --i)
+		{
+			if (lines[i] == before[i]) continue;
+			CT2A lineUtf8(lines[i], TF_UTF8);
+			m_EditorCtrl.DoCommand(SCI_SETTARGETRANGE, m_EditorCtrl.DoCommand(SCI_POSITIONFROMLINE, firstLine + i), m_EditorCtrl.DoCommand(SCI_GETLINEENDPOSITION, firstLine + i));
+			m_EditorCtrl.DoCommand(SCI_REPLACETARGET, strlen(lineUtf8.m_psz), reinterpret_cast<LPARAM>(lineUtf8.m_psz));
 		}
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	else
+	{
+		m_EditorCtrl.DoCommand(SCI_SETTARGETRANGE, start, end);
+		m_EditorCtrl.DoCommand(SCI_REPLACETARGET, nBytes, reinterpret_cast<LPARAM>(utf8.m_psz));
+	}
+	m_EditorCtrl.DoCommand(SCI_ENDUNDOACTION);
+	if (bHadSelection && nBytes > 0)
+	{
+		m_EditorCtrl.DoCommand(SCI_SETSEL, start, start + nBytes); // the new lines stay selected
+	}
+	else
+	{
+		const Sci_Position newLineCount = m_EditorCtrl.DoCommand(SCI_GETLINECOUNT);
+		const Sci_Position line = (std::min)(caretLine, newLineCount - 1);
+		m_EditorCtrl.DoCommand(SCI_GOTOPOS, m_EditorCtrl.DoCommand(SCI_POSITIONFROMLINE, line));
+	}
+	m_EditorCtrl.SetFirstVisibleLine(nFirstVisible);
+	m_EditorCtrl.SetFocus();
+	return TRUE;
 }
 
 void CEditorView::OnOptionsSplitLineWithDelimiter()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_sXInput =CSTRING_SPACE;
-	dlg.m_strDlgCaption = _T("Split Line With Delimiter");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_sXInput = _T(",");
+	dlg.m_strDlgCaption = _T("Split Line by Delimiter");
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_sXInput.IsEmpty())
 	{
-		if (dlg.m_sXInput.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-		int lCurPos = m_EditorCtrl.GetCurrentPosition();
-		int lCurLine = m_EditorCtrl.GetLineFromPosition(lCurPos);
-		CString strCurLineText;
-		m_EditorCtrl.GetTextFromLine(lCurLine + 1, strCurLineText);
-		CStringArray arrLine;
-		CString strNewText;
-		CString strDelimilter = dlg.m_sXInput;
-		AppUtils::SplitCString(strCurLineText, strDelimilter, arrLine);
-		for (int i = 0; i < arrLine.GetSize(); ++i)
-		{
-			if (arrLine[i].IsEmpty()) continue;
-			strNewText += arrLine[i] + m_EditorCtrl.GetEOLCString();
-		}
-		if (strNewText.IsEmpty()) return;
-		m_EditorCtrl.ReplaceLine(lCurLine, strNewText);
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	const CString delimiter = dlg.m_sXInput;
+	EditCommandLines([&](std::vector<CString>& lines)
+	{
+		std::vector<CString> out;
+		for (const CString& line : lines)
+		{
+			int from = 0;
+			for (int p = line.Find(delimiter); p >= 0; p = line.Find(delimiter, from))
+			{
+				out.push_back(line.Mid(from, p - from));
+				from = p + delimiter.GetLength();
+			}
+			out.push_back(line.Mid(from));
+		}
+		lines.swap(out);
+	}, FALSE); // without a selection: the caret line
 }
 
 void CEditorView::OnOptionsJoinLineWithDelimiter()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_sXInput =CSTRING_SPACE;
-	dlg.m_strDlgCaption = _T("Join Line With Delimiter");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_sXInput = _T(", ");
+	dlg.m_strDlgCaption = _T("Join Lines with Delimiter");
+	if (dlg.DoModal() != IDOK) return;
+	const CString delimiter = dlg.m_sXInput; // may be empty: the lines are joined without anything between them
+	EditCommandLines([&](std::vector<CString>& lines)
 	{
-		if (dlg.m_sXInput.IsEmpty())
+		CString joined;
+		bool bFirst = true;
+		for (const CString& line : lines)
 		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
+			CString t(line);
+			if (t.Trim().IsEmpty()) continue; // blank lines are left out
+			if (!bFirst) joined += delimiter;
+			joined += line;
+			bFirst = false;
 		}
-		CString strDelimilter = dlg.m_sXInput;
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				CString strNewScripts;
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					CString strTemp = strLine;
-					if (strTemp.Trim().IsEmpty()) continue;
-					strNewScripts += strLine + strDelimilter;
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-				int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-				int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-				CString strJoinedLine;
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					strCurLineText.Replace(_T("\n"), _T(""));
-					CString strTemp = strCurLineText;
-					if (strTemp.Trim().IsEmpty()) continue;
-					strJoinedLine += strCurLineText + strDelimilter;
-				}
-				m_EditorCtrl.SetStartSelection(StartLinePos);
-				m_EditorCtrl.SetEndSelection(EndLinePos);
-				m_EditorCtrl.ReplaceSelectionWithText(strJoinedLine);
-			}
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+		lines.assign(1, joined);
+	});
 }
 
 void CEditorView::SortLineByOptions(SORT_LINE_OPT sortOptions)
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	auto fSortLines = [&](std::vector<CString>& vecLine) -> void {
-		if (sortOptions == SORT_LINE_OPT::ASCENDING)
-		{
-			std::sort(vecLine.begin(), vecLine.end(), CompareCStringAscending());
-		}
-		else if (sortOptions == SORT_LINE_OPT::DESCENDING)
-		{
-			std::sort(vecLine.begin(), vecLine.end(), CompareCStringDescending());
-		}
-		else if (sortOptions == SORT_LINE_OPT::FROMATOZ)
-		{
-			std::sort(vecLine.begin(), vecLine.end(), CompareCStringAlphabetAZ());
-		}
-		else if (sortOptions == SORT_LINE_OPT::FROMZTOA)
-		{
-			std::sort(vecLine.begin(), vecLine.end(), CompareCStringAlphabetZA());
-		}
-	};
-
-	CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
+	// the selected lines, else every line; equal lines keep their order
+	EditCommandLines([&](std::vector<CString>& lines)
 	{
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
+		switch (sortOptions)
 		{
-			std::wstring line;
-			std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-			std::vector<CString> vecLine;
-			while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-			{
-				CString strLine = AppUtils::WStdToCString(line);
-				strLine.Replace(_T("\n"), _T(""));
-				vecLine.push_back(strLine);
-			}
-
-			fSortLines(vecLine);
-			CString strNewScripts;
-			for (const auto& line : vecLine)
-			{
-				strNewScripts += line + m_EditorCtrl.GetEOLCString();
-			}
-			m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
+		case SORT_LINE_OPT::ASCENDING:
+			std::stable_sort(lines.begin(), lines.end(), [](const CString& a, const CString& b) { return a.GetLength() < b.GetLength(); });
+			break;
+		case SORT_LINE_OPT::DESCENDING:
+			std::stable_sort(lines.begin(), lines.end(), [](const CString& a, const CString& b) { return a.GetLength() > b.GetLength(); });
+			break;
+		case SORT_LINE_OPT::FROMATOZ: // the order of Windows File Explorer: case ignored, numbers by value (2 before 10)
+			std::stable_sort(lines.begin(), lines.end(), [](const CString& a, const CString& b) { return StrCmpLogicalW(a, b) < 0; });
+			break;
+		case SORT_LINE_OPT::FROMZTOA:
+			std::stable_sort(lines.begin(), lines.end(), [](const CString& a, const CString& b) { return StrCmpLogicalW(a, b) > 0; });
+			break;
 		}
-		else
-		{
-			int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-			int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-			int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-			int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-			int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-			int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-			std::vector<CString> vecLine;
-			for (int i = lLineStart; i <= lLineEnd; ++i)
-			{
-				CString strCurLineText;
-				m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-				CString strTemp = strCurLineText;
-				if (strTemp.Trim().IsEmpty()) continue;
-				vecLine.push_back(strCurLineText);
-			}
-
-			fSortLines(vecLine);
-			CString strNewScripts;
-			for (const auto& line : vecLine)
-			{
-				strNewScripts += line + m_EditorCtrl.GetEOLCString();
-			}
-			m_EditorCtrl.SetStartSelection(StartLinePos);
-			m_EditorCtrl.SetEndSelection(EndLinePos);
-			m_EditorCtrl.ReplaceSelectionWithText(strNewScripts);
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	});
 }
 
 void CEditorView::OnOptionsSortLineAscending()
@@ -5226,214 +4033,388 @@ void CEditorView::OnOptionsSortLineZA()
 	SortLineByOptions(SORT_LINE_OPT::FROMZTOA);
 }
 
-void CEditorView::OnOptionsMoveSelectedLineUp()
+// Replaces each selection with fn(its text), as one undo step. Without a selection: the word at the caret.
+// A single selection stays selected over the new text. Returns FALSE when nothing changed.
+BOOL CEditorView::TransformSelections(const std::function<CString(const CString&)>& fn)
 {
-	m_EditorCtrl.DoCommand(SCI_MOVESELECTEDLINESUP);
-	m_EditorCtrl.SetFocus();
-}
-
-void CEditorView::OnOptionsMoveSelectedLineDown()
-{
-	m_EditorCtrl.DoCommand(SCI_MOVESELECTEDLINESDOWN);
-	m_EditorCtrl.SetFocus();
+	if (m_EditorCtrl.IsReadOnlyEditor()) return FALSE;
+	std::vector<std::pair<Sci_Position, Sci_Position>> ranges;
+	const int nSel = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETSELECTIONS));
+	for (int i = 0; i < nSel; ++i)
+	{
+		const Sci_Position a = m_EditorCtrl.DoCommand(SCI_GETSELECTIONNSTART, i);
+		const Sci_Position b = m_EditorCtrl.DoCommand(SCI_GETSELECTIONNEND, i);
+		if (b > a) ranges.emplace_back(a, b);
+	}
+	const BOOL bWordAtCaret = ranges.empty();
+	if (bWordAtCaret)
+	{
+		const Sci_Position caret = m_EditorCtrl.DoCommand(SCI_GETCURRENTPOS);
+		const Sci_Position a = m_EditorCtrl.DoCommand(SCI_WORDSTARTPOSITION, caret, TRUE);
+		const Sci_Position b = m_EditorCtrl.DoCommand(SCI_WORDENDPOSITION, caret, TRUE);
+		if (b <= a) return FALSE;
+		ranges.emplace_back(a, b);
+	}
+	// from the end of the file back, so the earlier positions stay valid
+	std::sort(ranges.begin(), ranges.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
+	const int nFirstVisible = m_EditorCtrl.GetFirstVisibleLine();
+	BOOL bChanged = FALSE;
+	Sci_Position newEnd = 0;
+	for (const auto& r : ranges)
+	{
+		CString strText;
+		m_EditorCtrl.GetTextRange(strText, static_cast<size_t>(r.first), static_cast<size_t>(r.second));
+		const CString strNew = fn(strText);
+		CT2A utf8(strNew, CP_UTF8);
+		newEnd = r.first + static_cast<Sci_Position>(strlen(utf8.m_psz));
+		if (strNew == strText) continue;
+		if (!bChanged) m_EditorCtrl.DoCommand(SCI_BEGINUNDOACTION);
+		bChanged = TRUE;
+		m_EditorCtrl.DoCommand(SCI_SETTARGETRANGE, r.first, r.second);
+		m_EditorCtrl.DoCommand(SCI_REPLACETARGET, strlen(utf8.m_psz), reinterpret_cast<LPARAM>(utf8.m_psz));
+	}
+	if (!bChanged) return FALSE;
+	m_EditorCtrl.DoCommand(SCI_ENDUNDOACTION);
+	if (ranges.size() == 1)
+	{
+		if (bWordAtCaret) m_EditorCtrl.DoCommand(SCI_GOTOPOS, newEnd);
+		else m_EditorCtrl.DoCommand(SCI_SETSEL, ranges[0].first, newEnd);
+	}
+	m_EditorCtrl.SetFirstVisibleLine(nFirstVisible);
+	return TRUE;
 }
 
 void CEditorView::OnOptionsToUpperCase()
 {
-	m_EditorCtrl.DoCommand(SCI_UPPERCASE);
+	TransformSelections([](const CString& s) { return MapLetterCase(s, LCMAP_UPPERCASE); });
 }
 
 void CEditorView::OnOptionsToLowerCase()
 {
-	m_EditorCtrl.DoCommand(SCI_LOWERCASE);
+	TransformSelections([](const CString& s) { return MapLetterCase(s, LCMAP_LOWERCASE); });
 }
 
 void CEditorView::OnOptionsToReverseText()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
+	// the characters in reverse order; a CR LF line break and a character outside the BMP stay whole
+	TransformSelections([](const CString& s)
 	{
-		stSelectedScript.MakeReverse();
-		m_EditorCtrl.ReplaceSelectionWithText(stSelectedScript);
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+		std::vector<CString> units;
+		for (int i = 0; i < s.GetLength(); ++i)
+		{
+			const bool bPair = i + 1 < s.GetLength() &&
+				((s[i] == _T('\r') && s[i + 1] == _T('\n')) || (IS_HIGH_SURROGATE(s[i]) && IS_LOW_SURROGATE(s[i + 1])));
+			units.push_back(s.Mid(i, bPair ? 2 : 1));
+			if (bPair) ++i;
+		}
+		CString out;
+		for (auto it = units.rbegin(); it != units.rend(); ++it) out += *it;
+		return out;
+	});
 }
 
 void CEditorView::OnOptionsToCamelCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
-	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		AppUtils::ToTitleCase(strSTD);
-		m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	TransformSelections([](const CString& s) { return ToIdentifierStyle(s, _T(""), IdentifierCase::Camel); });
 }
 
 void CEditorView::OnOptionsToPascalCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-    CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
-	{
-		int nPos = AppUtils::FindFirstCharacterNotOf(stSelectedScript, _T(" \t"));
-		if (nPos >= 0)
-		{
-			std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-			AppUtils::ToTitleCase(strSTD);
-			std::wstring strTemp = strSTD.substr(nPos);
-			AppUtils::ReplaceAllInWStdString(strTemp, L" ", L"");
-			strSTD = strSTD.substr(0, nPos) + strTemp;
-			m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	TransformSelections([](const CString& s) { return ToIdentifierStyle(s, _T(""), IdentifierCase::Title); });
 }
 
 void CEditorView::OnOptionsToLowerSnakeCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
-	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		boost::to_lower(strSTD);
-		AppUtils::ReplaceAllInWStdString(strSTD, L" ", L"_");
-		m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	TransformSelections([](const CString& s) { return ToIdentifierStyle(s, _T("_"), IdentifierCase::Lower); });
 }
 
 void CEditorView::OnOptionsToUpperSnakeCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
-	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		boost::to_upper(strSTD);
-		AppUtils::ReplaceAllInWStdString(strSTD, L" ", L"_");
-		m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	TransformSelections([](const CString& s) { return ToIdentifierStyle(s, _T("_"), IdentifierCase::Upper); });
 }
 
 void CEditorView::OnOptionsToPascalSnakeCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-    CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
-	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		AppUtils::ToTitleCase(strSTD);
-		AppUtils::ReplaceAllInWStdString(strSTD, L" ", L"_");
-		m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	TransformSelections([](const CString& s) { return ToIdentifierStyle(s, _T("_"), IdentifierCase::Title); });
 }
 
 void CEditorView::OnOptionsToPascalKebabCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
-	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		AppUtils::ToTitleCase(strSTD);
-		AppUtils::ReplaceAllInWStdString(strSTD, L" ", L"-");
-		m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	TransformSelections([](const CString& s) { return ToIdentifierStyle(s, _T("-"), IdentifierCase::Title); });
 }
 
 void CEditorView::OnOptionsToLowerKebabCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
-	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		boost::to_lower(strSTD);
-		AppUtils::ReplaceAllInWStdString(strSTD, L" ", L"-");
-		m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	TransformSelections([](const CString& s) { return ToIdentifierStyle(s, _T("-"), IdentifierCase::Lower); });
 }
 
 void CEditorView::OnOptionsToUpperKebabCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
-	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		boost::to_upper(strSTD);
-		AppUtils::ReplaceAllInWStdString(strSTD, L" ", L"_");
-		m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	TransformSelections([](const CString& s) { return ToIdentifierStyle(s, _T("-"), IdentifierCase::Upper); });
 }
 
 void CEditorView::OnOptionsToTitleUpperCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
+	// the first letter of each word upper case, the others lower case
+	TransformSelections([](const CString& s)
 	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		AppUtils::ToTitleCase(strSTD);
-		m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+		CString out = MapLetterCase(s, LCMAP_LOWERCASE);
+		bool bWordStart = true;
+		for (int i = 0; i < out.GetLength(); ++i)
+		{
+			const TCHAR c = out[i];
+			if (IsCharAlphaNumeric(c))
+			{
+				if (bWordStart) out.SetAt(i, MapLetterCase(CString(c), LCMAP_UPPERCASE)[0]);
+				bWordStart = false;
+			}
+			else if (c != _T('\'') && c != 0x2019) bWordStart = true; // don't, it's: one word
+		}
+		return out;
+	});
 }
 
 void CEditorView::OnOptionsToDotCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
-	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		AppUtils::ReplaceAllInWStdString(strSTD, L" ", L".");
-		m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	TransformSelections([](const CString& s) { return ToIdentifierStyle(s, _T("."), IdentifierCase::Lower); });
 }
 
 void CEditorView::OnOptionsToSentenceCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
+	// lower case, then the first letter of each sentence upper case (a sentence ends with . ! or ? and a space)
+	TransformSelections([](const CString& s)
 	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		int nPos = AppUtils::FindFirstCharacterNotOf(stSelectedScript, _T(" \t"));
-		if (nPos >= 0)
+		CString out = MapLetterCase(s, LCMAP_LOWERCASE);
+		bool bSentenceStart = true, bAfterEnd = false;
+		for (int i = 0; i < out.GetLength(); ++i)
 		{
-			boost::to_lower(strSTD);
-			std::wstring strFirstChar(1, strSTD[nPos]);
-			boost::to_upper(strFirstChar);
-			std::wstring strSentenceCase = strSTD.replace(nPos, 1, strFirstChar);
-			m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSentenceCase));
+			const TCHAR c = out[i];
+			if (IsCharAlpha(c))
+			{
+				if (bSentenceStart) out.SetAt(i, MapLetterCase(CString(c), LCMAP_UPPERCASE)[0]);
+				bSentenceStart = bAfterEnd = false;
+			}
+			else if (c == _T('.') || c == _T('!') || c == _T('?')) bAfterEnd = true;
+			else if (c == _T(' ') || c == _T('\t') || c == _T('\r') || c == _T('\n')) { if (bAfterEnd) bSentenceStart = true; }
+			else if (!bSentenceStart) bAfterEnd = false;
 		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+		return out;
+	});
 }
 
 void CEditorView::OnOptionsPascalCaseToSplitCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
+	// HelloWorld, helloWorld, XMLParser -> Hello World, hello World, XML Parser
+	TransformSelections([](const CString& s)
 	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		std::wstring strNewString = VinaTextSearchEngine::replace_word_regex(strSTD.c_str(), L"(\\B[A-Z])", L" $1");
-		m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strNewString));
+		CString out;
+		for (int i = 0; i < s.GetLength(); ++i)
+		{
+			if (i > 0 && IsCaseBoundary(s, i)) out += _T(' ');
+			out += s[i];
+		}
+		return out;
+	});
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Encoding menu, reload, line endings (status bar)
+//
+// Reload with an encoding reads the bytes of the file again with that encoding (the text shown can change,
+// the file is not written). Convert keeps the text and changes the encoding the next save writes.
+
+BOOL CEditorView::ConfirmDiscardForReload()
+{
+	CEditorDoc* pDoc = GetEditorDocument();
+	if (!pDoc || !pDoc->IsModified()) return TRUE;
+	const int nAnswer = Msg::Show("File.Reload.UnsavedChanges", { { L"file", pDoc->GetPathName() } });
+	if (nAnswer == IDCANCEL) return FALSE;
+	if (nAnswer == IDYES)
+	{
+		pDoc->DoSaveDocument();
+		return !pDoc->IsModified(); // save failed or cancelled: do not reload
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	return TRUE;
+}
+
+BOOL CEditorView::ReloadFromDisk(int nEncoding)
+{
+	CEditorDoc* pDoc = GetEditorDocument();
+	if (!pDoc || !PathFileExists(pDoc->GetPathName())) return FALSE;
+	if (!ConfirmDiscardForReload()) return FALSE;
+	if (nEncoding != RELOAD_KEEP_ENCODING) m_encodingUser = nEncoding;
+	const int nVisualLine = m_EditorCtrl.GetFirstVisibleLine();
+	const int nCurPos = m_EditorCtrl.GetCurrentPosition();
+	TemporarySettings.m_bIsReloadDocument = TRUE;
+	OnInitialUpdate();
+	TemporarySettings.m_bIsReloadDocument = FALSE;
+	m_bExternalChangeKept = FALSE;
+	m_bFileMissingKept = FALSE;
+	pDoc->SetModifiedFlag(FALSE);
+	AppUtils::UpdateModifiedDocumentTitle(pDoc, FALSE);
+	// undo history starts again with the reloaded text; caret and scroll position are kept where possible
+	m_EditorCtrl.SetFirstVisibleLine(nVisualLine);
+	m_EditorCtrl.GotoPosition((std::min)(nCurPos, m_EditorCtrl.GetTextLength()));
+	m_strEolStatusCache.Empty();
+	Log::Write(Log::Level::Info, Log::Component::Editor, AfxCStringFormat(_T("Reloading %s as %s."), (LPCTSTR)pDoc->GetPathName(), (LPCTSTR)m_EditorCtrl.GetEncodingName()));
+	return TRUE;
+}
+
+void CEditorView::ConvertToEncoding(int nEncoding, bool bBOM)
+{
+	CEditorDoc* pDoc = GetEditorDocument();
+	if (!pDoc) return;
+	if (m_EditorCtrl.IsReadOnlyEditor())
+	{
+		Msg::Show("Editor.ReadOnly.CannotConvert");
+		return;
+	}
+	CString strError;
+	if (!m_EditorCtrl.CanEncodeAs(nEncoding, bBOM, strError))
+	{
+		if (IDYES != Msg::Show("Encoding.Convert.Unencodable", { { L"details", strError } })) return;
+		if (!m_EditorCtrl.ReplaceUnencodableCharacters(nEncoding))
+		{
+			Msg::Show("Encoding.Convert.Failed");
+			return;
+		}
+	}
+	m_EditorCtrl.SetPendingEncoding(nEncoding, bBOM);
+	const BOOL bModified = m_EditorCtrl.DoCommand(SCI_GETMODIFY) != 0 || m_EditorCtrl.HasPendingEncodingChange();
+	pDoc->SetModifiedFlag(bModified);
+	AppUtils::UpdateModifiedDocumentTitle(pDoc, bModified);
+	Log::Write(Log::Level::Info, Log::Component::Editor, AfxCStringFormat(_T("Converted %s to %s (applied when the file is saved)."), (LPCTSTR)pDoc->GetTitle(), (LPCTSTR)m_EditorCtrl.GetEncodingName()));
+}
+
+namespace
+{
+	bool SameEncoding(int a, int b)
+	{
+		return EncodingCatalog::ResolveAnsi(a == -1 ? CP_UTF8 : a) == EncodingCatalog::ResolveAnsi(b == -1 ? CP_UTF8 : b);
+	}
+}
+
+void CEditorView::UpdateReloadCommand(CCmdUI* pCmdUI, int nEncoding)
+{
+	CEditorDoc* pDoc = GetEditorDocument();
+	pCmdUI->Enable(pDoc && PathFileExists(pDoc->GetPathName()) && EncodingCatalog::IsAvailable(nEncoding));
+	pCmdUI->SetCheck(SameEncoding(m_EditorCtrl.GetLoadedEncoding(), nEncoding));
+}
+
+void CEditorView::UpdateConvertCommand(CCmdUI* pCmdUI, int nEncoding, bool bBOM)
+{
+	pCmdUI->Enable(!m_EditorCtrl.IsReadOnlyEditor() && EncodingCatalog::IsAvailable(nEncoding));
+	bool bCurrentBOM = false;
+	const int nCurrent = m_EditorCtrl.GetEffectiveSaveEncoding(bCurrentBOM);
+	pCmdUI->SetCheck(SameEncoding(nCurrent, nEncoding) && (bCurrentBOM == bBOM || !EncodingCatalog::IsUnicode(nEncoding)));
+}
+
+void CEditorView::OnEncodingReloadUnicode(UINT nID)
+{
+	ReloadFromDisk(EncodingCatalog::UnicodeReload()[nID - ID_ENCODING_RELOAD_ANSI].nCodePage);
+}
+
+void CEditorView::OnUpdateEncodingReloadUnicode(CCmdUI* pCmdUI)
+{
+	UpdateReloadCommand(pCmdUI, EncodingCatalog::UnicodeReload()[pCmdUI->m_nID - ID_ENCODING_RELOAD_ANSI].nCodePage);
+}
+
+void CEditorView::OnEncodingConvertUnicode(UINT nID)
+{
+	const auto& e = EncodingCatalog::UnicodeConvert()[nID - ID_ENCODING_CONVERT_ANSI];
+	ConvertToEncoding(e.nCodePage, e.bBOM);
+}
+
+void CEditorView::OnUpdateEncodingConvertUnicode(CCmdUI* pCmdUI)
+{
+	const auto& e = EncodingCatalog::UnicodeConvert()[pCmdUI->m_nID - ID_ENCODING_CONVERT_ANSI];
+	UpdateConvertCommand(pCmdUI, e.nCodePage, e.bBOM);
+}
+
+void CEditorView::OnEncodingReloadCharset(UINT nID)
+{
+	const size_t i = nID - EncodingCatalog::ID_RELOAD_FIRST;
+	if (i < EncodingCatalog::CharacterSets().size()) ReloadFromDisk(EncodingCatalog::CharacterSets()[i].nCodePage);
+}
+
+void CEditorView::OnUpdateEncodingReloadCharset(CCmdUI* pCmdUI)
+{
+	const size_t i = pCmdUI->m_nID - EncodingCatalog::ID_RELOAD_FIRST;
+	if (i < EncodingCatalog::CharacterSets().size()) UpdateReloadCommand(pCmdUI, EncodingCatalog::CharacterSets()[i].nCodePage);
+}
+
+void CEditorView::OnEncodingConvertCharset(UINT nID)
+{
+	const size_t i = nID - EncodingCatalog::ID_CONVERT_FIRST;
+	if (i < EncodingCatalog::CharacterSets().size()) ConvertToEncoding(EncodingCatalog::CharacterSets()[i].nCodePage, false);
+}
+
+void CEditorView::OnUpdateEncodingConvertCharset(CCmdUI* pCmdUI)
+{
+	const size_t i = pCmdUI->m_nID - EncodingCatalog::ID_CONVERT_FIRST;
+	if (i < EncodingCatalog::CharacterSets().size()) UpdateConvertCommand(pCmdUI, EncodingCatalog::CharacterSets()[i].nCodePage, false);
+}
+
+void CEditorView::OnEncodingReloadOther()
+{
+	CEditorDoc* pDoc = GetEditorDocument();
+	if (!pDoc || !PathFileExists(pDoc->GetPathName())) return;
+	CCodePageMFCDlg dlg;
+	dlg.SetDlgModeReopen(TRUE);
+	dlg.SetSelectOnly(TRUE);
+	if (IDOK == dlg.DoModal() && dlg.GetSelectedCodePage() >= 0) ReloadFromDisk(dlg.GetSelectedCodePage());
+}
+
+void CEditorView::OnUpdateEncodingReloadOther(CCmdUI* pCmdUI)
+{
+	CEditorDoc* pDoc = GetEditorDocument();
+	pCmdUI->Enable(pDoc && PathFileExists(pDoc->GetPathName()));
+}
+
+void CEditorView::OnEncodingConvertOther()
+{
+	CCodePageMFCDlg dlg;
+	dlg.SetDlgModeReopen(FALSE);
+	dlg.SetSelectOnly(TRUE);
+	if (IDOK == dlg.DoModal() && dlg.GetSelectedCodePage() >= 0) ConvertToEncoding(dlg.GetSelectedCodePage(), false);
+}
+
+void CEditorView::OnUpdateEncodingConvertOther(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(!m_EditorCtrl.IsReadOnlyEditor());
+}
+
+void CEditorView::OnUpdateEncodingPlaceholder(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(FALSE);
+}
+
+CString CEditorView::GetEOLStatusText()
+{
+	const int nMode = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETEOLMODE));
+	if (m_strEolStatusCache.IsEmpty() || m_nEolStatusCounter != m_nDocModificationCounter || m_nEolStatusMode != nMode)
+	{
+		// counting is linear: very large documents keep the state counted when they were loaded
+		const size_t nLength = static_cast<size_t>(m_EditorCtrl.DoCommand(SCI_GETLENGTH));
+		if (m_strEolStatusCache.IsEmpty() || nLength <= 16u * 1024 * 1024)
+		{
+			const auto counts = m_EditorCtrl.CountLineEndings();
+			const int nKinds = (counts.crlf > 0) + (counts.lf > 0) + (counts.cr > 0);
+			m_bEolMixed = nKinds > 1;
+		}
+		CString strName;
+		switch (nMode)
+		{
+		case SC_EOL_CR: strName = _T("Macintosh (CR)"); break;
+		case SC_EOL_LF: strName = _T("Unix (LF)"); break;
+		default: strName = _T("Windows (CR LF)"); break;
+		}
+		if (m_bEolMixed) strName += _T("  Mixed");
+		m_strEolStatusCache = strName;
+		m_nEolStatusCounter = m_nDocModificationCounter;
+		m_nEolStatusMode = nMode;
+	}
+	return m_strEolStatusCache;
 }
 
 void CEditorView::OnOptionsEOLToCRLF()
@@ -5454,91 +4435,37 @@ void CEditorView::OnOptionsEOLToCR()
 void CEditorView::OnUpdateOptionsEOLToCRLF(CCmdUI* pCmdUI)
 {
 	pCmdUI->SetCheck(m_EditorCtrl.DoCommand(SCI_GETEOLMODE) == SC_EOL_CRLF);
+	pCmdUI->Enable(!m_EditorCtrl.IsReadOnlyEditor()); // changing the line endings changes the text
 }
 
 void CEditorView::OnUpdateOptionsEOLToLF(CCmdUI* pCmdUI)
 {
 	pCmdUI->SetCheck(m_EditorCtrl.DoCommand(SCI_GETEOLMODE) == SC_EOL_LF);
+	pCmdUI->Enable(!m_EditorCtrl.IsReadOnlyEditor()); // changing the line endings changes the text
 }
 
 void CEditorView::OnUpdateOptionsEOLToCR(CCmdUI* pCmdUI)
 {
 	pCmdUI->SetCheck(m_EditorCtrl.DoCommand(SCI_GETEOLMODE) == SC_EOL_CR);
+	pCmdUI->Enable(!m_EditorCtrl.IsReadOnlyEditor()); // changing the line endings changes the text
 }
 
 void CEditorView::OnOptionsSnakeCaseToSplitCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
-	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		AppUtils::ReplaceAllInWStdString(strSTD, L"_", L" ");
-		m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	TransformSelections([](const CString& s) { CString out(s); out.Replace(_T('_'), _T(' ')); return out; });
 }
 
 void CEditorView::TrimLine(int trimOption)
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
+	// 1 both ends, 2 leading, 3 trailing spaces and tabs
+	EditCommandLines([trimOption](std::vector<CString>& lines)
 	{
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
+		for (CString& line : lines)
 		{
-			CString strNewScripts;
-			std::wstring line;
-			std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-			while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-			{
-				CString strLine = AppUtils::WStdToCString(line);
-				strLine.Replace(_T("\n"), _T(""));
-				if (trimOption == 1)
-				{
-					strNewScripts += strLine.Trim() + m_EditorCtrl.GetEOLCString();
-				}
-				else if (trimOption == 2)
-				{
-					strNewScripts += strLine.TrimLeft() + m_EditorCtrl.GetEOLCString();
-				}
-				else if (trimOption == 3)
-				{
-					strNewScripts += strLine.TrimRight() + m_EditorCtrl.GetEOLCString();
-				}
-			}
-			m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
+			if (trimOption != 3) line.TrimLeft(_T(" \t"));
+			if (trimOption != 2) line.TrimRight(_T(" \t"));
 		}
-		else
-		{
-			int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-			int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-			int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-			int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-
-			for (int i = lLineStart; i <= lLineEnd; ++i)
-			{
-				CString strCurLineText;
-				m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-				if (trimOption == 1)
-				{
-					m_EditorCtrl.ReplaceLine(i, strCurLineText.Trim());
-				}
-				else if (trimOption == 2)
-				{
-					m_EditorCtrl.ReplaceLine(i, strCurLineText.TrimLeft());
-				}
-				else if (trimOption == 3)
-				{
-					m_EditorCtrl.ReplaceLine(i, strCurLineText.TrimRight());
-				}
-			}
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
-	m_EditorCtrl.EnableDisplayWhiteSpace(TRUE);
+	});
 }
 
 void CEditorView::OnDocumentDisplayEOL()
@@ -5557,7 +4484,7 @@ void CEditorView::OnEditCountWords()
 	CString stScript;
 	m_EditorCtrl.GetText(stScript);
 	CString strMsg;
-	LOG_OUTPUT_MESSAGE_COLOR(_T("\n___________| COUNTER INFORMATION |________________________________________\n"));
+	Log::Write(Log::Level::Info, Log::Component::Editor, _T("Counter information:"));
 	if (!stScript.IsEmpty())
 	{
 		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
@@ -5571,8 +4498,8 @@ void CEditorView::OnEditCountWords()
 				if (arrLine[i].Trim().IsEmpty()) continue;
 				lCountWord++;
 			}
-			strMsg.Format(_T("> [Count statistics] Total %d word(s) saperated by space in current file.\n"), lCountWord);
-			LOG_OUTPUT_MESSAGE_COLOR(strMsg);
+			strMsg.Format(_T("Words in the file (separated by spaces): %d"), lCountWord);
+			Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 		}
 		else
 		{
@@ -5584,14 +4511,14 @@ void CEditorView::OnEditCountWords()
 				if (arrLine[i].Trim().IsEmpty()) continue;
 				lCountWord++;
 			}
-			strMsg.Format(_T("> [Count statistics] Total %d word(s) saperated by space in selection.\n"), lCountWord);
-			LOG_OUTPUT_MESSAGE_COLOR(strMsg);
+			strMsg.Format(_T("Words in the selection (separated by spaces): %d"), lCountWord);
+			Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 		}
 	}
 	if (strMsg.IsEmpty())
 	{
-		strMsg.Format(_T("> [Count statistics] Total 0 word(s) saperated by space in current file.\n"), lCountWord);
-		LOG_OUTPUT_MESSAGE_COLOR(strMsg);
+		strMsg.Format(_T("Words in the file (separated by spaces): 0"));
+		Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 	}
 	ActiveDockWindow(DOCKABLE_PANE_TYPE::LOG_MESSAGE_PANE);
 	m_EditorCtrl.SetFocus();
@@ -5603,7 +4530,7 @@ void CEditorView::OnEditCountDuplicateWords()
 	CString strMsg;
 	CString stScript;
 	m_EditorCtrl.GetText(stScript);
-	LOG_OUTPUT_MESSAGE_COLOR(_T("\n___________| COUNTER INFORMATION |________________________________________\n"));
+	Log::Write(Log::Level::Info, Log::Component::Editor, _T("Counter information:"));
 	if (!stScript.IsEmpty())
 	{
 		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
@@ -5630,9 +4557,9 @@ void CEditorView::OnEditCountDuplicateWords()
 				strMsg += AppUtils::WStdToCString(strLine);
 			}
 			CString strStatistics;
-			strStatistics.Format(_T("> [Count statistics] Total %d unique word(s) saperated by space in current file.\n\n"), static_cast<int>(word_data.size()));
+			strStatistics.Format(_T("Unique words in the file (separated by spaces): %d\n"), static_cast<int>(word_data.size()));
 			strMsg += strStatistics;
-			LOG_OUTPUT_MESSAGE_COLOR(strMsg);
+			Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 
 		}
 		else
@@ -5658,15 +4585,15 @@ void CEditorView::OnEditCountDuplicateWords()
 				strMsg += AppUtils::WStdToCString(strLine);
 			}
 			CString strStatistics;
-			strStatistics.Format(_T("> [Count statistics] Total %d unique word(s) saperated by space in selection.\n"), static_cast<int>(word_data.size()));
+			strStatistics.Format(_T("Unique words in the selection (separated by spaces): %d\n"), static_cast<int>(word_data.size()));
 			strMsg += strStatistics;
-			LOG_OUTPUT_MESSAGE_COLOR(strMsg);
+			Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 		}
 	}
 	if (strMsg.IsEmpty())
 	{
-		strMsg.Format(_T("> [Count statistics] Total 0 word(s) unique word(s) saperated by space in current file.\n\n"), lCountWord);
-		LOG_OUTPUT_MESSAGE_COLOR(strMsg);
+		strMsg.Format(_T("Unique words in the file (separated by spaces): 0"));
+		Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 	}
 	ActiveDockWindow(DOCKABLE_PANE_TYPE::LOG_MESSAGE_PANE);
 	m_EditorCtrl.SetFocus();
@@ -5678,7 +4605,7 @@ void CEditorView::OnEditCountDuplicateLines()
 	CString strMsg;
 	CString stScript;
 	m_EditorCtrl.GetText(stScript);
-	LOG_OUTPUT_MESSAGE_COLOR(_T("\n___________| COUNTER INFORMATION |________________________________________\n"));
+	Log::Write(Log::Level::Info, Log::Component::Editor, _T("Counter information:"));
 	if (!stScript.IsEmpty())
 	{
 		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
@@ -5716,9 +4643,9 @@ void CEditorView::OnEditCountDuplicateLines()
 				strMsg += AppUtils::WStdToCString(strLine);
 			}
 			CString strStatistics;
-			strStatistics.Format(_T("> [Line statistics] Total %d duplicate line(s) in current file.\n\n"), static_cast<int>(duplicatelines.size()));
+			strStatistics.Format(_T("Duplicate lines in the file: %d\n"), static_cast<int>(duplicatelines.size()));
 			strMsg += strStatistics;
-			LOG_OUTPUT_MESSAGE_COLOR(strMsg);
+			Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 
 		}
 		else
@@ -5755,15 +4682,15 @@ void CEditorView::OnEditCountDuplicateLines()
 				strMsg += AppUtils::WStdToCString(strLine);
 			}
 			CString strStatistics;
-			strStatistics.Format(_T("> [Line statistics] Total %d duplicate line(s) in current file.\n"), static_cast<int>(duplicatelines.size()));
+			strStatistics.Format(_T("Duplicate lines in the file: %d\n"), static_cast<int>(duplicatelines.size()));
 			strMsg += strStatistics;
-			LOG_OUTPUT_MESSAGE_COLOR(strMsg);
+			Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 		}
 	}
 	if (strMsg.IsEmpty())
 	{
-		strMsg.Format(_T("> [Line statistics] Total 0 duplicate line(s) in current file.\n"), lCountWord);
-		LOG_OUTPUT_MESSAGE_COLOR(strMsg);
+		strMsg.Format(_T("Duplicate lines in the file: 0"));
+		Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 	}
 	ActiveDockWindow(DOCKABLE_PANE_TYPE::LOG_MESSAGE_PANE);
 	m_EditorCtrl.SetFocus();
@@ -5771,14 +4698,10 @@ void CEditorView::OnEditCountDuplicateLines()
 
 void CEditorView::GetMatchedWordsOnFile(std::vector<CString>& listWord, const CString& inputChars)
 {
-	auto fIsWordExisted = [](const CString& word, const std::vector<CString>& listWord) -> BOOL
-	{
-		 for (size_t i = 0, len = listWord.size(); i < len; ++i)
-		 {
-			 if (listWord[i] == word) return TRUE;
-		 }
-		return FALSE;
-	};
+	// words already listed (keywords, user words): a hash set instead of a linear search per found word
+	std::unordered_set<std::wstring> seen;
+	for (const auto& word : listWord) seen.insert(std::wstring(word.GetString()));
+	const size_t MAX_WORDS = 1000;
 
 	if (AppSettingMgr.m_bAutoCompleteIgnoreNumbers && AppUtils::IsCStringAllDigits(inputChars)) return;
 
@@ -5786,7 +4709,14 @@ void CEditorView::GetMatchedWordsOnFile(std::vector<CString>& listWord, const CS
 	strReExpress += inputChars;
 	strReExpress += TEXT(EDITOR_REGEX_AUTO_COMPLETE_PATTERN);
 
-	int docLength = m_EditorCtrl.GetTextLength();
+	// words around the caret only: scanning the whole document cost a full pass per typed character
+	const int docLength = m_EditorCtrl.GetTextLength();
+	const int WINDOW = 512 * 1024;
+	const int nCaret = m_EditorCtrl.GetCurrentPosition();
+	int rangeStart = (std::max)(0, nCaret - WINDOW);
+	int rangeEnd = (std::min)(docLength, nCaret + WINDOW);
+	rangeStart = static_cast<int>(m_EditorCtrl.DoCommand(SCI_POSITIONFROMLINE, m_EditorCtrl.DoCommand(SCI_LINEFROMPOSITION, rangeStart)));
+	rangeEnd = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETLINEENDPOSITION, m_EditorCtrl.DoCommand(SCI_LINEFROMPOSITION, rangeEnd)));
 
 	int searchFlags = SCFIND_WORDSTART | SCFIND_MATCHCASE | SCFIND_REGEXP | SCFIND_POSIX;
 
@@ -5796,7 +4726,7 @@ void CEditorView::GetMatchedWordsOnFile(std::vector<CString>& listWord, const CS
 	}
 
 	m_EditorCtrl.DoCommand(SCI_SETSEARCHFLAGS, searchFlags);
-	int nPosFound = m_EditorCtrl.SearchTextInRange(strReExpress, 0, docLength);
+	int nPosFound = m_EditorCtrl.SearchTextInRange(strReExpress, rangeStart, rangeEnd);
 
 	const size_t bufSize = 256;
 	while (nPosFound != -1 && nPosFound != -2)
@@ -5810,12 +4740,13 @@ void CEditorView::GetMatchedWordsOnFile(std::vector<CString>& listWord, const CS
 			CString strTargetWord;
 			m_EditorCtrl.GetTextRange(strTargetWord, wordStart, wordEnd);
 
-			if (!fIsWordExisted(strTargetWord, listWord))
+			if (seen.insert(std::wstring(strTargetWord.GetString())).second)
 			{
 				listWord.emplace_back(strTargetWord);
+				if (listWord.size() >= MAX_WORDS) break;
 			}
 		}
-		nPosFound = m_EditorCtrl.SearchTextInRange(strReExpress, wordEnd, docLength);
+		nPosFound = m_EditorCtrl.SearchTextInRange(strReExpress, wordEnd, rangeEnd);
 	}
 }
 
@@ -5845,7 +4776,6 @@ void CEditorView::RenderIndicatorWordsAndCount(const CString & strWord, int nSea
 {
 	int nCurPosition = m_EditorCtrl.GetCurrentPosition();
 	m_nIndicatorCount = 0;
-	m_MatchedLineDataset.clear();
 	m_EditorCtrl.RemoveIndicatorHightLightRenders();
 	if (strWord.IsEmpty())
 	{
@@ -5853,7 +4783,6 @@ void CEditorView::RenderIndicatorWordsAndCount(const CString & strWord, int nSea
 		{
 			m_EditorCtrl.ClearSelection(nCurPosition);
 		}
-		GuiUtils::ForceRedrawCWnd(this);  // force tracking bar refresh...
 		return;
 	}
 	m_EditorCtrl.SetIndicatorForHighlightWord();
@@ -5884,14 +4813,13 @@ void CEditorView::RenderIndicatorWordsAndCount(const CString & strWord, int nSea
 			m_nIndicatorCount++;
 			if (targetEnd != nCurPosition)
 				m_EditorCtrl.DoCommand(SCI_INDICATORFILLRANGE, targetStart, indicatorLength);
-			if (AppSettingMgr.m_bShowTrackingBar)
-			{
-				m_MatchedLineDataset.insert(m_EditorCtrl.GetLineFromPosition(targetStart));
-			}
 		}
 		else
 		{
-			break;
+			// zero-length match (regex ^, $, x*): nothing to highlight, go on one character later
+			if (targetStart >= endRange) break;
+			startRange = static_cast<int>(m_EditorCtrl.DoCommand(SCI_POSITIONAFTER, targetStart));
+			continue;
 		}
 		if (targetStart + indicatorLength == endRange)
 		{
@@ -5899,13 +4827,11 @@ void CEditorView::RenderIndicatorWordsAndCount(const CString & strWord, int nSea
 		}
 		startRange = targetStart + indicatorLength;
 	}
-	GuiUtils::ForceRedrawCWnd(this);  // force tracking bar refresh...
 }
 
 int CEditorView::SelectAllOccurrences(const CString & strWord, int nSearchOption /*= SCFIND_WHOLEWORD | SCFIND_MATCHCASE*/)
 {
 	m_nIndicatorCount = 0;
-	m_MatchedLineDataset.clear();
 	if (strWord.IsEmpty() || !m_EditorCtrl.GetMultiSelectionModeState()) return 0;
 	int startRange = 0;
 	int endRange = m_EditorCtrl.GetTextLength();
@@ -5936,10 +4862,6 @@ int CEditorView::SelectAllOccurrences(const CString & strWord, int nSearchOption
 		if (indicatorLength > 0)
 		{
 			m_nIndicatorCount++;
-			if (AppSettingMgr.m_bShowTrackingBar)
-			{
-				m_MatchedLineDataset.insert(m_EditorCtrl.GetLineFromPosition(targetStart));
-			}
 			if (curCaret == targetEnd)
 			{
 				targetCaretFirstFound = targetStart + indicatorLength;
@@ -5970,7 +4892,6 @@ int CEditorView::SelectAllOccurrences(const CString & strWord, int nSearchOption
 	{
 		m_EditorCtrl.DoCommand(SCI_DROPSELECTIONN, 0, 0);
 	}
-	GuiUtils::ForceRedrawCWnd(this);  // force tracking bar refresh...
 	return m_nIndicatorCount;
 }
 
@@ -6068,10 +4989,67 @@ void CEditorView::OnSetFocus(CWnd * pOldWnd)
 {
 	CViewBase::OnSetFocus(pOldWnd);
 	m_EditorCtrl.SetFocus(); // get focus from view to editor...
-	if (!m_bIsWatchFileProcessing)
+	if (!m_bIsWatchFileProcessing && AppSettingMgr.m_bDetectFileChangeFromOutSide)
 	{
 		WatchFileSystemState(); // when view is actived, check file status also...
 	}
+}
+
+void CEditorView::RequestEditorFocus()
+{
+	// creating a tab moves the focus between windows (the previous tab, the MDI client, the tab bar); what remains of
+	// that (the release of a double click on the tab bar, the move to a new tab group) may come after a posted message,
+	// so the editor takes the keyboard once the creation is over and again for a short while after it
+	if (!GetSafeHwnd()) return;
+	PostMessage(UMW_EDITOR_TAKE_FOCUS);
+	m_nFocusRetries = EDITOR_FOCUS_RETRIES;
+	SetTimer(EDITOR_FOCUS_TIMER, EDITOR_FOCUS_INTERVAL, NULL);
+}
+
+bool CEditorView::TakeEditorFocusIfFree()
+{
+	// only while this document is still the active tab and nothing else (a dialog, a menu, a panel, another program)
+	// took the keyboard; false: the user went elsewhere, stop trying
+	CFrameWnd* pFrame = GetParentFrame();
+	CMDIFrameWnd* pMain = DYNAMIC_DOWNCAST(CMDIFrameWnd, AfxGetMainWnd());
+	if (!pMain || pMain->MDIGetActive() != pFrame || !m_EditorCtrl.GetSafeHwnd()) return false;
+	HWND hFocus = ::GetFocus();
+	if (hFocus == m_EditorCtrl.GetSafeHwnd()) return true;
+	if (hFocus && !::IsChild(pMain->GetSafeHwnd(), hFocus) && hFocus != pMain->GetSafeHwnd()) return false;
+	if (hFocus && ::IsChild(pMain->GetSafeHwnd(), hFocus) && !::IsChild(pMain->m_hWndMDIClient, hFocus)) return false; // a docking window
+	if (!hFocus && ::GetForegroundWindow() != pMain->GetSafeHwnd()) return false; // another program is in front
+	m_EditorCtrl.SetFocus();
+	return true;
+}
+
+LRESULT CEditorView::OnEditorTakeFocus(WPARAM, LPARAM)
+{
+	TakeEditorFocusIfFree();
+	return 0;
+}
+
+LRESULT CEditorView::OnEditorTextModified(WPARAM, LPARAM)
+{
+	m_bTextModifiedNotifyPending = FALSE;
+	CEditorDoc *pDoc = GetEditorDocument();
+	if (!pDoc) return 0;
+	if (pDoc->IsPreviewMode())
+	{
+		pDoc->SetPreviewMode(FALSE);
+	}
+	// the "*" follows the real state: undoing back to the saved text (or to the empty text of a new
+	// document) removes it, unless the document differs from its file for another reason
+	const BOOL bUnsaved = m_EditorCtrl.DoCommand(SCI_GETMODIFY) != 0 || m_EditorCtrl.HasPendingEncodingChange()
+		|| m_bFileMissingKept || m_bExternalChangeKept;
+	AppUtils::UpdateModifiedDocumentTitle(m_pDocument, bUnsaved);
+	if (m_bEnableSpellChecker)
+	{
+		KillTimer(START_SPELL_CHECKER_TIMER);
+		SetTimer(START_SPELL_CHECKER_TIMER, SPELL_CHECKER_INTERVAL, NULL);
+	}
+	MarkdownPreview::OnSourceModified(pDoc);   // its preview (if any) updates after a short pause
+	TextCompare::OnDocumentModified(pDoc);     // its comparisons (if any) are marked outdated
+	return 0;
 }
 
 BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
@@ -6081,6 +5059,7 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 	if (phDR != NULL && phDR->hwndFrom == m_EditorCtrl.m_hWnd)
 	{
 		SCNotification *pScinNotification = (SCNotification*)lParam;
+		m_Minimap.OnEditorNotify(pScinNotification);
 
 		switch (phDR->code)
 		{
@@ -6139,7 +5118,7 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 				}
 				else
 				{
-					LOG_OUTPUT_MESSAGE_COLOR(_T("> [Url Link] To open url link in web browser, use ctrl + left mouse click..."), BasicColors::orange);
+					Log::Write(Log::Level::Info, Log::Component::Editor, _T("To open a link in your browser, hold Ctrl and click it."));
 				}
 			}
 			break;
@@ -6157,6 +5136,15 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 		{
 			//auto typingProfiler = OSUtils::StartBenchmark();
 			if (m_EditorCtrl.IsReadOnlyEditor()) break;
+			if (m_EditorCtrl.GetSelectionNumber() > SINGLE_SELECTION)
+			{
+				// auto-close brackets/quotes at every caret (indentation of Enter is done in ProcessMultiCaretEnter)
+				ProcessMultiCaretCharAdded(pScinNotification->ch);
+			}
+			else if (pScinNotification->ch == '"' || pScinNotification->ch == '\'')
+			{
+				ProcessMultiCaretCharAdded(pScinNotification->ch); // quotes for the single caret too
+			}
 			if (CHAR_ADDED_PROCESSOR(pScinNotification))
 			{
 				if (AppSettingMgr.m_bEnableAutoComplete && !m_bEnableLargeFileEditMode && (isalpha(pScinNotification->ch) || '_' == pScinNotification->ch))
@@ -6167,16 +5155,37 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 						ShowAutoCompleteByAddedWord(strWord);
 					}
 				}
-				if (AppSettingMgr.m_bEnableProcessIndentationTab && VK_RETURN == pScinNotification->ch && AppUtils::IsLanguageSupportLexer(m_CurrentDocLanguage) && !m_bEnableLargeFileEditMode)
+				// last character of the EOL: LF and CRLF documents end with LF, CR documents with CR
+				const int nEOLLastChar = (m_EditorCtrl.DoCommand(SCI_GETEOLMODE) == SC_EOL_CR) ? '\r' : '\n';
+				if (AppSettingMgr.m_bEnableProcessIndentationTab && nEOLLastChar == pScinNotification->ch && AppUtils::IsLanguageSupportLexer(m_CurrentDocLanguage) && !m_bEnableLargeFileEditMode
+					&& m_EditorCtrl.GetSelectionNumber() == SINGLE_SELECTION)
 				{
 					ProcessIndentationTab();
 				}
 			}
-			//OSUtils::LogStopBenchmark(LOG_TARGET::MESSAGE_WINDOW, typingProfiler, _T("> Benchmark charadded : "), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
+			//OSUtils::LogStopBenchmark(Log::Component::Performance, typingProfiler, _T("Character added"));
 		}
 		break;
 		case SCN_UPDATEUI: // the speed is most important for this event, so avoid wrapping function as much as possible...
 		{
+			m_bSelectionInfoDirty = TRUE;
+			if (pScinNotification->updated & SC_UPDATE_V_SCROLL)
+			{
+				const auto nVisible = m_EditorCtrl.DoCommand(SCI_GETFIRSTVISIBLELINE);
+				MarkdownPreview::OnSourceScrolled(GetEditorDocument(), static_cast<int>(m_EditorCtrl.DoCommand(SCI_DOCLINEFROMVISIBLE, nVisible)) + 1);
+			}
+			if (AppSettingMgr.m_bEnableUrlHighlight && (pScinNotification->updated & (SC_UPDATE_V_SCROLL | SC_UPDATE_CONTENT)))
+			{
+				const int nFirstLine = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETFIRSTVISIBLELINE));
+				const int nLines = static_cast<int>(m_EditorCtrl.DoCommand(SCI_LINESONSCREEN));
+				if (nFirstLine != m_nUrlRenderFirstLine || nLines != m_nUrlRenderLines || m_nDocModificationCounter != m_nUrlRenderCounter)
+				{
+					m_nUrlRenderFirstLine = nFirstLine;
+					m_nUrlRenderLines = nLines;
+					m_nUrlRenderCounter = m_nDocModificationCounter;
+					m_EditorCtrl.RenderVisibleUrlLinks();
+				}
+			}
 			//auto selectionProfiler = OSUtils::StartBenchmark();
 			m_EditorCtrl.UpdateCaretLineVisible();
 			m_EditorCtrl.DoBraceMatchHighlight();
@@ -6193,18 +5202,9 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 			{
 				if (m_EditorCtrl.DoCommand(SCI_GETSELECTIONS) == SINGLE_SELECTION)
 				{
-					if (!m_strSelectedWord.IsEmpty())
-					{
-						ResetMultipleSelectionsBuffer();
-					}
 					if (CanResetHightlight())
 					{
 						// reset matched word highlights
-						if (m_MatchedLineDataset.size() > 0)
-						{
-							m_MatchedLineDataset.clear();
-							GuiUtils::ForceRedrawCWnd(this);  // force tracking bar refresh...
-						}
 						m_nIndicatorCount = 0;
 						m_EditorCtrl.RemoveIndicatorHightLightRenders();
 
@@ -6235,6 +5235,7 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 			}
 			if ((pScinNotification->updated & (SC_UPDATE_V_SCROLL | SC_UPDATE_H_SCROLL)) != 0)
 			{
+				SyncScrollOtherViews();
 				if (m_bEnableSpellChecker)
 				{
 					KillTimer(START_SPELL_CHECKER_TIMER);
@@ -6245,13 +5246,26 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 					m_EditorCtrl.UpdateMainSelectionInCurrentView();
 				}
 			}
-			//OSUtils::LogStopBenchmark(LOG_TARGET::MESSAGE_WINDOW, selectionProfiler, _T("> Benchmark selection : "), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
+			//OSUtils::LogStopBenchmark(Log::Component::Performance, selectionProfiler, _T("Selection updated"));
 		}
 		break;
 		case SCN_MODIFIED:
 		{
 			//static int nModInsdelToken = -1;
 			int const iModType = pScinNotification->modificationType;
+			if (iModType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))
+			{
+				++m_nDocModificationCounter; // invalidates smart selection history and cursor column memory
+				m_bSelectionInfoDirty = TRUE;
+			}
+			if (iModType & SC_MOD_CONTAINER)
+			{
+				OnUndoSelectionContainerAction(iModType, static_cast<int>(pScinNotification->token));
+			}
+			else if (iModType & (SC_MOD_BEFOREINSERT | SC_MOD_BEFOREDELETE))
+			{
+				OnUndoSelectionBeforeModify(iModType);
+			}
 			if ((iModType & SC_MULTISTEPUNDOREDO) && !(iModType & SC_LASTSTEPINUNDOREDO))
 			{
 				return TRUE;
@@ -6276,7 +5290,7 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 						}
 					}
 				}*/
-				if (iModType & SC_MOD_BEFOREDELETE)
+				if ((iModType & SC_MOD_BEFOREDELETE) && m_EditorCtrl.GetSelectionNumber() == SINGLE_SELECTION) // multi carets: ProcessMultiCaretBackspace
 				{
 					int lcurPos = m_EditorCtrl.GetCurrentPosition();
 					int nCurChar = m_EditorCtrl.GetCharacterAtPosition(lcurPos - 1);
@@ -6301,21 +5315,12 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 						nModInsdelToken = -1;
 					}
 				}*/
-				CEditorDoc *pDoc = GetEditorDocument();
-				if (pDoc->IsPreviewMode())
+				// one multi-caret edit sends one notification per caret: run the document level
+				// side effects (title, breakpoints, file system check, spell checker) once per batch
+				if (!m_bTextModifiedNotifyPending)
 				{
-					pDoc->SetPreviewMode(FALSE);
-				}
-				AppUtils::UpdateModifiedDocumentTitle(m_pDocument);
-				m_EditorCtrl.DeleteAllBreakPoint();
-				if (PathFileExists(pDoc->GetPathName()))
-				{
-					VinaTextDebugger.RemoveBreakPointDataInFile(pDoc->GetPathName());
-				}
-
-				if (!ThreadWorkerMgr.IsDebuggerRunning() && m_EditorCtrl.HasBreakPoints())
-				{
-					m_EditorCtrl.DeleteAllDebugPointer();
+					m_bTextModifiedNotifyPending = TRUE;
+					PostMessage(UMW_EDITOR_TEXT_MODIFIED);
 				}
 			}
 			// performance issue, will be improved soon...
@@ -6331,11 +5336,6 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 				}
 				AppUtils::UpdateModifiedDocumentTitle(m_pDocument);
 			}*/
-			if (m_bEnableSpellChecker && (iModType & (SC_MOD_DELETETEXT | SC_MOD_INSERTTEXT)) != 0)
-			{
-				KillTimer(START_SPELL_CHECKER_TIMER);
-				SetTimer(START_SPELL_CHECKER_TIMER, SPELL_CHECKER_INTERVAL, NULL);
-			}
 		}
 		break;
 		case SCN_MARGINCLICK:
@@ -6662,85 +5662,6 @@ void CEditorView::ShowAutoCompleteByAddedWord(const CString& strWord)
 
 ///// document menu //////////////////////////////////////////////////////////
 
-void CEditorView::OnDocumentGoogleTranlate()
-{
-	CString strSelectedText = m_EditorCtrl.GetSelectedText();
-	std::string strEncoded = CWebHandler::EncodeStringForCurl(AppUtils::CStringToStd(strSelectedText));
-	CString strGoogleTranslatePrefix = GOOGLE_TRANSLATE_PREFIX_API;
-	CString strGoogleTranslateSuffix = GOOGLE_TRANSLATE_SUFFIX_API;
-	strGoogleTranslatePrefix += AppUtils::StdToCString(strEncoded) + strGoogleTranslateSuffix;
-	OSUtils::CreateProcessAsynchronous(TEXT("open"), strGoogleTranslatePrefix, _T(""), _T(""), SW_MAXIMIZE);
-}
-
-CString CEditorView::TranlateText(CString strSelectedText, int nLineEnd)
-{
-	if (strSelectedText.IsEmpty())
-	{
-		strSelectedText = _T("[Translate Error] Text selection is empty.");
-		m_EditorCtrl.SetLineCenterDisplay(nLineEnd);
-		m_EditorCtrl.SetAnnotationText(strSelectedText, nLineEnd);
-		return strSelectedText;
-	}
-	strSelectedText.MakeLower();
-	std::string strEncoded = CWebHandler::EncodeStringForCurl(AppUtils::CStringToStd(strSelectedText));
-	std::unique_ptr<CWebHandler> pWebHandler = std::make_unique<CWebHandler>();
-	if (!pWebHandler)
-	{
-		strSelectedText = _T("[Translate Error] Translator module is not available...");
-		m_EditorCtrl.SetLineCenterDisplay(nLineEnd);
-		m_EditorCtrl.SetAnnotationText(strSelectedText, nLineEnd);
-		return strSelectedText;
-	}
-	std::string strUrlRequest = pWebHandler->GetGoogleTranslateUrl(
-		AppUtils::CStringToStd(AppSettingMgr.m_strLanguageTranslateFrom), 
-		AppUtils::CStringToStd(AppSettingMgr.m_strLanguageTranslateTo)) + strEncoded;
-	std::wstring strResult = pWebHandler->GetResultFromUrl(strUrlRequest, "");
-	std::wstring strTranlatedText = pWebHandler->ResultParser(strResult);
-	if (strTranlatedText.empty())
-	{
-		strSelectedText = _T("[Translate Error] Translated result is not available...");
-		m_EditorCtrl.SetLineCenterDisplay(nLineEnd);
-		m_EditorCtrl.SetAnnotationText(strSelectedText, nLineEnd);
-		return strSelectedText;
-	}
-
-	if (m_EditorCtrl.GetEOLCString() == _T("\r\n"))
-		AppUtils::ReplaceAllInWStdString(strTranlatedText, L"\\r\\n", L"\n");
-	else
-		AppUtils::ReplaceAllInWStdString(strTranlatedText, L"\\n", L"\n");
-	AppUtils::ReplaceAllInWStdString(strTranlatedText, L"\"", L"");
-	return AppUtils::WStdToCString(strTranlatedText); 
-}
-
-void CEditorView::OnDocumentTranlateText()
-{
-	CString strSelectedText = m_EditorCtrl.GetSelectedText();
-	int lSelEnd = m_EditorCtrl.GetSelectionEndPosition();
-	int lLineEnd = m_EditorCtrl.GetLineFromPosition(lSelEnd);
-	CString strTranlatedTextCStr = TranlateText(strSelectedText, lLineEnd);
-	m_EditorCtrl.SetLineCenterDisplay(lLineEnd);
-	m_EditorCtrl.SetAnnotationText(strTranlatedTextCStr, lLineEnd);
-}
-
-void CEditorView::OnOptionsCopyTranslateResult()
-{
-	CString strSelectedText = m_EditorCtrl.GetSelectedText();
-	int lSelEnd = m_EditorCtrl.GetSelectionEndPosition();
-	int lLineEnd = m_EditorCtrl.GetLineFromPosition(lSelEnd);
-	CString strTranlatedTextCStr = TranlateText(strSelectedText, lLineEnd);
-	PushTextToClipBoard(strTranlatedTextCStr);
-}
-
-void CEditorView::OnOptionsGenerateTranslateResult()
-{
-	CString strSelectedText = m_EditorCtrl.GetSelectedText();
-	int lSelEnd = m_EditorCtrl.GetSelectionEndPosition();
-	int lLineEnd = m_EditorCtrl.GetLineFromPosition(lSelEnd);
-	CString strTranlatedTextCStr = TranlateText(strSelectedText, lLineEnd);
-	int lEndFilePos = m_EditorCtrl.GetTextLength();
-	m_EditorCtrl.InsertText(_T("\r------ TRANSLATE RESULT -------------\r") + strTranlatedTextCStr, lEndFilePos);
-}
-
 void CEditorView::OnViewDisplayTabIndentation()
 {
 	m_EditorCtrl.EnableDisplayTabIndentation(!m_EditorCtrl.GetDisplayTabIndentation());
@@ -6778,6 +5699,11 @@ void CEditorView::OnDocumentCollapseAllBrackets()
 	m_EditorCtrl.CollapseAllFoldings();
 }
 
+void CEditorView::OnDocumentToggleAllBrackets()
+{
+	m_EditorCtrl.ToggleAllFoldings();
+}
+
 void CEditorView::OnDocumentToggleCurrentBracket()
 {
 	m_EditorCtrl.ToggleCurrentFolding();
@@ -6785,18 +5711,7 @@ void CEditorView::OnDocumentToggleCurrentBracket()
 
 void CEditorView::ToggleBracketAslevel(int level)
 {
-	int nVisualLine = m_EditorCtrl.GetFirstVisibleLine();
-	int curLevel = m_EditorCtrl.GetCurrentFolddingLevel();
-	if (curLevel != level)
-	{
-		m_EditorCtrl.ExpandAllFoldings();
-		m_EditorCtrl.FoldingWithLevel(level);
-	}
-	else
-	{
-		m_EditorCtrl.FoldingWithLevel(level);
-	}
-	m_EditorCtrl.SetFirstVisibleLine(nVisualLine);
+	m_EditorCtrl.FoldingWithLevel(level);
 }
 
 void CEditorView::UpdatePreviewFileContent()
@@ -6855,150 +5770,41 @@ void CEditorView::OnDocumentToggleBracketlevel9()
 	ToggleBracketAslevel(9);
 }
 
-void CEditorView::OnDocumentShowBracketsMap()
-{
-	BACKUP_VISIBLE_EDITOR_STATE
-	CMainFrame* pFrame = AppUtils::GetMainFrame();
-	if (!pFrame) return;
-	pFrame->UpdateFoldingMap();
-	RESTORE_VISIBLE_EDITOR_STATE
-}
-
-void CEditorView::OnDocumentFormatFile()
-{
-	CEditorDoc *pDoc = GetEditorDocument();
-	ASSERT(pDoc);
-	if (!pDoc) return;
-
-	CString strFilePath = pDoc->GetPathName();
-	if (!PathFileExists(strFilePath))
-	{
-		CString strMsg;
-		strMsg.Format(_T("[Path Error] \"%s\" does not exist...\n"), strFilePath);
-		LOG_OUTPUT_MESSAGE_COLOR(strMsg, BasicColors::orange);
-		return;
-	}
-	if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CSHAPE
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVA
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVASCRIPT
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JSON)
-	{
-		//clang-format -i path/to/electron/file.c
-		CString strFolderPath = AppSettingMgr.m_strNodeJSFolderPath;
-		if (!PathFileExists(strFolderPath))
-		{
-			CString strMsg;
-			strMsg.Format(_T("> [Path Error] \"%s\" does not exist, this file need NodeJS for formatting. Please be sure to install it on your computer...\n"), strFolderPath);
-			LOG_OUTPUT_MESSAGE_COLOR(strMsg, BasicColors::orange);
-			AfxMessageBox(strMsg);
-			return;
-		}
-		SetCurrentDirectoryW(strFolderPath);
-		CString strCommandLine = _T("\"clang-format -i \"") + strFilePath + _T("\"");
-		_wsystem(AppUtils::CStringToWStd(strCommandLine).c_str());
-		AfxMessageBox(_T("File formatted."), MB_ICONINFORMATION);
-	}
-	else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_HTML
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_XML)
-	{
-		//tiny XML support format xml syntax
-		BOOL resultFormat = AppUtils::TinyXML2Format(strFilePath);
-		if (resultFormat)
-		{
-			AfxMessageBox(_T("File XML/HTML formatted."), MB_ICONINFORMATION);
-		}
-		else
-		{
-			AfxMessageBox(_T("[Format Error] Formatting File XML/HTML failed."));
-		}
-	}
-	else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PYTHON)
-	{
-		//autopep8 standard .\Lib\site-packages\bin\autopep8.exe -i\test.py
-		CString strAutopep8Path = AppSettingMgr.m_strPythonFolderPath + _T("\\Lib\\site-packages\\bin\\autopep8.exe");
-		if (!PathFileExists(strAutopep8Path))
-		{
-			CString strMsg;
-			strMsg.Format(_T("> [Path Error] \"%s\" does not exist, this file need autopep8 for formatting. Please be sure to install it on your computer.\n"), strAutopep8Path);
-			LOG_OUTPUT_MESSAGE_COLOR(strMsg, BasicColors::orange);
-			AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error]  \"%s\" does not exist, this file need autopep8 program for formatting. Please be sure to install it on your computer.\n"), strAutopep8Path);
-			return;
-		}
-		SetCurrentDirectoryW(PathUtils::GetContainerPath(strAutopep8Path));
-		CString strCommandLine = _T("\"autopep8.exe -i \"") + strFilePath + _T("\"");
-		_wsystem(AppUtils::CStringToWStd(strCommandLine).c_str());
-		AfxMessageBox(_T("File Python formatted."), MB_ICONINFORMATION);
-	}
-}
-
-void CEditorView::OnUpdateDocumentFormatFile(CCmdUI * pCmdUI)
-{
-	CEditorDoc *pDoc = GetEditorDocument();
-	ASSERT(pDoc);
-	if (!pDoc) return;
-	if (!m_EditorCtrl.IsReadOnlyEditor()
-		&& (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CSHAPE
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVA
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVASCRIPT
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JSON
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_HTML
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_XML
-		|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PYTHON))
-	{
-		pCmdUI->Enable(TRUE);
-	}
-	else
-	{
-		pCmdUI->Enable(FALSE);
-	}
-}
-
 void CEditorView::AdjustEditorPosition(int cx, int cy)
 {
-	if (AppSettingMgr.m_bShowTrackingBar)
+	// the minimap takes its width at one side (0 when it is off or the view is too narrow)
+	const int w = m_Minimap.GetSafeHwnd() ? m_Minimap.WidthFor(cx) : 0;
+	if (w > 0)
 	{
-		m_EditorCtrl.MoveWindow(0, 0, cx - TRACKING_BAR_LEFT_POSITION, cy);
+		const bool left = m_Minimap.OnLeftSide();
+		m_EditorCtrl.MoveWindow(left ? w : 0, 0, cx - w, cy);
+		m_Minimap.MoveWindow(left ? 0 : cx - w, 0, w, cy);
+		if (!m_Minimap.IsWindowVisible()) m_Minimap.ShowWindow(SW_SHOWNA);
 	}
 	else
 	{
+		if (m_Minimap.GetSafeHwnd() && m_Minimap.IsWindowVisible())
+		{
+			m_Minimap.ShowWindow(SW_HIDE);
+			m_Minimap.MoveWindow(0, 0, 0, 0);
+		}
 		m_EditorCtrl.MoveWindow(0, 0, cx, cy);
 	}
 }
 
-void CEditorView::ReupdateTrackingBar()
+void CEditorView::RelayoutEditor()
 {
+	if (!m_EditorCtrl.GetSafeHwnd()) return;
 	CRect rect;
 	GetClientRect(&rect);
 	AdjustEditorPosition(rect.Width(), rect.Height());
-	if (AppSettingMgr.m_bShowTrackingBar) // re-update hightlighs
-	{
-		if (CanResetHightlight() && m_EditorCtrl.GetSelectionNumber() == SINGLE_SELECTION && !m_bEnableLargeFileEditMode)
-		{
-			RenderIndicatorWordsAndCount(m_EditorCtrl.GetSelectedText());
-		}
-	}
+	m_Minimap.Refresh();
 	if (AppUtils::GetMainFrame()->GetQuickSearchDialog())
 		AppUtils::GetMainFrame()->ResizeQuickSearchDialog();
 }
 
-void CEditorView::OnDocumentShowTrackingBar()
-{
-	TOGGLE_FLAG(AppSettingMgr.m_bShowTrackingBar);
-	ReupdateTrackingBar();
-}
-
-void CEditorView::OnUpdateDocumentShowTrackingBar(CCmdUI * pCmdUI)
-{
-	pCmdUI->SetCheck(AppSettingMgr.m_bShowTrackingBar);
-}
-
 void CEditorView::OnDocumentSetReadOnly()
 {
-	if (ThreadWorkerMgr.IsRunning() || ThreadWorkerMgr.IsDebuggerRunning()) return;
 	m_EditorCtrl.SetReadOnlyEditor(!m_EditorCtrl.IsReadOnlyEditor());
 	CMainFrame* pFrame = AppUtils::GetMainFrame();
 	if (!pFrame) return;
@@ -7018,13 +5824,20 @@ void CEditorView::OnUpdateDocumentSetReadOnly(CCmdUI * pCmdUI)
 void CEditorView::OnDocumentSetLargeFileEditMode()
 {
 	TOGGLE_FLAG(m_bEnableLargeFileEditMode);
+	m_EditorCtrl.SetLargeFileMode(m_bEnableLargeFileEditMode != FALSE);
+	CLanguageDatabase* pDatabase = GetLanguageDatabase();
+	if (pDatabase) m_EditorCtrl.InitilizeSetting(pDatabase); // applies or removes the restrictions (syntax highlighting, folding, wrap)
 	if (m_bEnableLargeFileEditMode)
 	{
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(_T("> [Large File Edit] To boost up editor performance, following features will be disabled [auto complete, auto tab indentation, render duplicate word]..."), BasicColors::orange);
+		Log::Write(Log::Level::Info, Log::Component::Editor, _T("Syntax highlighting, folding, word wrap, autocomplete, automatic indentation and word highlighting are off"));
+	}
+	else if (m_EditorCtrl.IsStyleBufferDisabled())
+	{
+		Log::Write(Log::Level::Info, Log::Component::Editor, _T("Normal mode; syntax highlighting comes back when the file is opened again (it was loaded without style data)"));
 	}
 	else
 	{
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(_T("> [Large File Edit] return normal mode..."), BasicColors::orange);
+		Log::Write(Log::Level::Info, Log::Component::Editor, _T("Returned to normal mode."));
 	}
 }
 
@@ -7051,766 +5864,6 @@ void CEditorView::OnDocumentDisplayWhiteSpace()
 void CEditorView::OnUpdateDocumentDisplayWhiteSpace(CCmdUI * pCmdUI)
 {
 	pCmdUI->SetCheck(m_EditorCtrl.GetDisplayWhiteSpace());
-}
-
-void CEditorView::OnDocumentGoogleIt()
-{
-	CString strTargetSearch = m_EditorCtrl.GetSelectedText();
-	std::string strEncoded = CWebHandler::EncodeStringForCurl(AppUtils::CStringToStd(strTargetSearch));
-	CString strGoogleInstance = GOOGLE_SEARCH_API;
-	strGoogleInstance += AppUtils::StdToCString(strEncoded);
-	OSUtils::CreateProcessAsynchronous(TEXT("open"), strGoogleInstance, _T(""), _T(""), SW_MAXIMIZE);
-}
-
-void CEditorView::OnDocumentGoogleStackoverflow()
-{
-	CString strTargetSearch = m_EditorCtrl.GetSelectedText();
-	std::string strEncoded = CWebHandler::EncodeStringForCurl(AppUtils::CStringToStd(strTargetSearch));
-	CString strGoogleInstance = GOOGLE_SEARCH_API;
-	strGoogleInstance += AppUtils::StdToCString(strEncoded) + STACKOVERFLOW_API;
-	OSUtils::CreateProcessAsynchronous(TEXT("open"), strGoogleInstance, _T(""), _T(""), SW_MAXIMIZE);
-}
-
-void CEditorView::OnDocumentWikiIt()
-{
-	CString strTargetSearch = m_EditorCtrl.GetSelectedText();
-	std::string strEncoded = CWebHandler::EncodeStringForCurl(AppUtils::CStringToStd(strTargetSearch));
-	CString strGoogleInstance = WIKIPEDIA_SEARCH_API;
-	strGoogleInstance += AppUtils::StdToCString(strEncoded);
-	OSUtils::CreateProcessAsynchronous(TEXT("open"), strGoogleInstance, _T(""), _T(""), SW_MAXIMIZE);
-}
-
-///// compiler for languages ////////////////////////////////////////////////////////////
-
-void CEditorView::OnExecutePython()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PYTHON);
-}
-
-void CEditorView::OnExecuteHTML()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_HTML);
-}
-
-void CEditorView::OnExecuteCPP()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP);
-}
-
-void CEditorView::OnExecuteJava()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVA);
-}
-
-void CEditorView::OnExecuteJavaScript()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVASCRIPT);
-}
-
-void CEditorView::OnExecutePascal()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PASCAL);
-}
-
-void CEditorView::OnExecuteCShape()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CSHAPE);
-}
-
-void CEditorView::OnExecuteC()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C);
-}
-
-void CEditorView::OnExecuteAssembly()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_ASSEMBLY);
-}
-
-void CEditorView::OnExecutePHP()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PHP);
-}
-
-void CEditorView::OnExecutePerl()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PERL);
-}
-
-void CEditorView::OnExecuteGo()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_GOLANG);
-}
-
-void CEditorView::OnExecuteVisualBasic()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_VISUALBASIC);
-}
-
-void CEditorView::OnExecuteSQL()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_SQL);
-}
-
-void CEditorView::OnExecuteTCL()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_TCL);
-}
-
-void CEditorView::OnExecuteAutoIT()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_AUTOIT);
-}
-
-void CEditorView::OnExecuteRust()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_RUST);
-}
-
-void CEditorView::OnExecuteR()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_R);
-}
-
-void CEditorView::OnExecuteBatch()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_BATCH);
-}
-
-void CEditorView::OnExecutePowerShell()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_POWERSHELL);
-}
-
-void CEditorView::OnExecuteVerilog()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_VERILOG);
-}
-
-void CEditorView::OnExecuteRuby()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_RUBY);
-}
-
-void CEditorView::OnExecuteFreeBasic()
-{
-	START_VINATEXT_COMPILER(VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_FREEBASIC);
-}
-
-void CEditorView::OnStartDebugger()
-{
-	if (!ThreadWorkerMgr.IsRunning())
-	{
-		if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP)
-		{
-			OnExecuteCPP();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C)
-		{
-			OnExecuteC();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_ASSEMBLY)
-		{
-			OnExecuteAssembly();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_BATCH)
-		{
-			OnExecuteBatch();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CSHAPE)
-		{
-			OnExecuteCShape();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVA)
-		{
-			OnExecuteJava();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVASCRIPT)
-		{
-			OnExecuteJavaScript();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PASCAL)
-		{
-			OnExecutePascal();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PYTHON)
-		{
-			OnExecutePython();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PHP)
-		{
-			OnExecutePHP();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_SQL)
-		{
-			OnExecuteSQL();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_VISUALBASIC)
-		{
-			OnExecuteVisualBasic();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PERL)
-		{
-			OnExecutePerl();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_GOLANG)
-		{
-			OnExecuteGo();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_RUST)
-		{
-			OnExecuteRust();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_RUBY)
-		{
-			OnExecuteRuby();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_TCL)
-		{
-			OnExecuteTCL();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_AUTOIT)
-		{
-			OnExecuteAutoIT();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_VERILOG)
-		{
-			OnExecuteVerilog();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_POWERSHELL)
-		{
-			OnExecutePowerShell();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_HTML)
-		{
-			OnExecuteHTML();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_R)
-		{
-			OnExecuteR();
-		}
-		else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_FREEBASIC)
-		{
-			OnExecuteFreeBasic();
-		}
-		else
-		{
-			CMainFrame* pFrame = AppUtils::GetMainFrame();
-			if (!pFrame) return;
-			pFrame->ClearDataOnDockPane(DOCKABLE_PANE_TYPE::BUILD_PANE);
-			OnTerminalRunActiveFile();
-			return;
-		}
-	}
-	else if (ThreadWorkerMgr.GetCurrentTask().processType == CEditorThreadCompiler::PROCESS_TYPE::DEBUGGING_TYPE)
-	{
-		VinaTextDebugger.Continue();
-	}
-	else
-	{
-		AfxMessageBoxFormat(MB_ICONINFORMATION, _T("Your program was already running!"));
-	}
-}
-
-void CEditorView::OnUpdateStartDebugger(CCmdUI * pCmdUI)
-{
-	if (PathFileExists(m_pDocument->GetPathName()) && (!ThreadWorkerMgr.IsRunning() || ThreadWorkerMgr.IsDebuggerRunning()))
-	{
-		pCmdUI->Enable(TRUE);
-	}
-	else
-	{
-		pCmdUI->Enable(FALSE);
-	}
-}
-
-void CEditorView::OnUpdateReStartDebugger(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(ThreadWorkerMgr.IsDebuggerRunning());
-}
-
-void CEditorView::OnStopDebugger()
-{
-	if (ThreadWorkerMgr.IsRunning())
-	{
-		ThreadWorkerMgr.StopThreadWorker();
-	}
-}
-
-void CEditorView::OnUpdateStopDebugger(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(ThreadWorkerMgr.IsRunning());
-}
-
-void CEditorView::OnShowCallStack()
-{
-	VinaTextDebugger.ShowCallStack();
-}
-
-void CEditorView::OnRestartDebugger()
-{
-	VinaTextDebugger.Restart();
-}
-
-void CEditorView::OnStepOver()
-{
-	VinaTextDebugger.StepOver();
-}
-
-void CEditorView::OnStepInto()
-{
-	VinaTextDebugger.StepInto();
-}
-
-void CEditorView::OnStepOut()
-{
-	VinaTextDebugger.StepOut();
-}
-
-void CEditorView::OnWatchVariableValue()
-{
-	CString stSelectedVariable = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedVariable.IsEmpty())
-	{
-		VinaTextDebugger.WatchVariableValue(stSelectedVariable);
-	}
-}
-
-void CEditorView::OnWatchVariableType()
-{
-	CString stSelectedVariable = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedVariable.IsEmpty())
-	{
-		VinaTextDebugger.WatchVariableType(stSelectedVariable);
-	}
-}
-
-void CEditorView::OnUpdateShowCallStack(CCmdUI* pCmdUI)
-{
-	pCmdUI->Enable(ThreadWorkerMgr.IsDebuggerRunning());
-}
-
-void CEditorView::OnUpdateStepInto(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(ThreadWorkerMgr.IsDebuggerRunning());
-}
-
-void CEditorView::OnUpdateStepOver(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(ThreadWorkerMgr.IsDebuggerRunning());
-}
-
-void CEditorView::OnUpdateStepOut(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(ThreadWorkerMgr.IsDebuggerRunning());
-}
-
-void CEditorView::OnUpdateWatchVariableValue(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(ThreadWorkerMgr.IsDebuggerRunning() && m_EditorCtrl.IsTextSelected());
-}
-
-void CEditorView::OnUpdateWatchVariableType(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(ThreadWorkerMgr.IsDebuggerRunning() && m_EditorCtrl.IsTextSelected());
-}
-
-void CEditorView::OnShowBuildErrors()
-{
-	CMainFrame* pFrame = AppUtils::GetMainFrame();
-	if (pFrame)
-	{
-		pFrame->ShowErrorLineOnEditor();
-	}
-}
-
-void CEditorView::OnGenerateBuildFile()
-{
-	if (m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C
-		&& m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP)
-	{
-		AfxMessageBox(_T("This feature support C and C++ programming language only!"), MB_ICONINFORMATION);
-		return;
-	}
-	CEditorDoc *pDoc = GetEditorDocument();
-	if (!pDoc) return;
-	CString strPathName = pDoc->GetPathName();
-	if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP)
-	{
-		if (VinaTextCompiler::GenerateFileBuildConfigCPP(strPathName))
-		{
-			AfxMessageBox(_T("Generate C++ build configuration file suceeed."), MB_ICONINFORMATION);
-		}
-		else
-		{
-			AfxMessageBox(_T("[Error] Generate C++ build configuration file failed!"));
-		}
-	}
-	else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C)
-	{
-		if (VinaTextCompiler::GenerateFileBuildConfigC(strPathName))
-		{
-			AfxMessageBox(_T("Generate C build configuration file suceeed."), MB_ICONINFORMATION);
-		}
-		else
-		{
-			AfxMessageBox(_T("[Error] Generate C build configuration file failed!"));
-		}
-	}
-	/*else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVA)
-	{
-	if (VinaTextCompiler::GenerateFileBuildConfigCPP(strPathName))
-	{
-	AfxMessageBox(_T("Generate Java build configuration file suceeed."), MB_ICONINFORMATION);
-	}
-	else
-	{
-	AfxMessageBox(_T("[Error] Generate Java build configuration file failed!"));
-	}
-	}
-	else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CSHAPE)
-	{
-	if (VinaTextCompiler::GenerateFileBuildConfigCPP(strPathName))
-	{
-	AfxMessageBox(_T("Generate C# build configuration file suceeed."), MB_ICONINFORMATION);
-	}
-	else
-	{
-	AfxMessageBox(_T("[Error] Generate C# build configuration file failed!"));
-	}
-	}*/
-}
-
-void CEditorView::OnUpdateShowBuildErrors(CCmdUI * pCmdUI)
-{
-	if (!ThreadWorkerMgr.IsRunning() && PathFileExists(m_pDocument->GetPathName())
-		&& AppUtils::IsLanguageSupportErrorAnnotation(m_CurrentDocLanguage))
-	{
-		pCmdUI->Enable(TRUE);
-	}
-	else
-	{
-		pCmdUI->Enable(FALSE);
-	}
-}
-
-void CEditorView::OnUpdateGenerateBuildFile(CCmdUI * pCmdUI)
-{
-	BOOL bCheck = TRUE;
-	if (m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C
-		&& m_CurrentDocLanguage != VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP)
-	{
-		bCheck = FALSE;
-	}
-	if (!ThreadWorkerMgr.IsRunning() && bCheck)
-	{
-		pCmdUI->Enable(TRUE);
-	}
-	else
-	{
-		pCmdUI->Enable(FALSE);
-	}
-}
-
-void CEditorView::RunExeAfterCompile()
-{
-	if (PathFileExists(m_BuildSessionInfo._strExeFilePath) && PathFileExists(m_BuildSessionInfo._strExeFolderPath))
-	{
-		if (AppSettingMgr.m_bOpenWindowCmdWhenRunProgram)
-		{
-			START_VINATEXT_START_EXE_CMD(m_BuildSessionInfo);
-		}
-		else
-		{
-			START_VINATEXT_START_EXE_LOADER(m_CurrentDocLanguage)
-		}
-	}
-	else
-	{
-		CString strMsg;
-		strMsg.Format(_T("[Path Error] \"%s\" does not exist!\n"), m_BuildSessionInfo._strExeFilePath);
-		LOG_BUILD_MESSAGE_COLOR(strMsg, BasicColors::orange);
-		return;
-	}
-}
-
-void CEditorView::RunGDBDebuggerAfterCompile()
-{
-	if (PathFileExists(m_BuildSessionInfo._strExeFilePath) && PathFileExists(m_BuildSessionInfo._strExeFolderPath))
-	{
-		if (AppSettingMgr.m_bOpenWindowCmdWhenRunProgram)
-		{
-			START_VINATEXT_GDB_CMD(m_CurrentDocLanguage);
-		}
-		else
-		{
-			START_VINATEXT_GDB_DEBUGGER(m_CurrentDocLanguage);
-		}
-	}
-	else
-	{
-		CString strMsg;
-		strMsg.Format(_T("[Path Error] \"%s\" does not exist!\n"), m_BuildSessionInfo._strExeFilePath);
-		LOG_BUILD_MESSAGE_COLOR(strMsg, BasicColors::orange);
-		return;
-	}
-}
-
-void CEditorView::RunJavaDebuggerAfterCompile()
-{
-}
-
-void CEditorView::RunJavaExeAfterCompile(const CString& strCommandLine)
-{
-	if (PathFileExists(m_BuildSessionInfo._strExeFilePath) && PathFileExists(m_BuildSessionInfo._strExeFolderPath))
-	{
-		m_BuildSessionInfo._strExeFilePath.Replace(_T(".class"), _T(""));
-		if (AppSettingMgr.m_bOpenWindowCmdWhenRunProgram)
-		{
-			START_VINATEXT_START_EXE_CMD(m_BuildSessionInfo);
-		}
-		else
-		{
-			START_VINATEXT_START_JAVA_LOADER(m_CurrentDocLanguage, strCommandLine);
-		}
-	}
-	else
-	{
-		CString strMsg;
-		strMsg.Format(_T("[Path Error] \"%s\" does not exist!\nPlease check class name and file name are matched or not..."), m_BuildSessionInfo._strExeFilePath);
-		LOG_BUILD_MESSAGE_COLOR(strMsg, BasicColors::orange);
-		return;
-	}
-}
-
-LRESULT CEditorView::OnCompilerNotifyProgress(WPARAM wParam, LPARAM lParam)
-{
-	DWORD dwPos = (DWORD)lParam;
-
-	if (!m_pBuildProgressBar)
-	{
-		m_pBuildProgressBar = std::make_unique<CVinaTextProgressBar>(0, 100, _T("VinaText Status Bar..."));
-	}
-
-	if (m_pBuildProgressBar)
-	{
-		m_pBuildProgressBar->SetText((LPCTSTR)wParam);
-		m_pBuildProgressBar->SetPos(dwPos);
-	}
-
-	return 0L;
-}
-
-LRESULT CEditorView::OnCompilerNotifyBuildExitCode(WPARAM wParam, LPARAM lParam)
-{
-	if (m_pBuildProgressBar)
-	{
-		m_pBuildProgressBar.reset();
-	}
-
-	CEditorThreadCompiler::THREAD_STATUS threadStatus = (CEditorThreadCompiler::THREAD_STATUS)wParam;
-	DWORD nExitCode = (DWORD)lParam;
-	if (threadStatus == CEditorThreadCompiler::THREAD_STATUS::THREAD_STATUS_FINISHED)
-	{
-		if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PYTHON
-			|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVASCRIPT
-			|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PERL
-			|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_GOLANG
-			|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PHP)
-		{						   
-			LOG_BUILD_MESSAGE_COLOR(_T("\n.................................................................................... END ]\n"));
-		}
-
-		OSUtils::LogStopBenchmark(LOG_TARGET::BUILD_WINDOW, m_BuildSessionInfo._BuildMeasureTime, _T("[Message] Build process finished after : "), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-
-		m_BuildSessionInfo._BuildMeasureTime = 0;
-		if (nExitCode == 0)
-		{
-			if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP
-				|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C
-				|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PASCAL
-				|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CSHAPE
-				|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_RUST
-				|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_ASSEMBLY
-				|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_VISUALBASIC
-				|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_FREEBASIC)
-			{
-				LOG_BUILD_MESSAGE_COLOR(_T("[Message] Build process succeed..."), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-				LOG_BUILD_MESSAGE_COLOR(_T("[Message] Initialize loader for execution..."), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-				LOG_BUILD_MESSAGE_COLOR(_T("[ RUN .................................................................................."));
-				m_BuildSessionInfo._BuildMeasureTime = OSUtils::StartBenchmark();
-				RunExeAfterCompile();
-			}
-			else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVA)
-			{
-				LOG_BUILD_MESSAGE_COLOR(_T("[Message] Java build process succeed..."), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-				LOG_BUILD_MESSAGE_COLOR(_T("[Message] Lauching Java virtual machine (JVM), initiating loader for execution..."), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-				if (!PathFileExists(m_BuildSessionInfo._strJavaVMPath))
-				{
-					CString strMsg;
-					strMsg.Format(_T("[Path Error] \"%s\" does not exist...\n"), m_BuildSessionInfo._strJavaVMPath);
-					LOG_BUILD_MESSAGE_COLOR(strMsg, BasicColors::orange);
-					return 1L;
-				}
-				CString strCommandLine = _T("\"") + m_BuildSessionInfo._strJavaVMPath + _T("\" -classpath \"") + m_BuildSessionInfo._strExeFolderPath + _T("\" \"") + m_BuildSessionInfo._strExeFileName + _T("\"");
-				LOG_BUILD_MESSAGE_COLOR(_T("[CommandLine] ") + strCommandLine, IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-				LOG_BUILD_MESSAGE_COLOR(_T("[ RUN .................................................................................."));
-				m_BuildSessionInfo._BuildMeasureTime = OSUtils::StartBenchmark();
-				RunJavaExeAfterCompile(strCommandLine);
-			}
-			else
-			{
-				LOG_BUILD_MESSAGE_ACTIVE_PANE(_T("[Message] Build process succeed..."), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-			}
-		}
-		else
-		{
-			LOG_BUILD_MESSAGE_ACTIVE_PANE(_T("\n[Error] Build process failed by errors...\n"), BasicColors::orange);
-			OnShowBuildErrors();
-			return 1L;
-		}
-	}
-	else if (threadStatus == CEditorThreadCompiler::THREAD_STATUS::THREAD_STATUS_ABORT)
-	{
-		CString strMsg;
-		strMsg.Format(_T("\n[Message] Build process exit by user, exit code is %d...\n"), nExitCode);
-		LOG_BUILD_MESSAGE_ACTIVE_PANE(strMsg, IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-	}
-	else if (threadStatus == CEditorThreadCompiler::THREAD_STATUS::THREAD_STATUS_FAILED)
-	{
-		CString strMsg;
-		strMsg.Format(_T("\n[Error] Build process failed, exit code is %d...\n"), nExitCode);
-		LOG_BUILD_MESSAGE_ACTIVE_PANE(strMsg, BasicColors::orange);
-		DisableAllDocumemtReadOnly();
-		return 1L;
-	}
-	DisableAllDocumemtReadOnly();
-	return 0L;
-}
-
-LRESULT CEditorView::OnCompilerNotifyRunExitCode(WPARAM wParam, LPARAM lParam)
-{
-	if (m_pBuildProgressBar)
-	{
-		m_pBuildProgressBar.reset();
-	}
-						   
-	LOG_BUILD_MESSAGE_COLOR(_T("\n..................................................................................... END ]\n"));
-
-	OSUtils::LogStopBenchmark(LOG_TARGET::BUILD_WINDOW, m_BuildSessionInfo._BuildMeasureTime, _T("[Message] Run finished after : "), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-	m_BuildSessionInfo._BuildMeasureTime = 0;
-
-	CEditorThreadCompiler::THREAD_STATUS threadStatus = (CEditorThreadCompiler::THREAD_STATUS)wParam;
-	DWORD nExitCode = (DWORD)lParam;
-	if (threadStatus == CEditorThreadCompiler::THREAD_STATUS::THREAD_STATUS_FINISHED)
-	{
-		if (nExitCode == 0)
-		{
-			CString strMsg;
-			strMsg.Format(_T("[Message] Program exit as a succeed run, exit code is %d...\n"), nExitCode);
-			LOG_BUILD_MESSAGE_COLOR(strMsg, IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-		}
-		else
-		{
-			CString strMsg;
-			strMsg.Format(_T("[Error] Program exit as a failed run, exit code is %d...\n"), nExitCode);
-			LOG_BUILD_MESSAGE_COLOR(strMsg, IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-		}
-	}
-	else if (threadStatus == CEditorThreadCompiler::THREAD_STATUS::THREAD_STATUS_ABORT)
-	{
-		CString strMsg;
-		strMsg.Format(_T("[Message] Program exit by user, exit code is %d...\n"), nExitCode);
-		LOG_BUILD_MESSAGE_COLOR(strMsg, IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-	}
-	else if (threadStatus == CEditorThreadCompiler::THREAD_STATUS::THREAD_STATUS_FAILED)
-	{
-		CString strMsg;
-		strMsg.Format(_T("[Error] Program start failed, exit code is %d...\n"), nExitCode);
-		LOG_BUILD_MESSAGE_COLOR(strMsg, BasicColors::orange);
-		OnRemoveAllDebugPointer();
-		DisableAllDocumemtReadOnly();
-		return 1L;
-	}
-	OnRemoveAllDebugPointer();
-	DisableAllDocumemtReadOnly();
-	return 0L;
-}
-
-
-LRESULT CEditorView::OnCompilerNotifyDebugExitCode(WPARAM wParam, LPARAM lParam)
-{
-	if (m_pBuildProgressBar)
-	{
-		m_pBuildProgressBar.reset();
-	}
-
-	CEditorThreadCompiler::THREAD_STATUS threadStatus = (CEditorThreadCompiler::THREAD_STATUS)wParam;
-	DWORD nExitCode = (DWORD)lParam;
-	if (threadStatus == CEditorThreadCompiler::THREAD_STATUS::THREAD_STATUS_FINISHED)
-	{
-		if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PYTHON
-			|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVASCRIPT
-			|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PERL
-			|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_GOLANG
-			|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PHP)
-		{
-			LOG_BUILD_MESSAGE_COLOR(_T("\n.................................................................................... END ]\n"));
-		}
-
-		OSUtils::LogStopBenchmark(LOG_TARGET::BUILD_WINDOW, m_BuildSessionInfo._BuildMeasureTime, _T("[Message] Build process for debugger finished after : "), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-
-		m_BuildSessionInfo._BuildMeasureTime = 0;
-		if (nExitCode == 0)
-		{
-			if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP
-				|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C
-				|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PASCAL)
-			{
-				LOG_BUILD_MESSAGE_COLOR(_T("[Message] Build process for debugger succeed..."), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-				LOG_BUILD_MESSAGE_COLOR(_T("[Message] Initiating debugger..."), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-				LOG_BUILD_MESSAGE_COLOR(_T("[ DEBUG ................................................................................"));
-				m_BuildSessionInfo._BuildMeasureTime = OSUtils::StartBenchmark();
-				RunGDBDebuggerAfterCompile();
-			}
-			else if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVA)
-			{
-				LOG_BUILD_MESSAGE_COLOR(_T("[Message] Build process for Java debugger succeed..."), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-				LOG_BUILD_MESSAGE_COLOR(_T("[Message] Lauching Java virtual machine (JVM), Initialize loader for execution..."), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-				LOG_BUILD_MESSAGE_COLOR(_T("[ DEBUG ................................................................................"));
-				m_BuildSessionInfo._BuildMeasureTime = OSUtils::StartBenchmark();
-				RunJavaDebuggerAfterCompile();
-			}
-			else
-			{
-				LOG_BUILD_MESSAGE_ACTIVE_PANE(_T("[Message] Build process for debugger succeed..."), IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-			}
-		}
-		else
-		{
-			LOG_BUILD_MESSAGE_ACTIVE_PANE(_T("\n[Error] Build process for debugger failed by errors...\n"), BasicColors::orange);
-			OnShowBuildErrors();
-			return 1L;
-		}
-	}
-	else if (threadStatus == CEditorThreadCompiler::THREAD_STATUS::THREAD_STATUS_ABORT)
-	{
-		CString strMsg;
-		strMsg.Format(_T("\n[Message] Build process for debugger exit by user, exit code is %d...\n"), nExitCode);
-		LOG_BUILD_MESSAGE_ACTIVE_PANE(strMsg, IS_LIGHT_THEME ? BasicColors::black : BasicColors::green);
-	}
-	else if (threadStatus == CEditorThreadCompiler::THREAD_STATUS::THREAD_STATUS_FAILED)
-	{
-		CString strMsg;
-		strMsg.Format(_T("\n[Error] Build process for debugger failed, exit code is %d...\n"), nExitCode);
-		LOG_BUILD_MESSAGE_ACTIVE_PANE(strMsg, BasicColors::orange);
-		OnRemoveAllDebugPointer();
-		DisableAllDocumemtReadOnly();
-		return 1L;
-	}
-	OnRemoveAllDebugPointer();
-	DisableAllDocumemtReadOnly();
-	return 0L;
 }
 
 void CEditorView::PushTextToClipBoard(const CString& str)
@@ -7846,7 +5899,7 @@ void CEditorView::AddAutoCompleteFromFile(const CString& strFilePath)
 {
 	if (PathUtils::IsBinaryFile(strFilePath, FILE_BINNARY | FILE_MEDIA | FILE_IMAGE | FILE_PDF))
 	{
-		AfxMessageBox(_T("[Error] Auto complete data does not support binary file!"));
+		Msg::Show("Editor.AutoComplete.BinaryFile");
 		return;
 	}
 	CString strFileContent;
@@ -7864,14 +5917,14 @@ void CEditorView::AddAutoCompleteFromFile(const CString& strFilePath)
 			m_AutoCompelteDataset.insert(strFound.Trim());
 		}
 	}
-	AfxMessageBox(_T("AutoComplete dataset successfully loaded from file."), MB_ICONINFORMATION);
+	Msg::Show("Editor.AutoComplete.LoadedFile");
 }
 
 void CEditorView::OnAddAutoCompleteFromFile()
 {
 	CString strDefaultFilter = PathUtils::GetDataBaseFileFilter();
 	CFileDialog fileDlg(TRUE, _T(""), _T("*.*"), OFN_FILEMUSTEXIST, strDefaultFilter);
-	fileDlg.m_ofn.lpstrTitle = _T("Please select auto complete dataset file...");
+	fileDlg.m_ofn.lpstrTitle = _T("Select an Autocomplete Dataset File");
 	if (fileDlg.DoModal() != IDOK)
 	{
 		return;
@@ -7906,15 +5959,15 @@ void CEditorView::AddAutoCompleteFromFolder(const CString& strFolderPath)
 		}
 	}
 	CString strMsg;
-	strMsg.Format(_T("> Loaded dataset from folder %s - timelapse: "), strFolderPath);
-	OSUtils::LogStopBenchmark(LOG_TARGET::MESSAGE_WINDOW, startMeasureTime, strMsg);
-	AfxMessageBox(_T("AutoComplete dataset successfully loaded from folder."), MB_ICONINFORMATION);
+	strMsg.Format(_T("Loaded the auto-complete dataset from %s"), (LPCTSTR)strFolderPath);
+	OSUtils::LogStopBenchmark(Log::Component::Editor, startMeasureTime, strMsg);
+	Msg::Show("Editor.AutoComplete.LoadedFolder");
 }
 
 void CEditorView::OnAddAutoCompleteFromFolder()
 {
 	CFolderPickerDialog dlg;
-	dlg.m_ofn.lpstrTitle = _T("Please select auto complete dataset folder...");
+	dlg.m_ofn.lpstrTitle = _T("Select an Autocomplete Dataset Folder");
 	if (dlg.DoModal() != IDOK)
 	{
 		return;
@@ -7935,57 +5988,64 @@ void CEditorView::OnAddAutoCompleteEnglishDataset()
 		{
 			m_AutoCompelteDataset.insert(arrLine[i].Trim());
 		}
-		AfxMessageBox(_T("AutoComplete dataset english successfully loaded."), MB_ICONINFORMATION);
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> Loaded dataset english, total %d vocabulary words..."), static_cast<int>(m_AutoCompelteDataset.size()));
+		Msg::Show("Editor.AutoComplete.LoadedEnglish", { { L"count", static_cast<int>(m_AutoCompelteDataset.size()) } });
 	}
 	else
 	{
-		AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] \"%s\" does not exist."), strDataSetPath);
+		Msg::Show("Editor.AutoComplete.ListNotFound", { { L"path", strDataSetPath } });
 	}
 }
 
 void CEditorView::OnClearAutoCompleteDataset()
 {
 	m_AutoCompelteDataset.clear();
-	AfxMessageBox(_T("Auto complete dataset successfully cleared."), MB_ICONINFORMATION);
-	LOG_OUTPUT_MESSAGE_COLOR(_T("Auto complete dataset successfully cleared!"));
+	Msg::Show("Editor.AutoComplete.Cleared");
 }
 
+// Replace Misspelled Word: the misspelled word at the caret (else the word at the caret)
 void CEditorView::OnOptionsEditMisspelledReplaceWith()
 {
-	std::vector<std::wstring> suggestionList;
-	std::wstring strCurrentWord;
-	m_SpellChecker.GetSuggestionReplaceList(suggestionList, strCurrentWord);
-	if (!strCurrentWord.empty())
+	if (!m_SpellChecker.IsReady() || m_EditorCtrl.IsReadOnlyEditor()) return;
+	const Sci_Position caret = m_EditorCtrl.DoCommand(SCI_GETCURRENTPOS);
+	Sci_Position start = 0, end = 0;
+	CString strWord;
+	if (!m_SpellChecker.GetMisspelledWordAt(caret, start, end, strWord))
 	{
-		MisspelledReplaceWithDlg dlg;
-		dlg.SetTargetWord(AppUtils::WStdToCString(strCurrentWord));
-		dlg.SetSuggestionList(suggestionList);
-		dlg.DoModal();
+		start = m_EditorCtrl.DoCommand(SCI_WORDSTARTPOSITION, caret, TRUE);
+		end = m_EditorCtrl.DoCommand(SCI_WORDENDPOSITION, caret, TRUE);
+		if (end > start) m_EditorCtrl.GetTextRange(strWord, static_cast<size_t>(start), static_cast<size_t>(end));
 	}
-	else
+	strWord.Trim();
+	if (strWord.IsEmpty())
 	{
-		AfxMessageBox(_T("[Error] Can not find misspelled word at current position!"));
+		Msg::Show("Editor.Spelling.NoWord");
+		return;
 	}
+	MisspelledReplaceWithDlg dlg;
+	dlg.SetTargetWord(strWord);
+	dlg.SetSuggestionList(m_SpellChecker.GetSuggestions(strWord));
+	if (dlg.DoModal() != IDOK || dlg.GetReplacement().IsEmpty() || dlg.GetReplacement() == strWord) return;
+	ReplaceSpellingRange(start, end, dlg.GetReplacement());
 }
 
 void CEditorView::OnOptionsEditSpellChecker()
 {
 	if (!m_bEnableSpellChecker)
 	{
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> Started spell checker for languague %s..."), AppSettingMgr.m_strLanguageSpellCheck);
+		if (!m_SpellChecker.Initialize(&m_EditorCtrl, AppUtils::CStringToWStd(AppSettingMgr.m_strLanguageSpellCheck), m_LangKeywordDataset))
+		{
+			Msg::Show("Editor.Spelling.Unavailable");
+			return;
+		}
+		Log::Writef(Log::Level::Info, Log::Component::Editor, _T("Started the spell checker for %s."), m_SpellChecker.Language().c_str());
 		m_bEnableSpellChecker = TRUE;
-		m_SpellChecker.Initilize(&m_EditorCtrl, AppUtils::CStringToWStd(AppSettingMgr.m_strLanguageSpellCheck), m_LangKeywordDataset);
-		// start check
-		KillTimer(START_SPELL_CHECKER_TIMER);
-		SetTimer(START_SPELL_CHECKER_TIMER, SPELL_CHECKER_INTERVAL, NULL);
+		StartSpellChecker(); // the lines on screen at once
 	}
 	else
 	{
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> Stopped spell checker for languague %s..."), AppSettingMgr.m_strLanguageSpellCheck);
+		Log::Writef(Log::Level::Info, Log::Component::Editor, _T("Stopped the spell checker for %s."), m_SpellChecker.Language().c_str());
 		m_bEnableSpellChecker = FALSE;
 		m_SpellChecker.Finalize();
-		// stop check
 		KillTimer(START_SPELL_CHECKER_TIMER);
 		m_EditorCtrl.RemoveIndicatorSpellCheck();
 	}
@@ -7993,51 +6053,108 @@ void CEditorView::OnOptionsEditSpellChecker()
 
 void CEditorView::OnOptionsUpdateEditSpellChecker(CCmdUI * pCmdUI)
 {
+	pCmdUI->Enable(!m_bEnableLargeFileEditMode || m_bEnableSpellChecker); // very large files are not checked
 	pCmdUI->SetCheck(m_bEnableSpellChecker);
 }
 
-void CEditorView::OnOptionsUpdateFileSummary(CCmdUI * pCmdUI)
+void CEditorView::OnUpdateSpellReplace(CCmdUI* pCmdUI)
 {
-	pCmdUI->Enable(PathFileExists(m_pDocument->GetPathName()));
+	pCmdUI->Enable(m_bEnableSpellChecker && m_SpellChecker.IsReady() && !m_EditorCtrl.IsReadOnlyEditor());
+}
+
+// the Settings Center changed the spelling language: the checker of this file follows it
+void CEditorView::UpdateSpellCheckerSettings()
+{
+	if (!m_bEnableSpellChecker) return;
+	if (_wcsicmp(m_SpellChecker.Language().c_str(), AppSettingMgr.m_strLanguageSpellCheck) == 0) return;
+	m_EditorCtrl.RemoveIndicatorSpellCheck();
+	if (!m_SpellChecker.Initialize(&m_EditorCtrl, AppUtils::CStringToWStd(AppSettingMgr.m_strLanguageSpellCheck), m_LangKeywordDataset))
+	{
+		m_bEnableSpellChecker = FALSE;
+		return;
+	}
+	StartSpellChecker();
+}
+
+// right-click on a misspelled word: suggestions, Add to Dictionary and Ignore All at the top of the menu
+void CEditorView::AddSpellingSuggestionsToMenu(CMenu* pMenu, CPoint point)
+{
+	m_SpellMenuWord.Empty();
+	m_SpellMenuSuggestions.clear();
+	if (!pMenu || !m_bEnableSpellChecker || !m_SpellChecker.IsReady()) return;
+	Sci_Position pos = m_EditorCtrl.DoCommand(SCI_GETCURRENTPOS);
+	if (point.x != -1 || point.y != -1)
+	{
+		CPoint pt(point);
+		m_EditorCtrl.ScreenToClient(&pt);
+		const Sci_Position atPoint = m_EditorCtrl.DoCommand(SCI_POSITIONFROMPOINTCLOSE, pt.x, pt.y);
+		if (atPoint >= 0) pos = atPoint;
+	}
+	if (!m_SpellChecker.GetMisspelledWordAt(pos, m_SpellMenuStart, m_SpellMenuEnd, m_SpellMenuWord)) return;
+	m_SpellMenuSuggestions = m_SpellChecker.GetSuggestions(m_SpellMenuWord, ID_SPELL_SUGGESTION_LAST - ID_SPELL_SUGGESTION_FIRST + 1);
+	const BOOL bEditable = !m_EditorCtrl.IsReadOnlyEditor();
+	UINT nPos = 0;
+	for (size_t i = 0; i < m_SpellMenuSuggestions.size(); ++i)
+	{
+		CString strText = m_SpellMenuSuggestions[i];
+		strText.Replace(_T("&"), _T("&&"));
+		pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_STRING | (bEditable ? 0 : MF_GRAYED), ID_SPELL_SUGGESTION_FIRST + static_cast<UINT>(i), strText);
+	}
+	if (m_SpellMenuSuggestions.empty())
+		pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_STRING | MF_GRAYED, ID_SPELL_SUGGESTION_FIRST, _T("(No Spelling Suggestions)"));
+	else
+		pMenu->SetDefaultItem(ID_SPELL_SUGGESTION_FIRST); // the best suggestion in bold
+	pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_STRING, ID_SPELL_ADD_TO_DICTIONARY, _T("Add to &Dictionary"));
+	pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_STRING, ID_SPELL_IGNORE_ALL, _T("I&gnore All"));
+	pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_SEPARATOR);
+}
+
+void CEditorView::OnSpellSuggestion(UINT nID)
+{
+	const size_t i = nID - ID_SPELL_SUGGESTION_FIRST;
+	if (i >= m_SpellMenuSuggestions.size() || m_EditorCtrl.IsReadOnlyEditor()) return;
+	ReplaceSpellingRange(m_SpellMenuStart, m_SpellMenuEnd, m_SpellMenuSuggestions[i]);
+}
+
+void CEditorView::OnSpellAddToDictionary()
+{
+	m_SpellChecker.AddToDictionary(m_SpellMenuWord);
+	StartSpellChecker();
+}
+
+void CEditorView::OnSpellIgnoreAll()
+{
+	m_SpellChecker.IgnoreAll(m_SpellMenuWord);
+	StartSpellChecker();
+}
+
+void CEditorView::OnSpellLanguage()
+{
+	if (CMainFrame* pFrame = AppUtils::GetMainFrame()) pFrame->ShowSettingsCenter(L"Text Editor");
+}
+
+// replaces a word found by the spell checker (one undo step), if the text there did not change
+void CEditorView::ReplaceSpellingRange(Sci_Position start, Sci_Position end, const CString& strNew)
+{
+	if (end <= start || end > m_EditorCtrl.DoCommand(SCI_GETLENGTH)) return;
+	m_EditorCtrl.SetSelectionRange(static_cast<int>(start), static_cast<int>(end));
+	m_EditorCtrl.ReplaceSelectionWithText(strNew);
+	StartSpellChecker();
 }
 
 void CEditorView::StartSpellChecker()
 {
-	m_SpellChecker.StartSpellCheckingSession();
-}
-
-void CEditorView::OnRemoveAllDebugPointer()
-{
-	POSITION p1 = AfxGetApp()->GetFirstDocTemplatePosition();
-	while (p1)
-	{
-		CDocTemplate *doctempl = AfxGetApp()->GetNextDocTemplate(p1);
-		POSITION p2 = doctempl->GetFirstDocPosition();
-		while (p2)
-		{
-			CEditorDoc* pDoc = dynamic_cast<CEditorDoc*>(doctempl->GetNextDoc(p2));
-			if (pDoc)
-			{
-				auto pEditor = pDoc->GetEditorCtrl();
-				if (pEditor)
-				{
-					pEditor->DeleteAllDebugPointer();
-				}
-			}
-		}
-	}
+	if (m_bEnableSpellChecker && !m_bEnableLargeFileEditMode) m_SpellChecker.CheckVisibleText();
 }
 
 void CEditorView::OnReplace4SpacesByTab()
 {
 	Replace4SpacesByTab(FALSE);
-	m_EditorCtrl.EnableDisplayWhiteSpace(TRUE);
 }
 
 void CEditorView::OnReplaceTabBy4Spaces()
 {
 	Replace4SpacesByTab(TRUE);
-	m_EditorCtrl.EnableDisplayWhiteSpace(TRUE);
 }
 
 void CEditorView::OnOptionsDecreaseTabIndentation()
@@ -8050,75 +6167,6 @@ void CEditorView::OnOptionsIncreaseTabIndentation()
 	m_EditorCtrl.DoCommand(SCI_TAB);
 }
 
-void CEditorView::OnFileSummary()
-{
-	CEditorDoc *pDoc = GetEditorDocument();
-	ASSERT(pDoc);
-	if (!pDoc) return;
-
-	CString strFilePath = _T("File Path: ") + pDoc->GetPathName();
-	CString strCreatedAt = _T("Created At: ") + PathUtils::GetFileTimePropertyCString(pDoc->GetPathName(), FILE_TIME_PROPERTY::FILE_TIME_CREATED);
-	CString strLastestModifiedat = _T("Last Modified At: ") + PathUtils::GetFileTimePropertyCString(pDoc->GetPathName(), FILE_TIME_PROPERTY::FILE_TIME_LAST_MODIFIED);
-	CString strLastestAccessedat = _T("Last Accsess At: ") + PathUtils::GetFileTimePropertyCString(pDoc->GetPathName(), FILE_TIME_PROPERTY::FILE_TIME_LAST_ACCESSED);
-	CString strCharacters = _T("Total Characters: ") + AppUtils::IntToCString(m_EditorCtrl.GetTextLength());
-
-	CString strEditorText;
-	m_EditorCtrl.GetText(strEditorText);
-	int lCountWord = 0;
-	if (!strEditorText.IsEmpty())
-	{
-		CStringArray arrLine;
-		strEditorText.Replace(_T("\n"),CSTRING_SPACE);
-		AppUtils::SplitCString(strEditorText,CSTRING_SPACE, arrLine);
-		for (int i = 0; i < arrLine.GetSize(); ++i)
-		{
-			if (arrLine[i].Trim().IsEmpty()) continue;
-			lCountWord++;
-		}
-	}
-	CString strWords = _T("Total Words: ") + AppUtils::IntToCString(lCountWord);
-	CString strLines = _T("Total Lines: ") + AppUtils::IntToCString(m_EditorCtrl.GetLineCount());
-	CString strFileType = _T("File Type: ") + DetectCurrentDocLanguage();
-	CString strFileDescription = _T("File Description: ") + AppUtils::GetFileFormatDescription(m_EditorCtrl.GetFileExtension());
-	LONGLONG llFileSize = PathUtils::GetFileSize(pDoc->GetPathName());
-	CString strFileSize = _T("File Size: ") + CString(std::unique_ptr<char>(PathUtils::SizeMemoryToString(llFileSize)).get());
-	CString strFileEncoding = _T("File Encoding: ") + m_EditorCtrl.GetEncodingName();;
-	CString strFileContentTemp = PathUtils::IsBinaryFile(pDoc->GetPathName()) ? _T("Binary") : _T("PlainText");
-	CString strFileContent = _T("File Content: ") + strFileContentTemp;
-	CString strFileEOL = _T("End Of Line: ") + m_EditorCtrl.GetEOLName();
-	CString strReadonly = _T("Read Only: ");
-	if (PathUtils::IsFileReadOnly(pDoc->GetPathName()))
-	{
-		strReadonly += _T("Yes");
-	}
-	else
-	{
-		strReadonly += _T("No");
-	}
-	// join information...
-	CString strMessageFileSummary = _T("\n________________| FILE INFORMATION |_______________________________________\n");
-	strMessageFileSummary += strFilePath + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strCreatedAt + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strLastestModifiedat + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strLastestAccessedat + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strWords + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strCharacters + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strLines + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strFileType + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strFileDescription + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strFileSize + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strFileEncoding + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strFileContent + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strFileEOL + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += strReadonly + EDITOR_NEW_LINE_LF;
-	strMessageFileSummary += _T("___________________________________________________________________________\n\n");
-	// dump to log window...
-	CMainFrame* pFrame = AppUtils::GetMainFrame();
-	if (!pFrame) return;
-	LOG_OUTPUT_MESSAGE_COLOR(strMessageFileSummary);
-	ActiveDockWindow(DOCKABLE_PANE_TYPE::LOG_MESSAGE_PANE);
-}
-
 void CEditorView::OnOptionsScrollRightView()
 {
 	for (int i = 0 ; i < 2; ++i) m_EditorCtrl.DoCommand(WM_HSCROLL, SB_LINERIGHT, NULL);
@@ -8129,44 +6177,56 @@ void CEditorView::OnOptionsScrollLeftView()
 	for (int i = 0; i < 2; ++i) m_EditorCtrl.DoCommand(WM_HSCROLL, SB_LINELEFT, NULL);
 }
 
-void CEditorView::OnOptionsSyncScrollRightView()
+namespace
 {
-	auto fSycnAction = [](CEditorDoc* pDoc) -> void {
-		if (pDoc) {
-			auto pView = pDoc->GetEditorView();
-			if (pView)
-			{
-				auto pEditor = pView->GetEditorCtrl();
-				for (int i = 0; i < 2; ++i) pEditor->DoCommand(WM_HSCROLL, SB_LINERIGHT, NULL);
-			}
+	// an editor the user can see: the front tab of its tab group (MFC keeps the other tabs of a group
+	// visible behind it, so IsWindowVisible alone is not enough)
+	bool IsOnScreen(CView* pView)
+	{
+		if (!pView || !pView->GetSafeHwnd() || !pView->IsWindowVisible()) return false;
+		CFrameWnd* pChild = pView->GetParentFrame();
+		CMainFrame* pFrame = AppUtils::GetMainFrame();
+		if (!pChild || !pFrame || pChild->IsIconic()) return false;
+		const CObList& tabGroups = pFrame->GetMDIClientAreaWnd().GetMDITabGroups();
+		if (tabGroups.IsEmpty()) return pFrame->MDIGetActive() == pChild; // not tabbed: only the active window
+		for (POSITION pos = tabGroups.GetHeadPosition(); pos;)
+		{
+			CMFCTabCtrl* pTabs = DYNAMIC_DOWNCAST(CMFCTabCtrl, tabGroups.GetNext(pos));
+			const int nActive = pTabs ? pTabs->GetActiveTab() : -1;
+			if (nActive >= 0 && pTabs->GetTabWndNoWrapper(nActive) == pChild) return true;
 		}
-	};
-	AppUtils::SyncActionAllEditorDocuments(fSycnAction);
+		return false;
+	}
 }
 
-void CEditorView::OnOptionsSyncScrollLeftView()
+void CEditorView::SyncScrollOtherViews()
 {
-	auto fSycnAction = [](CEditorDoc* pDoc) -> void {
-		if (pDoc) {
-			auto pView = pDoc->GetEditorView();
-			if (pView)
-			{
-				auto pEditor = pView->GetEditorCtrl();
-				for (int i = 0; i < 2; ++i) pEditor->DoCommand(WM_HSCROLL, SB_LINELEFT, NULL);
-			}
-		}
-	};
-	AppUtils::SyncActionAllEditorDocuments(fSycnAction);
+	// every scroll of this view (wheel, scroll bar, keys, find, go to...) moves the other visible editors
+	// by the same number of lines and pixels, so the views keep their offsets to each other
+	const int nFirstLine = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETFIRSTVISIBLELINE));
+	const int nXOffset = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETXOFFSET));
+	const int nLines = nFirstLine - m_nSyncFirstLine;
+	const int nPixels = nXOffset - m_nSyncXOffset;
+	const bool bHadPosition = m_bSyncPositionKnown;
+	m_nSyncFirstLine = nFirstLine;
+	m_nSyncXOffset = nXOffset;
+	m_bSyncPositionKnown = true;
+	if (!bHadPosition || !AppSettingMgr.m_bEnableSynchronizeScrolling || (nLines == 0 && nPixels == 0) || !IsOnScreen(this)) return;
+	AppUtils::SyncActionAllEditorDocuments([this, nLines, nPixels](CEditorDoc* pDoc) {
+		CEditorView* pView = pDoc ? pDoc->GetEditorView() : nullptr;
+		// only the editors on screen (the active tab of each tab group), never hidden tabs
+		if (pView && pView != this && IsOnScreen(pView)) pView->FollowSyncScroll(nLines, nPixels);
+	});
 }
 
-void CEditorView::OnOptionsSyncScrollUpView()
+void CEditorView::FollowSyncScroll(int nLines, int nPixels)
 {
-	IMPLEMENT_SYNC_ACTION_VIEW(SCI_LINESCROLLUP);
-}
-
-void CEditorView::OnOptionsSyncScrollDownView()
-{
-	IMPLEMENT_SYNC_ACTION_VIEW(SCI_LINESCROLLDOWN);
+	if (nLines != 0) m_EditorCtrl.DoCommand(SCI_LINESCROLL, 0, nLines);
+	if (nPixels != 0) m_EditorCtrl.DoCommand(SCI_SETXOFFSET, (std::max)(0, static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETXOFFSET)) + nPixels));
+	// this view's own SCN_UPDATEUI for the scroll comes later: it must not move the others back
+	m_nSyncFirstLine = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETFIRSTVISIBLELINE));
+	m_nSyncXOffset = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETXOFFSET));
+	m_bSyncPositionKnown = true;
 }
 
 void CEditorView::OnOptionsSyncZoomInView()
@@ -8191,9 +6251,9 @@ void CEditorView::OnOptionsEnableSyncScrolling()
 {
 	TOGGLE_FLAG(AppSettingMgr.m_bEnableSynchronizeScrolling);
 	if (AppSettingMgr.m_bEnableSynchronizeScrolling)
-		AfxMessageBox(_T("Synchronization of scrolling views was enabled. You can use [MiddleMouse] for vertical scrolling and [Shift+MiddleMouse] for horizontal scrolling."), MB_ICONINFORMATION);
+		Msg::Show("Editor.SyncScroll.Enabled");
 	else 
-		AfxMessageBox(_T("Synchronization of scrolling views was disabled!"), MB_ICONINFORMATION);
+		Msg::Show("Editor.SyncScroll.Disabled");
 }
 
 void CEditorView::OnOptionsScrollToCaret()
@@ -8216,751 +6276,259 @@ void CEditorView::OnEditShowAllCharacter()
 
 void CEditorView::OnEditRemoveFromXToYLine()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CRemoveFromXToYDlg dlg;
 	dlg.m_strFromX = AppUtils::IntToCString(m_EditorCtrl.GetCurrentColumn());
-	dlg.m_strDlgCaption = _T("Remove From Postion X To Y In Line");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_strDlgCaption = _T("Delete Position Range in Lines");
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_strFromX.IsEmpty() || dlg.m_strToY.IsEmpty())
 	{
-		if (dlg.m_strFromX.IsEmpty() || dlg.m_strToY.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-
-		int posX = AppUtils::CStringToInt(dlg.m_strFromX);
-		int posY = AppUtils::CStringToInt(dlg.m_strToY);
-
-		if (posX < 0 || posY < 0 || posY < posX)
-		{
-			AfxMessageBox(_T("[Error] Inputs are invalid!"));
-			return;
-		}
-
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-				CString strNewScripts;
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					if (dlg.m_bRemoveFromEndLine)
-					{
-						strLine.MakeReverse();
-						strLine = strLine.Mid(0, posX) + strLine.Mid(posY);
-						strLine.MakeReverse();
-					}
-					else
-					{
-						strLine = strLine.Mid(0, posX) + strLine.Mid(posY);
-					}
-					strNewScripts += strLine + m_EditorCtrl.GetEOLCString();
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-				int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-				int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-				CString strNewScripts;
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					if (dlg.m_bRemoveFromEndLine)
-					{
-						strCurLineText.MakeReverse();
-						strCurLineText = strCurLineText.Mid(0, posX) + strCurLineText.Mid(posY);
-						strCurLineText.MakeReverse();
-					}
-					else
-					{
-						strCurLineText = strCurLineText.Mid(0, posX) + strCurLineText.Mid(posY);
-					}
-					if (lLineStart != lLineEnd)
-					{
-						strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					}
-					else
-					{
-						strNewScripts += strCurLineText;
-					}
-				}
-				m_EditorCtrl.SetStartSelection(StartLinePos);
-				m_EditorCtrl.SetEndSelection(EndLinePos);
-				m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	const int posX = AppUtils::CStringToInt(dlg.m_strFromX);
+	const int posY = AppUtils::CStringToInt(dlg.m_strToY);
+	if (posX < 0 || posY < 0 || posY < posX)
+	{
+		Msg::Show("Editor.Input.PositionOrder");
+		return;
+	}
+	const BOOL bFromEnd = dlg.m_bRemoveFromEndLine;
+	EditCommandLines([&](std::vector<CString>& lines)
+	{
+		for (CString& line : lines)
+		{
+			const int n = line.GetLength();
+			// the characters at positions [X, Y), counted from the start (or from the end) of the line
+			const int a = bFromEnd ? (std::max)(0, n - posY) : (std::min)(posX, n);
+			const int b = bFromEnd ? (std::max)(0, n - posX) : (std::min)(posY, n);
+			if (b > a) line = line.Left(a) + line.Mid(b);
+		}
+	});
 }
 
 void CEditorView::OnOptionsRemoveFromCharXToYInLine()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CRemoveFromXToYDlg dlg;
-	dlg.m_strDlgCaption = _T("Remove From Character X To Y In Line");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_bCharacters = TRUE;
+	dlg.m_strDlgCaption = _T("Delete Character Range in Lines");
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_strFromX.IsEmpty() || dlg.m_strToY.IsEmpty())
 	{
-		if (dlg.m_strFromX.IsEmpty() || dlg.m_strToY.IsEmpty())
+		Msg::Show("Editor.Input.Empty");
+		return;
+	}
+	if (dlg.m_strFromX.GetLength() != 1 || dlg.m_strToY.GetLength() != 1)
+	{
+		Msg::Show("Editor.Input.SingleCharacters");
+		return;
+	}
+	const TCHAR x = dlg.m_strFromX[0], y = dlg.m_strToY[0];
+	const BOOL bFromEnd = dlg.m_bRemoveFromEndLine;
+	EditCommandLines([&](std::vector<CString>& lines)
+	{
+		for (CString& line : lines)
 		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-
-		if (dlg.m_strFromX.GetLength() != 1 || dlg.m_strToY.GetLength() != 1)
-		{
-			AfxMessageBox(_T("[Error] Inputs are invalid, must be a character!"));
-			return;
-		}
-
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
+			// the text between character X and the next character Y (both kept);
+			// from the end: between the last Y and the last X before it
+			int px = -1, py = -1;
+			if (!bFromEnd)
 			{
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-				CString strNewScripts;
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					if (dlg.m_bRemoveFromEndLine)
-					{
-						int posX = strLine.ReverseFind(dlg.m_strFromX[0]);
-						int posY = strLine.ReverseFind(dlg.m_strFromX[0]);
-						strLine.MakeReverse();
-						strLine = strLine.Mid(0, posX + 1) + strLine.Mid(posY);
-						strLine.MakeReverse();
-					}
-					else
-					{
-						int posX = strLine.Find(dlg.m_strFromX);
-						int posY = strLine.Find(dlg.m_strToY);
-						strLine = strLine.Mid(0, posX + 1) + strLine.Mid(posY);
-					}
-					strNewScripts += strLine + m_EditorCtrl.GetEOLCString();
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
+				px = line.Find(x);
+				if (px >= 0) py = line.Find(y, px + 1);
 			}
 			else
 			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-				int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-				int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-				CString strNewScripts;
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					if (dlg.m_bRemoveFromEndLine)
-					{
-						int posX = strCurLineText.ReverseFind(dlg.m_strFromX[0]);
-						int posY = strCurLineText.ReverseFind(dlg.m_strFromX[0]);
-						strCurLineText.MakeReverse();
-						strCurLineText = strCurLineText.Mid(0, posX + 1) + strCurLineText.Mid(posY);
-						strCurLineText.MakeReverse();
-					}
-					else
-					{
-						int posX = strCurLineText.Find(dlg.m_strFromX);
-						int posY = strCurLineText.Find(dlg.m_strToY);
-						strCurLineText = strCurLineText.Mid(0, posX + 1) + strCurLineText.Mid(posY);
-					}
-					if (lLineStart != lLineEnd)
-					{
-						strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					}
-					else
-					{
-						strNewScripts += strCurLineText;
-					}
-				}
-				m_EditorCtrl.SetStartSelection(StartLinePos);
-				m_EditorCtrl.SetEndSelection(EndLinePos);
-				m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
+				py = line.ReverseFind(y);
+				for (int i = py - 1; i >= 0 && px < 0; --i) if (line[i] == x) px = i;
 			}
+			if (px >= 0 && py > px + 1) line = line.Left(px + 1) + line.Mid(py);
 		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	});
 }
 
 void CEditorView::OnEditRemoveBeforWordLine()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CRemoveAfterBeforeWordDlg dlg;
-	dlg.m_strDlgCaption = _T("Remove Before Word In Line");
-	dlg.m_strDlgStatic = _T("Before Word:");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_strDlgCaption = _T("Delete Before Word in Lines");
+	dlg.m_strDlgStatic = _T("Before word:");
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_strWord.IsEmpty())
 	{
-		if (dlg.m_strWord.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-				CString strNewScripts;
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					int posBefore = strLine.Find(dlg.m_strWord);
-					if (posBefore != -1)
-					{
-						strLine = strLine.Mid(posBefore);
-					}
-					strNewScripts += strLine + m_EditorCtrl.GetEOLCString();
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-				int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-				int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-				CString strNewScripts;
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					int posBefore = strCurLineText.Find(dlg.m_strWord);
-					if (posBefore != -1)
-					{
-						strCurLineText = strCurLineText.Mid(posBefore);
-					}
-					strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					if (lLineStart != lLineEnd)
-					{
-						strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					}
-					else
-					{
-						strNewScripts += strCurLineText;
-					}
-				}
-				m_EditorCtrl.SetStartSelection(StartLinePos);
-				m_EditorCtrl.SetEndSelection(EndLinePos);
-				m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	const CString word = dlg.m_strWord;
+	EditCommandLines([&](std::vector<CString>& lines)
+	{
+		for (CString& line : lines)
+		{
+			const int p = line.Find(word);
+			if (p > 0) line = line.Mid(p); // the word itself is kept
+		}
+	});
 }
 
 void CEditorView::OnEditRemoveAfterWordLine()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CRemoveAfterBeforeWordDlg dlg;
-	dlg.m_strDlgCaption = _T("Remove After Word In Line");
-	dlg.m_strDlgStatic = _T("After Word:");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_strDlgCaption = _T("Delete After Word in Lines");
+	dlg.m_strDlgStatic = _T("After word:");
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_strWord.IsEmpty())
 	{
-		if (dlg.m_strWord.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-				CString strNewScripts;
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					int posAfter = strLine.Find(dlg.m_strWord);
-					if (posAfter != -1)
-					{
-						strLine = strLine.Mid(0, posAfter + dlg.m_strWord.GetLength());
-					}
-					strNewScripts += strLine + m_EditorCtrl.GetEOLCString();
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-				int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-				int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-				CString strNewScripts;
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					int posAfter = strCurLineText.Find(dlg.m_strWord);
-					if (posAfter != -1)
-					{
-						strCurLineText = strCurLineText.Mid(0, posAfter + dlg.m_strWord.GetLength());
-					}
-					strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					if (lLineStart != lLineEnd)
-					{
-						strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					}
-					else
-					{
-						strNewScripts += strCurLineText;
-					}
-				}
-				m_EditorCtrl.SetStartSelection(StartLinePos);
-				m_EditorCtrl.SetEndSelection(EndLinePos);
-				m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	const CString word = dlg.m_strWord;
+	EditCommandLines([&](std::vector<CString>& lines)
+	{
+		for (CString& line : lines)
+		{
+			const int p = line.Find(word);
+			if (p >= 0) line = line.Left(p + word.GetLength()); // the word itself is kept
+		}
+	});
 }
 
 void CEditorView::OnEditInsertAfterWordLine()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CInsertAfterWordInLineDlg dlg;
-	dlg.m_strDlgCaption = _T("Insert After Word In Line");
-	dlg.m_strDlgStatic = _T("After Word:");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_strDlgCaption = _T("Insert After Word in Lines");
+	dlg.m_strDlgStatic = _T("After word:");
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_strWord.IsEmpty() || dlg.m_strInsertWhat.IsEmpty())
 	{
-		if (dlg.m_strWord.IsEmpty() || dlg.m_strInsertWhat.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-				CString strNewScripts;
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					int posAfter = strLine.Find(dlg.m_strWord);
-					if (posAfter != -1)
-					{
-						strLine = strLine.Mid(0, posAfter + dlg.m_strWord.GetLength()) + dlg.m_strInsertWhat + strLine.Mid(posAfter + dlg.m_strWord.GetLength());
-					}
-					strNewScripts += strLine + m_EditorCtrl.GetEOLCString();
-				}
-
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-				int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-				int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-				CString strNewScripts;
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					int posAfter = strCurLineText.Find(dlg.m_strWord);
-					if (posAfter != -1)
-					{
-						strCurLineText = strCurLineText.Mid(0, posAfter + dlg.m_strWord.GetLength()) + dlg.m_strInsertWhat + strCurLineText.Mid(posAfter + dlg.m_strWord.GetLength());
-					}
-					strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					if (lLineStart != lLineEnd)
-					{
-						strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					}
-					else
-					{
-						strNewScripts += strCurLineText;
-					}
-				}
-				m_EditorCtrl.SetStartSelection(StartLinePos);
-				m_EditorCtrl.SetEndSelection(EndLinePos);
-				m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	const CString word = dlg.m_strWord, what = dlg.m_strInsertWhat;
+	EditCommandLines([&](std::vector<CString>& lines)
+	{
+		for (CString& line : lines)
+		{
+			const int p = line.Find(word);
+			if (p >= 0) line.Insert(p + word.GetLength(), what);
+		}
+	});
 }
 
 void CEditorView::OnEditInsertBetweenLines()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CInsertBetweenLines dlg;
-	if (dlg.DoModal() == IDOK)
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_strInsertWhat.IsEmpty())
 	{
-		if (dlg.m_strInsertWhat.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				CString strNewScripts;
-				if (dlg.m_bInsertTopMost)
-				{
-					strNewScripts += dlg.m_strInsertWhat + m_EditorCtrl.GetEOLCString();
-				}
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					if (iss.eof())
-					{
-						strNewScripts += strLine + m_EditorCtrl.GetEOLCString();
-					}
-					else
-					{
-						strNewScripts += strLine + m_EditorCtrl.GetEOLCString() + dlg.m_strInsertWhat + m_EditorCtrl.GetEOLCString();
-					}
-				}
-				if (dlg.m_bInsertBottomMost)
-				{
-					strNewScripts += dlg.m_strInsertWhat + m_EditorCtrl.GetEOLCString();
-				}
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-				int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-				int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-				CString strNewScripts;
-				if (dlg.m_bInsertTopMost)
-				{
-					strNewScripts += dlg.m_strInsertWhat + m_EditorCtrl.GetEOLCString();
-				}
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					if (lLineStart != lLineEnd)
-					{
-						strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString() + dlg.m_strInsertWhat + m_EditorCtrl.GetEOLCString();
-					}
-					else
-					{
-						strNewScripts += strCurLineText;
-					}
-				}
-				if (dlg.m_bInsertBottomMost)
-				{
-					strNewScripts += dlg.m_strInsertWhat + m_EditorCtrl.GetEOLCString();
-				}
-				m_EditorCtrl.SetStartSelection(StartLinePos);
-				m_EditorCtrl.SetEndSelection(EndLinePos);
-				m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	const CString what = dlg.m_strInsertWhat;
+	const BOOL bTop = dlg.m_bInsertTopMost, bBottom = dlg.m_bInsertBottomMost;
+	EditCommandLines([&](std::vector<CString>& lines)
+	{
+		std::vector<CString> out;
+		if (bTop) out.push_back(what);
+		for (size_t i = 0; i < lines.size(); ++i)
+		{
+			if (i) out.push_back(what);
+			out.push_back(lines[i]);
+		}
+		if (bBottom) out.push_back(what);
+		lines.swap(out);
+	});
 }
 
 void CEditorView::OnEditRemoveSpace()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
-	{
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
-		{
-			stScript.Replace(_T(" "), _T(""));
-			m_EditorCtrl.SetTextToEditor(stScript);
-		}
-		else
-		{
-			int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-			int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-			int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-			int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-			int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-			int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-			CString strNewScripts;
-			for (int i = lLineStart; i <= lLineEnd; ++i)
-			{
-				CString strCurLineText;
-				m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-				strCurLineText.Replace(_T(" "), _T(""));
-				strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-			}
-
-			m_EditorCtrl.SetStartSelection(StartLinePos);
-			m_EditorCtrl.SetEndSelection(EndLinePos);
-			m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	EditCommandLines([](std::vector<CString>& lines) { for (CString& line : lines) line.Remove(_T(' ')); });
 }
 
 void CEditorView::OnEditInsertBeforeWordLine()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CInsertAfterWordInLineDlg dlg;
-	dlg.m_strDlgCaption = _T("Insert Before Word In Line");
-	dlg.m_strDlgStatic = _T("Before Word:");
-	if (dlg.DoModal() == IDOK)
+	dlg.m_strDlgCaption = _T("Insert Before Word in Lines");
+	dlg.m_strDlgStatic = _T("Before word:");
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_strInsertWhat.IsEmpty() || dlg.m_strWord.IsEmpty())
 	{
-		if (dlg.m_strInsertWhat.IsEmpty() || dlg.m_strWord.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-				CString strNewScripts;
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					int posBefore = strLine.Find(dlg.m_strWord);
-					if (posBefore != -1)
-					{
-						strLine = strLine.Mid(0, posBefore) + dlg.m_strInsertWhat + dlg.m_strWord + strLine.Mid(posBefore + dlg.m_strWord.GetLength());
-					}
-					strNewScripts += strLine + m_EditorCtrl.GetEOLCString();
-				}
-
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-				int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-				int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-				CString strNewScripts;
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					int posBefore = strCurLineText.Find(dlg.m_strWord);
-					if (posBefore != -1)
-					{
-						strNewScripts = strNewScripts.Mid(0, posBefore) + dlg.m_strInsertWhat + dlg.m_strWord + strNewScripts.Mid(posBefore + dlg.m_strWord.GetLength());
-					}
-					strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					if (lLineStart != lLineEnd)
-					{
-						strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					}
-					else
-					{
-						strNewScripts += strCurLineText;
-					}
-				}
-				m_EditorCtrl.SetStartSelection(StartLinePos);
-				m_EditorCtrl.SetEndSelection(EndLinePos);
-				m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	const CString word = dlg.m_strWord, what = dlg.m_strInsertWhat;
+	EditCommandLines([&](std::vector<CString>& lines)
+	{
+		for (CString& line : lines)
+		{
+			const int p = line.Find(word);
+			if (p >= 0) line.Insert(p, what);
+		}
+	});
 }
 
 void CEditorView::OnEditInsertAtPositionLine()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CInsertFromPositionXDlg dlg;
 	dlg.m_strPositionX = AppUtils::IntToCString(m_EditorCtrl.GetCurrentColumn());
-	if (dlg.DoModal() == IDOK)
+	if (dlg.DoModal() != IDOK) return;
+	if (dlg.m_strPositionX.IsEmpty() || dlg.m_strInsertWhat.IsEmpty())
 	{
-		if (dlg.m_strPositionX.IsEmpty() || dlg.m_strInsertWhat.IsEmpty())
-		{
-			AfxMessageBox(_T("[Error] Inputs are empty!"));
-			return;
-		}
-
-		int posX = AppUtils::CStringToInt(dlg.m_strPositionX);
-		if (posX < 0)
-		{
-			AfxMessageBox(_T("[Error] Inputs are invalid!"));
-			return;
-		}
-
-		CString stScript;
-		m_EditorCtrl.GetText(stScript);
-		if (!stScript.IsEmpty())
-		{
-			CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-			if (stSelectedScript.IsEmpty())
-			{
-				std::wstring line;
-				std::wistringstream iss(AppUtils::CStringToWStd(stScript));
-
-				CString strNewScripts;
-				while (std::getline(iss, line, AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())[0]))
-				{
-					CString strLine = AppUtils::WStdToCString(line);
-					strLine.Replace(_T("\n"), _T(""));
-					if (dlg.m_bInsertFromLineEnd)
-					{
-						strLine.MakeReverse();
-						strLine = strLine.Mid(0, posX) + dlg.m_strInsertWhat.MakeReverse() + strLine.Mid(posX);
-						dlg.m_strInsertWhat.MakeReverse();
-						strLine.MakeReverse();
-					}
-					else
-					{
-						strLine = strLine.Mid(0, posX) + dlg.m_strInsertWhat + strLine.Mid(posX);
-					}
-					strNewScripts += strLine + m_EditorCtrl.GetEOLCString();
-				}
-
-				m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-			else
-			{
-				int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-				int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-				int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-				int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-				int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-				int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-
-				CString strNewScripts;
-				for (int i = lLineStart; i <= lLineEnd; ++i)
-				{
-					CString strCurLineText;
-					m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-					if (dlg.m_bInsertFromLineEnd)
-					{
-						strCurLineText.MakeReverse();
-						strCurLineText = strCurLineText.Mid(0, posX) + dlg.m_strInsertWhat.MakeReverse() + strCurLineText.Mid(posX);
-						dlg.m_strInsertWhat.MakeReverse();
-						strCurLineText.MakeReverse();
-					}
-					else
-					{
-						strCurLineText = strCurLineText.Mid(0, posX) + dlg.m_strInsertWhat + strCurLineText.Mid(posX);
-					}
-					if (lLineStart != lLineEnd)
-					{
-						strNewScripts += strCurLineText + m_EditorCtrl.GetEOLCString();
-					}
-					else
-					{
-						strNewScripts += strCurLineText;
-					}
-				}
-				m_EditorCtrl.SetStartSelection(StartLinePos);
-				m_EditorCtrl.SetEndSelection(EndLinePos);
-				m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-			}
-		}
+		Msg::Show("Editor.Input.Empty");
+		return;
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+	const int posX = AppUtils::CStringToInt(dlg.m_strPositionX);
+	if (posX < 0)
+	{
+		Msg::Show("Editor.Input.PositionNegative");
+		return;
+	}
+	const CString what = dlg.m_strInsertWhat;
+	const BOOL bFromEnd = dlg.m_bInsertFromLineEnd;
+	EditCommandLines([&](std::vector<CString>& lines)
+	{
+		for (CString& line : lines)
+		{
+			const int n = line.GetLength();
+			const int p = bFromEnd ? (std::max)(0, n - posX) : (std::min)(posX, n); // a short line gets it at its end (start)
+			line.Insert(p, what);
+		}
+	});
 }
 
 void CEditorView::OnEditConvertToInvertCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
+	TransformSelections([](const CString& s)
 	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		int nPos = AppUtils::FindFirstCharacterNotOf(stSelectedScript, _T(" \t"));
-		if (nPos >= 0)
+		CString out(s);
+		for (int i = 0; i < out.GetLength(); ++i)
 		{
-			AppUtils::ToInvertCase(strSTD);
-			m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
+			const TCHAR c = out[i];
+			if (IsCharUpper(c)) out.SetAt(i, MapLetterCase(CString(c), LCMAP_LOWERCASE)[0]);
+			else if (IsCharLower(c)) out.SetAt(i, MapLetterCase(CString(c), LCMAP_UPPERCASE)[0]);
 		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+		return out;
+	});
 }
 
 void CEditorView::OnEditConvertToRandomCase()
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-	if (!stSelectedScript.IsEmpty())
+	TransformSelections([](const CString& s)
 	{
-		std::wstring strSTD = AppUtils::CStringToWStd(stSelectedScript);
-		int nPos = AppUtils::FindFirstCharacterNotOf(stSelectedScript, _T(" \t"));
-		if (nPos >= 0)
+		static std::mt19937 rng{ std::random_device{}() };
+		CString out(s);
+		for (int i = 0; i < out.GetLength(); ++i)
 		{
-			AppUtils::ToRandomCase(strSTD);
-			m_EditorCtrl.ReplaceSelectionWithText(AppUtils::WStdToCString(strSTD));
+			if (!IsCharAlpha(out[i])) continue;
+			out.SetAt(i, MapLetterCase(CString(out[i]), (rng() & 1) ? LCMAP_UPPERCASE : LCMAP_LOWERCASE)[0]);
 		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+		return out;
+	});
 }
 
 void CEditorView::OnEditOpenFromSelection()
@@ -8977,6 +6545,22 @@ void CEditorView::OnEditOpenFromSelection()
 			AppUtils::CreateDocumentFromFile(stSelectedScript);
 		}
 	}
+}
+
+void CEditorView::OnMarkdownOpenPreview()
+{
+	CEditorDoc* pDoc = GetEditorDocument();
+	if (!MarkdownPreview::IsMarkdownDocument(pDoc))
+	{
+		Msg::Status("Markdown.Preview.NotMarkdown");
+		return;
+	}
+	MarkdownPreview::OpenPreview(pDoc);
+}
+
+void CEditorView::OnUpdateMarkdownOpenPreview(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(MarkdownPreview::IsMarkdownDocument(GetEditorDocument()));
 }
 
 void CEditorView::OnEditRevealFromSelection()
@@ -9026,84 +6610,127 @@ void CEditorView::OnUpdateStartMoniterFile(CCmdUI * pCmdUI)
 	pCmdUI->SetCheck(m_bToggleMoniterFileRealTime);
 }
 
-void CEditorView::ChangeUserLexer(const CString& strLexerName)
+void CEditorView::SetLanguageMode(const CString& strLanguageId)
 {
-	if (strLexerName.IsEmpty())
+	if (strLanguageId.IsEmpty())
+	{
 		m_EditorCtrl.DisableUserLexer();
-	else
-		m_EditorCtrl.EnableUserLexer(strLexerName);
-	m_EditorCtrl.InitilizeSetting(GetLanguageDatabase());
-}
-
-void CEditorView::OnEnableUserLexerLexerCPP()
-{
-	ChangeUserLexer(_T("cpp"));
-}
-
-void CEditorView::OnEnableUserLexerLexerPython()
-{
-	ChangeUserLexer(_T("python"));
-}
-
-void CEditorView::OnEnableUserLexerLexerHtmlXml()
-{
-	ChangeUserLexer(_T("hypertext"));
-}
-
-void CEditorView::OnEnableUserLexerLexerBashBatch()
-{
-	ChangeUserLexer(_T("batch"));
-}
-
-void CEditorView::OnEnableUserLexerLexerVBPascal()
-{
-	ChangeUserLexer(_T("vb"));
-}
-
-void CEditorView::OnDisableUserLexer()
-{
-	ChangeUserLexer(_T(""));
-}
-
-void CEditorView::OnAddLexerForFileExtension()
-{
-	const CString syntaxHighlightUserDataPath = PathUtils::GetSyntaxHighlightUserDataPath();
-	if (PathFileExists(syntaxHighlightUserDataPath))
-	{
-		AppUtils::CreateDocumentFromFile(syntaxHighlightUserDataPath);
+		m_EditorCtrl.DetectFileLexer(m_pDocument ? m_pDocument->GetPathName() : CString());
 	}
 	else
 	{
-		AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] \"%s\" does not exist!\n"), syntaxHighlightUserDataPath);
+		m_EditorCtrl.EnableUserLexer(strLanguageId);
+		// recently used languages (most recent first, 8 entries)
+		CString recent = strLanguageId;
+		int pos = 0, count = 1;
+		CString old = AppSettingMgr.m_strRecentLanguages;
+		for (CString token = old.Tokenize(_T(";"), pos); !token.IsEmpty() && count < 8; token = old.Tokenize(_T(";"), pos))
+			if (token.CompareNoCase(strLanguageId) != 0) { recent += _T(";") + token; ++count; }
+		AppSettingMgr.m_strRecentLanguages = recent;
+	}
+	m_EditorCtrl.InitilizeSetting(GetLanguageDatabase()); // styles only: the text and the undo history are not modified
+	m_czLexerFromFile.Empty();
+	DetectCurrentDocLanguage();
+}
+
+void CEditorView::RefreshAllEditorSyntax()
+{
+	MarkdownPreview::OnSettingsChanged(); // code blocks of Markdown previews use the syntax colors
+	TextCompare::OnSettingsChanged();     // comparisons use the syntax colors
+	for (auto pDoc : AppUtils::GetAllDocumentTypes(DOCUMENT_TYPE::DOC_EDITOR))
+	{
+		POSITION pos = pDoc->GetFirstViewPosition();
+		while (pos)
+		{
+			CEditorView* pView = dynamic_cast<CEditorView*>(pDoc->GetNextView(pos));
+			if (!pView) continue;
+			// file associations may have changed: re-detect documents without a manual language mode
+			if (!pView->m_EditorCtrl.IsUserLanguageMode() && pDoc->GetPathName().GetLength())
+			{
+				pView->m_EditorCtrl.DetectFileLexer(pDoc->GetPathName());
+			}
+			pView->m_EditorCtrl.InitilizeSetting(pView->GetLanguageDatabase());
+			pView->m_czLexerFromFile.Empty();
+			pView->DetectCurrentDocLanguage();
+		}
 	}
 }
 
-void CEditorView::ChangeToEditorReadOnly()
+BOOL CEditorView::GetAutoClosingPair(int ch, int& closer)
 {
-	m_EditorCtrl.SetReadOnlyEditor(TRUE);
-	CMainFrame* pFrame = AppUtils::GetMainFrame();
-	if (!pFrame) return;
-	pFrame->PostMessage(WM_COMMAND, (WPARAM)UMW_SET_READ_ONLY_TAB_MDI);
-	pFrame->PostMessage(WM_COMMAND, (WPARAM)UMW_SET_COLOR_ACTIVE_TAB_MDI);
+	const Syntax::LanguageDefinition* pLanguage = m_EditorCtrl.GetSyntaxLanguage();
+	if (!pLanguage)
+	{
+		closer = ch == '(' ? ')' : ch == '[' ? ']' : ch == '{' ? '}' : (ch == '"' || ch == '\'') ? ch : 0;
+		return closer != 0;
+	}
+	closer = 0;
+	for (const auto& pair : pLanguage->autoClosingPairs)
+		if (pair.first.size() == 1 && pair.second.size() == 1 && static_cast<unsigned char>(pair.first[0]) == ch)
+			closer = static_cast<unsigned char>(pair.second[0]);
+	if (!closer) return FALSE;
+	// no auto-closing inside comments and strings (the typed character is at caret - 1)
+	if (!pLanguage->lexer.empty())
+	{
+		const int nPos = m_EditorCtrl.GetCurrentPosition() - 1;
+		if (nPos > 0)
+		{
+			const int nStyle = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETSTYLEAT, nPos - 1)) & 0xFF;
+			const std::string category = SyntaxEngineMgr.CategoryOfStyle(SyntaxEngineMgr.GetLexerInfo(pLanguage->lexer), nStyle);
+			if (category.compare(0, 7, "comment") == 0 || (category.compare(0, 6, "string") == 0 && closer != ch)) return FALSE;
+		}
+	}
+	return TRUE;
 }
 
-void CEditorView::DisableAllDocumemtReadOnly()
+void CEditorView::OnLanguageModeSelect()
 {
-	CMainFrame* pFrame = AppUtils::GetMainFrame();
-	if (!pFrame) return;
-	pFrame->PostMessage(WM_COMMAND, (WPARAM)UMW_DISABLE_ALL_READ_ONLY_TAB_MDI);
-	pFrame->PostMessage(WM_COMMAND, (WPARAM)UMW_SET_COLOR_ACTIVE_TAB_MDI);
-}
-
-void CEditorView::OnBuildSource()
-{
+	if (!SyntaxEngineMgr.IsReady())
+	{
+		Msg::Show("Syntax.Config.Missing");
+		return;
+	}
+	const CString strPath = m_pDocument ? m_pDocument->GetPathName() : CString();
+	CLanguageModeDlg dlg(m_EditorCtrl.GetLanguageId(), PathUtils::GetFilenameFromPath(strPath), this);
+	if (dlg.DoModal() != IDOK) return;
+	switch (dlg.m_Action)
+	{
+	case CLanguageModeDlg::Action::SelectLanguage:
+		SetLanguageMode(dlg.m_strSelectedId);
+		break;
+	case CLanguageModeDlg::Action::AutoDetect:
+		SetLanguageMode(CString());
+		break;
+	case CLanguageModeDlg::Action::ConfigureAssociation:
+	{
+		// permanent internal association: extension (or exact file name when there is no extension)
+		CString name = PathUtils::GetFilenameFromPath(strPath);
+		const int dot = name.ReverseFind(_T('.'));
+		const CString key = dot > 0 ? name.Mid(dot).MakeLower() : name;
+		if (key.IsEmpty()) { Msg::Show("Syntax.Association.Unsaved"); return; }
+		auto associations = SyntaxEngineMgr.UserAssociations();
+		associations[Syntax::ToUtf8(key)] = Syntax::ToUtf8(dlg.m_strSelectedId);
+		if (!SyntaxEngineMgr.SaveUserAssociations(associations)) { Msg::Show("Syntax.Association.SaveFailed"); return; }
+		SetLanguageMode(CString()); // re-detect with the new association
+		Log::Writef(Log::Level::Info, Log::Component::Syntax, _T("\"%s\" files are now opened as %s"), key.GetString(), dlg.m_strSelectedId.GetString());
+		break;
+	}
+	case CLanguageModeDlg::Action::OpenConfiguration:
+	{
+		CSyntaxConfigDlg config(dlg.m_strSelectedId.IsEmpty() ? m_EditorCtrl.GetLanguageId() : dlg.m_strSelectedId, this);
+		config.DoModal();
+		break;
+	}
+	default:
+		break;
+	}
 }
 
 void CEditorView::OnToolCreateGUID()
 {
 	CString strID = OSUtils::GetGUIDGlobal();
-	CString strResultText = AfxCStringFormat(_T("> [GUID Generator] result: %s"), strID);
-	LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strResultText, BasicColors::orange);
+	CString strResultText = AfxCStringFormat(_T("Generated GUID: %s"), strID);
+	Log::Write(Log::Level::Info, Log::Component::Editor, strResultText);
 }
 
 void CEditorView::OnToolCreateMd5()
@@ -9111,12 +6738,12 @@ void CEditorView::OnToolCreateMd5()
 	CString strSelectedText = m_EditorCtrl.GetSelectedText();
 	if (strSelectedText.IsEmpty())
 	{
-		AfxMessageBox(_T("[Generator Error] Text selection is empty."));
+		Msg::Show("Tools.Generator.NoSelection");
 		return;
 	}
 	CString strConvertedText = AppUtils::WStdToCString(md5_digest(AppUtils::CStringToStd(strSelectedText)));
-	CString strResultText = AfxCStringFormat(_T("> [MD5 Generator] result: %s"), strConvertedText);
-	LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strResultText, BasicColors::orange);
+	CString strResultText = AfxCStringFormat(_T("MD5: %s"), strConvertedText);
+	Log::Write(Log::Level::Info, Log::Component::Editor, strResultText);
 }
 
 void CEditorView::OnToolCreateCRC()
@@ -9124,12 +6751,12 @@ void CEditorView::OnToolCreateCRC()
 	CString strSelectedText = m_EditorCtrl.GetSelectedText();
 	if (strSelectedText.IsEmpty())
 	{
-		AfxMessageBox(_T("[Generator Error] Text selection is empty."));
+		Msg::Show("Tools.Generator.NoSelection");
 		return;
 	}
 	CString strConvertedText = AppUtils::IntToCString(crc32_generate(AppUtils::CStringToStd(strSelectedText)));
-	CString strResultText = AfxCStringFormat(_T("> [CRC32 Generator] result: %s"), strConvertedText);
-	LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strResultText, BasicColors::orange);
+	CString strResultText = AfxCStringFormat(_T("CRC32: %s"), strConvertedText);
+	Log::Write(Log::Level::Info, Log::Component::Editor, strResultText);
 }
 
 void CEditorView::OnToolCreateSha256()
@@ -9137,12 +6764,12 @@ void CEditorView::OnToolCreateSha256()
 	CString strSelectedText = m_EditorCtrl.GetSelectedText();
 	if (strSelectedText.IsEmpty())
 	{
-		AfxMessageBox(_T("[Generator Error] Text selection is empty."));
+		Msg::Show("Tools.Generator.NoSelection");
 		return;
 	}
 	CString strConvertedText = AppUtils::WStdToCString(sha256_hash(AppUtils::CStringToStd(strSelectedText)));
-	CString strResultText = AfxCStringFormat(_T("> [SHA256 Generator] result: %s"), strConvertedText);
-	LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strResultText, BasicColors::orange);
+	CString strResultText = AfxCStringFormat(_T("SHA-256: %s"), strConvertedText);
+	Log::Write(Log::Level::Info, Log::Component::Editor, strResultText);
 }
 
 void CEditorView::OnToolCreateSha1()
@@ -9150,51 +6777,34 @@ void CEditorView::OnToolCreateSha1()
 	CString strSelectedText = m_EditorCtrl.GetSelectedText();
 	if (strSelectedText.IsEmpty())
 	{
-		AfxMessageBox(_T("[Generator Error] Text selection is empty."));
+		Msg::Show("Tools.Generator.NoSelection");
 		return;
 	}
 	CString strConvertedText = AppUtils::StdToCString(sha1_hash(AppUtils::CStringToStd(strSelectedText)));
-	CString strResultText = AfxCStringFormat(_T("> [SHA1 Generator] result: %s"), strConvertedText);
-	LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strResultText, BasicColors::orange);
+	CString strResultText = AfxCStringFormat(_T("SHA-1: %s"), strConvertedText);
+	Log::Write(Log::Level::Info, Log::Component::Editor, strResultText);
 }
 
 void CEditorView::OnOptionsGenerateTimeDate()
 {
 	CString strCurrentTime = OSUtils::DateToCStringABDHMSY(OSUtils::GetCurrentTimeEx());
-	CString strResultText = AfxCStringFormat(_T("> [Timedate Generator] result: %s"), strCurrentTime);
-	LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strResultText, BasicColors::orange);
+	CString strResultText = AfxCStringFormat(_T("Inserted date and time: %s"), strCurrentTime);
+	Log::Write(Log::Level::Info, Log::Component::Editor, strResultText);
 }
 
 void CEditorView::ConvertSlash(int option)
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
+	// 0 \ to /, 1 / to \, 2 \ to \\; in the selection, else in the whole file
+	auto convert = [option](CString& s)
 	{
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
-		{
-			if (option == 0)
-				stScript.Replace(_T("\\"), _T("/"));
-			if (option == 1)
-				stScript.Replace(_T("/"), _T("\\"));
-			if (option == 2)
-				stScript.Replace(_T("\\"), _T("\\\\"));
-			m_EditorCtrl.SetTextToEditor(stScript);
-		}
-		else
-		{
-			if (option == 0)
-				stSelectedScript.Replace(_T("\\"), _T("/"));
-			if (option == 1)
-				stSelectedScript.Replace(_T("/"), _T("\\"));
-			if (option == 2)
-				stSelectedScript.Replace(_T("\\"), _T("\\\\"));
-			m_EditorCtrl.ReplaceSelectionWithText(stSelectedScript);
-		}
-	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
+		if (option == 0) s.Replace(_T("\\"), _T("/"));
+		else if (option == 1) s.Replace(_T("/"), _T("\\"));
+		else if (option == 2) s.Replace(_T("\\"), _T("\\\\"));
+	};
+	if (!m_EditorCtrl.IsSelectionEmpty())
+		TransformSelections([&](const CString& s) { CString out(s); convert(out); return out; });
+	else
+		EditCommandLines([&](std::vector<CString>& lines) { for (CString& line : lines) convert(line); });
 }
 
 void CEditorView::OnOptionsConvertBackSlashToForwardSlash()
@@ -9214,108 +6824,49 @@ void CEditorView::OnOptionsConvertBackSlashToDoubleSlash()
 
 void CEditorView::DoConvertTextFormat(CONVERT_TEXT_FORMAT formatText, BOOL bEncode)
 {
-	int nVisualLine = m_EditorCtrl.GetFirstVisibleLine();
-	CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
+	if (m_EditorCtrl.IsReadOnlyEditor()) return;
+	// the selection, else the whole file
+	const BOOL bSelection = !m_EditorCtrl.IsSelectionEmpty();
+	const Sci_Position start = bSelection ? m_EditorCtrl.DoCommand(SCI_GETSELECTIONSTART) : 0;
+	const Sci_Position end = bSelection ? m_EditorCtrl.DoCommand(SCI_GETSELECTIONEND) : m_EditorCtrl.DoCommand(SCI_GETLENGTH);
+	if (end <= start) return;
+	CString strText;
+	m_EditorCtrl.GetTextRange(strText, static_cast<size_t>(start), static_cast<size_t>(end));
+	CString strResult;
+	if (bEncode)
 	{
-		m_EditorCtrl.BeginUndoTransactions();
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		BOOL bReplaceSelection = TRUE;
-		if (stSelectedScript.IsEmpty())
-		{
-			bReplaceSelection = FALSE;
-			stSelectedScript = stScript;
-		}
-		if (bEncode)
-		{
-			if (formatText == CONVERT_TEXT_FORMAT::BASE64_TYPE)
-			{
-				CString strConvertedText = AppUtils::StdToCString(base64_encode(AppUtils::CStringToStd(stSelectedScript)));
-				if (bReplaceSelection == FALSE)  
-					m_EditorCtrl.SetTextToEditor(strConvertedText);
-				else
-					m_EditorCtrl.ReplaceSelectionWithText(strConvertedText);
-			}
-			else if (formatText == CONVERT_TEXT_FORMAT::HEXA_TYPE)
-			{
-				CString strConvertedText = AppUtils::StdToCString(hexa_encode(AppUtils::CStringToStd(stSelectedScript)));
-				if (bReplaceSelection == FALSE) 
-					m_EditorCtrl.SetTextToEditor(strConvertedText);
-				else
-					m_EditorCtrl.ReplaceSelectionWithText(strConvertedText);
-			}
-			else if (formatText == CONVERT_TEXT_FORMAT::DECIMAL_TYPE)
-			{
-				CString strConvertedText = AppUtils::StdToCString(decimal_encode(AppUtils::CStringToStd(stSelectedScript)));
-				if (bReplaceSelection == FALSE) 
-					m_EditorCtrl.SetTextToEditor(strConvertedText);
-				else
-					m_EditorCtrl.ReplaceSelectionWithText(strConvertedText);
-			}
-			else if (formatText == CONVERT_TEXT_FORMAT::BINARY_TYPE)
-			{
-				CString strConvertedText = AppUtils::StdToCString(binary_encode(AppUtils::CStringToStd(stSelectedScript)));
-				if (bReplaceSelection == FALSE) 
-					m_EditorCtrl.SetTextToEditor(strConvertedText);
-				else
-					m_EditorCtrl.ReplaceSelectionWithText(strConvertedText);
-			}
-			else if (formatText == CONVERT_TEXT_FORMAT::OCTA_TYPE)
-			{
-				CString strConvertedText = AppUtils::StdToCString(octa_encode(AppUtils::CStringToStd(stSelectedScript)));
-				if (bReplaceSelection == FALSE) 
-					m_EditorCtrl.SetTextToEditor(strConvertedText);
-				else
-					m_EditorCtrl.ReplaceSelectionWithText(strConvertedText);
-			}
-		}
-		else
-		{
-			if (formatText == CONVERT_TEXT_FORMAT::BASE64_TYPE)
-			{
-				CString strConvertedText = AppUtils::StdToCString(base64_decode(AppUtils::CStringToStd(stSelectedScript)));
-				if (bReplaceSelection == FALSE) 
-					m_EditorCtrl.SetTextToEditor(strConvertedText);
-				else
-					m_EditorCtrl.ReplaceSelectionWithText(strConvertedText);
-			}
-			else if (formatText == CONVERT_TEXT_FORMAT::HEXA_TYPE)
-			{
-				CString strConvertedText = AppUtils::StdToCString(hexa_decode(AppUtils::CStringToStd(stSelectedScript)));
-				if (bReplaceSelection == FALSE) 
-					m_EditorCtrl.SetTextToEditor(strConvertedText);
-				else
-					m_EditorCtrl.ReplaceSelectionWithText(strConvertedText);
-			}
-			else if (formatText == CONVERT_TEXT_FORMAT::DECIMAL_TYPE)
-			{
-				CString strConvertedText = AppUtils::StdToCString(decimal_decode(AppUtils::CStringToStd(stSelectedScript)));
-				if (bReplaceSelection == FALSE) 
-					m_EditorCtrl.SetTextToEditor(strConvertedText);
-				else
-					m_EditorCtrl.ReplaceSelectionWithText(strConvertedText);
-			}
-			else if (formatText == CONVERT_TEXT_FORMAT::BINARY_TYPE)
-			{
-				CString strConvertedText = AppUtils::StdToCString(binary_decode(AppUtils::CStringToStd(stSelectedScript)));
-				if (bReplaceSelection == FALSE) 
-					m_EditorCtrl.SetTextToEditor(strConvertedText);
-				else
-					m_EditorCtrl.ReplaceSelectionWithText(strConvertedText);
-			}
-			else if (formatText == CONVERT_TEXT_FORMAT::OCTA_TYPE)
-			{
-				CString strConvertedText = AppUtils::StdToCString(octa_decode(AppUtils::CStringToStd(stSelectedScript)));
-				if (bReplaceSelection == FALSE) 
-					m_EditorCtrl.SetTextToEditor(strConvertedText);
-				else
-					m_EditorCtrl.ReplaceSelectionWithText(strConvertedText);
-			}
-		}
-		m_EditorCtrl.EndUndoTransactions();
+		// the text as UTF-8 bytes
+		const std::string bytes = CT2A(strText, CP_UTF8).m_psz;
+		strResult = AppUtils::StdToCString(EncodeTextBytes(formatText, bytes, CT2A(m_EditorCtrl.GetEOLCString()).m_psz));
 	}
-	m_EditorCtrl.SetFirstVisibleLine(nVisualLine);
+	else
+	{
+		std::string bytes;
+		if (!DecodeTextBytes(formatText, std::string(CT2A(strText, CP_UTF8).m_psz), bytes))
+		{
+			Msg::Show("Editor.Convert.Invalid", { { L"format", TextFormatName(formatText) } });
+			return;
+		}
+		if (bytes.find('\0') != std::string::npos)
+		{
+			Msg::Show("Editor.Convert.NotText");
+			return;
+		}
+		// UTF-8 when the bytes are valid UTF-8, else the Windows code page
+		const UINT codePage = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.c_str(), static_cast<int>(bytes.size()), NULL, 0) > 0 || bytes.empty() ? CP_UTF8 : CP_ACP;
+		strResult = CString(CA2W(bytes.c_str(), codePage));
+	}
+	if (strResult == strText) return;
+	const int nFirstVisible = m_EditorCtrl.GetFirstVisibleLine();
+	CT2A utf8(strResult, CP_UTF8);
+	const Sci_Position nBytes = static_cast<Sci_Position>(strlen(utf8.m_psz));
+	m_EditorCtrl.DoCommand(SCI_BEGINUNDOACTION);
+	m_EditorCtrl.DoCommand(SCI_SETTARGETRANGE, start, end);
+	m_EditorCtrl.DoCommand(SCI_REPLACETARGET, nBytes, reinterpret_cast<LPARAM>(utf8.m_psz));
+	m_EditorCtrl.DoCommand(SCI_ENDUNDOACTION);
+	if (bSelection) m_EditorCtrl.DoCommand(SCI_SETSEL, start, start + nBytes);
+	else m_EditorCtrl.DoCommand(SCI_GOTOPOS, 0);
+	m_EditorCtrl.SetFirstVisibleLine(nFirstVisible);
 }
 
 void CEditorView::OnOptionsEncodeToBase64()
@@ -9382,7 +6933,7 @@ void CEditorView::OnOptionsDeleteRightWord()
 
 void CEditorView::OnOptionsDeleteToBeginLine()
 {
-	m_EditorCtrl.DoCommand(SCI_DELLINERIGHT);
+	m_EditorCtrl.DoCommand(SCI_DELLINELEFT);
 	m_EditorCtrl.SetFocus();
 }
 
@@ -9423,85 +6974,6 @@ void CEditorView::OnOptionsSplitSelectionIntoLines()
 	}
 }
 
-void CEditorView::OnOptionsSelectionAddPreviousLine()
-{
-	if (m_EditorCtrl.GetSelectionNumber() == SINGLE_SELECTION)
-	{
-		m_LineMultipleCaretsBuffer.clear();
-		m_nOriginalMultiCaretColumn = m_EditorCtrl.GetCurrentColumn();
-	}
-	int lCurrentLine = m_EditorCtrl.GetCurrentLine();
-	m_LineMultipleCaretsBuffer.push_back(lCurrentLine);
-	for (auto const& line : m_LineMultipleCaretsBuffer)
-	{
-		if (lCurrentLine == line)
-		{
-			lCurrentLine = *std::min_element(m_LineMultipleCaretsBuffer.begin(), m_LineMultipleCaretsBuffer.end());
-			break;
-		}
-	}
-	int lPreviousLineStartPos = m_EditorCtrl.GetLineStartPosition(lCurrentLine - 2);
-	int lPreviousLineEndPos = m_EditorCtrl.GetLineEndPosition(lCurrentLine - 2);
-	if (m_nOriginalMultiCaretColumn > 0)
-	{
-		while (true)
-		{
-			lPreviousLineStartPos++;
-			if (lPreviousLineStartPos >= lPreviousLineEndPos)
-			{
-				lPreviousLineStartPos = lPreviousLineEndPos;
-				break;
-			}
-			int lColumn = m_EditorCtrl.GetColumnAtPosition(lPreviousLineStartPos);
-			if (lColumn == m_nOriginalMultiCaretColumn) break;
-		}
-	}
-	m_EditorCtrl.DoCommand(SCI_ADDSELECTION, lPreviousLineStartPos, lPreviousLineStartPos);
-	m_EditorCtrl.SetLineCenterBackwardDisplay(lCurrentLine - 2);
-	m_EditorCtrl.SetFocus();
-}
-
-void CEditorView::OnOptionsSelectionAddNextLine()
-{
-	if (m_EditorCtrl.GetSelectionNumber() == SINGLE_SELECTION)
-	{
-		m_LineMultipleCaretsBuffer.clear();
-		m_nOriginalMultiCaretColumn = m_EditorCtrl.GetCurrentColumn();
-	}
-	int lCurrentLine = m_EditorCtrl.GetCurrentLine();
-	m_LineMultipleCaretsBuffer.push_back(lCurrentLine);
-	for (auto const& line : m_LineMultipleCaretsBuffer)
-	{
-		if (lCurrentLine == line)
-		{
-			lCurrentLine = *std::max_element(m_LineMultipleCaretsBuffer.begin(), m_LineMultipleCaretsBuffer.end());
-			break;
-		}
-	}
-	int llNextStartPos = m_EditorCtrl.GetLineStartPosition(lCurrentLine);
-	int lNextLineEndPos = m_EditorCtrl.GetLineEndPosition(lCurrentLine);
-	if (m_nOriginalMultiCaretColumn > 0)
-	{
-		while (true)
-		{
-			llNextStartPos++;
-			if (llNextStartPos >= lNextLineEndPos)
-			{
-				llNextStartPos = lNextLineEndPos;
-				break;
-			}
-			int lColumn = m_EditorCtrl.GetColumnAtPosition(llNextStartPos);
-			if (lColumn == m_nOriginalMultiCaretColumn) break;
-		}
-	}
-	if (llNextStartPos <= m_EditorCtrl.GetTextLength() && lCurrentLine != m_EditorCtrl.GetLineEnd() + 1)
-	{
-		m_EditorCtrl.DoCommand(SCI_ADDSELECTION, llNextStartPos, llNextStartPos);
-		m_EditorCtrl.SetLineCenterKeepView(lCurrentLine);
-	}
-	m_EditorCtrl.SetFocus();
-}
-
 void CEditorView::OnOptionsSelectionInvert()
 {
 	int nSelNumber = m_EditorCtrl.GetSelectionNumber();
@@ -9523,83 +6995,62 @@ void CEditorView::OnOptionsSelectionInvert()
 	}
 	else if (nSelNumber > 1)
 	{
-		AfxMessageBox(_T("Invert selection only support for single selection."), MB_ICONINFORMATION);
+		Msg::Show("Editor.Selection.InvertSingle");
 	}
 	m_EditorCtrl.SetFocus();
 }
 
 void CEditorView::TextAlignment(CTextAlignment::Alignment option)
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stScript, strNewScripts;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
+	// each line on its own (a line longer than the page width is wrapped); the selected lines, else every line
+	CTextAlignment textAlignment;
+	if (EditCommandLines([&](std::vector<CString>& lines)
 	{
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
+		std::vector<CString> out;
+		for (const CString& line : lines)
 		{
-			std::vector<CString> listLine;
-			listLine.reserve(m_EditorCtrl.GetLineCount());
-			AppUtils::SplitFileContent(stScript, m_EditorCtrl.GetEOLCString(), listLine);
-			CTextAlignment textAlignment;
-			for (const auto& line : listLine)
-			{
-				CString strAlignedText = AppUtils::WStdToCString(textAlignment.AlignText(AppUtils::CStringToWStd(line), option,
-					AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())));
-				strNewScripts += strAlignedText + m_EditorCtrl.GetEOLCString();
-			}
-			m_EditorCtrl.SetTextToEditor(strNewScripts.Mid(0, strNewScripts.GetLength()));
+			const CString aligned = AppUtils::WStdToCString(textAlignment.AlignText(AppUtils::CStringToWStd(line), option, L"\n"));
+			for (const CString& l : AppUtils::SplitterCString(aligned, "\n")) out.push_back(l);
+			if (aligned.IsEmpty()) out.push_back(CString());
 		}
-		else
-		{
-			int lStartPos = m_EditorCtrl.GetSelectionStartPosition();
-			int lEndPos = m_EditorCtrl.GetSelectionEndPosition();
-			int lLineStart = m_EditorCtrl.GetLineFromPosition(lStartPos);
-			int lLineEnd = m_EditorCtrl.GetLineFromPosition(lEndPos);
-			int StartLinePos = m_EditorCtrl.GetLineStartPosition(lLineStart);
-			int EndLinePos = m_EditorCtrl.GetLineEndPosition(lLineEnd);
-			CTextAlignment textAlignment;
-			for (int i = lLineStart; i <= lLineEnd; ++i)
-			{
-				CString strCurLineText;
-				m_EditorCtrl.GetTextFromLine(i + 1, strCurLineText);
-				CString strAlignedText = AppUtils::WStdToCString(textAlignment.AlignText(AppUtils::CStringToWStd(strCurLineText), option,
-					AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())));
-				strNewScripts += strAlignedText + m_EditorCtrl.GetEOLCString();
-			}
-			m_EditorCtrl.SetStartSelection(StartLinePos);
-			m_EditorCtrl.SetEndSelection(EndLinePos);
-			m_EditorCtrl.ReplaceSelectionWithText(strNewScripts.Mid(0, strNewScripts.GetLength()));
-		}
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Line Alignment] Aligned line(s) with maximum length %d..."), AppSettingMgr.m_nPageAlignmentWidth);
+		lines.swap(out);
+	}))
+	{
+		Log::Writef(Log::Level::Info, Log::Component::Editor, _T("Aligned the lines to a maximum length of %d."), AppSettingMgr.m_nPageAlignmentWidth);
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
 }
 
 void CEditorView::TextAlignmentNotKeepLine(CTextAlignment::Alignment option)
 {
-	BACKUP_VISIBLE_EDITOR_STATE_EDIT
-	CString stScript;
-	m_EditorCtrl.GetText(stScript);
-	if (!stScript.IsEmpty())
+	// each paragraph (lines between blank lines) refilled to the page width; blank lines stay
+	CTextAlignment textAlignment;
+	if (EditCommandLines([&](std::vector<CString>& lines)
 	{
-		CTextAlignment textAlignment;
-		CString stSelectedScript = m_EditorCtrl.GetSelectedText();
-		if (stSelectedScript.IsEmpty())
+		std::vector<CString> out;
+		CString paragraph;
+		auto flush = [&]()
 		{
-			CString strAlignedText = AppUtils::WStdToCString(textAlignment.AlignText(AppUtils::CStringToWStd(stScript), option,
-				AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())));
-			m_EditorCtrl.SetTextToEditor(strAlignedText);
-		}
-		else
+			if (paragraph.IsEmpty()) return;
+			const CString aligned = AppUtils::WStdToCString(textAlignment.AlignText(AppUtils::CStringToWStd(paragraph), option, L"\n"));
+			for (const CString& l : AppUtils::SplitterCString(aligned, "\n")) out.push_back(l);
+			paragraph.Empty();
+		};
+		for (const CString& line : lines)
 		{
-			CString strAlignedText = AppUtils::WStdToCString(textAlignment.AlignText(AppUtils::CStringToWStd(stSelectedScript), option,
-				AppUtils::CStringToWStd(m_EditorCtrl.GetEOLCString())));
-			m_EditorCtrl.ReplaceSelectionWithText(strAlignedText);
+			CString t(line);
+			if (t.Trim().IsEmpty())
+			{
+				flush();
+				out.push_back(CString());
+			}
+			else paragraph += _T(' ') + line;
 		}
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> [File Alignment] Aligned line(s) with maximum length %d..."), AppSettingMgr.m_nPageAlignmentWidth);
+		flush();
+		lines.swap(out);
+	}))
+	{
+		Log::Writef(Log::Level::Info, Log::Component::Editor, _T("Aligned the lines to a maximum length of %d."), AppSettingMgr.m_nPageAlignmentWidth);
 	}
-	RESTORE_VISIBLE_EDITOR_STATE_EDIT
 }
 
 void CEditorView::OnOptionAlignLeft()
@@ -9676,20 +7127,7 @@ void CEditorView::OnOptionsSwapTwoSelections()
 	}
 	else
 	{
-		AfxMessageBox(_T("This operation need to have 2 selections!"));
-	}
-}
-
-void CEditorView::OpenFileLanguageConfig(const CString& czLexerName)
-{
-	CString languageSettingPath = PathUtils::GetLanguageSettingFilePath(czLexerName);
-	if (PathFileExists(languageSettingPath))
-	{
-		AppUtils::CreateDocumentFromFile(languageSettingPath);
-	}
-	else
-	{
-		AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] \"%s\" does not exist!\n"), languageSettingPath);
+		Msg::Show("Editor.Selection.NeedTwo");
 	}
 }
 
@@ -9744,117 +7182,24 @@ void CEditorView::OnUpdateTerminalRunSelectedText(CCmdUI * pCmdUI)
 	}
 }
 
-void CEditorView::OnOpenFileLanguageConfigCShape()
+void CEditorView::PasteInAllFiles(BOOL bAtStart)
 {
-	OpenFileLanguageConfig(_T("cs"));
+	// the clipboard text at the start (end) of every open file, this one too; read-only files are skipped.
+	// Each file's caret and selection stay where they were; one undo step per file.
+	const CString strText = GetClipboardPlainText();
+	if (strText.IsEmpty()) return;
+	AppUtils::SyncActionAllEditorDocuments([&](CEditorDoc* pDoc)
+	{
+		CEditorView* pView = pDoc ? pDoc->GetEditorView() : nullptr;
+		if (!pView) return;
+		CEditorCtrl* pEditor = pView->GetEditorCtrl();
+		if (!pEditor || pEditor->IsReadOnlyEditor()) return;
+		CT2A utf8(ToEditorLineBreaks(strText, pEditor->GetEOLCString()), CP_UTF8);
+		pEditor->DoCommand(SCI_INSERTTEXT, bAtStart ? 0 : pEditor->DoCommand(SCI_GETLENGTH), reinterpret_cast<LPARAM>(utf8.m_psz));
+	}, nullptr);
 }
 
-void CEditorView::OnOpenFileLanguageConfigJava()
+void CEditorView::OnUpdatePasteInAllFiles(CCmdUI* pCmdUI)
 {
-	OpenFileLanguageConfig(_T("java"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigAssembly()
-{
-	OpenFileLanguageConfig(_T("asm"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigBatch()
-{
-	OpenFileLanguageConfig(_T("bash"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigPascal()
-{
-	OpenFileLanguageConfig(_T("pascal"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigSQL()
-{
-	OpenFileLanguageConfig(_T("sql"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigPerl()
-{
-	OpenFileLanguageConfig(_T("perl"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigPHP()
-{
-	OpenFileLanguageConfig(_T("php"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigPowerShell()
-{
-	OpenFileLanguageConfig(_T("powershell"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigVerilog()
-{
-	OpenFileLanguageConfig(_T("verilog"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigRuby()
-{
-	OpenFileLanguageConfig(_T("ruby"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigGo()
-{
-	OpenFileLanguageConfig(_T("go"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigTCL()
-{
-	OpenFileLanguageConfig(_T("tcl"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigAutoIT()
-{
-	OpenFileLanguageConfig(_T("autoit"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigR()
-{
-	OpenFileLanguageConfig(_T("r"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigRust()
-{
-	OpenFileLanguageConfig(_T("rust"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigVisualBasic()
-{
-	OpenFileLanguageConfig(_T("vb"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigFreeBasic()
-{
-	OpenFileLanguageConfig(_T("freebasic"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigPython()
-{
-	OpenFileLanguageConfig(_T("python"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigHTML()
-{
-	OpenFileLanguageConfig(_T("html"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigCPP()
-{
-	OpenFileLanguageConfig(_T("cpp"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigJavaScript()
-{
-	OpenFileLanguageConfig(_T("javascript"));
-}
-
-void CEditorView::OnOpenFileLanguageConfigC()
-{
-	OpenFileLanguageConfig(_T("c"));
+	pCmdUI->Enable(::IsClipboardFormatAvailable(CF_UNICODETEXT));
 }

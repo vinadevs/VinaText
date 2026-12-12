@@ -7,6 +7,8 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
+#include "Log.h"
 // SHARED_HANDLERS can be defined in an ATL project implementing preview, thumbnail
 // and search filter handlers and allows sharing of document code with that project.
 #ifndef SHARED_HANDLERS
@@ -23,10 +25,14 @@
 #include "Editor.h"
 #include "AppSettings.h"
 #include "CodePageMFCDlg.h"
-#include "MultiThreadWorker.h"
 #include "RecentCloseFileManager.h"
 #include "FileBrowser.h"
 #include "TemporarySettings.h"
+#include "FileIO.h"
+#include "OSUtil.h"
+#include "MarkdownPreview.h"
+#include "TextCompare.h"
+#include "SessionSnapshot.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -39,16 +45,10 @@
 IMPLEMENT_DYNCREATE(CEditorDoc, CBaseDoc)
 
 BEGIN_MESSAGE_MAP(CEditorDoc, CBaseDoc)
+	ON_COMMAND(ID_FILE_SAVE_A_COPY_AS, OnFileSaveCopyAs)
+	ON_UPDATE_COMMAND_UI(ID_FILE_SAVE_A_COPY_AS, OnUpdateFileSaveCopyAs)
 	ON_COMMAND(ID_FILE_SAVE, OnFileSave)
 	ON_COMMAND(ID_FILE_SAVE_AS, OnFileSaveAs)
-	ON_COMMAND(ID_FILE_SAVE_ALL, OnFileSaveAll)
-	ON_COMMAND(ID_SAVE_ENCODING_ANSI, OnFileSaveASCII)
-	ON_COMMAND(ID_SAVE_ENCODING_UTF8, OnFileSaveUTF8)
-	ON_COMMAND(ID_SAVE_ENCODING_UTF16LE,OnFileSaveUTF16LE)
-	ON_COMMAND(ID_SAVE_ENCODING_UTF16BE, OnFileSaveUTF16BE)
-	ON_COMMAND(ID_SAVE_ENCODING_UTF32LE, OnFileSaveUTF32LE)
-	ON_COMMAND(ID_SAVE_ENCODING_UTF32BE, OnFileSaveUTF32BE)
-	ON_COMMAND(ID_FILE_SAVE_AS_ENCODING, OnFileSaveAsEncoding)
 END_MESSAGE_MAP()
 
 // CEditorDoc construction/destruction
@@ -63,10 +63,39 @@ CEditorDoc::CEditorDoc()
 
 CEditorDoc::~CEditorDoc()
 {
-	if (GetPathName().IsEmpty())
+	ReleaseUntitledNumber();
+}
+
+void CEditorDoc::AssignUntitledTitle()
+{
+	if (m_nUntitledNumber == 0) m_nUntitledNumber = AppSettingMgr.AcquireUntitledNumber();
+	// the view can be initialized again after the text changed (restored unsaved changes): the "*" stays
+	SetTitle(CAppSettings::UntitledTitle(m_nUntitledNumber) + (IsModified() ? _T("*") : _T("")));
+}
+
+void CEditorDoc::SetUntitledNumber(int nNumber)
+{
+	ReleaseUntitledNumber();
+	m_nUntitledNumber = AppSettingMgr.AcquireUntitledNumber(nNumber);
+	SetTitle(CAppSettings::UntitledTitle(m_nUntitledNumber) + (IsModified() ? _T("*") : _T("")));
+}
+
+void CEditorDoc::ReleaseUntitledNumber()
+{
+	if (m_nUntitledNumber != 0)
 	{
-		AppSettingMgr.RemoveDocumentUndefTitle(GetTitle());
+		AppSettingMgr.ReleaseUntitledNumber(m_nUntitledNumber);
+		m_nUntitledNumber = 0;
 	}
+}
+
+void CEditorDoc::SetPathName(LPCTSTR lpszPathName, BOOL bAddToMRU)
+{
+	// saved to a file (Save As, backup): the untitled number is free again
+	if (lpszPathName && *lpszPathName) ReleaseUntitledNumber();
+	CBaseDoc::SetPathName(lpszPathName, bAddToMRU);
+	MarkdownPreview::OnSourcePathChanged(this);
+	TextCompare::OnDocumentPathChanged(this);
 }
 
 CLanguageDatabase* CEditorDoc::GetDocLanguageDatabase() const
@@ -76,6 +105,18 @@ CLanguageDatabase* CEditorDoc::GetDocLanguageDatabase() const
 
 BOOL CEditorDoc::OnOpenDocument(LPCTSTR lpszPathName)
 {
+	// positions are 32-bit in the editor: refuse before a tab is created (nothing half-initialized)
+	WIN32_FILE_ATTRIBUTE_DATA attributes;
+	if (lpszPathName && ::GetFileAttributesExW(lpszPathName, GetFileExInfoStandard, &attributes))
+	{
+		const ULONGLONG nSize = (static_cast<ULONGLONG>(attributes.nFileSizeHigh) << 32) | attributes.nFileSizeLow;
+		const ULONGLONG MAX_EDITABLE = 2000ull * 1000 * 1000;
+		if (nSize > MAX_EDITABLE)
+		{
+			Msg::Show("File.Open.TooLarge", { { L"file", lpszPathName }, { L"size", AfxCStringFormat(_T("%.1f"), nSize / 1e9) } });
+			return FALSE;
+		}
+	}
 	if (!CBaseDoc::OnOpenDocument(lpszPathName))
 		return FALSE;
 	CEditorView* pView = GetEditorView();
@@ -89,38 +130,153 @@ BOOL CEditorDoc::OnOpenDocument(LPCTSTR lpszPathName)
 	return TRUE;
 }
 
+namespace
+{
+	// MFC autosave (restart manager / interval) writes "<autosave folder>\<32 hex digits>.<document file name>".
+	// Only that exact target is an autosave: the folder itself (%LOCALAPPDATA%) contains ordinary user files.
+	bool IsMfcAutosaveTarget(CDocument* pDoc, const CString& strPath)
+	{
+		CDataRecoveryHandler* pHandler = AfxGetApp()->GetDataRecoveryHandler();
+		if (!pHandler) return false;
+		CString strFolder = pHandler->GetAutosavePath();
+		strFolder.TrimRight(_T("\\/"));
+		const int nSlash = strPath.ReverseFind(_T('\\'));
+		if (strFolder.IsEmpty() || nSlash <= 0) return false;
+		if (strPath.Left(nSlash).CompareNoCase(strFolder) != 0) return false;
+		const CString strName = strPath.Mid(nSlash + 1);
+		if (strName.GetLength() < 34 || strName[32] != _T('.')) return false;
+		for (int i = 0; i < 32; ++i)
+		{
+			if (!_istxdigit(strName[i])) return false;
+		}
+		const CString strDocName = pHandler->GetDocumentListName(pDoc);
+		const int n = strDocName.ReverseFind(_T('\\'));
+		return strName.Mid(33).CompareNoCase(n >= 0 ? strDocName.Mid(n + 1) : strDocName) == 0;
+	}
+}
+
 BOOL CEditorDoc::OnSaveDocument(LPCTSTR lpszPathName)
 {
-	CDataRecoveryHandler* autohandler = AfxGetApp()->GetDataRecoveryHandler();
-	CString autosavepath = autohandler->GetAutosavePath();
-	if (CString(lpszPathName).Left(autosavepath.GetLength()).CompareNoCase(autosavepath) == 0)
-	{
-		// autosaving - just call the default
-		return CBaseDoc::OnSaveDocument(lpszPathName);
-	}
-	// customize save file
+	const CString strPath(lpszPathName);
+	m_bSaveCancelled = FALSE;
 	CEditorView *pEditorView = GetEditorView();
-	if (pEditorView != NULL)
+	CEditorCtrl* pEditor = pEditorView ? pEditorView->GetEditorCtrl() : nullptr;
+	if (!pEditor) return FALSE;
+
+	if (IsMfcAutosaveTarget(this, strPath))
 	{
-		CEditorCtrl* pEditor = pEditorView->GetEditorCtrl();
-		if (pEditor)
-		{
-			pEditor->SetEditorInitiationState(TRUE);
-			if (AppSettingMgr.m_bAutoAddNewLineAtTheEOF) {
-				if (pEditor->CanAddNewLineAtEOF()) {
-					pEditor->AppendText(pEditor->GetEOLCString(), pEditor->GetEOLCString().GetLength());
-				}
-			}
-		}
-		PreprocessSaveFile(lpszPathName);
-		BOOL bRet = pEditorView->SaveFileAndInitilizeEditor(lpszPathName);
-		if (bRet)
-		{
-			SetModifiedFlag(FALSE);
-		}
-		return bRet;
+		// autosave copy: the document keeps its path, save point and encoding
+		CString strError;
+		DWORD dwError = ERROR_SUCCESS;
+		const BOOL bOk = pEditor->WriteDocumentToFile(strPath, strError, dwError);
+		if (!bOk) Log::Writef(Log::Level::Error, Log::Component::FileIO, _T("%s - %s"), (LPCTSTR)strPath, (LPCTSTR)strError);
+		return bOk;
 	}
-	return FALSE;
+
+	// the file changed on disk since it was loaded or saved: ask before replacing the other version
+	if (strPath.CompareNoCase(GetPathName()) == 0 && pEditorView->IsFileChangedOnDisk(strPath))
+	{
+		if (IDYES != Msg::Show("File.Save.OverwriteChanged", { { L"file", strPath } }))
+		{
+			m_bSaveCancelled = TRUE;
+			return FALSE;
+		}
+	}
+
+	pEditor->SetEditorInitiationState(TRUE);
+	if (AppSettingMgr.m_bAutoAddNewLineAtTheEOF)
+	{
+		if (pEditor->CanAddNewLineAtEOF())
+		{
+			pEditor->AppendText(pEditor->GetEOLCString(), pEditor->GetEOLCString().GetLength());
+		}
+	}
+	const CString strTitleBefore = GetTitle();
+	PreprocessSaveFile(lpszPathName);
+	BOOL bRet = pEditorView->SaveFileAndInitilizeEditor(lpszPathName);
+	if (bRet)
+	{
+		SetModifiedFlag(FALSE);
+		MarkdownPreview::OnSourceSaved(this);
+		SessionSnapshot::Forget(this); // the changes are in the file now
+	}
+	else
+	{
+		SetTitle(strTitleBefore); // the document still belongs to its previous file
+	}
+	return bRet;
+}
+
+BOOL CEditorDoc::IsModified()
+{
+	if (CBaseDoc::IsModified()) return TRUE;
+	CEditorView* pView = GetEditorView();
+	return pView && pView->GetEditorCtrl() && pView->GetEditorCtrl()->HasPendingEncodingChange();
+}
+
+// Writes the document to another file; the document keeps its own file, modified state and encoding.
+void CEditorDoc::OnFileSaveCopyAs()
+{
+	CEditorCtrl* pEditor = GetEditorCtrl();
+	if (!pEditor) return;
+	CString strTitle = GetTitle();
+	strTitle.Replace(_T("*"), _T(""));
+	CEditSaveDialog dlg(FALSE, NULL, strTitle.Trim(), OFN_OVERWRITEPROMPT, PathUtils::GetDataBaseFileFilter());
+	const CString strFolder = PathFileExists(GetPathName()) ? PathUtils::GetContainerPath(GetPathName()) : CString();
+	if (!strFolder.IsEmpty()) dlg.m_ofn.lpstrInitialDir = strFolder;
+	dlg.m_ofn.lpstrTitle = _T("Save a Copy As");
+	if (dlg.DoModal() != IDOK) return;
+	const CString strPath = dlg.GetPathName();
+	if (strPath.IsEmpty()) return;
+	if (!GetPathName().IsEmpty() && FileIO::IsSameFile(strPath, GetPathName()))
+	{
+		Msg::Show("File.SaveCopy.SameFile");
+		return;
+	}
+	if (FindOtherDocumentForFile(strPath))
+	{
+		Msg::Show("File.SaveCopy.OpenElsewhere", { { L"file", strPath } });
+		return;
+	}
+	CString strError;
+	DWORD dwError = ERROR_SUCCESS;
+	if (pEditor->WriteDocumentToFile(strPath, strError, dwError))
+	{
+		Log::Writef(Log::Level::Info, Log::Component::FileIO, _T("%s"), (LPCTSTR)strPath);
+	}
+	else
+	{
+		Msg::Show("File.SaveCopy.Failed", { { L"file", strPath }, { L"reason", strError } });
+	}
+}
+
+void CEditorDoc::OnUpdateFileSaveCopyAs(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(GetEditorCtrl() != nullptr);
+}
+
+void CEditorDoc::ReportSaveFailure(const CString& strPath)
+{
+	if (m_bSaveCancelled) return; // the user chose not to save
+	CEditorCtrl* pEditor = GetEditorCtrl();
+	const DWORD dwError = pEditor ? pEditor->GetLastSaveWinError() : ERROR_SUCCESS;
+	if (dwError == ERROR_ACCESS_DENIED || dwError == ERROR_PRIVILEGE_NOT_HELD)
+	{
+		OSUtils::UseAdministrationHandler();
+		return;
+	}
+	const CString strError = pEditor ? pEditor->GetLastSaveError() : CString();
+	Msg::Show("File.Save.Failed", { { L"file", strPath }, { L"reason", strError } });
+}
+
+CDocument* CEditorDoc::FindOtherDocumentForFile(const CString& strPath) const
+{
+	for (CDocument* pDoc : AppUtils::GetAllDocuments())
+	{
+		if (pDoc == this || pDoc == nullptr || pDoc->GetPathName().IsEmpty()) continue;
+		if (FileIO::IsSameFile(pDoc->GetPathName(), strPath)) return pDoc;
+	}
+	return nullptr;
 }
 
 CEditorView* CEditorDoc::GetEditorView() const
@@ -154,10 +310,14 @@ void CEditorDoc::ReloadPreviewDocument(const CString & strFilePath)
 void CEditorDoc::OnCloseDocument()
 {
 	CString strPathName = GetPathName();
+	TextCompare::OnDocumentClosing(this);      // comparisons keep its last text (and its file, if any)
+	SessionSnapshot::Forget(this);            // closed without saving (kept when VinaText itself is closing)
+	MarkdownPreview::OnSourceClosing(this);   // its preview keeps the file (or closes with an unsaved document)
 	if (AppUtils::GetDocumentTypeCount(DOCUMENT_TYPE::DOC_ALL) == 1 && strPathName.IsEmpty() && !IsModified())
 	{
-		AppSettingMgr.RemoveDocumentUndefTitle(GetTitle());
-		SetTitle(AppSettingMgr.CreateDocumentUndefTitle());
+		// the last tab stays open as an empty document: smallest free number
+		ReleaseUntitledNumber();
+		AssignUntitledTitle();
 		return;
 	}
 	// clean up from mainframe
@@ -173,17 +333,8 @@ void CEditorDoc::OnCloseDocument()
 		{
 			if (!TemporarySettings.m_bIsClosingMainFrame)
 			{
-				if (pFrame->HasDebuggerDocument(this))
-				{
-					pFrame->RemoveDebuggerDocument(this);
-				}
 				// save recent data
 				RecentCloseMDITabManager.PushTab(strPathName);
-			}
-			// clean up from worker thread
-			if (strPathName.CompareNoCase(ThreadWorkerMgr.GetCurrentTask().strRunFromDocPath) == 0 && ThreadWorkerMgr.IsRunning())
-			{
-				ThreadWorkerMgr.StopThreadWorker();
 			}
 			AppSettingMgr.SaveRecentEditorCaretInfo(strPathName);
 		}
@@ -200,7 +351,7 @@ void CEditorDoc::OnFileSave()
 	if (!IsModified())
 	{
 		AppUtils::UpdateModifiedDocumentTitle(this, FALSE);
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Save File] Unmodified file..."));
+		Log::Writef(Log::Level::Info, Log::Component::FileIO, _T("The file has no changes to save."));
 		return;
 	}
 	CString strFileName = GetPathName();
@@ -244,10 +395,20 @@ void CEditorDoc::OnFileSaveAs()
 		CString strFileName = fdSaveAs.GetPathName();
 		if (strFileName.IsEmpty()) return;
 
-		// Close same name document before save
-		if (!PathFileExists(GetPathName()))
+		// the destination is open in another tab: close that tab first (it asks to save its own changes)
+		if (CDocument* pOther = FindOtherDocumentForFile(strFileName))
 		{
-			AppUtils::CloseDocumentByFilePath(strFileName);
+			if (IDYES != Msg::Show("File.SaveAs.ReplaceOpen", { { L"file", strFileName } }))
+			{
+				m_strSaveDocumentPath.Empty();
+				return;
+			}
+			AppUtils::CloseMDIDocument(pOther);
+			if (FindOtherDocumentForFile(strFileName))
+			{
+				m_strSaveDocumentPath.Empty(); // the other tab was kept open (Cancel)
+				return;
+			}
 		}
 
 		// Save document
@@ -261,7 +422,7 @@ void CEditorDoc::OnFileSaveAs()
 		}
 		else
 		{
-			OSUtils::UseAdministrationHandler();
+			ReportSaveFailure(strFileName);
 		}
 	}
 	m_strSaveDocumentPath.Empty();
@@ -270,42 +431,6 @@ void CEditorDoc::OnFileSaveAs()
 void CEditorDoc::OnFileSaveAll()
 {
 	AppUtils::SaveAllModifiedDocuments();
-}
-
-void CEditorDoc::OnFileSaveASCII()
-{
-	GetEditorCtrl()->SetSaveEncoding(TF_ANSI);
-	DoSaveDocument();
-}
-
-void CEditorDoc::OnFileSaveUTF8()
-{
-	GetEditorCtrl()->SetSaveEncoding(TF_UTF8);
-	DoSaveDocument();
-}
-
-void CEditorDoc::OnFileSaveUTF16LE()
-{
-	GetEditorCtrl()->SetSaveEncoding(TF_UTF16LE);
-	DoSaveDocument();
-}
-
-void CEditorDoc::OnFileSaveUTF16BE()
-{
-	GetEditorCtrl()->SetSaveEncoding(TF_UTF16BE);
-	DoSaveDocument();
-}
-
-void CEditorDoc::OnFileSaveUTF32LE()
-{
-	GetEditorCtrl()->SetSaveEncoding(TF_UTF32LE);
-	DoSaveDocument();
-}
-
-void CEditorDoc::OnFileSaveUTF32BE()
-{
-	GetEditorCtrl()->SetSaveEncoding(TF_UTF32BE);
-	DoSaveDocument();
 }
 
 void CEditorDoc::OnUpdateFileOSaveUTFASCII(CCmdUI * pCmdUI)
@@ -338,71 +463,17 @@ void CEditorDoc::OnUpdateFileSaveUTF32BE(CCmdUI * pCmdUI)
 	pCmdUI->Enable(GetEditorCtrl()->IsReadOnlyEditor());
 }
 
-void CEditorDoc::OnupdateFileSaveAsEncoding(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(GetEditorCtrl()->IsReadOnlyEditor());
-}
-
-void CEditorDoc::OnFileSaveAsEncoding()
-{
-	CCodePageMFCDlg dlg;
-	dlg.SetDlgModeReopen(FALSE);
-	if (IDOK == dlg.DoModal())
-	{
-		DoSaveDocument();
-	}
-}
-
-void CEditorDoc::OnFileBackUp()
-{
-	CString strFileName = GetPathName();
-	if (PathFileExists(strFileName))
-	{
-		// Save document
-		if (!OnSaveDocument(strFileName))
-		{
-			OSUtils::UseAdministrationHandler();
-		}
-	}
-	else
-	{
-		// Save it to appdata folder
-		OnFileSaveTemp();
-	}
-}
-
-void CEditorDoc::OnFileSaveTemp()
-{
-	// backup tab titles
-	CString strTitle = GetTitle();
-	// Save document to backup path
-	strTitle.Replace(_T("*"), _T(""));
-	CString strFileName = PathUtils::GetVinaTextBackUpPath() + strTitle + _T(" (autosaved)");
-	// Close same name document before save
-	if (!PathFileExists(GetPathName()))
-	{
-		AppUtils::CloseDocumentByFilePath(strFileName);
-	}
-	if (OnSaveDocument(strFileName))
-	{
-		SetPathName(strFileName);
-	}
-}
-
-void CEditorDoc::OnFileBackUpAll()
-{
-	AppUtils::BackupAllModifiedDocuments();
-}
-
 void CEditorDoc::DoSaveDocument()
 {
 	CString strFileName = GetPathName();
-	if (PathFileExists(strFileName))
+	CEditorView* pView = GetEditorView();
+	// a file deleted on disk but kept open is created again at its path
+	if (PathFileExists(strFileName) || (!strFileName.IsEmpty() && pView && pView->m_bFileMissingKept))
 	{
 		// Save document
 		if (!OnSaveDocument(strFileName))
 		{
-			OSUtils::UseAdministrationHandler();
+			ReportSaveFailure(strFileName);
 		}
 	}
 	else

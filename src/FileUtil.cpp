@@ -7,6 +7,9 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
+#include "OSUtil.h"
+#include "Log.h"
 #include "FileUtil.h"
 #include "AppUtil.h"
 
@@ -156,11 +159,11 @@ void CSVReader::SplitLine(CString& line, CStringArray& toks)
 // JSON reader
 
 JSonReader::JSonReader(const CString & strJsonFilePath, const std::string & strRootName)
-	: m_JsonFileStreamIn(strJsonFilePath)
+	: m_JsonFileStreamIn(strJsonFilePath), m_strFilePath(strJsonFilePath)
 {
 	if (m_JsonFileStreamIn.fail())
 	{
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Json Error] Can not load file %s..."), strJsonFilePath);
+		Log::Writef(Log::Level::Error, Log::Component::Settings, _T("Cannot load file %s"), strJsonFilePath);
 	}
 	m_strRootName = strRootName;
 }
@@ -240,7 +243,7 @@ BOOL JSonReader::LoadFile()
 	const char* json_end = picojson::parse(JsonValue, jsonsoure, jsonsoure + strlen(jsonsoure), &error);
 	if (!error.empty())
 	{
-		AfxMessageBox(_T("[Parse Json Error] ") + AppUtils::StdToCString(error));
+		Msg::Show("Settings.File.Invalid", { { L"file", m_strFilePath }, { L"error", AppUtils::StdToCString(error) } });
 		return FALSE;
 	}
 	m_JsonRootValue = JsonValue.get(m_strRootName);
@@ -259,7 +262,7 @@ JSonWriter::JSonWriter(const CString & strJsonFilePath, const std::string & strR
 {
 	if (m_JsonFileStreamOut.fail())
 	{
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Json Error] Can not load file %s..."), strJsonFilePath);
+		Log::Writef(Log::Level::Error, Log::Component::Settings, _T("Cannot load file %s"), strJsonFilePath);
 	}
 	m_strRootName = strRootName;
 }
@@ -320,9 +323,13 @@ CAppDataFile::CAppDataFile(const CString & strFilePath, const SERIALIZE_MODE & m
 	else if (mode == SERIALIZE_MODE::WRITE)
 		strMode = _T("wt");
 	errno_t err = _wfopen_s(&m_pFile, strFilePath, strMode);
-	if (!err)
+	if (err != 0 || !m_pFile)
 	{
-		LOG_OUTPUT_MESSAGE_LAST_ERROR();
+		// (the legacy code logged GetLastError() when the file had been opened, and nothing when it had not)
+		wchar_t szError[256] = {};
+		_wcserror_s(szError, _countof(szError), err);
+		Log::Writef(err == ENOENT && mode == SERIALIZE_MODE::READ ? Log::Level::Debug : Log::Level::Warning, Log::Component::Settings, _T("Cannot open %s: %s"), (LPCTSTR)strFilePath, szError);
+		m_pFile = NULL;
 	}
 }
 

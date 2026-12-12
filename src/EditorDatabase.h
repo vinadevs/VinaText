@@ -22,8 +22,6 @@ public:
 	void SetLanguageCommentStart(const CString& str);
 	void SetLanguageCommentEnd(const CString& str);
 	void SetLanguageAutoComplete(const CString& str);
-	void SetCompilerPath(const CString& str);
-	void SetDebuggerPath(const CString& str);
 
 	CString GetLanguageName() const;
 	CString GetLanguageExtension() const;
@@ -31,8 +29,6 @@ public:
 	CString GetLanguageCommentStart() const;
 	CString GetLanguageCommentEnd() const;
 	CString GetLanguageKeyWords() const;
-	CString GetCompilerPath() const;
-	CString GetDebuggerPath() const;
 
 private:
 	CString m_strLanguageName;
@@ -41,6 +37,4 @@ private:
 	CString m_strCommentStart;
 	CString m_strCommentEnd;
 	CString m_strKeyWords;
-	CString m_strCompilerPath;
-	CString m_steDebuggerPath;
 };

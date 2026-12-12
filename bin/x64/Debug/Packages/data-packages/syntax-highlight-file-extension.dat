@@ -45,7 +45,7 @@ SYNTAX_HIGHLIGHT_VHDL          :   vhd|vhdl|
 SYNTAX_HIGHLIGHT_XML           :   xml|gcl|xsl|svg|xul|xsd|dtd|xslt|axl|
 SYNTAX_HIGHLIGHT_JSON          :   json|
 SYNTAX_HIGHLIGHT_GOLANG        :   go|
-SYNTAX_HIGHLIGHT_MARKDOWN      :   md|markdown|rmd|
+SYNTAX_HIGHLIGHT_MARKDOWN      :   md|markdown|mdown|mkd|mkdn|mdwn|rmd|
 SYNTAX_HIGHLIGHT_PROTOBUF      :   proto|
 SYNTAX_HIGHLIGHT_R             :   r|
 SYNTAX_HIGHLIGHT_LICENSE       :   lic|

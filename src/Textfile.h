@@ -2,8 +2,9 @@
 # COPYRIGHT NOTES
 # ---------------
 # This is a part of VinaText Project
-# Copyright(C) - free open source - vinadevs
-# This source code can be used, distributed or modified under MIT license
+# Based on the text file classes of HPSLIB, Copyright (c) 2007, AlpineSoft (http://www.alpinesoft.co.uk)
+# This file, with VinaText's changes, is distributed under the GNU Lesser General Public License 2.1
+# (see license/License-HPSLIB.txt)
 #*******************************************************************************/
 
 // Text file I/O - Unicode/ASCII/ANSI/UTF-8

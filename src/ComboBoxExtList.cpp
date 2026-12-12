@@ -2,12 +2,9 @@
 # COPYRIGHT NOTES
 # ---------------
 # This is a part of VinaText Project
-# Copyright(C) - free open source - vinadevs
-# This source code can be used, distributed or modified under MIT license
+# Based on Extended CComboBox by _Flaviu (https://www.codeproject.com/Articles/187753/Extended-CComboBox),
+# distributed under The Code Project Open License (CPOL) 1.02 (see license/License-CodeProject.txt)
 #*******************************************************************************/
-
-// Original version could be found here by _Flaviu
-// https://www.codeproject.com/Articles/187753/Extended-CComboBox
 
 #include "stdafx.h"
 #include "ComboboxMultiLine.h"
@@ -75,7 +72,6 @@ LRESULT CComboBoxExtList::OnLbFindString(WPARAM wParam, LPARAM lParam)
 
 void CComboBoxExtList::OnMouseMove(UINT nFlags, CPoint point)
 {
-	// TODO: Add your message handler code here and/or call default
 
 	CListBox::OnMouseMove(nFlags, point);
 
@@ -162,7 +158,6 @@ void CComboBoxExtList::OnMouseMove(UINT nFlags, CPoint point)
 
 void CComboBoxExtList::OnTimer(UINT_PTR nIDEvent)
 {
-	// TODO: Add your message handler code here and/or call default
 
 	CListBox::OnTimer(nIDEvent);
 

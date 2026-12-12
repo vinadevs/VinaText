@@ -2,29 +2,31 @@
 # COPYRIGHT NOTES
 # ---------------
 # This is a part of VinaText Project
-# Copyright(C) - free open source
+# Copyright(C) - free open source - vinadevs
 # This source code can be used, distributed or modified under MIT license
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
+#include "Log.h"
+#include "IconManager.h"
 #include "Editor.h"
+#include "FileIO.h"
+#include "EncodingCatalog.h"
 #include "LexerParser.h"
 #include "EditorDatabase.h"
 #include "AppSettings.h"
+#include "AppTheme.h"
 #include "TemporarySettings.h"
 #include "VinaTextApp.h"
 
 #include "StringHelper.h"
-#include "Debugger.h"
-#include "SmartHandle.h"
-#include "MultiThreadWorker.h"
 
 #include "Hpsutils.h"
 #include "GuiUtils.h"
 #include "PathUtil.h"
 #include "OSUtil.h"
 #include "AppUtil.h"
-#include "UnicodeUtils.h"
 
 #include "TextFile.h"
 
@@ -35,6 +37,7 @@
 
 #include "UserCustomizeData.h"
 
+
 CEditorCtrl::CEditorCtrl()
 {
 	m_wideBuf = std::make_unique<wchar_t[]>(m_wideBufSize);
@@ -43,10 +46,6 @@ CEditorCtrl::CEditorCtrl()
 
 CEditorCtrl::~CEditorCtrl()
 {
-	if (PathFileExists(m_strFilePath))
-	{
-		VinaTextDebugger.RemoveBreakPointDataInFile(m_strFilePath);
-	}
 	m_CreateLexerFunc = NULL;
 	m_GetLexerNameFromID = NULL;
 }
@@ -129,6 +128,25 @@ void CEditorCtrl::InitilizeSetting(CLanguageDatabase* pDatabase)
 		m_AppThemeColorSet._editorTagMatchColor = EditorColorDark::editorTagMatchColor;
 	}
 
+	// the margins (line numbers, folding) follow the colors of the editor: those of the syntax theme, or else
+	// the application theme's background, so they fit every theme
+	{
+		COLORREF back = AppSettingMgr.m_AppThemeColor, fore = m_AppThemeColorSet._editorTextColor;
+		if (SyntaxEngineMgr.IsReady() && !AppSettingMgr.m_bUseLegacySyntaxEngine)
+		{
+			const Syntax::Theme theme = SyntaxEngineMgr.ResolveTheme(SyntaxEngineMgr.ActiveThemeId());
+			if (!theme.useApplicationEditorColors)
+			{
+				if (theme.editor.back >= 0) back = static_cast<COLORREF>(theme.editor.back);
+				if (theme.editor.fore >= 0) fore = static_cast<COLORREF>(theme.editor.fore);
+			}
+		}
+		m_AppThemeColorSet._editorMarginBarColor = AppTheme::Mix(back, fore, 7);
+		m_AppThemeColorSet._lineNumberColor = AppTheme::Mix(fore, back, 40);
+		m_AppThemeColorSet._editorFolderForeColor = m_AppThemeColorSet._editorMarginBarColor;
+		m_AppThemeColorSet._editorFolderBackColor = AppTheme::Mix(fore, back, 50);
+	}
+
 	// Editor font settings
 	SetColorForStyle(STYLE_DEFAULT,
 		m_AppThemeColorSet._editorTextColor,
@@ -153,15 +171,40 @@ void CEditorCtrl::InitilizeSetting(CLanguageDatabase* pDatabase)
 	if (m_bUseUserLexer) {
 		m_strLexerName = m_strUserLexerName;
 	}
-	AppSettingMgr.m_AppThemeColor == THEME_BACKGROUND_COLOR_LIGHT ?
-		EditorLexerLight::LoadLexer(pDatabase, this, m_strLexerName) :
-		EditorLexerDark::LoadLexer(pDatabase, this, m_strLexerName);
+	// configuration-driven syntax engine (Packages\syntax), legacy tables as fallback
+	const Syntax::LanguageDefinition* pLanguage = m_pPreviewLanguage;
+	if (!pLanguage && !AppSettingMgr.m_bUseLegacySyntaxEngine && SyntaxEngineMgr.IsReady())
+	{
+		pLanguage = SyntaxEngineMgr.FindLanguage(m_strLexerName);
+		if (!pLanguage) pLanguage = SyntaxEngineMgr.FindLanguage(std::string("plaintext"));
+	}
+	if (m_bLargeFileMode && SyntaxEngineMgr.IsReady())
+	{
+		if (const Syntax::LanguageDefinition* pPlain = SyntaxEngineMgr.FindLanguage(std::string("plaintext"))) pLanguage = pPlain;
+	}
+	if (pLanguage)
+	{
+		ApplySyntaxLanguage(*pLanguage, pDatabase);
+	}
+	else
+	{
+		m_strLanguageId.Empty();
+		const CString strLexer = m_bLargeFileMode ? CString(LEXER_PLAIN_TEXT) : m_strLexerName;
+		IS_LIGHT_THEME ?
+			EditorLexerLight::LoadLexer(pDatabase, this, strLexer) :
+			EditorLexerDark::LoadLexer(pDatabase, this, strLexer);
+	}
 
+	// indentation precedence: user global setting > indentation of the file > language default > application default
 	if (AppSettingMgr.m_bUseUserIndentationSettings) { // use user customize settings
 		SetTabSettings(AppSettingMgr.m_editorIndentationType, AppSettingMgr.m_nEditorIndentationWidth);
 		m_tabSpace = AppSettingMgr.m_editorIndentationType;
 	}
-	else SetTabSettings(m_tabSpace, SC_DEFAUFT_TAB_WIDTH); // default from file
+	else if (pLanguage && m_tabSpace == TabSpace::Default && pLanguage->insertSpaces >= 0)
+	{
+		SetTabSettings(pLanguage->insertSpaces ? TabSpace::Spaces : TabSpace::Tabs, pLanguage->tabSize > 0 ? pLanguage->tabSize : SC_DEFAUFT_TAB_WIDTH);
+	}
+	else SetTabSettings(m_tabSpace, (pLanguage && pLanguage->tabSize > 0) ? pLanguage->tabSize : SC_DEFAUFT_TAB_WIDTH); // default from file
 
 	SetDisplayLinenumbers(TRUE);
 
@@ -182,6 +225,10 @@ void CEditorCtrl::InitilizeSetting(CLanguageDatabase* pDatabase)
 	DoCommand(SCI_SETPROPERTY, (WPARAM)"fold.preprocessor", reinterpret_cast<LPARAM>("1"));
 	DoCommand(SCI_SETPROPERTY, (WPARAM)"styling.within.preprocessor", reinterpret_cast<LPARAM>("1"));
 	DoCommand(SCI_SETPROPERTY, (WPARAM)"asp.default.language", reinterpret_cast<LPARAM>("1"));
+	if (pLanguage)
+	{
+		SyntaxEngineMgr.ApplyLanguageProperties(*this, *pLanguage); // language and user properties override the global defaults
+	}
 	if (AppSettingMgr.m_bDrawFoldingLineUnderLineStyle)
 	{
 		DoCommand(SCI_SETFOLDFLAGS, SC_FOLDFLAG_LINEAFTER_CONTRACTED, 0);
@@ -218,40 +265,20 @@ void CEditorCtrl::InitilizeSetting(CLanguageDatabase* pDatabase)
 	//The margin mask is a 32 - bit value.To set it, you need to flip the bit that corresponds with each of the marker numbers that should be enabled for that margin :
 	//There are 32 markers available, and numbers 0 to 24 have no pre - defined use.The numbers 25 to 31 are used for folding
 	//Then you need to define the markers themselves
-	//So we have 3 types of margin are line number, breakpoint, foldding from left to right 2, 1 ,0
+	//So we have 3 types of margin are line number, bookmark, foldding from left to right 2, 1 ,0
 	DoCommand(SCI_SETMARGINS, VINATEXT_MAXIMUM_MARGIN);
 	DoCommand(SCI_SETMARGINTYPEN, SC_SETMARGINTYPE_LINENUM, SC_MARGIN_NUMBER);
 	DoCommand(SCI_SETMARGINTYPEN, SC_SETMARGINTYPE_MAKER, SC_MARGIN_SYMBOL);
 	DoCommand(SCI_SETMARGINTYPEN, SC_SETMARGINTYPE_FOLDING, SC_MARGIN_SYMBOL);
 	DoCommand(SCI_SETMARGINMASKN, SC_SETMARGINTYPE_LINENUM, ~SC_MASK_FOLDERS);
 	DoCommand(SCI_SETMARGINMASKN, SC_SETMARGINTYPE_MAKER, ~SC_MASK_FOLDERS);
-	DoCommand(SCI_SETMARGINMASKN, SC_SETMARGINTYPE_MAKER, // multiple maker in one margin number 2
-			(1 << SC_MARKER_ENABLE_BREAKPOINT)
-			| (1 << SC_MARKER_DISABLE_BREAKPOINT)
-			| (1 << SC_MARKER_INSTRUCTION_POINTER)
-			| (1 << SC_MARKER_BOOKMARK));
+	DoCommand(SCI_SETMARGINMASKN, SC_SETMARGINTYPE_MAKER, 1 << SC_MARKER_BOOKMARK);
 	DoCommand(SCI_SETMARGINMASKN, SC_SETMARGINTYPE_FOLDING, 1 << SC_MARKER_FOLDING);
 	DoCommand(SCI_SETMARGINMASKN, SC_SETMARGINTYPE_LINENUM, 1 << SC_MARKER_LINE_NUMBER);
 	DoCommand(SCI_SETMARGINMASKN, SC_SETMARGINTYPE_FOLDING, SC_MASK_FOLDERS);
 
-	//Register Enable breakpoint maker
-	DoCommand(SCI_MARKERDEFINE, SC_MARKER_ENABLE_BREAKPOINT, SC_MARK_CIRCLE);
-	DoCommand(SCI_MARKERSETFORE, SC_MARKER_ENABLE_BREAKPOINT, RGB(255, 255, 255));
-	DoCommand(SCI_MARKERSETBACK, SC_MARKER_ENABLE_BREAKPOINT, RGB(255, 0, 0));
-
-	//Register Disable breakpoint maker
-	DoCommand(SCI_MARKERDEFINE, SC_MARKER_DISABLE_BREAKPOINT, SC_MARK_CIRCLE);
-	DoCommand(SCI_MARKERSETFORE, SC_MARKER_DISABLE_BREAKPOINT, RGB(255, 0, 0));
-
-	//Register Debug Pointer maker
-	DoCommand(SCI_MARKERDEFINE, SC_MARKER_INSTRUCTION_POINTER, SC_MARK_SHORTARROW);
-	DoCommand(SCI_MARKERSETFORE, SC_MARKER_INSTRUCTION_POINTER, RGB(0, 0, 0));
-	DoCommand(SCI_MARKERSETBACK, SC_MARKER_INSTRUCTION_POINTER, RGB(255, 255, 0));
-
-	//Register Enable bookmark maker
-	DoCommand(SCI_MARKERDEFINE, SC_MARKER_BOOKMARK, SC_MARK_BOOKMARK);
-	DoCommand(SCI_MARKERSETFORE, SC_MARKER_BOOKMARK, RGB(255, 0, 0));
-	DoCommand(SCI_MARKERSETBACK, SC_MARKER_BOOKMARK, RGB(255, 255, 255));
+	//Register bookmark maker (themed RGBA image, vector shape with the classic icons)
+	UpdateBookmarkMarker();
 
 	DoCommand(SCI_SETMARGINSENSITIVEN, SC_SETMARGINTYPE_FOLDING, TRUE);
 	DoCommand(SCI_SETMARGINSENSITIVEN, SC_SETMARGINTYPE_MAKER, TRUE);
@@ -345,8 +372,6 @@ void CEditorCtrl::InitilizeSetting(CLanguageDatabase* pDatabase)
 		DoCommand(SCI_MARKERENABLEHIGHLIGHT, 0);
 	}
 
-	DoCommand(SCI_MARKERDEFINE, 1, SC_MARK_BOOKMARK);
-
 	SetDisplayLinenumbers(TRUE);
 	SetDisplaySelection(TRUE);
 	m_strLexerName == LEXER_PLAIN_TEXT ? SetDisplayFolding(FALSE) : SetDisplayFolding(TRUE);
@@ -372,7 +397,8 @@ void CEditorCtrl::InitilizeSetting(CLanguageDatabase* pDatabase)
 	DoCommand(SCI_RGBAIMAGESETHEIGHT, iconHeight);
 	HICON hIcon = GuiUtils::LoadIconWithSize(AfxGetApp()->m_hInstance, MAKEINTRESOURCE(IDR_AUTO_COMPLETE), iconWidth, iconHeight);
 	std::unique_ptr<UINT[]> pImageBytes = GuiUtils::HIconToImageByte(hIcon);
-	DoCommand(SCI_REGISTERRGBAIMAGE, 0, reinterpret_cast<sptr_t>(pImageBytes.get()));
+	if (hIcon) ::DestroyIcon(hIcon); // only its pixels are kept (this ran on every settings change and theme change)
+	if (pImageBytes) DoCommand(SCI_REGISTERRGBAIMAGE, 0, reinterpret_cast<sptr_t>(pImageBytes.get()));
 
 	// ensure that all of the lines currently displayed can be completely scrolled
 	DoCommand(SCI_SETSCROLLWIDTHTRACKING, 1);
@@ -406,7 +432,7 @@ void CEditorCtrl::InitilizeSetting(CLanguageDatabase* pDatabase)
 
 	if (AppSettingMgr.m_bEnableUrlHighlight)
 	{
-		RenderHotSpotForUrlLinks();
+		RenderVisibleUrlLinks();
 	}
 
 	// menu pop up
@@ -470,6 +496,13 @@ void CEditorCtrl::InitilizeSetting(CLanguageDatabase* pDatabase)
 	DoCommand(SCI_INDICSETFORE, INDIC_SPELL_CHECKER, m_AppThemeColorSet._editorSpellCheckColor);
 	// set saved zoom factor
 	DoCommand(SCI_SETZOOM, AppSettingMgr.m_nEditorZoomFactor);
+	if (m_bLargeFileMode)
+	{
+		DoCommand(SCI_SETILEXER, 0, 0);                         // no lexing: styling a big file is the slowest operation
+		DoCommand(SCI_SETIDLESTYLING, SC_IDLESTYLING_NONE);
+		DoCommand(SCI_SETWRAPMODE, SC_WRAP_NONE);                // wrapping lays out every line
+		DoCommand(SCI_SETMARGINWIDTHN, SC_SETMARGINTYPE_FOLDING, 0);
+	}
 }
 
 void CEditorCtrl::ResetUndoSavePoint()
@@ -487,52 +520,24 @@ void CEditorCtrl::LoadExternalSettings(CLanguageDatabase* pDatabase)
 	CStdioFile stdFile;
 	if (stdFile.Open(strLanguageSettingFilePath, CFile::modeRead))
 	{
+		// the file can also contain "@@ compiler path:" / "@@ debugger path:" sections of older versions: ignored
 		CString strLine;
-		BOOL bStartReadCompilerPathSession = FALSE;
-		BOOL bStartReadDebuggerPathSession = FALSE;
 		BOOL bStartReadAutoCompleteSession = FALSE;
-		CString strCompilerPath;
-		CString strDebuggerPath;
 		CString strAutoCompletes;
 		while (stdFile.ReadString(strLine))
 		{
 			if (strLine.IsEmpty()) continue;
-			if (strLine.Find(_T("@@ compiler path:")) != -1)
+			if (strLine.Find(_T("@@ ")) == 0)
 			{
-				bStartReadCompilerPathSession = TRUE;
+				bStartReadAutoCompleteSession = strLine.Find(_T("@@ auto complete:")) == 0;
 				continue;
 			}
-			else if (strLine.Find(_T("@@ debugger path:")) != -1)
-			{
-				bStartReadCompilerPathSession = FALSE;
-				bStartReadDebuggerPathSession = TRUE;
-				bStartReadAutoCompleteSession = FALSE;
-				continue;
-			}
-			else if (strLine.Find(_T("@@ auto complete:")) != -1)
-			{
-				bStartReadDebuggerPathSession = FALSE;
-				bStartReadAutoCompleteSession = TRUE;
-				bStartReadCompilerPathSession = FALSE;
-				continue;
-			}
-
-			if (bStartReadCompilerPathSession)
-			{
-				strCompilerPath += strLine.Trim();
-			}
-			else if (bStartReadDebuggerPathSession)
-			{
-				strDebuggerPath += strLine.Trim();
-			}
-			else if (bStartReadAutoCompleteSession)
+			if (bStartReadAutoCompleteSession)
 			{
 				strAutoCompletes += CSTRING_SPACE + strLine.Trim();
 			}
 		}
 		pDatabase->SetLanguageAutoComplete(strAutoCompletes);
-		pDatabase->SetCompilerPath(strCompilerPath);
-		pDatabase->SetDebuggerPath(strDebuggerPath);
 	}
 	stdFile.Close();
 }
@@ -714,13 +719,27 @@ void CEditorCtrl::AppendText(const CString& strText, int pos)
 void CEditorCtrl::ReplaceSelectionWithText(const CString& strText)
 {
 	CT2A bufferUTF8(strText, TF_UTF8);
-	LPCTSTR szUTF8 = (LPCTSTR)bufferUTF8.m_psz;
+	const char* szUTF8 = bufferUTF8.m_psz;
 	if (szUTF8 != NULL)
 	{
-		size_t start = GetSelectionStartPosition();
+		// Scintilla positions are UTF-8 bytes: never use the UTF-16 CString length here
+		const LRESULT nBytes = static_cast<LRESULT>(strlen(szUTF8));
+		const int nMain = static_cast<int>(DoCommand(SCI_GETMAINSELECTION));
+		const LRESULT start = DoCommand(SCI_GETSELECTIONNSTART, nMain);
+		const LRESULT end = DoCommand(SCI_GETSELECTIONNEND, nMain);
+		if (DoCommand(SCI_GETSELECTIONS) > 1)
+		{
+			// SCI_REPLACESEL would clear every selection: replace only the main selection
+			DoCommand(SCI_BEGINUNDOACTION);
+			DoCommand(SCI_SETTARGETRANGE, start, end);
+			DoCommand(SCI_REPLACETARGET, nBytes, reinterpret_cast<LPARAM>(szUTF8));
+			DoCommand(SCI_ENDUNDOACTION);
+			DoCommand(SCI_SETSEL, start, start + nBytes);
+			return;
+		}
 		DoCommand(SCI_REPLACESEL, 0, (LPARAM)"");
-		DoCommand(SCI_ADDTEXT, strText.GetLength(), reinterpret_cast<LPARAM>(szUTF8));
-		DoCommand(SCI_SETSEL, start, start + strText.GetLength());
+		DoCommand(SCI_ADDTEXT, nBytes, reinterpret_cast<LPARAM>(szUTF8));
+		DoCommand(SCI_SETSEL, start, start + nBytes);
 	}
 }
 
@@ -1142,16 +1161,13 @@ BOOL CEditorCtrl::IsTextSelected()
 
 void CEditorCtrl::GotoPosition(int lPos)
 {
-	// need to remove folders before search
-	ExpandAllFoldings();
+	// open the folds that hide the target line (the other folds stay as they are)
+	EnsureLineVisible(static_cast<int>(DoCommand(SCI_LINEFROMPOSITION, lPos)));
 	DoCommand(SCI_GOTOPOS, lPos, 0);
 }
 
 void CEditorCtrl::GotoPointXY(int lX, int lY)
-{
-	// need to remove folders before search
-	ExpandAllFoldings();
-	int lPos = (int)DoCommand(SCI_POSITIONFROMPOINT, lX, lY);
+{	int lPos = (int)DoCommand(SCI_POSITIONFROMPOINT, lX, lY);
 	GotoPosition(lPos);
 }
 
@@ -1848,7 +1864,6 @@ void CEditorCtrl::DoXMLHTMLTagsHightlight()
 
 int CEditorCtrl::FindNextMatchWordPostion(const CString& strSearhWord, int lStartSearchPos, int nSearchFlag)
 {
-	ExpandAllFoldings();
 	CT2A stUTF8(strSearhWord, TF_UTF8);
 	LPCTSTR szUTF8 = (LPCTSTR)stUTF8.m_psz;
 	int lPos = lStartSearchPos;
@@ -1862,7 +1877,6 @@ int CEditorCtrl::FindNextMatchWordPostion(const CString& strSearhWord, int lStar
 
 int CEditorCtrl::FindPreviousMatchWordPostion(const CString& strSearhWord, int lStartSearchPos, int lMinSel, int nSearchFlag)
 {
-	ExpandAllFoldings();
 	CT2A stUTF8(strSearhWord, TF_UTF8);
 	LPCTSTR szUTF8 = (LPCTSTR)stUTF8.m_psz;
 	int lPos = lStartSearchPos;
@@ -1883,9 +1897,6 @@ BOOL CEditorCtrl::SearchForward(const CString& strText)
 	{
 		return FALSE;
 	}
-
-	// need to remove folders before search
-	ExpandAllFoldings();
 
 	CT2A stUTF8(strText, TF_UTF8);
 	LPCTSTR szUTF8 = (LPCTSTR)stUTF8.m_psz;
@@ -1911,9 +1922,6 @@ BOOL CEditorCtrl::SearchBackward(const CString& strText)
 {
 	if (strText.IsEmpty())
 		return FALSE;
-
-	// need to remove folders before search
-	ExpandAllFoldings();
 
 	CT2A stUTF8(strText, TF_UTF8);
 	LPCTSTR szUTF8 = (LPCTSTR)stUTF8.m_psz;
@@ -2012,14 +2020,16 @@ void CEditorCtrl::ExpandFoldedLine(int lPosition)
 void CEditorCtrl::DoToggleFolding(int lPosition)
 {
 	int nLine = (int)DoCommand(SCI_LINEFROMPOSITION, lPosition, 0);
+	if (!(DoCommand(SCI_GETFOLDLEVEL, nLine) & SC_FOLDLEVELHEADERFLAG)) return;
 	DoCommand(SCI_FOLDLINE, nLine, SC_FOLDACTION_TOGGLE);
+	KeepCaretVisible();
 }
 
 void CEditorCtrl::GotoLine(int lLine)
 {
 	if (lLine < 0) return;
 
-	ExpandAllFoldings();
+	EnsureLineVisible(lLine - 1);
 	DoCommand(SCI_GOTOLINE, lLine - 1, 0);
 	SetLineCenterDisplay(GetCurrentLine());
 }
@@ -2150,7 +2160,7 @@ namespace // File IO
 		}
 	}
 
-	void ReadUtf8Buffer(ILoader& loader, bool hasBOM, bool bFirst, DWORD& lenFile, char* data, EOLFormat& eolFormat, TabSpace& tabSpace)
+	int ReadUtf8Buffer(ILoader& loader, bool hasBOM, bool bFirst, DWORD& lenFile, char* data, EOLFormat& eolFormat, TabSpace& tabSpace)
 	{
 		char* pData = data;
 		// Nothing to convert, just pass it to Scintilla
@@ -2163,13 +2173,14 @@ namespace // File IO
 			eolFormat = SenseEOLFormat(pData, lenFile);
 		if (tabSpace != TabSpace::Tabs)
 			CheckForTabs(pData, lenFile, tabSpace);
-		loader.AddData(pData, lenFile);
+		const int status = loader.AddData(pData, lenFile);
 		if (bFirst && hasBOM)
 			lenFile += 3;
+		return status;
 	}
 
-	void ReadUtf16LeBuffer(ILoader& loader, bool hasBOM, bool bFirst, DWORD& lenFile,
-		char* data, char* charBuf, int charBufSize, wchar_t* wideBuf, EOLFormat& eolFormat, TabSpace& tabSpace)
+	int ReadUtf16LeBuffer(ILoader& loader, bool hasBOM, bool bFirst, DWORD& lenFile,
+		char* data, char* charBuf, int charBufSize, wchar_t* wideBuf, EOLFormat& eolFormat, TabSpace& tabSpace, bool& bLossy)
 	{
 		char* pData = data;
 		if (bFirst && hasBOM)
@@ -2178,17 +2189,21 @@ namespace // File IO
 			lenFile -= 2;
 		}
 		memcpy(wideBuf, pData, lenFile);
+		if (lenFile % 2) bLossy = true; // odd number of bytes: the last byte is not a character
+		if (lenFile >= 2 && WideCharToMultiByte(TF_UTF8, WC_ERR_INVALID_CHARS, wideBuf, lenFile / 2, nullptr, 0, nullptr, nullptr) == 0)
+			bLossy = true; // unpaired surrogate: shown as U+FFFD
 		int charLen = WideCharToMultiByte(TF_UTF8, 0, wideBuf, lenFile / 2, charBuf, charBufSize, nullptr, nullptr);
 		if (eolFormat == EOLFormat::Unknown_Format)
 			eolFormat = SenseEOLFormat(charBuf, charLen);
 		if (tabSpace != TabSpace::Tabs)
 			CheckForTabs(charBuf, charLen, tabSpace);
-		loader.AddData(charBuf, charLen);
+		const int status = loader.AddData(charBuf, charLen);
 		if (bFirst && hasBOM)
 			lenFile += 2;
+		return status;
 	}
 
-	void ReadUtf16BeBuffer(ILoader& loader, bool hasBOM, bool bFirst, DWORD& lenFile, char* data, char* charBuf, int charBufSize, wchar_t* wideBuf, EOLFormat& eolFormat, TabSpace& tabSpace)
+	int ReadUtf16BeBuffer(ILoader& loader, bool hasBOM, bool bFirst, DWORD& lenFile, char* data, char* charBuf, int charBufSize, wchar_t* wideBuf, EOLFormat& eolFormat, TabSpace& tabSpace, bool& bLossy)
 	{
 		char* pData = data;
 		if (bFirst && hasBOM)
@@ -2208,14 +2223,18 @@ namespace // File IO
 		for (int nWord = nQWords * 4; nWord < nWords; nWord++)
 			pW[nWord] = WideCharSwap(pW[nWord]);
 
+		if (lenFile % 2) bLossy = true; // odd number of bytes: the last byte is not a character
+		if (lenFile >= 2 && WideCharToMultiByte(TF_UTF8, WC_ERR_INVALID_CHARS, wideBuf, lenFile / 2, nullptr, 0, nullptr, nullptr) == 0)
+			bLossy = true; // unpaired surrogate: shown as U+FFFD
 		int charLen = WideCharToMultiByte(TF_UTF8, 0, wideBuf, lenFile / 2, charBuf, charBufSize, nullptr, nullptr);
 		if (eolFormat == EOLFormat::Unknown_Format)
 			eolFormat = SenseEOLFormat(charBuf, charLen);
 		if (tabSpace != TabSpace::Tabs)
 			CheckForTabs(charBuf, charLen, tabSpace);
-		loader.AddData(charBuf, charLen);
+		const int status = loader.AddData(charBuf, charLen);
 		if (bFirst && hasBOM)
 			lenFile += 2;
+		return status;
 	}
 
 	void ReadUtf32BeBuffer(DWORD lenFile, char* data)
@@ -2231,7 +2250,7 @@ namespace // File IO
 			p32[nDword] = DwordSwapBytes(p32[nDword]);
 	}
 
-	void ReadUtf32LeBuffer(ILoader& loader, bool hasBOM, bool bFirst, DWORD& lenFile, char* data, char* charBuf, int charBufSize, wchar_t* wideBuf, EOLFormat& eolFormat, TabSpace& tabSpace)
+	int ReadUtf32LeBuffer(ILoader& loader, bool hasBOM, bool bFirst, DWORD& lenFile, char* data, char* charBuf, int charBufSize, wchar_t* wideBuf, EOLFormat& eolFormat, TabSpace& tabSpace, bool& bLossy)
 	{
 		char* pData = data;
 		if (bFirst && hasBOM)
@@ -2248,15 +2267,16 @@ namespace // File IO
 		for (int i = 0; i < nReadChars; ++i, ++pOut)
 		{
 			UINT32 zChar = p32[i];
-			if (zChar >= 0x110000)
+			if (zChar >= 0x110000 || (zChar >= 0xD800 && zChar <= 0xDFFF))
 			{
-				*pOut = 0xfffd; // ? mark
+				*pOut = 0xfffd; // not a Unicode character
+				bLossy = true;
 			}
 			else if (zChar >= 0x10000)
 			{
 				zChar -= 0x10000;
-				pOut[0] = ((zChar >> 10) & 0x3ff) | 0xd800; // lead surrogate
-				pOut[1] = (zChar & 0x7ff) | 0xdc00;         // trail surrogate
+				pOut[0] = static_cast<wchar_t>(((zChar >> 10) & 0x3ff) | 0xd800); // lead surrogate
+				pOut[1] = static_cast<wchar_t>((zChar & 0x3ff) | 0xdc00);         // trail surrogate
 				pOut++;
 			}
 			else
@@ -2264,25 +2284,34 @@ namespace // File IO
 				*pOut = static_cast<wchar_t>(zChar);
 			}
 		}
-		int charLen = WideCharToMultiByte(TF_UTF8, 0, wideBuf, nReadChars, charBuf, charBufSize, nullptr, nullptr);
+		if (lenFile % 4) bLossy = true; // incomplete last character
+		// number of UTF-16 units written (supplementary characters take two)
+		const int nWide = static_cast<int>(pOut - static_cast<wchar_t*>(wideBuf));
+		int charLen = WideCharToMultiByte(TF_UTF8, 0, wideBuf, nWide, charBuf, charBufSize, nullptr, nullptr);
 		if (eolFormat == EOLFormat::Unknown_Format)
 			eolFormat = SenseEOLFormat(charBuf, charLen);
 		if (tabSpace != TabSpace::Tabs)
 			CheckForTabs(charBuf, charLen, tabSpace);
-		loader.AddData(charBuf, charLen);
+		const int status = loader.AddData(charBuf, charLen);
 		if (bFirst && hasBOM)
 			lenFile += 4;
+		return status;
 	}
 
-	void ReadEncodingBuffer(ILoader& loader, int encoding, DWORD lenFile, int& incompleteMultiByteChar, char* data, char* charBuf, int charBufSize, wchar_t* wideBuf, EOLFormat& eolFormat, TabSpace& tabSpace)
+	int ReadEncodingBuffer(ILoader& loader, int encoding, DWORD lenFile, int& incompleteMultiByteChar, char* data, char* charBuf, int charBufSize, wchar_t* wideBuf, EOLFormat& eolFormat, TabSpace& tabSpace, bool& bLossy, bool bLastBlock)
 	{
 		// For other encodings, ask system if there are any invalid characters; note that it will
 		// not correctly know if the last character is cut when there are invalid characters inside the text
-		int wideLen = MultiByteToWideChar(encoding, (lenFile == -1) ? 0 : MB_ERR_INVALID_CHARS, data, lenFile, nullptr, 0);
-		if (wideLen == 0 && GetLastError() == ERROR_NO_UNICODE_TRANSLATION)
+		if (lenFile == 0) return SC_STATUS_OK;
+		int wideLen = MultiByteToWideChar(encoding, MB_ERR_INVALID_CHARS, data, lenFile, nullptr, 0);
+		if (wideLen == 0 && GetLastError() == ERROR_INVALID_FLAGS)
 		{
-			// Test without last byte
-			if (lenFile > 1)
+			wideLen = MultiByteToWideChar(encoding, 0, data, lenFile, nullptr, 0); // code page without strict mode
+		}
+		else if (wideLen == 0 && GetLastError() == ERROR_NO_UNICODE_TRANSLATION)
+		{
+			// Test without last byte (a character cut by the block boundary)
+			if (lenFile > 1 && !bLastBlock)
 				wideLen = MultiByteToWideChar(encoding, MB_ERR_INVALID_CHARS, data, lenFile - 1, nullptr, 0);
 			if (wideLen == 0)
 			{
@@ -2293,6 +2322,7 @@ namespace // File IO
 				// We still load the file, but the system will either strip or replace invalid characters
 				// (including the last character, if cut in half)
 				wideLen = MultiByteToWideChar(encoding, 0, data, lenFile, nullptr, 0);
+				bLossy = true;
 			}
 			else
 			{
@@ -2308,210 +2338,68 @@ namespace // File IO
 				eolFormat = SenseEOLFormat(charBuf, charLen);
 			if (tabSpace != TabSpace::Tabs)
 				CheckForTabs(charBuf, charLen, tabSpace);
-			loader.AddData(charBuf, charLen);
+			return loader.AddData(charBuf, charLen);
 		}
+		return SC_STATUS_OK;
 	}
 
-	bool SaveAsUtf16(char* bufferText, size_t lengthDoc, CAutoFile& hFile, std::wstring& err, int _encoding, bool _bHasBOM, int _encodingSaving, bool _bHasBOMSaving)
-	{
-		constexpr int writeWideBufSize = WriteBlockSize * 2;
-		auto          wideBuf = std::make_unique<wchar_t[]>(writeWideBufSize);
-		err.clear();
-		DWORD bytesWritten = 0;
-
-		auto encoding = _encoding;
-		auto hasBOM = _bHasBOM;
-		if (_encodingSaving != TF_INT)
-		{
-			encoding = _encodingSaving;
-			hasBOM = _bHasBOMSaving;
-		}
-
-		if (hasBOM)
-		{
-			BOOL result = FALSE;
-			if (encoding == 1200)
-				result = WriteFile(hFile, "\xFF\xFE", 2, &bytesWritten, nullptr);
-			else
-				result = WriteFile(hFile, "\xFE\xFF", 2, &bytesWritten, nullptr);
-			if (!result || bytesWritten != 2)
-			{
-				err = OSUtils::GetLastErrorAsString();
-				return false;
-			}
-		}
-		char* writeBuf = bufferText;
-		do
-		{
-			int charStart = UTF8Helper::characterStart(writeBuf, static_cast<int>(min(WriteBlockSize, lengthDoc)));
-			int wideLen = MultiByteToWideChar(TF_UTF8, 0, writeBuf, charStart, wideBuf.get(), writeWideBufSize);
-			if (encoding == 1201)
-			{
-				UINT64* pQw = reinterpret_cast<UINT64*>(wideBuf.get());
-				int     nQWords = wideLen / 4;
-				for (int nQWord = 0; nQWord < nQWords; nQWord++)
-					pQw[nQWord] = WordSwapBytes(pQw[nQWord]);
-				auto* pW = reinterpret_cast<wchar_t*>(pQw);
-				int   nWords = wideLen;
-				for (int nWord = nQWords * 4; nWord < nWords; nWord++)
-					pW[nWord] = WideCharSwap(pW[nWord]);
-			}
-			if (!WriteFile(hFile, wideBuf.get(), wideLen * 2, &bytesWritten, nullptr) || wideLen != static_cast<int>(bytesWritten / 2))
-			{
-				err = OSUtils::GetLastErrorAsString();
-				return false;
-			}
-			writeBuf += charStart;
-			lengthDoc -= charStart;
-		} while (lengthDoc > 0);
-		return true;
-	}
-
-	bool SaveAsUtf32(char* bufferText, size_t lengthDoc, CAutoFile& hFile, std::wstring& err, int _encoding, bool _bHasBOM, int _encodingSaving, bool _bHasBOMSaving)
-	{
-		constexpr int writeWideBufSize = WriteBlockSize * 2;
-		auto          writeWideBuf = std::make_unique<wchar_t[]>(writeWideBufSize);
-		auto          writeWide32Buf = std::make_unique<wchar_t[]>(writeWideBufSize * 2);
-		DWORD         bytesWritten = 0;
-		BOOL          result = FALSE;
-
-		auto encoding = _encoding;
-		if (_encodingSaving != TF_INT)
-			encoding = _encodingSaving;
-
-		if (encoding == 12000)
-			result = WriteFile(hFile, "\xFF\xFE\0\0", 4, &bytesWritten, nullptr);
-		else
-			result = WriteFile(hFile, "\0\0\xFE\xFF", 4, &bytesWritten, nullptr);
-		if (!result || bytesWritten != 4)
-		{
-			err = OSUtils::GetLastErrorAsString();
-			return false;
-		}
-		char* writeBuf = bufferText;
-		do
-		{
-			int charStart = UTF8Helper::characterStart(writeBuf, static_cast<int>(min(WriteBlockSize, lengthDoc)));
-			int wideLen = MultiByteToWideChar(TF_UTF8, 0, writeBuf, charStart, writeWideBuf.get(), writeWideBufSize);
-
-			LPCWSTR pIn = static_cast<LPCWSTR>(writeWideBuf.get());
-			UINT32* pOut = reinterpret_cast<UINT32*>(writeWide32Buf.get());
-			int     nOutDWord = 0;
-			for (int nInWord = 0; nInWord < wideLen; nInWord++, nOutDWord++)
-			{
-				UINT32 zChar = pIn[nInWord];
-				if ((zChar & 0xfc00) == 0xd800) // lead surrogate
-				{
-					if (nInWord + 1 < wideLen && (pIn[nInWord + 1] & 0xfc00) == 0xdc00) // trail surrogate follows
-						zChar = 0x10000 + ((zChar & 0x3ff) << 10) + (pIn[++nInWord] & 0x3ff);
-					else
-						zChar = 0xfffd; // ? mark
-				}
-				else if ((zChar & 0xfc00) == 0xdc00) // trail surrogate without lead
-					zChar = 0xfffd;                  // ? mark
-				pOut[nOutDWord] = zChar;
-			}
-
-			if (encoding == 12001)
-			{
-				UINT64* p64 = reinterpret_cast<UINT64*>(writeWide32Buf.get());
-				int     nQWords = wideLen / 2;
-				for (int nQWord = 0; nQWord < nQWords; nQWord++)
-					p64[nQWord] = DwordSwapBytes(p64[nQWord]);
-
-				UINT32* p32 = reinterpret_cast<UINT32*>(p64);
-				int     nDWords = wideLen;
-				for (int nDword = nQWords * 2; nDword < nDWords; nDword++)
-					p32[nDword] = DwordSwapBytes(p32[nDword]);
-			}
-			if (!WriteFile(hFile, writeWide32Buf.get(), wideLen * 4, &bytesWritten, nullptr) || wideLen != static_cast<int>(bytesWritten / 4))
-			{
-				err = OSUtils::GetLastErrorAsString();
-				return false;
-			}
-			writeBuf += charStart;
-			lengthDoc -= charStart;
-		} while (lengthDoc > 0);
-		return true;
-	}
-
-	bool SaveAsUtf8(char* bufferText, size_t lengthDoc, CAutoFile& hFile, std::wstring& err, bool _bHasBOM, int _encodingSaving, bool _bHasBOMSaving)
-	{
-		// UTF8: save the buffer as it is
-		DWORD bytesWritten = 0;
-		auto  hasBOM = _bHasBOM;
-		if (_encodingSaving != TF_INT)
-			hasBOM = _bHasBOMSaving;
-
-		if (hasBOM)
-		{
-			if (!WriteFile(hFile, "\xEF\xBB\xBF", 3, &bytesWritten, nullptr) || bytesWritten != 3)
-			{
-				err = OSUtils::GetLastErrorAsString();
-				return false;
-			}
-		}
-		do
-		{
-			DWORD writeLen = static_cast<DWORD>(min(WriteBlockSize, lengthDoc));
-			if (!WriteFile(hFile, bufferText, writeLen, &bytesWritten, nullptr))
-			{
-				err = OSUtils::GetLastErrorAsString();
-				return false;
-			}
-			lengthDoc -= writeLen;
-			bufferText += writeLen;
-		} while (lengthDoc > 0);
-		return true;
-	}
-
-	bool SaveAsOther(char* bufferText, size_t lengthDoc, CAutoFile& hFile, std::wstring& err
-		, int _encoding, bool _bHasBOM,
-		int _encodingSaving, bool _bHasBOMSaving)
-	{
-		constexpr int wideBufSize = WriteBlockSize * 2;
-		auto          wideBuf = std::make_unique<wchar_t[]>(wideBufSize);
-		constexpr int charBufSize = wideBufSize * 2;
-		auto          charBuf = std::make_unique<char[]>(charBufSize);
-		// first convert to wide char, then to the requested codepage
-		DWORD bytesWritten = 0;
-		auto  encoding = _encoding;
-		if (_encodingSaving != TF_INT)
-			encoding = _encodingSaving;
-
-		char* writeBuf = bufferText;
-		do
-		{
-			int  charStart = UTF8Helper::characterStart(writeBuf, static_cast<int>(min(WriteBlockSize, lengthDoc)));
-			int  wideLen = MultiByteToWideChar(TF_UTF8, 0, writeBuf, charStart, wideBuf.get(), wideBufSize);
-			BOOL usedDefaultChar = FALSE;
-			int  charLen = WideCharToMultiByte(encoding < 0 ? CP_ACP : encoding, 0, wideBuf.get(), wideLen, charBuf.get(), charBufSize, nullptr, & usedDefaultChar);
-			if (usedDefaultChar && _encodingSaving == -1)
-			{
-				// stream could not be properly converted to ANSI, write it 'as is'
-				if (!WriteFile(hFile, writeBuf, charStart, &bytesWritten, nullptr) || charLen != static_cast<int>(bytesWritten))
-				{
-					err = OSUtils::GetLastErrorAsString();
-					return false;
-				}
-			}
-			else
-			{
-				if (!WriteFile(hFile, charBuf.get(), charLen, &bytesWritten, nullptr) || charLen != static_cast<int>(bytesWritten))
-				{
-					err = OSUtils::GetLastErrorAsString();
-					return false;
-				}
-			}
-			writeBuf += charStart;
-			lengthDoc -= charStart;
-		} while (lengthDoc > 0);
-		return true;
-	}
 }  // File IO
+
+void CEditorCtrl::ApplySyntaxLanguage(const Syntax::LanguageDefinition& language, CLanguageDatabase* pDatabase)
+{
+	m_strLanguageId = Syntax::FromUtf8(language.id);
+	SyntaxEngineMgr.ApplyLanguage(*this, language, m_pPreviewLanguage ? m_PreviewContext : SyntaxEngineMgr.CommittedContext());
+	if (!pDatabase) return;
+	// older features (comment commands, auto complete) read the language database
+	const CString strLanguageKey = Syntax::FromUtf8(language.legacyKey.empty() ? language.id : language.legacyKey);
+	pDatabase->SetLanguageName(strLanguageKey);
+	pDatabase->SetLanguageExtension(language.extensions.empty() ? CString() : Syntax::FromUtf8(language.extensions[0].substr(1)));
+	pDatabase->SetLanguageCommentSymbol(Syntax::FromUtf8(language.lineComment));
+	pDatabase->SetLanguageCommentStart(Syntax::FromUtf8(language.blockCommentStart));
+	pDatabase->SetLanguageCommentEnd(Syntax::FromUtf8(language.blockCommentEnd));
+	if (!language.legacyKey.empty())
+	{
+		LoadExternalSettings(pDatabase);
+	}
+}
+
+const Syntax::LanguageDefinition* CEditorCtrl::GetSyntaxLanguage() const
+{
+	return m_strLanguageId.IsEmpty() ? nullptr : SyntaxEngineMgr.FindLanguage(m_strLanguageId);
+}
 
 void CEditorCtrl::DetectFileLexer(const CString& strFilePath)
 {
+	if (!AppSettingMgr.m_bUseLegacySyntaxEngine && SyntaxEngineMgr.IsReady())
+	{
+		// first line for shebang / <?xml detection (only read when no file name rule decides)
+		std::string firstLine;
+		std::string reason;
+		std::string id = SyntaxEngineMgr.Detect(strFilePath, std::string(), &reason);
+		if (id.empty() || id == "plaintext")
+		{
+			std::string head;
+			HANDLE h = ::CreateFile(strFilePath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+			if (h != INVALID_HANDLE_VALUE)
+			{
+				char buffer[512] = {};
+				DWORD read = 0;
+				if (::ReadFile(h, buffer, sizeof(buffer) - 1, &read, NULL)) head.assign(buffer, read);
+				::CloseHandle(h);
+			}
+			if (head.size() >= 3 && static_cast<unsigned char>(head[0]) == 0xEF && static_cast<unsigned char>(head[1]) == 0xBB) head.erase(0, 3);
+			firstLine = head.substr(0, head.find_first_of("\r\n"));
+			if (!firstLine.empty()) id = SyntaxEngineMgr.Detect(strFilePath, firstLine, &reason);
+		}
+		m_strFileExtension = PathUtils::GetFileExtention(strFilePath);
+		const Syntax::LanguageDefinition* pLanguage = SyntaxEngineMgr.FindLanguage(id);
+		if (pLanguage)
+		{
+			// keep the legacy key for features that still compare it (auto complete, language-specific indentation)
+			m_strLexerName = Syntax::FromUtf8(pLanguage->legacyKey.empty() ? pLanguage->id : pLanguage->legacyKey);
+			return;
+		}
+	}
 	CString strFileName = PathUtils::GetFilenameFromPath(strFilePath);
 	if (strFileName == _T("CMakeLists.txt"))
 	{
@@ -2540,6 +2428,51 @@ void CEditorCtrl::SetTabSettings(TabSpace ts, int tabWidth)
 	DoCommand(SCI_SETTABDRAWMODE, 1);
 }
 
+namespace
+{
+	// byte order mark at the start of the data; longer marks first (UTF-32 LE starts like UTF-16 LE)
+	int DetectByteOrderMark(const unsigned char* p, DWORD n)
+	{
+		if (n >= 4 && p[0] == 0xFF && p[1] == 0xFE && p[2] == 0x00 && p[3] == 0x00) return TF_UTF32LE;
+		if (n >= 4 && p[0] == 0x00 && p[1] == 0x00 && p[2] == 0xFE && p[3] == 0xFF) return TF_UTF32BE;
+		if (n >= 3 && p[0] == 0xEF && p[1] == 0xBB && p[2] == 0xBF) return TF_UTF8;
+		if (n >= 2 && p[0] == 0xFF && p[1] == 0xFE) return TF_UTF16LE;
+		if (n >= 2 && p[0] == 0xFE && p[1] == 0xFF) return TF_UTF16BE;
+		return TF_INT;
+	}
+
+	// true when the bytes are valid in the code page (a character cut at the end of the block is allowed)
+	bool DecodesStrictly(UINT codePage, const char* p, DWORD n, bool bLastBlock)
+	{
+		if (n == 0) return true;
+		for (DWORD cut = 0; cut <= 3 && cut < n; ++cut)
+		{
+			if (cut > 0 && bLastBlock) break;
+			::SetLastError(ERROR_SUCCESS);
+			if (::MultiByteToWideChar(codePage, MB_ERR_INVALID_CHARS, p, static_cast<int>(n - cut), nullptr, 0) > 0) return true;
+			if (::GetLastError() == ERROR_INVALID_FLAGS) return true; // no strict mode for this code page: can not verify
+		}
+		return false;
+	}
+}
+
+namespace
+{
+	// a file handle closed when it goes out of scope
+	class ScopedFileHandle
+	{
+	public:
+		explicit ScopedFileHandle(HANDLE h) : m_h(h) {}
+		~ScopedFileHandle() { if (IsValid()) ::CloseHandle(m_h); }
+		ScopedFileHandle(const ScopedFileHandle&) = delete;
+		ScopedFileHandle& operator=(const ScopedFileHandle&) = delete;
+		bool IsValid() const { return m_h != nullptr && m_h != INVALID_HANDLE_VALUE; }
+		operator HANDLE() const { return m_h; }
+	private:
+		HANDLE m_h;
+	};
+}
+
 BOOL CEditorCtrl::LoadFile(const CString& strFilePath, int nLoadEncoding, BOOL bCreateIfMissing)
 {
 	if (!PathFileExists(strFilePath))
@@ -2549,26 +2482,37 @@ BOOL CEditorCtrl::LoadFile(const CString& strFilePath, int nLoadEncoding, BOOL b
 	}
 	auto startMeasureTime = OSUtils::StartBenchmark();
 
-	DetectFileLexer(strFilePath);
-
-	CAutoFile hFile = CreateFile(strFilePath, GENERIC_READ, FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, bCreateIfMissing ? CREATE_NEW : OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-	if (!hFile)
+	ScopedFileHandle hFile(CreateFile(strFilePath, GENERIC_READ, FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, bCreateIfMissing ? CREATE_NEW : OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
+	if (!hFile.IsValid())
 	{
-		// Capture the access denied error, while it's valid.
+		m_dwLastLoadError = ::GetLastError();
 		return FALSE;
 	}
 	BY_HANDLE_FILE_INFORMATION fi;
 	if (!GetFileInformationByHandle(hFile, &fi))
 	{
+		m_dwLastLoadError = ::GetLastError();
 		return FALSE;
 	}
-	m_bIsFileHasROAttribute = (fi.dwFileAttributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_SYSTEM)) != 0;
+	DetectFileLexer(strFilePath);
+	// only the read-only attribute protects a file; hidden and system files can be edited
+	m_bIsFileHasROAttribute = (fi.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0;
 	m_strFilePath = strFilePath;
-	unsigned __int64 fileSize = static_cast<__int64>(fi.nFileSizeHigh) << 32 | fi.nFileSizeLow;
+	unsigned __int64 fileSize = static_cast<unsigned __int64>(fi.nFileSizeHigh) << 32 | fi.nFileSizeLow;
 	// add more room for Scintilla (usually 1/6 more for editing)
 	unsigned __int64 bufferSizeRequested = fileSize + min(1 << 20, fileSize / 6);
 
-	// Setup our scratch scintilla control to load the data
+	// state of the previous file must not leak into this one (reload uses the same editor)
+	m_bHasBOM = false;
+	m_bLossyDecode = false;
+	m_encodingSaving = TF_INT; // a conversion that was not saved is dropped by loading again
+	m_bHasBOMSaving = false;
+	m_format = EOLFormat::Unknown_Format;
+	m_dwLastLoadError = ERROR_SUCCESS;
+
+	// keep the current document until the new one is complete: a failed load (or reload) restores it
+	const uptr_t previousDocument = m_DocumentID;
+
 	DoCommand(SCI_SETSTATUS, SC_STATUS_OK); // reset error status
 	DoCommand(SCI_SETDOCPOINTER, 0, 0);
 	m_bIsReadOnlyEditor = DoCommand(SCI_GETREADONLY) != 0;
@@ -2578,11 +2522,24 @@ BOOL CEditorCtrl::LoadFile(const CString& strFilePath, int nLoadEncoding, BOOL b
 	DoCommand(SCI_CLEARALL);
 	DoCommand(SCI_SETCODEPAGE, TF_UTF8); // default codepage is utf-8
 	int docOptions = SC_DOCUMENTOPTION_DEFAULT;
+	if (AppSettingMgr.m_bCheckFileSizeBeforeOpen && fileSize >= static_cast<unsigned __int64>(AppSettingMgr.m_nLargeFileThresholdMB) * 1024 * 1024)
+		m_bLargeFileMode = true;
+	if (m_bLargeFileMode)
+		docOptions |= SC_DOCUMENTOPTION_STYLES_NONE; // no syntax highlighting: the style bytes are not needed
 	if (bufferSizeRequested > INT_MAX)
-		docOptions = SC_DOCUMENTOPTION_TEXT_LARGE | SC_DOCUMENTOPTION_STYLES_NONE;
+		docOptions |= SC_DOCUMENTOPTION_TEXT_LARGE | SC_DOCUMENTOPTION_STYLES_NONE;
+	m_bStylesDisabled = (docOptions & SC_DOCUMENTOPTION_STYLES_NONE) != 0;
 	ILoader* pdocLoad = reinterpret_cast<ILoader*>(DoCommand(SCI_CREATELOADER, static_cast<uptr_t>(bufferSizeRequested), docOptions));
+	auto restorePrevious = [&]()
+	{
+		if (previousDocument) DoCommand(SCI_SETDOCPOINTER, 0, previousDocument);
+		DoCommand(SCI_SETUNDOCOLLECTION, 1);
+		UndoRedoRecordingStart();
+	};
 	if (pdocLoad == nullptr)
 	{
+		m_dwLastLoadError = ERROR_NOT_ENOUGH_MEMORY;
+		restorePrevious();
 		return FALSE;
 	}
 	auto& loader = *pdocLoad;
@@ -2592,81 +2549,163 @@ BOOL CEditorCtrl::LoadFile(const CString& strFilePath, int nLoadEncoding, BOOL b
 	DWORD lenFile = 0;
 	int   incompleteMultiByteChar = 0;
 	bool  bFirst = true;
-	bool  preferUtf8 = false;
-	bool  inconclusive = false;
 	bool  encodingSet = nLoadEncoding != TF_INT;
-
-	int   skip = 0;
+	bool  bFailed = false;
+	ULONGLONG nTotalRead = 0;
 	do
 	{
-		if (!ReadFile(hFile, m_data + incompleteMultiByteChar, ReadBlockSize - incompleteMultiByteChar, &lenFile, nullptr))
-			lenFile = 0;
-		else
-			lenFile += incompleteMultiByteChar;
-		incompleteMultiByteChar = 0;
-
-		if ((!encodingSet) || (inconclusive && nLoadEncoding == CP_ACP))
+		DWORD nRead = 0;
+		if (!ReadFile(hFile, m_data + incompleteMultiByteChar, ReadBlockSize - incompleteMultiByteChar, &nRead, nullptr))
 		{
-			if (AppSettingMgr.m_bEnableAutoDetectCodePage)
+			m_dwLastLoadError = ::GetLastError();
+			bFailed = true;
+			break;
+		}
+		nTotalRead += nRead;
+		lenFile = nRead + incompleteMultiByteChar;
+		incompleteMultiByteChar = 0;
+		const bool bLastBlock = lenFile < static_cast<DWORD>(ReadBlockSize);
+		const unsigned char* pBytes = reinterpret_cast<const unsigned char*>(m_data);
+
+		if (bFirst)
+		{
+			const int bomEncoding = DetectByteOrderMark(pBytes, lenFile);
+			if (!encodingSet)
 			{
-				std::unique_ptr<TextFile> pReader = std::make_unique<TextFile>();
-				long lSizeBuffer = 0;
-				std::unique_ptr<char> pBufferFileContent(PathUtils::OpenFileToBuffer(strFilePath, &lSizeBuffer));
-				nLoadEncoding = pReader->GuessCodepage(pBufferFileContent.get(), lSizeBuffer, m_strEncodingName);
-				if (nLoadEncoding == TF_INT)
+				if (bomEncoding != TF_INT)
 				{
-					nLoadEncoding = GetCodepageFromBuf(m_data + skip, lenFile - skip, m_bHasBOM, inconclusive, skip);
+					// 1. byte order mark
+					nLoadEncoding = bomEncoding;
+					m_bHasBOM = true;
+				}
+				else
+				{
+					nLoadEncoding = TF_INT;
+					m_strEncodingName.Empty();
+					if (memchr(m_data, 0, lenFile))
+					{
+						// 2. NUL bytes: UTF-16 without BOM (zero high byte on at least 70 % of the characters), otherwise binary
+						size_t nullEven = 0, nullOdd = 0;
+						for (DWORD i = 0; i < lenFile; ++i) if (pBytes[i] == 0) ((i & 1) ? nullOdd : nullEven)++;
+						const size_t units = lenFile / 2;
+						if (lenFile >= 4 && units > 0 && nullOdd * 10 >= units * 7 && nullEven * 20 <= units) nLoadEncoding = TF_UTF16LE;
+						else if (lenFile >= 4 && units > 0 && nullEven * 10 >= units * 7 && nullOdd * 20 <= units) nLoadEncoding = TF_UTF16BE;
+						else nLoadEncoding = TF_UTF8; // binary content: bytes kept as they are
+					}
+					else if (DecodesStrictly(CP_UTF8, m_data, lenFile, bLastBlock))
+					{
+						// 3. valid UTF-8 (ASCII included)
+						nLoadEncoding = TF_UTF8;
+					}
+					else if (AppSettingMgr.m_bEnableAutoDetectCodePage)
+					{
+						// 4. statistical detection of a legacy encoding, on the first block (the file is not read twice)
+						std::unique_ptr<TextFile> pReader = std::make_unique<TextFile>();
+						nLoadEncoding = pReader->GuessCodepage(m_data, lenFile, m_strEncodingName);
+						if (nLoadEncoding == TF_UTF8 || nLoadEncoding == TF_UTF16LE || nLoadEncoding == TF_UTF16BE || nLoadEncoding == TF_UTF32LE || nLoadEncoding == TF_UTF32BE || nLoadEncoding <= 0)
+							nLoadEncoding = CP_ACP; // not UTF-8 (checked above): system code page
+					}
+					else
+					{
+						nLoadEncoding = CP_ACP;
+					}
+					// 5. a legacy code page must decode the data; otherwise keep the bytes unchanged (raw UTF-8 view)
+					if (nLoadEncoding != TF_UTF8 && nLoadEncoding != TF_UTF16LE && nLoadEncoding != TF_UTF16BE && nLoadEncoding != TF_UTF32LE && nLoadEncoding != TF_UTF32BE)
+					{
+						UINT codePage = nLoadEncoding == CP_ACP ? ::GetACP() : static_cast<UINT>(nLoadEncoding);
+						if (codePage == CP_UTF8)
+						{
+							// "ANSI" on a system whose code page is UTF-8: Windows-1252 when it decodes the file exactly
+							codePage = 1252;
+						}
+						if (DecodesStrictly(codePage, m_data, lenFile, bLastBlock))
+							nLoadEncoding = static_cast<int>(codePage);
+						else
+							nLoadEncoding = TF_UTF8;
+					}
 				}
 			}
 			else
 			{
-				nLoadEncoding = GetCodepageFromBuf(m_data + skip, lenFile - skip, m_bHasBOM, inconclusive, skip);
+				// explicit encoding (reload with encoding): skip its byte order mark only
+				if (bomEncoding != TF_INT && bomEncoding == nLoadEncoding)
+					m_bHasBOM = true;
+				nLoadEncoding = EncodingCatalog::ResolveAnsi(nLoadEncoding);
 			}
-			if (inconclusive && nLoadEncoding == CP_ACP)
+			m_encodingLoading = nLoadEncoding;
+		}
+
+		// a UTF-16 surrogate pair cut by the block boundary: keep the lead surrogate for the next block
+		DWORD lenUse = lenFile;
+		if (!bLastBlock && lenFile >= 2 && (nLoadEncoding == TF_UTF16LE || nLoadEncoding == TF_UTF16BE))
+		{
+			const unsigned unit = nLoadEncoding == TF_UTF16LE ? (pBytes[lenFile - 2] | (pBytes[lenFile - 1] << 8)) : ((pBytes[lenFile - 2] << 8) | pBytes[lenFile - 1]);
+			if (unit >= 0xD800 && unit <= 0xDBFF)
 			{
-				nLoadEncoding = TF_UTF8;
+				incompleteMultiByteChar = 2;
+				lenUse -= 2;
 			}
 		}
-		encodingSet = true;
 
-		m_encodingLoading = nLoadEncoding;
-
+		int status = SC_STATUS_OK;
 		switch (nLoadEncoding)
 		{
 		case TF_INT:
 		case TF_UTF8:
-			ReadUtf8Buffer(loader, m_bHasBOM, bFirst, lenFile, m_data, m_format, m_tabSpace);
+			status = ReadUtf8Buffer(loader, m_bHasBOM, bFirst, lenUse, m_data, m_format, m_tabSpace);
 			break;
-		case TF_UTF16LE: // UTF16_LE
-			ReadUtf16LeBuffer(loader, m_bHasBOM, bFirst, lenFile, m_data, m_charBuf.get(), m_charBufSize, m_wideBuf.get(), m_format, m_tabSpace);
+		case TF_UTF16LE:
+			status = ReadUtf16LeBuffer(loader, m_bHasBOM, bFirst, lenUse, m_data, m_charBuf.get(), m_charBufSize, m_wideBuf.get(), m_format, m_tabSpace, m_bLossyDecode);
 			break;
-		case TF_UTF16BE: // UTF16_BE
-			ReadUtf16BeBuffer(loader, m_bHasBOM, bFirst, lenFile, m_data, m_charBuf.get(), m_charBufSize, m_wideBuf.get(), m_format, m_tabSpace);
+		case TF_UTF16BE:
+			status = ReadUtf16BeBuffer(loader, m_bHasBOM, bFirst, lenUse, m_data, m_charBuf.get(), m_charBufSize, m_wideBuf.get(), m_format, m_tabSpace, m_bLossyDecode);
 			break;
-		case TF_UTF32BE: // UTF32_BE
-			ReadUtf32BeBuffer(lenFile, m_data);
-		case TF_UTF32LE: // UTF32_LE
-			ReadUtf32LeBuffer(loader, m_bHasBOM, bFirst, lenFile, m_data, m_charBuf.get(), m_charBufSize, m_wideBuf.get(), m_format, m_tabSpace);
+		case TF_UTF32BE:
+			ReadUtf32BeBuffer(lenUse, m_data);
+			// fall through: the bytes are now little endian
+		case TF_UTF32LE:
+			status = ReadUtf32LeBuffer(loader, m_bHasBOM, bFirst, lenUse, m_data, m_charBuf.get(), m_charBufSize, m_wideBuf.get(), m_format, m_tabSpace, m_bLossyDecode);
 			break;
 		default:
-			ReadEncodingBuffer(loader, nLoadEncoding, lenFile, incompleteMultiByteChar, m_data, m_charBuf.get(), m_charBufSize, m_wideBuf.get(), m_format, m_tabSpace);
+			status = ReadEncodingBuffer(loader, nLoadEncoding, lenUse, incompleteMultiByteChar, m_data, m_charBuf.get(), m_charBufSize, m_wideBuf.get(), m_format, m_tabSpace, m_bLossyDecode, bLastBlock);
+			break;
+		}
+		if (status != SC_STATUS_OK)
+		{
+			m_dwLastLoadError = ERROR_NOT_ENOUGH_MEMORY;
+			bFailed = true;
 			break;
 		}
 
 		if (incompleteMultiByteChar != 0) // copy bytes to next buffer
-			memcpy(m_data, m_data + ReadBlockSize - incompleteMultiByteChar, incompleteMultiByteChar);
+			memcpy(m_data, m_data + lenFile - incompleteMultiByteChar, incompleteMultiByteChar);
 
 		bFirst = false;
 	} while (lenFile == ReadBlockSize);
 
-	if (preferUtf8 && inconclusive && m_encodingLoading == CP_ACP)
-		m_encodingLoading = TF_UTF8;
+	if (!bFailed && nTotalRead < fileSize)
+	{
+		// a read returned less than the file size (file truncated meanwhile, device error): do not show a partial file
+		m_dwLastLoadError = ERROR_READ_FAULT;
+		bFailed = true;
+	}
+	if (bFailed)
+	{
+		pdocLoad->Release();
+		restorePrevious();
+		Log::Writef(Log::Level::Error, Log::Component::FileIO, _T("%s - %s"), (LPCTSTR)strFilePath, (LPCTSTR)FileIO::ErrorText(m_dwLastLoadError));
+		return FALSE;
+	}
 
 	if (m_format == EOLFormat::Unknown_Format)
 		m_format = EOLFormat::Win_Format;
 
 	uptr_t loadedDoc = reinterpret_cast<sptr_t>(pdocLoad->ConvertToDocument()); // loadedDoc has reference count 1
 	DoCommand(SCI_SETDOCPOINTER, 0, loadedDoc); // doc in scratch has reference count 2 (loadedDoc 1, added one)
+	if (previousDocument && previousDocument != loadedDoc)
+	{
+		DoCommand(SCI_RELEASEDOCUMENT, 0, previousDocument); // the reference kept by the previous load (reload)
+	}
 	DoCommand(SCI_SETUNDOCOLLECTION, 1);
 	DoCommand(SCI_EMPTYUNDOBUFFER);
 	DoCommand(SCI_SETSAVEPOINT);
@@ -2674,6 +2713,15 @@ BOOL CEditorCtrl::LoadFile(const CString& strFilePath, int nLoadEncoding, BOOL b
 	// Now the horizontal scroll bars should only appear if anydisplayed lines exceed the width of the window
 	DoCommand(SCI_SETSCROLLWIDTH, 1);
 
+	{
+		const LineEndingCounts counts = CountLineEndings();
+		if (counts.crlf + counts.lf + counts.cr > 0)
+		{
+			if (counts.crlf >= counts.lf && counts.crlf >= counts.cr) m_format = EOLFormat::Win_Format;
+			else if (counts.lf >= counts.cr) m_format = EOLFormat::Unix_Format;
+			else m_format = EOLFormat::Mac_Format;
+		}
+	}
 	switch (m_format)
 	{
 	case EOLFormat::Win_Format:
@@ -2689,6 +2737,17 @@ BOOL CEditorCtrl::LoadFile(const CString& strFilePath, int nLoadEncoding, BOOL b
 		break;
 	}
 
+	if (m_bLossyDecode)
+	{
+		// some bytes could not be decoded and are shown as U+FFFD: saving would write U+FFFD instead of them
+		m_bIsReadOnlyEditor = true;
+		Log::Writef(Log::Level::Info, Log::Component::FileIO, _T("%s contains bytes that are not valid in the detected encoding (%d): opened as read-only to protect the file."), (LPCTSTR)strFilePath, m_encodingLoading);
+		if (!TemporarySettings.m_bIsReloadByPreviewMode)
+		{
+			Msg::Show("File.Open.InvalidBytes", { { L"file", strFilePath } });
+		}
+	}
+
 	if (m_bIsReadOnlyEditor || m_bIsFileHasROAttribute || m_bIsWriteProtected)
 	{
 		DoCommand(SCI_SETREADONLY, true);
@@ -2701,8 +2760,8 @@ BOOL CEditorCtrl::LoadFile(const CString& strFilePath, int nLoadEncoding, BOOL b
 
 	if (!TemporarySettings.m_bIsReloadByPreviewMode && !TemporarySettings.m_bIsReloadDocument)
 	{
-		CString strMsg = AfxCStringFormat(_T("> [Load File] %s - timelapse: "), strFilePath);
-		OSUtils::LogStopBenchmark(LOG_TARGET::MESSAGE_WINDOW, startMeasureTime, strMsg);
+		CString strMsg = AfxCStringFormat(_T("Opened %s"), (LPCTSTR)strFilePath);
+		OSUtils::LogStopBenchmark(Log::Component::FileIO, startMeasureTime, strMsg);
 	}
 	return TRUE;
 }
@@ -2740,43 +2799,149 @@ BOOL CEditorCtrl::CanAddNewLineAtEOF()
 	return FALSE;
 }
 
-BOOL CEditorCtrl::SaveFileWithEncoding(const CString& strFilePath)
+// Encoding actually used for writing: the conversion chosen by the user (Save with encoding) or the encoding the
+// file was loaded with. CP_ACP is resolved to the real system code page (UTF-8 when Windows uses UTF-8).
+int CEditorCtrl::GetEffectiveSaveEncoding(bool& bBOM) const
 {
-	if (strFilePath.IsEmpty())
-		return FALSE;
-	CAutoFile hFile = CreateFile(strFilePath, GENERIC_WRITE, FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-	if (!hFile.IsValid()) 
-		return FALSE;
-
-	size_t lengthDoc = DoCommand(SCI_GETLENGTH);
-	// get characters directly from Scintilla buffer
-	char* bufferText = reinterpret_cast<char*>(DoCommand(SCI_GETCHARACTERPOINTER));
-	bool         bRetSave = FALSE;
-	std::wstring err;
-	auto         encoding = m_encodingLoading;
+	int encoding = m_encodingLoading;
+	bBOM = m_bHasBOM;
 	if (m_encodingSaving != TF_INT)
-		encoding = m_encodingSaving;
-
-	switch (encoding)
 	{
-		case TF_UTF8:
-		case TF_INT:
-			bRetSave = SaveAsUtf8(bufferText, lengthDoc, hFile, err, m_bHasBOM, m_encodingSaving, m_bHasBOMSaving);
-			break;
-		case TF_UTF16LE: // UTF16_LE
-		case TF_UTF16BE: // UTF16_BE
-			bRetSave = SaveAsUtf16(bufferText, lengthDoc, hFile, err, m_encodingLoading, m_bHasBOM, m_encodingSaving, m_bHasBOMSaving);
-			break;
-		case TF_UTF32LE: // UTF32_LE
-		case TF_UTF32BE: // UTF32_BE
-			bRetSave = SaveAsUtf32(bufferText, lengthDoc, hFile, err, m_encodingLoading, m_bHasBOM, m_encodingSaving, m_bHasBOMSaving);
-			break;
-		default:
-			bRetSave = SaveAsOther(bufferText, lengthDoc, hFile, err, m_encodingLoading, m_bHasBOM, m_encodingSaving, m_bHasBOMSaving);
-			break;
+		encoding = m_encodingSaving;
+		bBOM = m_bHasBOMSaving;
+	}
+	encoding = EncodingCatalog::ResolveAnsi(encoding);
+	if (encoding == TF_INT || encoding < 0 || encoding == CP_UTF8) encoding = TF_UTF8;
+	return encoding;
+}
+
+// Converts the whole document to the bytes of the file. Nothing is written when a character can not be stored:
+// the caller gets an explanation instead of a file with '?' or replacement characters.
+bool CEditorCtrl::EncodeDocument(std::string& bom, std::string& encoded, const char*& pText, size_t& nText, CString& strError)
+{
+	bool bBOM = false;
+	const int encoding = GetEffectiveSaveEncoding(bBOM);
+	const size_t lengthDoc = static_cast<size_t>(DoCommand(SCI_GETLENGTH));
+	const char* pDoc = reinterpret_cast<const char*>(DoCommand(SCI_GETCHARACTERPOINTER));
+	bom.clear();
+	encoded.clear();
+	if (encoding == TF_UTF8)
+	{
+		// the buffer is the file content (invalid bytes loaded from a damaged file are kept as they are)
+		if (bBOM) bom = "\xEF\xBB\xBF";
+		pText = pDoc;
+		nText = lengthDoc;
+		return true;
+	}
+	if (lengthDoc > static_cast<size_t>(INT_MAX))
+	{
+		strError = _T("The document is too large to be converted to this encoding. Save it as UTF-8.");
+		return false;
+	}
+	std::wstring wide;
+	if (lengthDoc > 0)
+	{
+		const int nWide = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, pDoc, static_cast<int>(lengthDoc), nullptr, 0);
+		if (nWide <= 0)
+		{
+			strError = _T("The document contains bytes that are not valid text (they were kept from the original file). It can only be saved as UTF-8 without losing them.");
+			return false;
 		}
-		if (!bRetSave)
-			LOG_OUTPUT_MESSAGE_FORMAT(_T("[Save File Error] %s %s"), strFilePath, err.c_str());
+		wide.resize(nWide);
+		::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, pDoc, static_cast<int>(lengthDoc), &wide[0], nWide);
+	}
+	auto lineOf = [&](size_t nWideIndex) -> int
+	{
+		// line of a UTF-16 index: count the line breaks before it
+		int nLine = 1;
+		for (size_t i = 0; i < nWideIndex && i < wide.size(); ++i)
+		{
+			if (wide[i] == L'\n' || (wide[i] == L'\r' && (i + 1 >= wide.size() || wide[i + 1] != L'\n'))) ++nLine;
+		}
+		return nLine;
+	};
+	if (encoding == TF_UTF16LE || encoding == TF_UTF16BE)
+	{
+		const bool bBigEndian = encoding == TF_UTF16BE;
+		if (bBOM) bom = bBigEndian ? std::string("\xFE\xFF", 2) : std::string("\xFF\xFE", 2);
+		encoded.resize(wide.size() * 2);
+		for (size_t i = 0; i < wide.size(); ++i)
+		{
+			const unsigned c = wide[i];
+			encoded[2 * i] = static_cast<char>(bBigEndian ? (c >> 8) : (c & 0xFF));
+			encoded[2 * i + 1] = static_cast<char>(bBigEndian ? (c & 0xFF) : (c >> 8));
+		}
+	}
+	else if (encoding == TF_UTF32LE || encoding == TF_UTF32BE)
+	{
+		const bool bBigEndian = encoding == TF_UTF32BE;
+		if (bBOM) bom = bBigEndian ? std::string("\0\0\xFE\xFF", 4) : std::string("\xFF\xFE\0\0", 4);
+		encoded.reserve(wide.size() * 4);
+		for (size_t i = 0; i < wide.size(); ++i)
+		{
+			UINT32 cp = wide[i];
+			if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < wide.size() && wide[i + 1] >= 0xDC00 && wide[i + 1] <= 0xDFFF)
+			{
+				cp = 0x10000 + ((cp - 0xD800) << 10) + (wide[i + 1] - 0xDC00);
+				++i;
+			}
+			const char b[4] = { static_cast<char>(cp & 0xFF), static_cast<char>((cp >> 8) & 0xFF), static_cast<char>((cp >> 16) & 0xFF), static_cast<char>(cp >> 24) };
+			if (bBigEndian) { encoded += b[3]; encoded += b[2]; encoded += b[1]; encoded += b[0]; }
+			else encoded.append(b, 4);
+		}
+	}
+	else
+	{
+		// code page: convert, then convert back; any difference is a character the code page can not store
+		if (!wide.empty())
+		{
+			const int nBytes = ::WideCharToMultiByte(encoding, 0, wide.data(), static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
+			if (nBytes <= 0)
+			{
+				strError.Format(_T("Windows cannot convert the text to code page %d."), encoding);
+				return false;
+			}
+			encoded.resize(nBytes);
+			::WideCharToMultiByte(encoding, 0, wide.data(), static_cast<int>(wide.size()), &encoded[0], nBytes, nullptr, nullptr);
+			const int nBack = ::MultiByteToWideChar(encoding, 0, encoded.data(), nBytes, nullptr, 0);
+			std::wstring back(nBack > 0 ? nBack : 0, L'\0');
+			if (nBack > 0) ::MultiByteToWideChar(encoding, 0, encoded.data(), nBytes, &back[0], nBack);
+			if (back != wide)
+			{
+				size_t i = 0;
+				while (i < wide.size() && i < back.size() && wide[i] == back[i]) ++i;
+				CString strChar;
+				if (i < wide.size()) strChar.Format(_T("U+%04X '%c' on line %d"), static_cast<unsigned>(wide[i]), wide[i], lineOf(i));
+				strError.Format(_T("The document contains characters that %s cannot store (first: %s)."), (LPCTSTR)EncodingCatalog::DisplayName(encoding, false), (LPCTSTR)strChar);
+				return false;
+			}
+		}
+	}
+	pText = encoded.data();
+	nText = encoded.size();
+	return true;
+}
+
+// Writes the document to a file (Save, Save As, Save a Copy, autosave). Does not change the document state.
+BOOL CEditorCtrl::WriteDocumentToFile(const CString& strFilePath, CString& strError, DWORD& dwError)
+{
+	dwError = ERROR_SUCCESS;
+	std::string bom, encoded;
+	const char* pText = nullptr;
+	size_t nText = 0;
+	if (!EncodeDocument(bom, encoded, pText, nText, strError))
+	{
+		strError += _T("\nNothing was written. Use Document > Encoding > Convert to UTF-8, or remove these characters.");
+		dwError = ERROR_NO_UNICODE_TRANSLATION;
+		return FALSE;
+	}
+	const FileIO::WriteResult result = FileIO::WriteFileSafely(strFilePath, { { bom.data(), bom.size() }, { pText, nText } });
+	if (!result.bOk)
+	{
+		strError = result.strError;
+		dwError = result.dwError;
+		return FALSE;
+	}
 	return TRUE;
 }
 
@@ -2784,68 +2949,35 @@ BOOL CEditorCtrl::SaveFile(const CString& strFilePath)
 {
 	if (strFilePath.IsEmpty())
 		return FALSE;
-
 	auto startMeasureTime = OSUtils::StartBenchmark();
-
-	m_strFilePath = strFilePath;
-
-	DetectFileLexer(strFilePath);
-
-	DWORD attributes = INVALID_FILE_ATTRIBUTES;
-	DWORD err = 0;
-	// when opening files, always 'share' as much as possible to reduce problems with virus scanners
-	CAutoFile hFile = CreateFile(strFilePath, GENERIC_WRITE, FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-	if (!hFile.IsValid())
-		err = GetLastError();
-	// If the file can't be created, check if the file attributes are the reason we can't open
-	// the file for writing. If so, remove the offending ones, we'll re-apply them later.
-	// If we can't get the attributes or they aren't the ones we thought were causing the
-	// problem or we can't remove them; fall through and go with our original error.
-	if (!hFile.IsValid() && err == ERROR_ACCESS_DENIED)
+	m_strLastSaveError.Empty();
+	m_dwLastSaveError = ERROR_SUCCESS;
+	if (!WriteDocumentToFile(strFilePath, m_strLastSaveError, m_dwLastSaveError))
 	{
-		DWORD undesiredAttributes = FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_SYSTEM;
-		attributes = GetFileAttributes(strFilePath);
-		if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & undesiredAttributes) != 0)
-		{
-			DWORD desiredAttributes = attributes & ~undesiredAttributes;
-			if (SetFileAttributes(strFilePath, desiredAttributes))
-			{
-				hFile = CreateFile(strFilePath, GENERIC_WRITE, FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-			}
-		}
-	}
-
-	if (!hFile.IsValid())
+		// the document stays modified and keeps its path; the file on disk is unchanged
+		Log::Writef(Log::Level::Error, Log::Component::FileIO, _T("%s - %s"), (LPCTSTR)strFilePath, (LPCTSTR)m_strLastSaveError);
 		return FALSE;
-
-	if (SaveFileWithEncoding(strFilePath))
-	{
-		DoCommand(SCI_SETSAVEPOINT);
-		if (m_encodingSaving != TF_INT)
-		{
-			m_encodingLoading = m_encodingSaving;
-			m_encodingSaving = -1;
-			m_bHasBOM = m_bHasBOMSaving;
-			m_bHasBOMSaving = false;
-		}
 	}
-	if (attributes != INVALID_FILE_ATTRIBUTES)
+	m_strFilePath = strFilePath;
+	DetectFileLexer(strFilePath);
+	DoCommand(SCI_SETSAVEPOINT);
+	if (m_encodingSaving != TF_INT)
 	{
-		// reset the file attributes after saving
-		SetFileAttributes(strFilePath, attributes);
+		m_encodingLoading = m_encodingSaving;
+		m_encodingSaving = TF_INT;
+		m_bHasBOM = m_bHasBOMSaving;
+		m_bHasBOMSaving = false;
 	}
-
 	CString strMsg;
 	if (TemporarySettings.m_bIsOpenInAdminMode)
 	{
-		strMsg = AfxCStringFormat(_T("> [Save File Administrator] %s - timelapse: "), strFilePath);
+		strMsg = AfxCStringFormat(_T("Saved %s with administrator rights"), (LPCTSTR)strFilePath);
 	}
 	else
 	{
-		strMsg = AfxCStringFormat(_T("> [Save File] %s - timelapse: "), strFilePath);
+		strMsg = AfxCStringFormat(_T("Saved %s"), (LPCTSTR)strFilePath);
 	}
-	OSUtils::LogStopBenchmark(LOG_TARGET::MESSAGE_WINDOW, startMeasureTime, strMsg);
-
+	OSUtils::LogStopBenchmark(Log::Component::FileIO, startMeasureTime, strMsg);
 	return TRUE;
 }
 
@@ -2913,7 +3045,7 @@ BOOL CEditorCtrl::LoadDataFileToEditor(const CString& szFile, CString& m_strLexe
 	if (result < 0)
 	{
 		TCHAR* errmsg = GetLastErrorString();
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("%s\n"), errmsg);
+		Log::Writef(Log::Level::Info, Log::Component::Editor, _T("%s"), errmsg);
 		return FALSE;
 	}
 
@@ -2928,7 +3060,7 @@ BOOL CEditorCtrl::LoadDataFileToEditor(const CString& szFile, CString& m_strLexe
 			if (result == TF_ERROR) // else TF_EOF
 			{
 				TCHAR* errmsg = GetLastErrorString();
-				LOG_OUTPUT_MESSAGE_FORMAT(_T("%s\n"), errmsg);
+				Log::Writef(Log::Level::Info, Log::Component::Editor, _T("%s"), errmsg);
 			}
 			if (bLinuxFileDetectFlag)
 			{
@@ -2959,8 +3091,8 @@ BOOL CEditorCtrl::LoadDataFileToEditor(const CString& szFile, CString& m_strLexe
 
 	if (!TemporarySettings.m_bIsReloadByPreviewMode)
 	{
-		CString strMsg = AfxCStringFormat(_T("> [Load File] %s - timelapse: "), szFile);
-		OSUtils::LogStopBenchmark(LOG_TARGET::MESSAGE_WINDOW, startMeasureTime, strMsg);
+		CString strMsg = AfxCStringFormat(_T("Opened %s"), szFile);
+		OSUtils::LogStopBenchmark(Log::Component::FileIO, startMeasureTime, strMsg);
 	}
 
 	DoCommand(SCI_SETSAVEPOINT, 0, 0);
@@ -2994,7 +3126,7 @@ BOOL CEditorCtrl::SaveEditorDataToFile(const CString& szFile, CString& m_strLexe
 	if (result < 0)
 	{
 		TCHAR* errmsg = GetLastErrorString();
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("%s\n"), errmsg);
+		Log::Writef(Log::Level::Info, Log::Component::Editor, _T("%s"), errmsg);
 		return FALSE;
 	}
 
@@ -3034,15 +3166,15 @@ BOOL CEditorCtrl::SaveEditorDataToFile(const CString& szFile, CString& m_strLexe
 			if (result == TF_ERROR) // else TF_EOF
 			{
 				TCHAR* errmsg = GetLastErrorString();
-				LOG_OUTPUT_MESSAGE_FORMAT(_T("%s\n"), errmsg);
+				Log::Writef(Log::Level::Info, Log::Component::Editor, _T("%s"), errmsg);
 			}
 			break;
 		}
 	}
 	tf_out->Close();
 
-	CString strMsg = AfxCStringFormat(_T("> [Save File] %s - timelapse: "), szFile);
-	OSUtils::LogStopBenchmark(LOG_TARGET::MESSAGE_WINDOW, startMeasureTime, strMsg);
+	CString strMsg = AfxCStringFormat(_T("Saved %s"), szFile);
+	OSUtils::LogStopBenchmark(Log::Component::FileIO, startMeasureTime, strMsg);
 
 	DoCommand(SCI_SETSAVEPOINT, 0, 0);
 	return TRUE;
@@ -3152,162 +3284,22 @@ void CEditorCtrl::SetSelectionTextColor(COLORREF color, unsigned int nAlpha)
 	DoCommand(SCI_SETSELALPHA, nAlpha);
 }
 
-BOOL CEditorCtrl::AddBreakPoint(VINATEXT_SUPPORTED_LANGUAGE language, int lLine, const CString& strFileName)
+void CEditorCtrl::FindNextBookmark()
 {
-	if (AppUtils::IsLanguageSupportDebugger(language))
-	{
-		if (lLine < 0)
-		{
-			return FALSE;
-		}
-		if (DoCommand(SCI_MARKERADD, lLine - 1, SC_MARKER_ENABLE_BREAKPOINT) != -1)
-		{
-			VinaTextDebugger.AddBreakPointData(language, lLine, strFileName);
-			CString strLangName = AppUtils::GetLanguageStringName(language);
-			LOG_BUILD_MESSAGE_FORMAT(_T("Added a %s breakpoint at file %s, line %d."), strLangName, strFileName, lLine);
-			return TRUE;
-		}
-	}
-	else
-	{
-		LOG_OUTPUT_MESSAGE_COLOR(_T("> [Debug Warning] Can not add breakpoint for this file format..."), BasicColors::orange);
-	}
-	return FALSE;
-}
-
-BOOL CEditorCtrl::DeleteBreakPoint(VINATEXT_SUPPORTED_LANGUAGE language, int lLine, const CString& strFileName)
-{
-	if (lLine < 0)
-	{
-		return FALSE;
-	}
-	if (IsLineHasBreakPoint(lLine))
-	{
-		DoCommand(SCI_MARKERDELETE, lLine - 1, SC_MARKER_ENABLE_BREAKPOINT);
-		VinaTextDebugger.RemoveBreakPointDataInLine(language, lLine, strFileName);
-		CString strLangName = AppUtils::GetLanguageStringName(language);
-		LOG_BUILD_MESSAGE_FORMAT(_T("Removed a %s breakpoint at file %s, line %d."), strLangName, strFileName, lLine);
-		return TRUE;
-	}
-	return FALSE;
-}
-
-void CEditorCtrl::DeleteAllBreakPoint()
-{
-	DoCommand(SCI_MARKERDELETEALL, SC_MARKER_ENABLE_BREAKPOINT);
-}
-
-BOOL CEditorCtrl::IsLineHasBreakPoint(int lLine)
-{
-	int nMarker = static_cast<int>(DoCommand(SCI_MARKERGET, lLine - 1, SC_MARKER_ENABLE_BREAKPOINT));
-	// check mask for markerbit 0
-	if (nMarker & 0x1)
-	{
-		return TRUE;
-	}
-	return FALSE;
-}
-
-void CEditorCtrl::FindNextBreakPoint()
-{
-	int lLine = static_cast<int>(DoCommand(SCI_MARKERNEXT, GetCurrentLine(), SC_SETMARGINTYPE_MAKER));
+	int lLine = static_cast<int>(DoCommand(SCI_MARKERNEXT, GetCurrentLine(), 1 << SC_MARKER_BOOKMARK));
 	if (lLine >= 0)
 	{
 		GotoLine(lLine + 1);
 	}
 }
 
-void CEditorCtrl::FindPreviousBreakPoint()
+void CEditorCtrl::FindPreviousBookmark()
 {
-	int lLine = static_cast<int>(DoCommand(SCI_MARKERPREVIOUS, GetCurrentLine() - 2, SC_SETMARGINTYPE_MAKER));
+	int lLine = static_cast<int>(DoCommand(SCI_MARKERPREVIOUS, GetCurrentLine() - 2, 1 << SC_MARKER_BOOKMARK));
 	if (lLine >= 0)
 	{
 		GotoLine(lLine + 1);
 	}
-}
-
-void CEditorCtrl::AddDisableBreakPoint(int lLine)
-{
-	if (lLine < 0)
-	{
-		return;
-	}
-	DoCommand(SCI_MARKERADD, lLine - 1, SC_MARKER_DISABLE_BREAKPOINT);
-}
-
-void CEditorCtrl::DeleteDisableBreakPoint(int lLine)
-{
-	if (lLine < 0)
-	{
-		return;
-	}
-	if (IsLineHasDisableBreakPoint(lLine))
-	{
-		DoCommand(SCI_MARKERDELETE, lLine - 1, SC_MARKER_DISABLE_BREAKPOINT);
-	}
-}
-
-void CEditorCtrl::DeleteAllDisableBreakPoint()
-{
-	DoCommand(SCI_MARKERDELETEALL, SC_MARKER_DISABLE_BREAKPOINT);
-}
-
-BOOL CEditorCtrl::IsLineHasDisableBreakPoint(int lLine)
-{
-	int nMarker = static_cast<int>(DoCommand(SCI_MARKERGET, lLine - 1, SC_MARKER_DISABLE_BREAKPOINT));
-	// check mask for markerbit 0
-	if (nMarker & 0x1)
-	{
-		return TRUE;
-	}
-	return FALSE;
-}
-
-BOOL CEditorCtrl::HasBreakPoints()
-{
-	int lLine = static_cast<int>(DoCommand(SCI_MARKERNEXT, 0, SC_SETMARGINTYPE_MAKER));
-	if (lLine >= 0)
-	{
-		return TRUE;
-	}
-	return FALSE;
-}
-
-void CEditorCtrl::AddDebugPointer(int lLine)
-{
-	if (lLine < 0)
-	{
-		return;
-	}
-	DoCommand(SCI_MARKERADD, lLine - 1, SC_MARKER_INSTRUCTION_POINTER);
-}
-
-void CEditorCtrl::DeleteDebugPointer(int lLine)
-{
-	if (lLine < 0)
-	{
-		return;
-	}
-	if (IsLineHasDebugPointer(lLine))
-	{
-		DoCommand(SCI_MARKERDELETE, lLine - 1, SC_MARKER_INSTRUCTION_POINTER);
-	}
-}
-
-void CEditorCtrl::DeleteAllDebugPointer()
-{
-	DoCommand(SCI_MARKERDELETEALL, SC_MARKER_INSTRUCTION_POINTER);
-}
-
-BOOL CEditorCtrl::IsLineHasDebugPointer(int lLine)
-{
-	int nMarker = static_cast<int>(DoCommand(SCI_MARKERGET, lLine - 1, SC_MARKER_INSTRUCTION_POINTER));
-	// check mask for markerbit 0
-	if (nMarker & 0x1)
-	{
-		return TRUE;
-	}
-	return FALSE;
 }
 
 BOOL CEditorCtrl::AddBookMark(int lLine, const CString& strFileName)
@@ -3317,7 +3309,7 @@ BOOL CEditorCtrl::AddBookMark(int lLine, const CString& strFileName)
 		return FALSE;
 	}
 	DoCommand(SCI_MARKERADD, lLine - 1, SC_MARKER_BOOKMARK);
-	LOG_OUTPUT_MESSAGE_FORMAT(_T("> Added a bookmark at file %s, line %d."), strFileName, lLine);
+	Log::Writef(Log::Level::Info, Log::Component::Editor, _T("Added a bookmark at file %s, line %d."), strFileName, lLine);
 	return TRUE;
 }
 
@@ -3328,7 +3320,7 @@ BOOL CEditorCtrl::DeleteBookMark(int lLine, const CString& strFileName)
 		return FALSE;
 	}
 	DoCommand(SCI_MARKERDELETE, lLine - 1, SC_MARKER_BOOKMARK);
-	LOG_OUTPUT_MESSAGE_FORMAT(_T("> Removed a bookmark at file %s, line %d."), strFileName, lLine);
+	Log::Writef(Log::Level::Info, Log::Component::Editor, _T("Removed a bookmark at file %s, line %d."), strFileName, lLine);
 	return TRUE;
 }
 
@@ -3339,9 +3331,8 @@ void CEditorCtrl::DeleteAllBookMark()
 
 BOOL CEditorCtrl::IsLineHasBookMark(int lLine)
 {
-	int nMarker = static_cast<int>(DoCommand(SCI_MARKERGET, lLine - 1, SC_MARKER_BOOKMARK));
-	// check mask for markerbit 0
-	if (nMarker == 8 || nMarker == 9)
+	const int nMarker = static_cast<int>(DoCommand(SCI_MARKERGET, lLine - 1));
+	if (nMarker & (1 << SC_MARKER_BOOKMARK))
 	{
 		return TRUE;
 	}
@@ -3350,7 +3341,7 @@ BOOL CEditorCtrl::IsLineHasBookMark(int lLine)
 
 BOOL CEditorCtrl::HasBookmarks()
 {
-	int lLine = static_cast<int>(DoCommand(SCI_MARKERNEXT, 0, SC_SETMARGINTYPE_MAKER));
+	int lLine = static_cast<int>(DoCommand(SCI_MARKERNEXT, 0, 1 << SC_MARKER_BOOKMARK));
 	if (lLine >= 0)
 	{
 		return TRUE;
@@ -3358,131 +3349,113 @@ BOOL CEditorCtrl::HasBookmarks()
 	return FALSE;
 }
 
+namespace
+{
+	// Scintilla lengths are UTF-8 byte counts: never pass CString::GetLength() (UTF-16 units) to it.
+	std::string SearchTextToUtf8(const CString& strText)
+	{
+		std::string utf8;
+		if (strText.IsEmpty()) return utf8;
+		const int nBytes = ::WideCharToMultiByte(CP_UTF8, 0, strText, strText.GetLength(), nullptr, 0, nullptr, nullptr);
+		if (nBytes <= 0) return utf8;
+		utf8.resize(nBytes);
+		::WideCharToMultiByte(CP_UTF8, 0, strText, strText.GetLength(), &utf8[0], nBytes, nullptr, nullptr);
+		return utf8;
+	}
+}
+
+int CEditorCtrl::SearchUtf8InTarget(const std::string& find, int lStart, int lEnd)
+{
+	DoCommand(SCI_SETTARGETRANGE, lStart, lEnd);
+	return static_cast<int>(DoCommand(SCI_SEARCHINTARGET, find.size(), reinterpret_cast<LPARAM>(find.c_str())));
+}
+
+int CEditorCtrl::ReplaceTargetUtf8(const std::string& replace)
+{
+	const UINT nMessage = (m_nSearchflags & SCFIND_REGEXP) ? SCI_REPLACETARGETRE : SCI_REPLACETARGET;
+	return static_cast<int>(DoCommand(nMessage, replace.size(), reinterpret_cast<LPARAM>(replace.c_str())));
+}
+
+// Replaces every match in [lStart, lEnd]. lEnd is updated to the end of the range after the replacements.
+// A zero-length match (regex ^, $, x*) is replaced once and the search goes on one character later, so the
+// loop always makes progress through the original text and terminates.
+int CEditorCtrl::ReplaceAllInRange(const std::string& find, const std::string& replace, int lStart, int& lEnd, std::vector<int>* pReplacedPositions)
+{
+	int nCount = 0;
+	int lPos = lStart;
+	while (lPos <= lEnd)
+	{
+		const int lFound = SearchUtf8InTarget(find, lPos, lEnd);
+		if (lFound < 0 || lFound > lEnd) break; // -1: no more matches, -2: invalid regular expression
+		const int lMatchLength = static_cast<int>(DoCommand(SCI_GETTARGETEND)) - lFound;
+		const int lReplaced = ReplaceTargetUtf8(replace);
+		if (lReplaced < 0) break;
+		++nCount;
+		if (pReplacedPositions) pReplacedPositions->push_back(lFound);
+		lEnd += lReplaced - lMatchLength;
+		lPos = lFound + lReplaced;
+		if (lMatchLength == 0)
+		{
+			if (lPos >= lEnd) break;
+			lPos = static_cast<int>(DoCommand(SCI_POSITIONAFTER, lPos));
+		}
+	}
+	return nCount;
+}
+
 void CEditorCtrl::ReplaceSearchedText(const CString& strText)
 {
 	if (strText.IsEmpty()) return;
-	char* bufUtf8 = NULL;
-	CREATE_BUFFER_FROM_CSTRING(bufUtf8, strText);
-	if (bufUtf8 != NULL)
-	{
-		// set target search
-		DoCommand(SCI_SETSEARCHFLAGS, m_nSearchflags);
-		DoCommand(SCI_TARGETFROMSELECTION, 0, 0);
-		if (m_nSearchflags & SCFIND_REGEXP)
-		{
-			DoCommand(SCI_REPLACETARGETRE, strText.GetLength(), reinterpret_cast<LPARAM>(bufUtf8));
-		}
-		else
-		{
-			DoCommand(SCI_REPLACETARGET, strText.GetLength(), reinterpret_cast<LPARAM>(bufUtf8));
-		}
-	}
-	DELETE_POINTER_CPP_ARRAY(bufUtf8);
+	const std::string replace = SearchTextToUtf8(strText);
+	DoCommand(SCI_SETSEARCHFLAGS, m_nSearchflags);
+	DoCommand(SCI_TARGETFROMSELECTION, 0, 0);
+	ReplaceTargetUtf8(replace);
 }
 
 int CEditorCtrl::ReplaceNext(const CString& strSearchWhat, const CString& strReplaceWith)
 {
-	char* bufUtf8_szFind = nullptr;
-	{
-		CREATE_BUFFER_FROM_CSTRING(bufUtf8_szFind, strSearchWhat);
-	}
-	if (bufUtf8_szFind == nullptr) return 0;
-	char* bufUtf8_szReplace = nullptr;
-	{
-		CREATE_BUFFER_FROM_CSTRING(bufUtf8_szReplace, strReplaceWith);
-	}
-	if (bufUtf8_szReplace == nullptr) return 0;
-	// set target search
+	const std::string find = SearchTextToUtf8(strSearchWhat);
+	const std::string replace = SearchTextToUtf8(strReplaceWith);
+	if (find.empty()) return -1;
 	DoCommand(SCI_SETSEARCHFLAGS, m_nSearchflags);
-	int lLenToReplace = 0;
-	int lStartSearchPos = GetSelectionStartPosition();
-	int lEndSearchPos = static_cast<int>(DoCommand(SCI_GETTEXTLENGTH, 0, 0));
-	DoCommand(SCI_SETTARGETSTART, lStartSearchPos);
-	DoCommand(SCI_SETTARGETEND, lEndSearchPos);
-	int lPosToReplace = static_cast<int>(DoCommand(SCI_SEARCHINTARGET, strSearchWhat.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szFind)));
-	if (lPosToReplace < lEndSearchPos && lPosToReplace >= 0)
+	int lDocLength = static_cast<int>(DoCommand(SCI_GETTEXTLENGTH));
+	// the match at or after the start of the selection, else the first one of the document
+	int lFound = SearchUtf8InTarget(find, GetSelectionStartPosition(), lDocLength);
+	if (lFound < 0) lFound = SearchUtf8InTarget(find, 0, lDocLength);
+	if (lFound < 0) return -1;
+	const int lMatchLength = static_cast<int>(DoCommand(SCI_GETTARGETEND)) - lFound;
+	const int lReplaced = ReplaceTargetUtf8(replace);
+	if (lReplaced < 0) return -1;
+	// select the next match (wrapping) so that Replace Next can be repeated
+	lDocLength = static_cast<int>(DoCommand(SCI_GETTEXTLENGTH));
+	int lNext = lFound + lReplaced;
+	if (lMatchLength == 0 && lNext < lDocLength) lNext = static_cast<int>(DoCommand(SCI_POSITIONAFTER, lNext));
+	int lNextFound = SearchUtf8InTarget(find, lNext, lDocLength);
+	if (lNextFound < 0) lNextFound = SearchUtf8InTarget(find, 0, lDocLength);
+	if (lNextFound >= 0)
 	{
-		if (m_nSearchflags & SCFIND_REGEXP)
-		{
-			lLenToReplace = static_cast<int>(DoCommand(SCI_REPLACETARGETRE, strReplaceWith.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szReplace)));
-		}
-		else
-		{
-			lLenToReplace = static_cast<int>(DoCommand(SCI_REPLACETARGET, strReplaceWith.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szReplace)));
-		}
-		DoCommand(SCI_SETTARGETSTART, lPosToReplace + lLenToReplace);
-		DoCommand(SCI_SETTARGETEND, lEndSearchPos);
-		lPosToReplace = static_cast<int>(DoCommand(SCI_SEARCHINTARGET, strSearchWhat.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szFind)));
-		if (lPosToReplace >= 0)
-		{
-			SetLineCenterKeepView(GetLineFromPosition(lPosToReplace));
-			SetSelectionRange(lPosToReplace, lPosToReplace + strSearchWhat.GetLength());
-		}
+		const int lNextEnd = static_cast<int>(DoCommand(SCI_GETTARGETEND));
+		SetLineCenterKeepView(GetLineFromPosition(lNextFound));
+		SetSelectionRange(lNextFound, lNextEnd);
+		return lNextFound;
 	}
-	if (lPosToReplace >= lEndSearchPos || lPosToReplace < 0)
-	{
-		lStartSearchPos = 0;
-		lEndSearchPos = static_cast<int>(DoCommand(SCI_GETTEXTLENGTH, 0, 0));
-		DoCommand(SCI_SETTARGETSTART, lStartSearchPos, 0);
-		DoCommand(SCI_SETTARGETEND, lEndSearchPos, 0);
-		lPosToReplace = static_cast<int>(DoCommand(SCI_SEARCHINTARGET, strSearchWhat.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szFind)));
-		if (lPosToReplace >= 0)
-		{
-			SetLineCenterKeepView(GetLineFromPosition(lPosToReplace));
-			SetSelectionRange(lPosToReplace, lPosToReplace + strSearchWhat.GetLength());
-		}
-	}
-	DELETE_POINTER_CPP_ARRAY(bufUtf8_szFind);
-	DELETE_POINTER_CPP_ARRAY(bufUtf8_szReplace);
-	return lPosToReplace;
+	SetSelectionRange(lFound + lReplaced, lFound + lReplaced);
+	return lFound;
 }
 
 BOOL CEditorCtrl::ReplaceAllInSelection(const CString& strSearchWhat, const CString& strReplaceWith)
 {
-	char* bufUtf8_szFind = nullptr;
-	{
-		CREATE_BUFFER_FROM_CSTRING(bufUtf8_szFind, strSearchWhat);
-	}
-	if (bufUtf8_szFind == nullptr) return FALSE;
-
-	char* bufUtf8_szReplace = nullptr;
-	{
-		CREATE_BUFFER_FROM_CSTRING(bufUtf8_szReplace, strReplaceWith);
-	}
-	if (bufUtf8_szReplace == nullptr) return FALSE;
-	// set target search
+	const std::string find = SearchTextToUtf8(strSearchWhat);
+	const std::string replace = SearchTextToUtf8(strReplaceWith);
+	if (find.empty()) return FALSE;
 	DoCommand(SCI_SETSEARCHFLAGS, m_nSearchflags);
-	int nSearchedLine = -1;
-	int nCountReplace = 0;
-	int lLenToReplace = 0;
-	int lStartSelection = GetSelectionStartPosition();
+	const int lStartSelection = GetSelectionStartPosition();
 	int lEndSelection = GetSelectionEndPosition();
-	DoCommand(SCI_SETTARGETSTART, lStartSelection);
-	DoCommand(SCI_SETTARGETEND, lEndSelection);
-	int lPosToReplace = static_cast<int>(DoCommand(SCI_SEARCHINTARGET, strSearchWhat.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szFind)));
-	while (lPosToReplace < lEndSelection && lPosToReplace >= 0)
+	const int nCountReplace = ReplaceAllInRange(find, replace, lStartSelection, lEndSelection, nullptr);
+	if (nCountReplace)
 	{
-		if (m_nSearchflags & SCFIND_REGEXP)
-		{
-			lLenToReplace = static_cast<int>(DoCommand(SCI_REPLACETARGETRE, strReplaceWith.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szReplace)));
-		}
-		else
-		{
-			lLenToReplace = static_cast<int>(DoCommand(SCI_REPLACETARGET, strReplaceWith.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szReplace)));
-		}
-		if (lLenToReplace >= 0)
-		{
-			nCountReplace++;
-		}
-		lEndSelection = GetSelectionEndPosition();
-		DoCommand(SCI_SETTARGETSTART, lPosToReplace + lLenToReplace);
-		DoCommand(SCI_SETTARGETEND, lEndSelection);
-		lPosToReplace = static_cast<int>(DoCommand(SCI_SEARCHINTARGET, strSearchWhat.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szFind)));
-	}
-	DELETE_POINTER_CPP_ARRAY(bufUtf8_szFind);
-	DELETE_POINTER_CPP_ARRAY(bufUtf8_szReplace);
-	if (nCountReplace) {
-		::MessageBox(AfxGetMainWnd()->m_hWnd, AfxCStringFormat(_T("%d occurrence(s) replaced in the selection."), nCountReplace), _T("VinaText"), MB_ICONINFORMATION);
+		SetSelectionRange(lStartSelection, lEndSelection); // the selection keeps covering the replaced text
+		Msg::Show("Editor.Selection.ReplacedCount", { { L"count", static_cast<int>(nCountReplace) } });
 		return TRUE;
 	}
 	return FALSE;
@@ -3490,72 +3463,31 @@ BOOL CEditorCtrl::ReplaceAllInSelection(const CString& strSearchWhat, const CStr
 
 BOOL CEditorCtrl::ReplaceAll(const CString& strFilePath, const CString& strSearchWhat, const CString& strReplaceWith, TEXT_RESULT_SEARCH_REPLACE_DATA& ResultSearchData)
 {
-	int nVisualLine = GetFirstVisibleLine();
-	int nCurrentLine = GetCurrentLine();
-	char* bufUtf8_szFind = nullptr;
-	{
-		CREATE_BUFFER_FROM_CSTRING(bufUtf8_szFind, strSearchWhat);
-	}
-	if (bufUtf8_szFind == nullptr) return FALSE;
-
-	char* bufUtf8_szReplace = nullptr;
-	{
-		CREATE_BUFFER_FROM_CSTRING(bufUtf8_szReplace, strReplaceWith);
-	}
-	if (bufUtf8_szReplace == nullptr) return FALSE;
-	// set target search
+	const std::string find = SearchTextToUtf8(strSearchWhat);
+	const std::string replace = SearchTextToUtf8(strReplaceWith);
+	if (find.empty()) return FALSE;
+	const int nVisualLine = GetFirstVisibleLine();
+	const int nCurrentLine = GetCurrentLine();
 	DoCommand(SCI_SETSEARCHFLAGS, m_nSearchflags);
-	int nCountReplace = 0;
-	int lLenToReplace = 0;
-	int lStartSearchPos = 0;
-	int lEndSearchPos = static_cast<int>(DoCommand(SCI_GETTEXTLENGTH, 0, 0));
-	DoCommand(SCI_SETTARGETSTART, lStartSearchPos, 0);
-	DoCommand(SCI_SETTARGETEND, lEndSearchPos, 0);
-	int lPosToReplace = static_cast<int>(DoCommand(SCI_SEARCHINTARGET, strSearchWhat.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szFind)));
-	int lPosFirstMatched = lPosToReplace;
-	while (lPosToReplace < lEndSearchPos && lPosToReplace >= 0)
+	int lEnd = static_cast<int>(DoCommand(SCI_GETTEXTLENGTH));
+	std::vector<int> replacedPositions;
+	const int nCountReplace = ReplaceAllInRange(find, replace, 0, lEnd, &replacedPositions);
+	// positions stay valid: every later replacement happened after them
+	for (const int lPos : replacedPositions)
 	{
-		if (m_nSearchflags & SCFIND_REGEXP)
-		{
-			lLenToReplace = static_cast<int>(DoCommand(SCI_REPLACETARGETRE, strReplaceWith.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szReplace)));
-		}
-		else
-		{
-			lLenToReplace = static_cast<int>(DoCommand(SCI_REPLACETARGET, strReplaceWith.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szReplace)));
-		}
-		if (lLenToReplace >= 0)
-		{
-			nCountReplace++;
-			int nCurSearchLine = GetLineFromPosition(lPosToReplace) + 1;
-			SEARCH_DATA_LINE dataLine;
-			dataLine._nLineNumber = nCurSearchLine;
-			dataLine._nColumnNumber = GetColumnAtPosition(lPosToReplace);
-			dataLine._nPositionNumber = lPosToReplace;
-			CString strTextLine;
-			GetTextFromLine(nCurSearchLine, strTextLine);
-			dataLine._strLine = strTextLine;
-			dataLine._strTargetFile = strFilePath;
-			ResultSearchData._vecSearchDataLine.push_back(dataLine);
-			lEndSearchPos = static_cast<int>(DoCommand(SCI_GETTEXTLENGTH, 0, 0));
-			DoCommand(SCI_SETTARGETSTART, lPosToReplace + lLenToReplace);
-			DoCommand(SCI_SETTARGETEND, lEndSearchPos);
-			lPosToReplace = static_cast<int>(DoCommand(SCI_SEARCHINTARGET, strSearchWhat.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szFind)));
-		}
+		SEARCH_DATA_LINE dataLine;
+		dataLine._nLineNumber = GetLineFromPosition(lPos) + 1;
+		dataLine._nColumnNumber = GetColumnAtPosition(lPos);
+		dataLine._nPositionNumber = lPos;
+		GetTextFromLine(dataLine._nLineNumber, dataLine._strLine);
+		dataLine._strTargetFile = strFilePath;
+		ResultSearchData._vecSearchDataLine.push_back(dataLine);
 	}
-	if (lPosFirstMatched >= 0)
+	if (nCountReplace > 0)
 	{
 		GotoLine(nCurrentLine);
 		SetFirstVisibleLine(nVisualLine);
-		lStartSearchPos = lPosFirstMatched;
-		lEndSearchPos = static_cast<int>(DoCommand(SCI_GETTEXTLENGTH, 0, 0));
-		DoCommand(SCI_SETTARGETSTART, lStartSearchPos, 0);
-		DoCommand(SCI_SETTARGETEND, lEndSearchPos, 0);
-		lPosFirstMatched = static_cast<int>(DoCommand(SCI_SEARCHINTARGET, strReplaceWith.GetLength(), reinterpret_cast<LPARAM>(bufUtf8_szReplace)));
-		int lCurrentCaretPos = lPosFirstMatched + strReplaceWith.GetLength();
-		DoCommand(SCI_ADDUNDOACTION, lCurrentCaretPos, UNDO_NONE);
 	}
-	DELETE_POINTER_CPP_ARRAY(bufUtf8_szFind);
-	DELETE_POINTER_CPP_ARRAY(bufUtf8_szReplace);
 	ResultSearchData._nMatchedWords += nCountReplace;
 	ResultSearchData._nLineCounts += GetLineCount();
 	return nCountReplace > 0 ? TRUE : FALSE;
@@ -3820,104 +3752,96 @@ void CEditorCtrl::ExpandAllFoldings()
 void CEditorCtrl::CollapseAllFoldings()
 {
 	DoCommand(SCI_FOLDALL, SC_FOLDACTION_CONTRACT);
+	KeepCaretVisible();
 }
 
 void CEditorCtrl::ToggleAllFoldings()
 {
 	DoCommand(SCI_FOLDALL, SC_FOLDACTION_TOGGLE);
+	KeepCaretVisible();
+}
+
+void CEditorCtrl::EnsureLineVisible(int nLine)
+{
+	if (nLine >= 0) DoCommand(SCI_ENSUREVISIBLE, nLine);
+}
+
+int CEditorCtrl::CaretLine()
+{
+	return static_cast<int>(DoCommand(SCI_LINEFROMPOSITION, DoCommand(SCI_GETCURRENTPOS)));
+}
+
+void CEditorCtrl::KeepCaretVisible()
+{
+	// a contracted fold can hide the caret line: typing would then change text nobody sees,
+	// so the caret moves to the end of the header line of the outermost fold that hides it
+	const int nLine = CaretLine();
+	if (DoCommand(SCI_GETLINEVISIBLE, nLine)) return;
+	int nHeader = nLine;
+	for (int nParent = static_cast<int>(DoCommand(SCI_GETFOLDPARENT, nLine)); nParent >= 0;
+		nParent = static_cast<int>(DoCommand(SCI_GETFOLDPARENT, nParent)))
+	{
+		if (!DoCommand(SCI_GETFOLDEXPANDED, nParent)) nHeader = nParent;
+	}
+	if (nHeader == nLine || !DoCommand(SCI_GETLINEVISIBLE, nHeader)) return; // hidden by Hide Lines, not by a fold
+	DoCommand(SCI_GOTOPOS, DoCommand(SCI_GETLINEENDPOSITION, nHeader));
 }
 
 void CEditorCtrl::ToggleCurrentFolding()
 {
-	int lCurLine = GetCurrentLine();
-	int lParentFoldLine = static_cast<int>(DoCommand(SCI_GETFOLDPARENT, lCurLine));
-	DoCommand(SCI_FOLDLINE, lParentFoldLine, SC_FOLDACTION_TOGGLE);
+	// the fold of the caret line when it starts one, otherwise the fold the caret is in
+	// (Scintilla counts lines from 0: GetCurrentLine() counts from 1 and toggled the line below)
+	const int nLine = CaretLine();
+	int nHeader = (DoCommand(SCI_GETFOLDLEVEL, nLine) & SC_FOLDLEVELHEADERFLAG)
+		? nLine : static_cast<int>(DoCommand(SCI_GETFOLDPARENT, nLine));
+	if (nHeader < 0) return; // the caret is outside every fold
+	DoCommand(SCI_FOLDLINE, nHeader, SC_FOLDACTION_TOGGLE);
+	KeepCaretVisible();
 }
 
-int CEditorCtrl::GetCurrentFolddingLevel()
+BOOL CEditorCtrl::FoldingWithLevel(int nLevel)
 {
-	return m_CurrentFoldingLevel;
-}
-
-void CEditorCtrl::FoldingWithLevel(int level2Collapse = -1)
-{
-	if (level2Collapse == -1) return;
-	m_CurrentFoldingLevel = level2Collapse;
+	// Toggle Level N: when a fold of nesting level N is open, every fold opens and those of level N
+	// contract; when all of them are already contracted, every fold opens again
+	if (nLevel < 1) return FALSE;
+	if (DoCommand(SCI_GETENDSTYLED) < DoCommand(SCI_GETTEXTLENGTH))
+	{
+		DoCommand(SCI_COLOURISE, 0, -1); // fold levels come from the lexer: the whole text must be styled first
+	}
+	std::vector<int> headers;
+	bool bAnyExpanded = false;
 	FoldingLevelStack levelStack;
-	auto maxLine = DoCommand(SCI_GETLINECOUNT, 0, 0);
-	int  mode = 0;
-	for (auto line = 0; line < maxLine; ++line)
+	const int nLineCount = static_cast<int>(DoCommand(SCI_GETLINECOUNT));
+	for (int line = 0; line < nLineCount; ++line)
 	{
-		auto info = DoCommand(SCI_GETFOLDLEVEL, line, 0);
-		if ((info & SC_FOLDLEVELHEADERFLAG) != 0)
-		{
-			int level = info & SC_FOLDLEVELNUMBERMASK;
-			level -= SC_FOLDLEVELBASE;
-			levelStack.push(level);
-			if (level2Collapse < 0 || levelStack.levelCount == level2Collapse)
-			{
-				mode = DoCommand(SCI_GETFOLDEXPANDED, line, 0) ? 0 : 1;
-				break;
-			}
-		}
+		const int info = static_cast<int>(DoCommand(SCI_GETFOLDLEVEL, line));
+		if (!(info & SC_FOLDLEVELHEADERFLAG)) continue;
+		levelStack.push((info & SC_FOLDLEVELNUMBERMASK) - SC_FOLDLEVELBASE);
+		if (levelStack.levelCount != nLevel) continue;
+		headers.push_back(line);
+		if (DoCommand(SCI_GETFOLDEXPANDED, line)) bAnyExpanded = true;
 	}
-	BOOL bHasFolder = FALSE;
-	for (auto line = 0; line < maxLine; ++line)
+	if (headers.empty())
 	{
-		auto info = DoCommand(SCI_GETFOLDLEVEL, line, 0);
-		if ((info & SC_FOLDLEVELHEADERFLAG) != 0)
-		{
-			int level = info & SC_FOLDLEVELNUMBERMASK;
-			level -= SC_FOLDLEVELBASE;
-			levelStack.push(level);
-			if (level2Collapse < 0 || levelStack.levelCount == level2Collapse)
-			{
-				if (DoCommand(SCI_GETFOLDEXPANDED, line, 0) != mode)
-				{
-					auto endStyled = DoCommand(SCI_GETENDSTYLED, 0, 0);
-					auto len = DoCommand(SCI_GETTEXTLENGTH, 0, 0);
-					if (endStyled < len)
-					{
-						DoCommand(SCI_COLOURISE, 0, -1);
-					}
-					auto headerLine = 0;
-					if (info & SC_FOLDLEVELHEADERFLAG)
-					{
-						headerLine = line;
-					}
-					else
-					{
-						headerLine = static_cast<int>(DoCommand(SCI_GETFOLDPARENT, line, 0));
-						if (headerLine == -1)
-							return;
-					}
-					if (DoCommand(SCI_GETFOLDEXPANDED, headerLine, 0) != mode)
-					{
-						bHasFolder = TRUE;
-						if (m_strLexerName == _T("cpp") || m_strLexerName == _T("c") || m_strLexerName == _T("cs")
-							|| m_strLexerName == _T("java") || m_strLexerName == _T("javascript") || m_strLexerName == _T("typescript")
-							|| m_strLexerName == _T("phpscript") || m_strLexerName == _T("rust") || m_strLexerName == _T("kix")
-							|| m_strLexerName == _T("markdown") || m_strLexerName == _T("css"))
-						{
-							DoCommand(SCI_TOGGLEFOLDSHOWTEXT, headerLine, reinterpret_cast<LPARAM>(FOLDED_MARKER_CPP));
-						}
-						else if (m_strLexerName == _T("hypertext") || m_strLexerName == _T("xml"))
-						{
-							DoCommand(SCI_TOGGLEFOLDSHOWTEXT, headerLine, reinterpret_cast<LPARAM>(FOLDED_MARKER_HTML));
-						}
-						else
-						{
-							DoCommand(SCI_TOGGLEFOLDSHOWTEXT, headerLine, reinterpret_cast<LPARAM>(FOLDED_MARKER_TEXT));
-						}
-					}
-				}
-			}
-		}
+		Msg::Show("Editor.Folding.NoLevel", { { L"level", nLevel } });
+		return FALSE;
 	}
-	if (!bHasFolder)
+	// keep the same text line at the top of the view
+	const int nTopLine = static_cast<int>(DoCommand(SCI_DOCLINEFROMVISIBLE, DoCommand(SCI_GETFIRSTVISIBLELINE)));
+	ExpandAllFoldings();
+	if (bAnyExpanded)
 	{
-		AfxMessageBoxFormat(MB_ICONINFORMATION, _T("The current file has no folding level %d. Please try a smaller level."), level2Collapse);
+		for (int line : headers) DoCommand(SCI_FOLDLINE, line, SC_FOLDACTION_CONTRACT);
 	}
+	KeepCaretVisible();
+	int nTop = nTopLine;
+	for (int nParent = static_cast<int>(DoCommand(SCI_GETFOLDPARENT, nTop)); nParent >= 0 && !DoCommand(SCI_GETLINEVISIBLE, nTop);
+		nParent = static_cast<int>(DoCommand(SCI_GETFOLDPARENT, nParent)))
+	{
+		nTop = nParent;
+	}
+	DoCommand(SCI_SETFIRSTVISIBLELINE, DoCommand(SCI_VISIBLEFROMDOCLINE, nTop));
+	return TRUE;
 }
 
 void CEditorCtrl::HideLines(int lLineStart, int lLineEnd)
@@ -3936,7 +3860,7 @@ void CEditorCtrl::SetReadOnlyEditor(BOOL bEnable)
 {
 	if (m_bIsFileHasROAttribute && !bEnable)
 	{
-		if (IDYES == AfxMessageBox(_T("[File Warning] This file has read only attribute, do you want change to edit mode?"), MB_YESNO | MB_ICONWARNING))
+		if (IDYES == Msg::Show("File.ReadOnly.AllowEditing", { { L"file", m_strFilePath } }))
 		{
 			// change file system attribute
 			SetFileAttributes(m_strFilePath, GetFileAttributes(m_strFilePath) & ~FILE_ATTRIBUTE_READONLY);
@@ -3950,6 +3874,13 @@ void CEditorCtrl::SetReadOnlyEditor(BOOL bEnable)
 		DoCommand(SCI_SETREADONLY, bEnable);
 		m_bIsReadOnlyEditor = bEnable ? true : false;
 	}
+}
+
+void CEditorCtrl::SyncReadOnlyWithFile(BOOL bFileReadOnly)
+{
+	m_bIsFileHasROAttribute = bFileReadOnly ? true : false;
+	DoCommand(SCI_SETREADONLY, bFileReadOnly);
+	m_bIsReadOnlyEditor = bFileReadOnly ? true : false;
 }
 
 BOOL CEditorCtrl::IsReadOnlyEditor()
@@ -4078,82 +4009,13 @@ int CEditorCtrl::GetEncoding()
 	return m_encodingLoading;
 }
 
-CString CEditorCtrl::GetEncodingName()
-{
-	CString strEncodingName;
-	switch (m_encodingLoading)
-	{
-	case TF_UTF8:
-		strEncodingName = L"UTF-8";
-		break;
-	case 1200:
-		strEncodingName = L"UTF-16 LE";
-		break;
-	case 1201:
-		strEncodingName = L"UTF-16 BE";
-		break;
-	case 12001:
-		strEncodingName = L"UTF-32 BE";
-		break;
-	case 12000:
-		strEncodingName = L"UTF-32 LE";
-		break;
-	case 0:
-		strEncodingName = L"ANSI";
-		break;
-	case -1:
-		strEncodingName = L"UTF-8";
-		break;
-	default:
-		if (static_cast<UINT>(m_encodingLoading) == GetACP())
-			strEncodingName = L"ANSI";
-		else
-			strEncodingName = AfxCStringFormat(L"CP - %d", m_encodingLoading);
-		break;
-	}
-	if (m_bHasBOM)
-		strEncodingName += L" (BOM)";
-
-	if ((m_encodingSaving != TF_INT) &&
-		((m_encodingLoading != m_encodingSaving)
-			|| (m_bHasBOM != m_bHasBOMSaving)))
-	{
-		switch (m_encodingSaving)
-		{
-		case TF_UTF8:
-			strEncodingName = L"UTF-8";
-			break;
-		case 1200:
-			strEncodingName = L"UTF-16 LE";
-			break;
-		case 1201:
-			strEncodingName = L"UTF-16 BE";
-			break;
-		case 12001:
-			strEncodingName = L"UTF-32 BE";
-			break;
-		case 12000:
-			strEncodingName = L"UTF-32 LE";
-			break;
-		case 0:
-			strEncodingName = L"ANSI";
-			break;
-		default:
-			if (static_cast<UINT>(m_encodingLoading) == GetACP())
-				strEncodingName = L"ANSI";
-			else
-				strEncodingName = AfxCStringFormat(L"CP - %d", m_encodingLoading);
-			break;
-		}
-		if (m_bHasBOMSaving)
-			strEncodingName += L" (BOM)";
-	}
-	return strEncodingName;
-}
-
-void CEditorCtrl::SetSaveEncoding(int encoding)
+void CEditorCtrl::SetSaveEncoding(int encoding, int nBOM)
 {
 	m_encodingSaving = encoding;
+	// UTF-16 / UTF-32 files are written with a byte order mark unless asked otherwise: without it they can not be
+	// recognized reliably when they are opened again
+	if (nBOM < 0) m_bHasBOMSaving = encoding == TF_UTF16LE || encoding == TF_UTF16BE || encoding == TF_UTF32LE || encoding == TF_UTF32BE;
+	else m_bHasBOMSaving = nBOM != 0;
 }
 
 void CEditorCtrl::SetEditorCodePage(int codePage)
@@ -4204,11 +4066,122 @@ BOOL CEditorCtrl::GetShowEOL()
 	return (int)DoCommand(SCI_GETVIEWEOL);
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// Encoding conversion and line endings (Encoding menu, status bar)
+
+bool CEditorCtrl::CanEncodeAs(int nEncoding, bool bBOM, CString& strError)
+{
+	const int savedEncoding = m_encodingSaving;
+	const bool savedBOM = m_bHasBOMSaving;
+	m_encodingSaving = nEncoding;
+	m_bHasBOMSaving = bBOM;
+	std::string bom, encoded;
+	const char* pText = nullptr;
+	size_t nText = 0;
+	const bool bOk = EncodeDocument(bom, encoded, pText, nText, strError);
+	m_encodingSaving = savedEncoding;
+	m_bHasBOMSaving = savedBOM;
+	return bOk;
+}
+
+bool CEditorCtrl::ReplaceUnencodableCharacters(int nEncoding)
+{
+	const int encoding = EncodingCatalog::ResolveAnsi(nEncoding);
+	if (EncodingCatalog::IsUnicode(encoding)) return true;
+	const size_t lengthDoc = static_cast<size_t>(DoCommand(SCI_GETLENGTH));
+	if (lengthDoc == 0) return true;
+	if (lengthDoc > static_cast<size_t>(INT_MAX)) return false;
+	const char* pDoc = reinterpret_cast<const char*>(DoCommand(SCI_GETCHARACTERPOINTER));
+	const int nWide = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, pDoc, static_cast<int>(lengthDoc), nullptr, 0);
+	if (nWide <= 0) return false; // bytes kept from a damaged file: can not be converted
+	std::wstring wide(nWide, L'\0');
+	::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, pDoc, static_cast<int>(lengthDoc), &wide[0], nWide);
+	// no "best fit" (e -> e for é): a character that can not be stored becomes the code page's default character
+	DWORD flags = WC_NO_BEST_FIT_CHARS;
+	int nBytes = ::WideCharToMultiByte(encoding, flags, wide.data(), nWide, nullptr, 0, nullptr, nullptr);
+	if (nBytes <= 0) { flags = 0; nBytes = ::WideCharToMultiByte(encoding, 0, wide.data(), nWide, nullptr, 0, nullptr, nullptr); }
+	if (nBytes <= 0) return false;
+	std::string bytes(nBytes, '\0');
+	::WideCharToMultiByte(encoding, flags, wide.data(), nWide, &bytes[0], nBytes, nullptr, nullptr);
+	const int nBack = ::MultiByteToWideChar(encoding, 0, bytes.data(), nBytes, nullptr, 0);
+	if (nBack <= 0) return false;
+	std::wstring back(nBack, L'\0');
+	::MultiByteToWideChar(encoding, 0, bytes.data(), nBytes, &back[0], nBack);
+	const int nUtf8 = ::WideCharToMultiByte(CP_UTF8, 0, back.data(), nBack, nullptr, 0, nullptr, nullptr);
+	std::string utf8(nUtf8 > 0 ? nUtf8 : 0, '\0');
+	if (nUtf8 > 0) ::WideCharToMultiByte(CP_UTF8, 0, back.data(), nBack, &utf8[0], nUtf8, nullptr, nullptr);
+	// one undoable edit
+	DoCommand(SCI_BEGINUNDOACTION);
+	DoCommand(SCI_SETTARGETRANGE, 0, lengthDoc);
+	DoCommand(SCI_REPLACETARGET, utf8.size(), reinterpret_cast<LPARAM>(utf8.data()));
+	DoCommand(SCI_ENDUNDOACTION);
+	return true;
+}
+
+void CEditorCtrl::SetPendingEncoding(int nEncoding, bool bBOM)
+{
+	const int target = EncodingCatalog::ResolveAnsi(nEncoding);
+	const int loaded = EncodingCatalog::ResolveAnsi(m_encodingLoading == TF_INT ? TF_UTF8 : m_encodingLoading);
+	if (target == loaded && bBOM == m_bHasBOM)
+	{
+		m_encodingSaving = TF_INT; // back to the encoding of the file: nothing pending
+		m_bHasBOMSaving = false;
+		return;
+	}
+	m_encodingSaving = target;
+	m_bHasBOMSaving = bBOM;
+}
+
+bool CEditorCtrl::HasPendingEncodingChange() const
+{
+	return m_encodingSaving != TF_INT;
+}
+
+int CEditorCtrl::GetLoadedEncoding() const
+{
+	return m_encodingLoading == TF_INT ? TF_UTF8 : m_encodingLoading;
+}
+
+CEditorCtrl::LineEndingCounts CEditorCtrl::CountLineEndings()
+{
+	LineEndingCounts counts;
+	const size_t length = static_cast<size_t>(DoCommand(SCI_GETLENGTH));
+	if (length == 0) return counts;
+	const char* p = reinterpret_cast<const char*>(DoCommand(SCI_GETCHARACTERPOINTER));
+	for (size_t i = 0; i < length; ++i)
+	{
+		const char c = p[i];
+		if (c == '\r')
+		{
+			if (i + 1 < length && p[i + 1] == '\n') { ++counts.crlf; ++i; }
+			else ++counts.cr;
+		}
+		else if (c == '\n')
+		{
+			++counts.lf;
+		}
+	}
+	return counts;
+}
+
 void CEditorCtrl::ConvertEOL(int nModeEOL)
 {
+	// one undoable edit; the line-end display setting of the view is not changed
+	DoCommand(SCI_BEGINUNDOACTION);
 	DoCommand(SCI_CONVERTEOLS, nModeEOL, 0);
+	DoCommand(SCI_ENDUNDOACTION);
 	DoCommand(SCI_SETEOLMODE, nModeEOL);
-	DoCommand(SCI_SETVIEWEOL, TRUE);
+}
+
+CString CEditorCtrl::GetEncodingName()
+{
+	CString strName = EncodingCatalog::DisplayName(GetLoadedEncoding(), m_bHasBOM);
+	if (HasPendingEncodingChange())
+	{
+		// converted, not saved yet: what the next save writes
+		strName += _T("  \u2192  ") + EncodingCatalog::DisplayName(m_encodingSaving, m_bHasBOMSaving);
+	}
+	return strName;
 }
 
 void CEditorCtrl::EnableMultiCursorMode(BOOL bEnable)
@@ -4411,7 +4384,21 @@ void CEditorCtrl::RenderSearchResultInLine(int lLine, const CString& strWord, un
 	}
 }
 
-void CEditorCtrl::RenderHotSpotForUrlLinks()
+void CEditorCtrl::RenderVisibleUrlLinks()
+{
+	const int nLineCount = static_cast<int>(DoCommand(SCI_GETLINECOUNT));
+	if (nLineCount <= 0) return;
+	const int nFirstLine = static_cast<int>(DoCommand(SCI_DOCLINEFROMVISIBLE, DoCommand(SCI_GETFIRSTVISIBLELINE)));
+	const int nLinesOnScreen = static_cast<int>(DoCommand(SCI_LINESONSCREEN));
+	const int nStartLine = (std::max)(0, nFirstLine - 5);
+	const int nEndLine = (std::min)(nLineCount - 1, nFirstLine + nLinesOnScreen + 5);
+	const int nStart = static_cast<int>(DoCommand(SCI_POSITIONFROMLINE, nStartLine));
+	int nEnd = static_cast<int>(DoCommand(SCI_GETLINEENDPOSITION, nEndLine));
+	if (nEnd - nStart > 1024 * 1024) nEnd = nStart + 1024 * 1024; // very long lines: the visible part is at the start
+	RenderHotSpotForUrlLinks(nStart, nEnd);
+}
+
+void CEditorCtrl::RenderHotSpotForUrlLinks(int startPos, int endPos)
 {
 	DoCommand(SCI_INDICSETSTYLE, INDIC_URL_HOTSPOT, INDIC_PLAIN);
 	DoCommand(SCI_INDICSETHOVERSTYLE, INDIC_URL_HOTSPOT, INDIC_FULLBOX);
@@ -4422,8 +4409,6 @@ void CEditorCtrl::RenderHotSpotForUrlLinks()
 	LRESULT indicFore = DoCommand(SCI_STYLEGETFORE, STYLE_DEFAULT);
 	DoCommand(SCI_SETINDICATORVALUE, indicFore);
 
-	int startPos = 0;
-	int endPos = GetTextLength();
 	if (startPos >= endPos) return;
 	UINT currentCP = static_cast<UINT>(DoCommand(SCI_GETCODEPAGE));
 	std::unique_ptr<char[]> pEncodedText = std::make_unique<char[]>(endPos - startPos + 1);
@@ -4492,113 +4477,6 @@ void CEditorCtrl::UpdateCaretLineVisible()
 	{
 		DoCommand(SCI_SETCARETLINEVISIBLE, 0);
 	}
-}
-
-FoldingLineDataList CEditorCtrl::GetFoldingLineDataList(int levelMax)
-{
-	FoldingLineDataList datalist;
-	int lFirstLineVisiable = GetFirstVisibleLine();
-	ExpandAllFoldings();
-	for (int level2Collapse = 1; level2Collapse <= levelMax; ++level2Collapse)
-	{
-		FoldingLevelStack levelStack;
-		auto maxLine = DoCommand(SCI_GETLINECOUNT, 0, 0);
-		int  mode = 0;
-		for (auto line = 0; line < maxLine; ++line)
-		{
-			auto info = DoCommand(SCI_GETFOLDLEVEL, line, 0);
-			if ((info & SC_FOLDLEVELHEADERFLAG) != 0)
-			{
-				int level = info & SC_FOLDLEVELNUMBERMASK;
-				level -= SC_FOLDLEVELBASE;
-				levelStack.push(level);
-				if (level2Collapse < 0 || levelStack.levelCount == level2Collapse)
-				{
-					mode = DoCommand(SCI_GETFOLDEXPANDED, line, 0) ? 0 : 1;
-					break;
-				}
-			}
-		}
-		for (auto line = 0; line < maxLine; ++line)
-		{
-			auto info = DoCommand(SCI_GETFOLDLEVEL, line, 0);
-			if ((info & SC_FOLDLEVELHEADERFLAG) != 0)
-			{
-				int level = info & SC_FOLDLEVELNUMBERMASK;
-				level -= SC_FOLDLEVELBASE;
-				levelStack.push(level);
-				if (level2Collapse < 0 || levelStack.levelCount == level2Collapse)
-				{
-					if (DoCommand(SCI_GETFOLDEXPANDED, line, 0) != mode)
-					{
-						auto endStyled = DoCommand(SCI_GETENDSTYLED, 0, 0);
-						auto len = DoCommand(SCI_GETTEXTLENGTH, 0, 0);
-						if (endStyled < len)
-						{
-							DoCommand(SCI_COLOURISE, 0, -1);
-						}
-						auto headerLine = 0;
-						if (info & SC_FOLDLEVELHEADERFLAG)
-						{
-							headerLine = line;
-						}
-						else
-						{
-							headerLine = static_cast<int>(DoCommand(SCI_GETFOLDPARENT, line, 0));
-							if (headerLine == -1)
-							{
-								return datalist;
-							}
-						}
-						if (DoCommand(SCI_GETFOLDEXPANDED, headerLine, 0) != mode)
-						{
-							CString strLineText;
-							GetTextFromLine(headerLine + 1, strLineText);
-							CString strLineTextTemp = strLineText;
-							if ((m_strLexerName == _T("cpp") || m_strLexerName == _T("c") || m_strLexerName == _T("cs")
-								|| m_strLexerName == _T("java") || m_strLexerName == _T("javascript") || m_strLexerName == _T("typescript")
-								|| m_strLexerName == _T("phpscript") || m_strLexerName == _T("rust") || m_strLexerName == _T("kix")
-								|| m_strLexerName == _T("markdown")))
-							{
-								CString strLineText2;
-								GetTextFromLine(headerLine, strLineText2);
-								if (strLineTextTemp.Trim() == _T("{"))
-								{
-									datalist.push_back(FoldingLineData(headerLine + 1, strLineText2));
-								}
-								else
-								{
-									strLineText.Replace(_T("{"), _T(""));
-									datalist.push_back(FoldingLineData(headerLine + 1, strLineText));
-								}
-							}
-							else if (m_strLexerName == _T("python"))
-							{
-								if (strLineText.Find(_T("class ")) != -1 || strLineText.Find(_T("def ")) != -1
-									|| strLineText.Find(_T("if ")) != -1 && strLineTextTemp.Find(_T("elif ")) != -1
-									|| strLineText.Find(_T("for ")) != -1 && strLineTextTemp.Find(_T("while ")) != -1
-									|| strLineText.Find(_T("return ")) != -1)
-								{
-									strLineText.Replace(_T(":"), _T(""));
-									datalist.push_back(FoldingLineData(headerLine + 1, strLineText));
-								}
-							}
-							else
-							{
-								datalist.push_back(FoldingLineData(headerLine + 1, strLineText));
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	std::sort(datalist.begin(), datalist.end(), [](const FoldingLineData& a, const FoldingLineData& b)
-		{
-			return a._lineNumber < b._lineNumber;
-		});
-	SetFirstVisibleLine(lFirstLineVisiable);
-	return datalist;
 }
 
 void CEditorCtrl::EnableUserLexer(const CString& strLexerName)
@@ -4774,6 +4652,9 @@ void CEditorCtrl::Undo()
 	if (GetSelectionNumber() > SINGLE_SELECTION || IsEditorInWrapMode())
 	{
 		int nVisualLine = GetFirstVisibleLine();
+		// Scintilla moves every selection on every change (slow with thousands of cursors) and ends
+		// with one caret anyway: collapse first, the view restores the cursors saved for this edit
+		DoCommand(SCI_SETEMPTYSELECTION, DoCommand(SCI_GETCURRENTPOS));
 		DoCommand(SCI_UNDO);
 		SetFirstVisibleLine(nVisualLine);
 	}
@@ -4795,6 +4676,9 @@ void CEditorCtrl::Redo()
 	if (GetSelectionNumber() > SINGLE_SELECTION || IsEditorInWrapMode())
 	{
 		int nVisualLine = GetFirstVisibleLine();
+		// Scintilla moves every selection on every change (slow with thousands of cursors) and ends
+		// with one caret anyway: collapse first, the view restores the cursors saved for this edit
+		DoCommand(SCI_SETEMPTYSELECTION, DoCommand(SCI_GETCURRENTPOS));
 		DoCommand(SCI_REDO);
 		SetFirstVisibleLine(nVisualLine);
 	}
@@ -5219,3 +5103,30 @@ void CEditorCtrl::SaveRedoMultiSelection(int token)
 
 // text database transaction, actually trantraction will be processed in external dll, above functions are just pre-processing...
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+// bookmark margin marker: the "marker.bookmark" icon of the icon theme in the accent color, rendered for the
+// marker margin; the classic theme (or a renderer failure) keeps the Scintilla vector bookmark
+void CEditorCtrl::UpdateBookmarkMarker()
+{
+	if (!IconMgr.IsClassic())
+	{
+		const int margin = static_cast<int>(DoCommand(SCI_GETMARGINWIDTHN, SC_SETMARGINTYPE_MAKER));
+		int px = IconMgr.ScaleLogical(14);
+		if (margin > 4 && px > margin - 2) px = margin - 2;
+		const COLORREF background = static_cast<COLORREF>(DoCommand(SCI_STYLEGETBACK, STYLE_LINENUMBER));
+		const Icons::Image* pImage = IconMgr.Get("marker.bookmark", px, background);
+		if (pImage)
+		{
+			std::vector<BYTE> rgba;
+			pImage->RGBA(rgba);
+			DoCommand(SCI_RGBAIMAGESETWIDTH, px);
+			DoCommand(SCI_RGBAIMAGESETHEIGHT, px);
+			DoCommand(SCI_RGBAIMAGESETSCALE, 100);
+			DoCommand(SCI_MARKERDEFINERGBAIMAGE, SC_MARKER_BOOKMARK, reinterpret_cast<sptr_t>(rgba.data()));
+			return;
+		}
+	}
+	DoCommand(SCI_MARKERDEFINE, SC_MARKER_BOOKMARK, SC_MARK_BOOKMARK);
+	DoCommand(SCI_MARKERSETFORE, SC_MARKER_BOOKMARK, RGB(255, 0, 0));
+	DoCommand(SCI_MARKERSETBACK, SC_MARKER_BOOKMARK, RGB(255, 255, 255));
+}

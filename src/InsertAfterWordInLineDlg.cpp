@@ -37,7 +37,6 @@ void CInsertAfterWordInLineDlg::DoDataExchange(CDataExchange* pDX)
 
 BOOL CInsertAfterWordInLineDlg::OnInitDialog()
 {
-	m_strDlgCaption = _T("Insert After Word In Line");
 
 	CDlgBase::OnInitDialog();
 

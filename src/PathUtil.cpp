@@ -7,6 +7,8 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
+#include "Log.h"
 #include "afxtaskdialog.h"
 #include "PathUtil.h"
 #include "AppUtil.h"
@@ -14,6 +16,7 @@
 #include "AppSettings.h"
 #include "Hpsutils.h"
 #include "FileUtil.h"
+#include "ImageEngine.h"
 #include "Textfile.h"           
 
 ///////////////// PATH HELPERS //////////////////////////
@@ -288,56 +291,6 @@ CString PathUtils::GetLanguageSettingFilePath(const CString& strLanguageName)
 	return strLanguageSettingFilePath;
 }
 
-CString PathUtils::GetLanguageTemplateFilePath(VINATEXT_SUPPORTED_LANGUAGE language)
-{
-	CString strLanguageTemplateFilePath;
-	if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP)
-	{
-		strLanguageTemplateFilePath = PathUtils::GetVinaTextPackagePath() + _T("template-packages\\cpp-template.ee-package");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C)
-	{
-		strLanguageTemplateFilePath = PathUtils::GetVinaTextPackagePath() + _T("template-packages\\c-template.ee-package");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CSHAPE)
-	{
-		strLanguageTemplateFilePath = PathUtils::GetVinaTextPackagePath() + _T("template-packages\\cshape-template.ee-package");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVA)
-	{
-		strLanguageTemplateFilePath = PathUtils::GetVinaTextPackagePath() + _T("template-packages\\java-template.ee-package");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVASCRIPT)
-	{
-		strLanguageTemplateFilePath = PathUtils::GetVinaTextPackagePath() + _T("template-packages\\javascript-template.ee-package");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_VISUALBASIC)
-	{
-		strLanguageTemplateFilePath = PathUtils::GetVinaTextPackagePath() + _T("template-packages\\visualbasic-template.ee-package");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_RUST)
-	{
-		strLanguageTemplateFilePath = PathUtils::GetVinaTextPackagePath() + _T("template-packages\\rust-template.ee-package");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_GOLANG)
-	{
-		strLanguageTemplateFilePath = PathUtils::GetVinaTextPackagePath() + _T("template-packages\\golang-template.ee-package");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PHP)
-	{
-		strLanguageTemplateFilePath = PathUtils::GetVinaTextPackagePath() + _T("template-packages\\php-template.ee-package");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PYTHON)
-	{
-		strLanguageTemplateFilePath = PathUtils::GetVinaTextPackagePath() + _T("template-packages\\python-template.ee-package");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PASCAL)
-	{
-		strLanguageTemplateFilePath = PathUtils::GetVinaTextPackagePath() + _T("template-packages\\pascal-template.ee-package");
-	}
-	return strLanguageTemplateFilePath;
-}
-
 CString PathUtils::GetUserExtensionPath()
 {
 	CString strPath = GetVinaTextPackagePath();
@@ -349,13 +302,6 @@ CString PathUtils::GetVinaTextPackagePath()
 {
 	CString strPath = GetVinaTextPath();
 	strPath.Append(_T("Packages\\"));
-	return strPath;
-}
-
-CString PathUtils::GetVinaTextLocalizationPath()
-{
-	CString strPath = GetVinaTextPackagePath();
-	strPath.Append(_T("\\localization-packages\\"));
 	return strPath;
 }
 
@@ -456,7 +402,7 @@ void PathUtils::DeleteFilesInFolderPermanently(const CString& strFolder, const C
 {
 	if (!PathFileExists(strFolder))
 	{
-		AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] \"%s\" does not exist!"), strFolder);
+		Msg::Show("Application.Folder.NotFound", { { L"path", strFolder } });
 		return;
 	}
 	CString csFileName, csFile;
@@ -466,6 +412,7 @@ void PathUtils::DeleteFilesInFolderPermanently(const CString& strFolder, const C
 	csFileName = strFolder + "\\*" + csExt;
 
 	hp = FindFirstFile((LPCTSTR)csFileName, &info);
+	if (hp == INVALID_HANDLE_VALUE) return; // no file matches
 	do
 	{
 		CString csFile = strFolder + "\\";
@@ -480,7 +427,7 @@ void PathUtils::DeleteFilesInFolder(HWND hParentHWND, const CString& strFolder, 
 {
 	if (!PathFileExists(strFolder))
 	{
-		AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] \"%s\" does not exist!"), strFolder);
+		Msg::Show("Application.Folder.NotFound", { { L"path", strFolder } });
 		return;
 	}
 	CString csFileName, csFile;
@@ -490,6 +437,7 @@ void PathUtils::DeleteFilesInFolder(HWND hParentHWND, const CString& strFolder, 
 	csFileName = strFolder + "\\*" + csExt;
 
 	hp = FindFirstFile((LPCTSTR)csFileName, &info);
+	if (hp == INVALID_HANDLE_VALUE) return; // no file matches
 	do
 	{
 		CString csFile = strFolder + "\\";
@@ -555,25 +503,10 @@ void PathUtils::GetPathComponents(const CString& strPath, CString& strDrive, CSt
 
 CString PathUtils::GetCopyFileFromSourceFile(const CString & strDestFolder, const CString & strSourceFile, BOOL bIsCutFileOperation /*= FALSE*/)
 {
-	const int REPLACE_FILE_ID = 201;
-	const int SKIP_FILE_ID = 202;
 	auto fTaskDialog = [&](const CString& strCopyFileDest, BOOL bIsCutFile) -> BOOL
 	{
-		CString strMessage = bIsCutFile ? _T("[Cut Warning] The destination already has a file named \"%s\"") : _T("[Copy Warning] The destination already has a file named \"%s\"");
-		strMessage.Format(strMessage, strCopyFileDest);
-		CTaskDialog dlg(_T(""), strMessage, _T("VinaText"), 0/*TDCBF_OK_BUTTON*/);
-		dlg.SetMainIcon(TD_WARNING_ICON);
-		dlg.AddCommandControl(REPLACE_FILE_ID, _T("Replace the file in destination"));
-		dlg.AddCommandControl(SKIP_FILE_ID, _T("Skip this file"));
-		dlg.SetDialogWidth(300);
-		dlg.SetDefaultCommandControl(REPLACE_FILE_ID);
-		dlg.DoModal();
-		int nSel = dlg.GetSelectedCommandControlID();
-		if (nSel != REPLACE_FILE_ID)
-		{
-			return FALSE;
-		}
-		return TRUE;
+		// TRUE: replace the file in the destination
+		return Msg::Show(bIsCutFile ? "Explorer.Move.Conflict" : "Explorer.Copy.Conflict", { { L"file", strCopyFileDest } }) == IDYES;
 	};
 
 	CString strCopyFileDest;
@@ -676,6 +609,32 @@ CString PathUtils::BackslashToForwardslash(LPCTSTR path)
 	CString strNewPath = path;
 	strNewPath.Replace(_T("\\"), _T("/"));
 	return strNewPath;
+}
+
+BOOL PathUtils::IsDevicePath(const CString& strPath)
+{
+	CString strPathTrimmed(strPath);
+	strPathTrimmed.Trim();
+	if (strPathTrimmed.IsEmpty()) return FALSE;
+	if (strPathTrimmed.Left(4) == _T("\\\\.\\")) return TRUE;   // the \\.\ device namespace
+	if (strPathTrimmed.Left(14).CompareNoCase(_T("\\\\?\\GLOBALROOT")) == 0) return TRUE;
+	// reserved names, also with an extension or in a folder ("C:\\x\\nul.txt" is the NUL device)
+	CString strName = strPathTrimmed.Mid(strPathTrimmed.ReverseFind(_T('\\')) + 1);
+	strName = strName.Mid(strName.ReverseFind(_T('/')) + 1);
+	const int nDot = strName.Find(_T('.'));
+	if (nDot >= 0) strName = strName.Left(nDot);
+	strName.TrimRight(_T(" :"));
+	static const LPCTSTR reserved[] = { _T("CON"), _T("PRN"), _T("AUX"), _T("NUL"), _T("CONIN$"), _T("CONOUT$"),
+		_T("COM1"), _T("COM2"), _T("COM3"), _T("COM4"), _T("COM5"), _T("COM6"), _T("COM7"), _T("COM8"), _T("COM9"),
+		_T("LPT1"), _T("LPT2"), _T("LPT3"), _T("LPT4"), _T("LPT5"), _T("LPT6"), _T("LPT7"), _T("LPT8"), _T("LPT9") };
+	for (LPCTSTR r : reserved)
+		if (strName.CompareNoCase(r) == 0) return TRUE;
+	// anything else that exists but is not on a disk (a named pipe, a console)
+	HANDLE h = ::CreateFile(strPathTrimmed, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+	if (h == INVALID_HANDLE_VALUE) return FALSE;
+	const DWORD type = ::GetFileType(h);
+	::CloseHandle(h);
+	return type != FILE_TYPE_DISK && type != FILE_TYPE_UNKNOWN;
 }
 
 BOOL PathUtils::IsDirectory(const CString& strPath)
@@ -936,7 +895,7 @@ BOOL PathUtils::OpenFile(const CString& szFile, CString& strContent)
 	if (result < 0)
 	{
 		TCHAR *errmsg = GetLastErrorString();
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("[Open File] error: %s\n"), errmsg);
+		Log::Writef(Log::Level::Error, Log::Component::FileIO, _T("%s"), errmsg);
 		return FALSE;
 	}
 
@@ -949,7 +908,7 @@ BOOL PathUtils::OpenFile(const CString& szFile, CString& strContent)
 			if (result == TF_ERROR) // else TF_EOF
 			{
 				TCHAR *errmsg = GetLastErrorString();
-				LOG_OUTPUT_MESSAGE_FORMAT(_T("[Open File] error: %s\n"), errmsg);
+				Log::Writef(Log::Level::Error, Log::Component::FileIO, _T("%s"), errmsg);
 			}
 			break;
 		}
@@ -1240,16 +1199,6 @@ const CString arrBlockFormatFileMailServer[] = {
 	_T("vhdx"), _T("vsmacros"), _T("vsw"), _T("webpnp"), _T("website"), _T("ws"), _T("wsc"), _T("wsf"), _T("wsh"), _T("xbap"), _T("xll"), _T("xnk"),
 };
 
-BOOL PathUtils::IsBlockFormatFileMailServer(const CString& strFile)
-{
-	CString strExt = PathUtils::GetFileExtention(strFile);
-	for (int i = 0; i < GET_ARRAY_SIZE(arrBlockFormatFileMailServer); ++i)
-	{
-		if ((strExt.MakeLower()) == arrBlockFormatFileMailServer[i]) return TRUE;
-	}
-	return FALSE;
-}
-
 BOOL PathUtils::IsBinaryFile(const CString& strFile, BINARY_FILE_TYPE BinnaryFileType)
 {
 	if (PathUtils::IsOfficeFile(strFile)) return TRUE;
@@ -1291,24 +1240,11 @@ BOOL PathUtils::IsBinaryFileByContent(const CString & strFile)
 }
 
 // list image candicates, update more...
-const std::string image_file_list[] = { "jpg", "jpeg", "png", "gif", "ttf",
-"bmp", "tiff", "dib", "jpe", "jfif", "tif", "webp", "ico" };
-
+// images: the extensions of the WIC decoders installed on this computer (JPEG, PNG, GIF, BMP, TIFF, ICO, and
+// WebP, HEIF/AVIF, RAW, JPEG XR... when their codecs are present)
 BOOL PathUtils::IsImageFile(const CString& strFile)
 {
-	CString strExt = PathUtils::GetFileExtention(strFile);
-	for (int i = 0; i < GET_ARRAY_SIZE(image_file_list); ++i)
-	{
-		if (AppUtils::CStringToStd(strExt.MakeLower()) == image_file_list[i]) return TRUE;
-	}
-	return FALSE;
-}
-
-BOOL PathUtils::IsGifFile(const CString& strFile)
-{
-	CString strExt = PathUtils::GetFileExtention(strFile);
-	if (AppUtils::CStringToStd(strExt.MakeLower()) == "gif") return TRUE;
-	return FALSE;
+	return Img::IsDecodableExtension(static_cast<LPCWSTR>(strFile)) ? TRUE : FALSE;
 }
 
 BOOL PathUtils::IsPdfFile(const CString & strFile)
@@ -1529,57 +1465,3 @@ BOOL PathUtils::IsFileHasTrailingReturn(const CString & strFile)
 	return FALSE;
 }
 
-CString PathUtils::GetFileSystemInformation(const CString & strFullPath)
-{
-	if (PathFileExists(strFullPath))
-	{
-		if (IsDirectory(strFullPath))
-		{
-			CString strFilePath = strFullPath + EDITOR_NEW_LINE_LF;
-			CString strSerparator = _T("____________________________________________________________");
-			CString strCreatedAt = _T("Created:            ") + PathUtils::GetFileTimePropertyCString(strFullPath, FILE_TIME_PROPERTY::FILE_TIME_CREATED);
-			CString strLastestModifiedate = _T("Last Modified:  ") + PathUtils::GetFileTimePropertyCString(strFullPath, FILE_TIME_PROPERTY::FILE_TIME_LAST_MODIFIED);
-			CString strLastestAccessedate = _T("Last Accsess:     ") + PathUtils::GetFileTimePropertyCString(strFullPath, FILE_TIME_PROPERTY::FILE_TIME_LAST_ACCESSED);
-			CString strFileDescription = _T("Description:      Directory");
-			// join information...
-			strFilePath += strSerparator + EDITOR_NEW_LINE_LF;
-			strFilePath += strCreatedAt + EDITOR_NEW_LINE_LF;
-			strFilePath += strLastestModifiedate + EDITOR_NEW_LINE_LF;
-			strFilePath += strLastestAccessedate + EDITOR_NEW_LINE_LF;
-			strFilePath += strFileDescription + EDITOR_NEW_LINE_LF;
-			return strFilePath;
-		}
-		else
-		{
-			CString strFilePath = strFullPath + EDITOR_NEW_LINE_LF;
-			CString strSerparator = _T("____________________________________________________________");
-			CString strCreatedAt = _T("Created:             ") + PathUtils::GetFileTimePropertyCString(strFullPath, FILE_TIME_PROPERTY::FILE_TIME_CREATED);
-			CString strLastestModifiedate = _T("Last Modified:  ") + PathUtils::GetFileTimePropertyCString(strFullPath, FILE_TIME_PROPERTY::FILE_TIME_LAST_MODIFIED);
-			CString strLastestAccessedate = _T("Last Accsess:     ") + PathUtils::GetFileTimePropertyCString(strFullPath, FILE_TIME_PROPERTY::FILE_TIME_LAST_ACCESSED);
-			CString strFileDescription = _T("Description:      ") + AppUtils::GetFileFormatDescription(GetFileExtention(strFullPath));
-			LONGLONG llFileSize = PathUtils::GetFileSize(strFullPath);
-			CString strFileSize = _T("Size:                   ") + CString(std::unique_ptr<char>(PathUtils::SizeMemoryToString(llFileSize)).get());
-			CString strReadonly = _T("Read Only:        ");
-			if (PathUtils::IsFileReadOnly(strFullPath))
-			{
-				strReadonly += _T("Yes");
-			}
-			else
-			{
-				strReadonly += _T("No");
-			}
-			// join information...
-			strFilePath += strSerparator + EDITOR_NEW_LINE_LF;
-			strFilePath += strLastestModifiedate + EDITOR_NEW_LINE_LF;
-			strFilePath += strLastestAccessedate + EDITOR_NEW_LINE_LF;
-			strFilePath += strFileDescription + EDITOR_NEW_LINE_LF;
-			strFilePath += strFileSize + EDITOR_NEW_LINE_LF;
-			strFilePath += strReadonly + EDITOR_NEW_LINE_LF;
-			return strFilePath;
-		}
-	}
-	else
-	{
-		return _T("Can not find system information from this path...\n");
-	}
-}

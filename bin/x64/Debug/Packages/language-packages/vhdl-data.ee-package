@@ -7,18 +7,6 @@
 // This file can be used, distributed or modified under MIT license
 //////////////////////////////////////////////////////////////////////////
 
-@@ configuration guide:
-- Please go to below VDHL website to install VDHL Compiler for windows:
-- After installion, please change below path settings to your installed VDHL paths.
-- You can also add more key words to auto complete word list.
-- After editing this file, please reload (F4) your code file to active settings.
-
-@@ compiler path:
-..\Compilers\compiler.exe
-
-@@ debugger path:
-..\Compilers\debugger.exe
-
 @@ auto complete:
 access after alias all architecture array assert attribute begin block body 
 buffer bus case component configuration constant disconnect downto else elsif 

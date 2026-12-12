@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
 #include "Resource.h"
 #include "QuickReplace.h"
 #include "afxdialogex.h"
@@ -27,7 +28,7 @@ static CString g_strLatestReplace;
 IMPLEMENT_DYNAMIC(CQuickReplace, CDialogEx)
 
 CQuickReplace::CQuickReplace(CWnd* pParent /*=NULL*/)
-	: CDialogEx(IDD_DIALOG_QUICK_REPLACE, pParent)
+	: CDlgBase(IDD_DIALOG_QUICK_REPLACE, pParent)
 {
 }
 
@@ -67,12 +68,12 @@ BOOL CQuickReplace::PreTranslateMessage(MSG * pMsg)
 			}
 		}
 	}
-	return CDialogEx::PreTranslateMessage(pMsg);
+	return CDlgBase::PreTranslateMessage(pMsg);
 }
 
 BOOL CQuickReplace::OnInitDialog()
 {
-	CDialogEx::OnInitDialog();
+	CDlgBase::OnInitDialog();
 
 	InitComboSearchOption();
 	m_comboSearchWhat.SetCueBanner(_T("target..."));
@@ -121,13 +122,13 @@ void CQuickReplace::InitComboSearchOption()
 
 void CQuickReplace::DoDataExchange(CDataExchange* pDX)
 {
-	CDialogEx::DoDataExchange(pDX);
+	CDlgBase::DoDataExchange(pDX);
 	DDX_Control(pDX, ID_EDITOR_QUICK_REPLACE_SEARCH_COMBO, m_comboSearchWhat);
 	DDX_Control(pDX, ID_EDITOR_QUICK_REPLACE_OPTION_COMBO, m_comboSearchOption);
 	DDX_Control(pDX, ID_EDITOR_QUICK_REPLACE_COMBO, m_comboReplaceWith);
 }
 
-BEGIN_MESSAGE_MAP(CQuickReplace, CDialogEx)
+BEGIN_MESSAGE_MAP(CQuickReplace, CDlgBase)
 	ON_CBN_EDITCHANGE(ID_EDITOR_QUICK_REPLACE_SEARCH_COMBO, &CQuickReplace::OnSearchEditChange)
 	ON_BN_CLICKED(ID_EDITOR_QUICK_REPLACE_NEXT, &CQuickReplace::OnBnClickedEditorQuickReplaceNext)
 	ON_BN_CLICKED(ID_EDITOR_QUICK_REPLACE_ALL, &CQuickReplace::OnBnClickedEditorQuickReplaceAll)
@@ -297,6 +298,8 @@ void CQuickReplace::OnSearchEditChange()
 		}
 		else
 		{
+			// typing extends the current match: search again from its start, not from its end
+			pView->GetEditorCtrl()->GotoPosition(pView->GetEditorCtrl()->GetSelectionStartPosition());
 			pView->RenderIndicatorWordsAndCount(strSearchWhat, m_nSearchOptions);
 			DoSearchNext(strSearchWhat, TRUE, FALSE);
 			EnableButtons(TRUE);
@@ -334,6 +337,8 @@ void CQuickReplace::OnCbnSelchangeEditorQuickSearchCombo()
 		{
 			if (AppSettingMgr.m_bEnableAutoSearchWhenTyping)
 			{
+				// typing extends the current match: search again from its start, not from its end
+				pView->GetEditorCtrl()->GotoPosition(pView->GetEditorCtrl()->GetSelectionStartPosition());
 				pView->RenderIndicatorWordsAndCount(strSearchWhat, m_nSearchOptions);
 				DoSearchNext(strSearchWhat, TRUE, FALSE);
 			}
@@ -387,7 +392,7 @@ void CQuickReplace::OnBnClickedEditorQuickReplaceNext()
 		}
 		else
 		{
-			AfxMessageBox(_T("Read only mode."));
+			Msg::Show("Replace.ReadOnly");
 		}
 	}
 }
@@ -421,7 +426,7 @@ void CQuickReplace::OnBnClickedEditorQuickReplaceAll()
 			{
 				if (!CReplaceTextWorker::ReplaceAllInSelection(pEditor, strSearchWhat, strReplaceWith, m_nSearchOptions))
 				{
-					::MessageBox(AfxGetMainWnd()->m_hWnd, AfxCStringFormat(_T("Word not found: %s"), strSearchWhat), _T("Replace All Text"), MB_ICONINFORMATION);
+					Msg::Show("Search.NoResults", { { L"text", strSearchWhat } });
 				}
 			}
 			else
@@ -450,14 +455,14 @@ void CQuickReplace::OnBnClickedEditorQuickReplaceAll()
 				}
 				else
 				{
-					::MessageBox(AfxGetMainWnd()->m_hWnd, AfxCStringFormat(_T("Word not found: %s"), strSearchWhat), _T("Replace All Text"), MB_ICONINFORMATION);
+					Msg::Show("Search.NoResults", { { L"text", strSearchWhat } });
 					m_comboSearchWhat.SetFocus();
 				}
 			}
 		}
 		else
 		{
-			AfxMessageBox(_T("Can not replace text on this document. It is read only."));
+			Msg::Show("Replace.ReadOnly");
 			return;
 		}
 	}

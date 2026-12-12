@@ -7,6 +7,8 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
+#include "Log.h"
 #include "ReplaceDlg.h"
 #include "afxdialogex.h"
 #include "MainFrm.h"
@@ -16,8 +18,7 @@
 #include "ScrollHelper.h"
 #include "ComboboxRegexHelper.h"
 #include "EditorView.h"
-#include "VinaTextProgressBar.h"
-#include "MultiThreadWorker.h"
+#include "SearchProgressDlg.h"
 #include "AppSettings.h"
 #include "AppSettings.h"
 #include "FileUtil.h"
@@ -29,8 +30,9 @@
 IMPLEMENT_DYNAMIC(CFindAndReplaceDlg, CDialogEx)
 
 CFindAndReplaceDlg::CFindAndReplaceDlg(CWnd* pParent /*=NULL*/)
-	: CDialogEx(CFindDlg::IDD, pParent)
+	: CDlgBase(CFindDlg::IDD, pParent)
 {
+	SetPaneDialog(TRUE);
 	m_bMatchcase = FALSE;
 	m_bMatchwords = FALSE;
 	m_bMatchregex = FALSE;
@@ -43,7 +45,11 @@ CFindAndReplaceDlg::CFindAndReplaceDlg(CWnd* pParent /*=NULL*/)
 	m_pScrollHelper->SetDisplaySize(200, 560);
 }
 
-CFindAndReplaceDlg::~CFindAndReplaceDlg() {}
+CFindAndReplaceDlg::~CFindAndReplaceDlg()
+{
+	*m_pAliveToken = false;
+	if (m_pActiveReplacer) m_pActiveReplacer->RequestCancel();
+}
 
 BOOL CFindAndReplaceDlg::PreTranslateMessage(MSG * pMsg)
 {
@@ -74,10 +80,10 @@ BOOL CFindAndReplaceDlg::PreTranslateMessage(MSG * pMsg)
 			}
 		}
 	}
-	return CDialogEx::PreTranslateMessage(pMsg);
+	return CDlgBase::PreTranslateMessage(pMsg);
 }
 
-BEGIN_MESSAGE_MAP(CFindAndReplaceDlg, CDialogEx)
+BEGIN_MESSAGE_MAP(CFindAndReplaceDlg, CDlgBase)
 	ON_CBN_EDITCHANGE(ID_EDITOR_REPLACE_DLG_FINDWHAT_COMBO, OnSearchEditChange)
 	ON_EN_CHANGE(ID_EDITOR_REPLACE_FILE_FILTER_EDIT, OnFilterEditChange)
 	ON_BN_CLICKED(ID_EDITOR_REPLACE_DLG_CANCEL_BTN, OnCancel)
@@ -88,8 +94,6 @@ BEGIN_MESSAGE_MAP(CFindAndReplaceDlg, CDialogEx)
 	ON_CBN_SELCHANGE(ID_EDITOR_REPLACE_DLG_FINDWHAT_COMBO, OnCbnSelchangeSearchEditCombo)
 	ON_CBN_SELCHANGE(ID_EDITOR_REPLACE_DLG_SCOPE_COMBO, OnCbnSelchangeSearchScope)
 	ON_CBN_SELCHANGE(ID_EDITOR_REPLACE_REGEX_COMBO, OnCbnSelchangeRegexPattern)
-	ON_WM_ERASEBKGND()
-	ON_WM_CTLCOLOR()
 	ON_WM_HSCROLL()
 	ON_WM_VSCROLL()
 	ON_WM_MOUSEWHEEL()
@@ -101,28 +105,15 @@ END_MESSAGE_MAP()
 
 BOOL CFindAndReplaceDlg::OnInitDialog()
 {
-	CDialogEx::OnInitDialog();
+	CDlgBase::OnInitDialog();
 
 	InitComboReplaceScope();
 	InitComboRegexPattern();
 
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_DLG_FINDWHAT_STATIC)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_DLG_MATCHCASE_CHECKBOX)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_DLG_WRAPAROUND_CHECKBOX)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_DLG_REPLACEWITH_STATIC)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_DLG_OPTIONS_STATIC)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_SCOPE_STATIC)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_FILE_FILTER_STATIC)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_DLG_REGEX_CHECKBOX)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_FILE_SPECIFIC_PATH_STATIC)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_PATTERN_STATIC)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_CHECK_APPEND_SEACH_RESULT)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_CHECK_SHOW_FILE_NAME)->GetSafeHwnd(), L"wstr", L"wstr");
-	SetWindowTheme(GetDlgItem(ID_EDITOR_REPLACE_CHECK_EXCLUDE_SUB_FOLDER)->GetSafeHwnd(), L"wstr", L"wstr");
 
 	OnCbnSelchangeSearchScope();
 
-	m_EditSpecialPath.EnableFolderBrowseButton();
+	m_EditSpecialPath.EnableFolderBrowse();
 
 	m_comboSearchWhat.SetCueBanner(_T("target..."));
 	m_comboReplaceWith.SetCueBanner(_T("replace with..."));
@@ -174,7 +165,7 @@ void CFindAndReplaceDlg::InitSearchReplaceFromExplorer(const CString& strFolderP
 
 void CFindAndReplaceDlg::DoDataExchange(CDataExchange* pDX)
 {
-	CDialogEx::DoDataExchange(pDX);
+	CDlgBase::DoDataExchange(pDX);
 	
 	DDX_Control(pDX, ID_EDITOR_REPLACE_FILE_FILTER_EDIT, m_EditFilter);
 	DDX_Control(pDX, ID_EDITOR_REPLACE_PATH_SPECIFIC_EDIT, m_EditSpecialPath);
@@ -245,7 +236,7 @@ void CFindAndReplaceDlg::OnReplaceWith()
 		}
 		else
 		{
-			AfxMessageBox(_T("Can not replace text on this file. It is read only."));
+			Msg::Show("Replace.ReadOnly");
 		}
 	}
 }
@@ -274,7 +265,7 @@ void CFindAndReplaceDlg::ReplaceAllInDocument(CDocument* pDoc,
 		}
 		else
 		{
-			AfxMessageBoxFormat(MB_ICONWARNING, _T("Can not replace text on the file \"%s\". It is read only."), strFilePath);
+			Msg::Show("Replace.ReadOnlyFile", { { L"file", strFilePath } });
 			return;
 		}
 	}
@@ -304,12 +295,6 @@ void CFindAndReplaceDlg::RegisterResizingControls()
 
 void CFindAndReplaceDlg::OnReplaceAll()
 {
-	if (ThreadWorkerMgr.IsRunning() || ThreadWorkerMgr.IsDebuggerRunning())
-	{
-		::MessageBox(AfxGetMainWnd()->m_hWnd, _T("Program/Debugger is running now, do not allow replacement in files..."), _T("Replace Text"), MB_ICONWARNING);
-		return;
-	}
-
 	UpdateData(TRUE);
 
 	CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
@@ -323,28 +308,14 @@ void CFindAndReplaceDlg::OnReplaceAll()
 	CString strReplaceScope;
 	m_comboReplaceScope.GetWindowText(strReplaceScope);
 
+	if (m_hThreadReplaceBackground) // a replacement runs already (its progress window has the Stop button)
+	{
+		if (m_pActiveReplacer) m_pActiveReplacer->RequestCancel();
+		return; // the running OnReplaceAll reports what was replaced until then
+	}
 	if (m_bAppendResult == FALSE && strReplaceScope != _T("Current File"))
 	{
 		pFrame->ClearDataOnDockPane(DOCKABLE_PANE_TYPE::SEARCH_RESULT_PANE);
-	}
-
-	if (m_hThreadReplaceBackground) // if replace background is running, allow to stop thread...
-	{
-		DWORD dwExitCode = 0;
-		if (::GetExitCodeThread(m_hThreadReplaceBackground, &dwExitCode))
-		{
-			if (dwExitCode == STILL_ACTIVE)
-			{
-				dwExitCode = 0;
-				::TerminateThread(m_hThreadReplaceBackground, dwExitCode);
-				m_hThreadReplaceBackground = NULL;
-			}
-		}
-		GetDlgItem(ID_EDITOR_REPLACE_DLG_REPLACE_ALL_BTN)->SetWindowTextW(_T("Replace All"));
-		GetDlgItem(ID_EDITOR_REPLACE_DLG_FINDNEXT_BTN)->EnableWindow(TRUE);
-		GetDlgItem(ID_EDITOR_REPLACE_DLG_REPLACE_BTN)->EnableWindow(TRUE);
-		m_pReplaceProgressBar.reset();
-		return;
 	}
 
 	// replace results
@@ -393,63 +364,11 @@ void CFindAndReplaceDlg::OnReplaceAll()
 				BOOL bUserAnwser = AskBeforeContinueReplace(strContainerFoler);
 				if (!bUserAnwser) return;
 
-				GetDlgItem(ID_EDITOR_REPLACE_DLG_REPLACE_ALL_BTN)->SetWindowTextW(_T("Stop"));
-				GetDlgItem(ID_EDITOR_REPLACE_DLG_FINDNEXT_BTN)->EnableWindow(FALSE);
-				GetDlgItem(ID_EDITOR_REPLACE_DLG_REPLACE_BTN)->EnableWindow(FALSE);
-
-				// background replace start...
-				CString strMessageProgressbar;
-				strMessageProgressbar.Format(_T("Replacing text..."));
-				m_pReplaceProgressBar = std::make_unique<CVinaTextProgressBar>(0, 100, strMessageProgressbar, PROGRESS_BAR_TYPE::TYPE_SEARCH);
-				m_pReplaceProgressBar->SetPos(0);
-				std::unique_ptr<CReplaceTextWorker> pReplacer = std::make_unique<CReplaceTextWorker>();
-				pReplacer->SetReplaceFolder(strContainerFoler);
-				pReplacer->SetSearchWhat(strSearchWhat);
-				pReplacer->SetReplaceWith(strReplaceWith);
-				pReplacer->SetIncludeSubFolder(!m_bExcludeSubFolder);
-				pReplacer->SetSearchOptions(m_nSearchOptions);
-				pReplacer->SetFileFilter(m_strFileFilter);
-				pReplacer->SetParentWindow(this);
-				DWORD dwExitCode = 0;
-				CWinThread* pThread = ::AfxBeginThread(ReplaceBackgroundThreadProc, (LPVOID)pReplacer.get(), THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED | THREAD_TERMINATE, NULL);
-				if (pThread)
-				{
-					m_hThreadReplaceBackground = pThread->m_hThread;
-					pThread->m_bAutoDelete = TRUE;
-					pThread->ResumeThread();
-				}
-				while (TRUE)
-				{
-					if (!::GetExitCodeThread(m_hThreadReplaceBackground, &dwExitCode))
-					{
-						break;
-					}
-					if (dwExitCode != STILL_ACTIVE)
-					{
-						break;
-					}
-					USE_THREAD_PUMP_UI;
-					if (m_pReplaceProgressBar && pReplacer) // avoid crashing when stop searching
-					{
-						int nCurPos = pReplacer->GetCurrentReplaceProgress();
-						m_pReplaceProgressBar->SetPos(nCurPos);
-						CString strMessageProgressbar;
-						strMessageProgressbar.Format(_T("%s, %d%% completed..."), pReplacer->GetCurrentReplacePath(), nCurPos);
-						m_pReplaceProgressBar->SetText(strMessageProgressbar);
-					}
-				}
-				pReplacer->ReportFailedCases();
-				m_hThreadReplaceBackground = NULL;
-				m_pReplaceProgressBar.reset();
-				// update result to main thread...
-				ResultSearchData = pReplacer->m_ResultReplaceData;
-				GetDlgItem(ID_EDITOR_REPLACE_DLG_REPLACE_ALL_BTN)->SetWindowTextW(_T("Replace All"));
-				GetDlgItem(ID_EDITOR_REPLACE_DLG_FINDNEXT_BTN)->EnableWindow(TRUE);
-				GetDlgItem(ID_EDITOR_REPLACE_DLG_REPLACE_BTN)->EnableWindow(TRUE);
+				if (!RunFolderReplace(strContainerFoler, strSearchWhat, strReplaceWith, ResultSearchData)) return; // dialog destroyed while replacing
 			}
 			else
 			{
-				AfxMessageBox(_T("[Replace In Container Folder Error] current file path does not exist."));
+				Msg::Show("Replace.Container.NoPath");
 				return;
 			}
 		}
@@ -458,7 +377,7 @@ void CFindAndReplaceDlg::OnReplaceAll()
 	{
 		if (m_strSpecificPath.IsEmpty())
 		{
-			AfxMessageBox(_T("[Replace In Path Error] specific path is empty."));
+			Msg::Show("Replace.Path.Empty");
 			return;
 		}
 		if (PathFileExists(m_strSpecificPath))
@@ -467,26 +386,30 @@ void CFindAndReplaceDlg::OnReplaceAll()
 			{
 				if (PathUtils::IsFileReadOnly(m_strSpecificPath))
 				{
-					AfxMessageBoxFormat(MB_ICONWARNING, _T("Can not replace text on the file \"%s\". It is read only."), m_strSpecificPath);
+					Msg::Show("Replace.ReadOnlyFile", { { L"file", m_strSpecificPath } });
 					return;
 				}
 				CReplaceTextWorker replacer;
+				replacer.SetSearchWhat(strSearchWhat);
+				replacer.SetReplaceWith(strReplaceWith);
+				replacer.SetSearchOptions(m_nSearchOptions);
 				replacer.SetFileFilter(m_strFileFilter);
-				if (replacer.CheckFileFilter(m_strFileFilter))
+				const auto openDocuments = OpenDocuments::CollectDocuments();
+				const auto itOpen = openDocuments.find(SearchFileText::PathKey(m_strSpecificPath));
+				if (!replacer.CheckFileFilter(m_strSpecificPath))
 				{
-					CRect rectEditor;
-					rectEditor.SetRectEmpty();
-					std::unique_ptr<CEditorCtrl> pEditor = std::make_unique<CEditorCtrl>();
-					pEditor->Create(_T("Replace Editor"), WS_CHILD | WS_CLIPCHILDREN | WS_EX_RTLREADING, rectEditor, this, ID_EDITOR_CTRL_SEARCH);
-					if (::IsWindow(pEditor->GetSafeHwnd()))
-					{
-						pEditor->LoadFile(m_strSpecificPath);
-						ResultSearchData._nTotalSearchFile = 1;
-						if (CReplaceTextWorker::ReplaceAllInEditor(m_strSpecificPath, pEditor.get(), ResultSearchData, strSearchWhat, strReplaceWith, m_nSearchOptions))
-						{
-							ResultSearchData._nMatchedFiles = 1;
-						}
-					}
+					ResultSearchData._nTotalSearchFile = 1; // excluded by the file filter
+				}
+				else if (itOpen != openDocuments.end())
+				{
+					ResultSearchData._nTotalSearchFile = 1; // open: replaced in its editor, saved by the user
+					ReplaceAllInDocument(itOpen->second, ResultSearchData, strSearchWhat, strReplaceWith, m_nSearchOptions);
+				}
+				else
+				{
+					replacer.ReplaceInFile(m_strSpecificPath);
+					ResultSearchData = replacer.m_ResultReplaceData;
+					replacer.ReportFailedCases();
 				}
 			}
 			else
@@ -495,64 +418,12 @@ void CFindAndReplaceDlg::OnReplaceAll()
 				BOOL bUserAnwser = AskBeforeContinueReplace(m_strSpecificPath);
 				if (!bUserAnwser) return;
 
-				GetDlgItem(ID_EDITOR_REPLACE_DLG_REPLACE_ALL_BTN)->SetWindowTextW(_T("Stop"));
-				GetDlgItem(ID_EDITOR_REPLACE_DLG_FINDNEXT_BTN)->EnableWindow(FALSE);
-				GetDlgItem(ID_EDITOR_REPLACE_DLG_REPLACE_BTN)->EnableWindow(FALSE);
-
-				// background replace start...
-				CString strMessageProgressbar;
-				strMessageProgressbar.Format(_T("Replacing text..."));
-				m_pReplaceProgressBar = std::make_unique<CVinaTextProgressBar>(0, 100, strMessageProgressbar, PROGRESS_BAR_TYPE::TYPE_SEARCH);
-				m_pReplaceProgressBar->SetPos(0);
-				std::unique_ptr<CReplaceTextWorker> pReplacer = std::make_unique<CReplaceTextWorker>();
-				pReplacer->SetReplaceFolder(m_strSpecificPath);
-				pReplacer->SetSearchWhat(strSearchWhat);
-				pReplacer->SetReplaceWith(strReplaceWith);
-				pReplacer->SetIncludeSubFolder(!m_bExcludeSubFolder);
-				pReplacer->SetSearchOptions(m_nSearchOptions);
-				pReplacer->SetFileFilter(m_strFileFilter);
-				pReplacer->SetParentWindow(this);
-				DWORD dwExitCode = 0;
-				CWinThread* pThread = ::AfxBeginThread(ReplaceBackgroundThreadProc, (LPVOID)pReplacer.get(), THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED | THREAD_TERMINATE, NULL);
-				if (pThread)
-				{
-					m_hThreadReplaceBackground = pThread->m_hThread;
-					pThread->m_bAutoDelete = TRUE;
-					pThread->ResumeThread();
-				}
-				while (TRUE)
-				{
-					if (!::GetExitCodeThread(m_hThreadReplaceBackground, &dwExitCode))
-					{
-						break;
-					}
-					if (dwExitCode != STILL_ACTIVE)
-					{
-						break;
-					}
-					USE_THREAD_PUMP_UI;
-					if (m_pReplaceProgressBar && pReplacer) // avoid crashing when stop searching
-					{
-						int nCurPos = pReplacer->GetCurrentReplaceProgress();
-						m_pReplaceProgressBar->SetPos(nCurPos);
-						CString strMessageProgressbar;
-						strMessageProgressbar.Format(_T("%s - %d%% completed..."), pReplacer->GetCurrentReplacePath(), nCurPos);
-						m_pReplaceProgressBar->SetText(strMessageProgressbar);
-					}
-				}
-				pReplacer->ReportFailedCases();
-				m_hThreadReplaceBackground = NULL;
-				m_pReplaceProgressBar.reset();
-				// update result to main thread...
-				ResultSearchData = pReplacer->m_ResultReplaceData;
-				GetDlgItem(ID_EDITOR_REPLACE_DLG_REPLACE_ALL_BTN)->SetWindowTextW(_T("Replace All"));
-				GetDlgItem(ID_EDITOR_REPLACE_DLG_FINDNEXT_BTN)->EnableWindow(TRUE);
-				GetDlgItem(ID_EDITOR_REPLACE_DLG_REPLACE_BTN)->EnableWindow(TRUE);
+				if (!RunFolderReplace(m_strSpecificPath, strSearchWhat, strReplaceWith, ResultSearchData)) return; // dialog destroyed while replacing
 			}
 		}
 		else
 		{
-			AfxMessageBox(_T("[Replace In Path Error] specific path does not exist."));
+			Msg::Show("Replace.Path.NotFound", { { L"path", m_strSpecificPath } });
 			return;
 		}
 	}
@@ -567,15 +438,65 @@ void CFindAndReplaceDlg::OnReplaceAll()
 	pFrame->AddSearchResultDataToPane(ResultSearchData);
 }
 
-BOOL CFindAndReplaceDlg::OnEraseBkgnd(CDC * pDC)
+// Replaces in the files of a folder on a worker thread while a progress window (CSearchProgressDlg) shows how far
+// it is; its Stop button ends early (files already written stay written). Files open in an editor are not
+// written by the worker: they are replaced afterwards in their editor (undoable, saved by the user).
+// Returns false when the dialog was destroyed meanwhile (the caller must return without touching members).
+bool CFindAndReplaceDlg::RunFolderReplace(const CString& strFolder, const CString& strSearchWhat, const CString& strReplaceWith, TEXT_RESULT_SEARCH_REPLACE_DATA& ResultSearchData)
 {
-	CRect rect;
-	GetClientRect(&rect);
-	CBrush myBrush(AppSettingMgr.m_AppThemeColor);    
-	CBrush *pOld = pDC->SelectObject(&myBrush);
-	BOOL bRes = pDC->PatBlt(0, 0, rect.Width(), rect.Height(), PATCOPY);
-	pDC->SelectObject(pOld);  
-	return bRes;
+	const std::shared_ptr<bool> pAlive = m_pAliveToken;
+	std::unique_ptr<CReplaceTextWorker> pReplacer = std::make_unique<CReplaceTextWorker>();
+	pReplacer->SetReplaceFolder(strFolder);
+	pReplacer->SetSearchWhat(strSearchWhat);
+	pReplacer->SetReplaceWith(strReplaceWith);
+	pReplacer->SetIncludeSubFolder(!m_bExcludeSubFolder);
+	pReplacer->SetSearchOptions(m_nSearchOptions);
+	pReplacer->SetFileFilter(m_strFileFilter);
+	{
+		std::set<CString> openKeys;
+		for (const auto& doc : OpenDocuments::CollectDocuments()) openKeys.insert(doc.first);
+		pReplacer->SetOpenDocumentKeys(std::move(openKeys));
+	}
+	CWinThread* pThread = ::AfxBeginThread(ReplaceBackgroundThreadProc, (LPVOID)pReplacer.get(), THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED, NULL);
+	if (pThread)
+	{
+		pThread->m_bAutoDelete = FALSE; // keeps the thread handle valid until the wait is over
+		m_hThreadReplaceBackground = pThread->m_hThread;
+		m_pActiveReplacer = pReplacer.get();
+		{
+			CReplaceTextWorker* pWorker = pReplacer.get();
+			CSearchProgressDlg progress(_T("Replace All"), SearchProgressHeading(_T("Replacing"), strSearchWhat, strFolder),
+				[pWorker]() { pWorker->RequestCancel(); }, this);
+			pThread->ResumeThread();
+			SearchFileText::WaitForThread(pThread->m_hThread, [&]()
+			{
+				progress.Update(pWorker->GetCurrentReplaceProgress(), pWorker->GetCurrentReplacePath());
+			});
+		}
+		delete pThread;
+		if (!*pAlive) return false;
+		m_pActiveReplacer = nullptr;
+		m_hThreadReplaceBackground = NULL;
+	}
+	ResultSearchData = pReplacer->m_ResultReplaceData;
+	if (pReplacer->IsCancelled())
+	{
+		Log::Write(Log::Level::Info, Log::Component::Search, _T("Stopped by the user; not every file was processed."));
+	}
+	else
+	{
+		const auto openDocuments = OpenDocuments::CollectDocuments();
+		for (const auto& strPath : pReplacer->m_listOpenDocumentFiles)
+		{
+			const auto it = openDocuments.find(SearchFileText::PathKey(strPath));
+			if (it != openDocuments.end())
+			{
+				ReplaceAllInDocument(it->second, ResultSearchData, strSearchWhat, strReplaceWith, m_nSearchOptions);
+			}
+		}
+	}
+	pReplacer->ReportFailedCases();
+	return true;
 }
 
 void CFindAndReplaceDlg::OnClickCheckBoxRegex()
@@ -593,33 +514,6 @@ void CFindAndReplaceDlg::OnClickCheckBoxRegex()
 	{
 		GetDlgItem(ID_EDITOR_REPLACE_REGEX_COMBO)->EnableWindow(FALSE);
 	}
-}
-
-HBRUSH CFindAndReplaceDlg::OnCtlColor(CDC * pDC, CWnd * pWnd, UINT nCtlColor)
-{
-	HBRUSH hbr = CDialogEx::OnCtlColor(pDC, pWnd, nCtlColor);
-	if (pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_DLG_MATCHCASE_CHECKBOX
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_DLG_WRAPAROUND_CHECKBOX
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_DLG_REPLACEWITH_STATIC
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_DLG_FINDWHAT_STATIC
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_DLG_OPTIONS_STATIC
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_DLG_REGEX_CHECKBOX
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_FILE_FILTER_STATIC
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_SCOPE_STATIC
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_FILE_SPECIFIC_PATH_STATIC
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_PATTERN_STATIC
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_CHECK_APPEND_SEACH_RESULT
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_CHECK_SHOW_FILE_NAME
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_CHECK_EXCLUDE_SUB_FOLDER
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_DLG_FINDNEXT_BTN
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_DLG_REPLACE_BTN
-		|| pWnd->GetDlgCtrlID() == ID_EDITOR_REPLACE_DLG_REPLACE_ALL_BTN)
-	{
-		pDC->SetTextColor(IS_LIGHT_THEME ? BasicColors::black : BasicColors::white);
-		pDC->SetBkMode(TRANSPARENT);
-		return CreateSolidBrush(AppSettingMgr.m_AppThemeColor);
-	}
-	return hbr;
 }
 
 void CFindAndReplaceDlg::SaveSearchString(const CString& strSearch)
@@ -810,13 +704,19 @@ BOOL CFindAndReplaceDlg::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
 
 void CFindAndReplaceDlg::OnSize(UINT nType, int cx, int cy)
 {
-	CDialogEx::OnSize(nType, cx, cy);
+	CDlgBase::OnSize(nType, cx, cy);
 
 	m_pScrollHelper->OnSize(nType, cx, cy);
 
-	const std::vector<int> buttonIDs = { ID_EDITOR_REPLACE_DLG_FINDNEXT_BTN, ID_EDITOR_REPLACE_DLG_REPLACE_BTN, ID_EDITOR_REPLACE_DLG_REPLACE_ALL_BTN };
-	CRect rect; GetClientRect(&rect);
-	GuiUtils::ResizeControlsHorizontally(this, buttonIDs, rect.Width(), rect.Height());
+	// the buttons line up with the options box above them; on a narrow pane they wrap instead of cutting their labels
+	if (CWnd* pGroup = GetDlgItem(ID_EDITOR_REPLACE_DLG_OPTIONS_STATIC))
+	{
+		CRect group;
+		pGroup->GetWindowRect(&group);
+		ScreenToClient(&group);
+		GuiUtils::FitControlsInGroupBox(this, ID_EDITOR_REPLACE_DLG_OPTIONS_STATIC);
+		GuiUtils::LayoutButtonRows(this, { ID_EDITOR_REPLACE_DLG_FINDNEXT_BTN, ID_EDITOR_REPLACE_DLG_REPLACE_BTN, ID_EDITOR_REPLACE_DLG_REPLACE_ALL_BTN }, group.left, group.right);
+	}
 }
 
 void CFindAndReplaceDlg::UpdateSearchOptions()
@@ -900,8 +800,7 @@ void CFindAndReplaceDlg::UpdateUIVisual()
 BOOL CFindAndReplaceDlg::AskBeforeContinueReplace(const CString& strWhereToReplace)
 {
 	if (!AppSettingMgr.m_bAskBeforeReplaceInFiles) return TRUE;
-	int anwser = ::MessageBox(AfxGetMainWnd()->m_hWnd, AfxCStringFormat(_T("[Warning] VinaText will replace text of file(s) in [%s], do you want to continue?"),
-		strWhereToReplace), _T("Search And Replace Text"), MB_YESNO | MB_ICONINFORMATION);
+	int anwser = Msg::Show("Replace.InFiles.Confirm", { { L"scope", strWhereToReplace } });
 	if (IDYES == anwser)
 	{
 		return TRUE;
@@ -937,7 +836,7 @@ void CFindAndReplaceDlg::OnSearchEditChange()
 
 void CFindAndReplaceDlg::OnDropFiles(HDROP hDropInfo)
 {
-	CDialogEx::OnDropFiles(hDropInfo);
+	CDlgBase::OnDropFiles(hDropInfo);
 	int nCntFiles = DragQueryFile(hDropInfo, -1, 0, 0);
 	if (nCntFiles == 1)
 	{

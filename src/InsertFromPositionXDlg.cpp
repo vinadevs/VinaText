@@ -39,7 +39,6 @@ void CInsertFromPositionXDlg::DoDataExchange(CDataExchange* pDX)
 
 BOOL CInsertFromPositionXDlg::OnInitDialog()
 {
-	m_strDlgCaption = _T("Insert From Position In Line");
 
 	CDlgBase::OnInitDialog();
 

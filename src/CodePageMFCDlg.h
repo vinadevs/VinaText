@@ -30,6 +30,9 @@ public:
 	virtual void DoDataExchange(CDataExchange* pDX);	// DDX/DDV support
 
 	void SetDlgModeReopen(BOOL bReopen) { m_bReopen = bReopen; }
+	// only return the chosen code page (GetSelectedCodePage); the caller applies it
+	void SetSelectOnly(BOOL bSelectOnly) { m_bSelectOnly = bSelectOnly; }
+	int GetSelectedCodePage() const { return m_nSelectedCodePage; }
 
 // Implementation
 protected:
@@ -42,5 +45,7 @@ public:
 	afx_msg void OnBnClickedOk();
 
 protected:
-	BOOL m_bReopen;
+	BOOL m_bReopen = FALSE;
+	BOOL m_bSelectOnly = FALSE;
+	int m_nSelectedCodePage = -1;
 };

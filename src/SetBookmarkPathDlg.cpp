@@ -33,7 +33,7 @@ BOOL CSetPathDlg::OnInitDialog()
 	CDlgBase::OnInitDialog();
 
 	// enable the browse button and put the control in file browse mode
-	m_EditPath.EnableFileBrowseButton();
+	m_EditPath.EnableFileBrowse();
 
 	SET_FOCUS_ON_CHILD_DLG_CONTROL(m_EditPath);
 

@@ -1,5 +1,6 @@
 // Minimal, exportable version of HPSLIB
 // Copyright (c) 2007, AlpineSoft http://www.alpinesoft.co.uk
+// GNU Lesser General Public License 2.1, see license/License-HPSLIB.txt
 // LGPL applies - i.e. if you use it, please give us a credit
 
 #include "stdafx.h"

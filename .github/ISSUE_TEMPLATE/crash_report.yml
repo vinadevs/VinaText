@@ -1,0 +1,111 @@
+name: Crash report
+description: Report a crash of VinaText. The VinaText crash reporter fills in the diagnostic fields for you.
+title: "[Crash] VinaText "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **GitHub Issues are public.** Everything you submit here can be read by anyone.
+
+        - Do not paste passwords, access tokens, API keys, private source code, customer data or the contents of private files.
+        - Do not attach the crash dump (`.dmp`) file. A dump is a copy of the program's memory and can contain the text of your open documents. If the developer asks for it, share it privately.
+        - The VinaText crash reporter (Help > Report a Crash) removes user names, folder names, e-mail addresses and IP addresses from the diagnostic summary, but review it before you submit.
+
+  - type: input
+    id: version
+    attributes:
+      label: VinaText version
+      description: Help > About VinaText, or filled in by the crash reporter.
+      placeholder: "2.0 (Release, x64)"
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 (10.0 build 26100)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: architecture
+    attributes:
+      label: Architecture
+      options:
+        - x64
+        - ARM64
+        - x86
+        - Not sure
+    validations:
+      required: false
+
+  - type: input
+    id: exception
+    attributes:
+      label: Exception
+      description: Filled in by the crash reporter.
+      placeholder: "Access violation (0xC0000005)"
+
+  - type: input
+    id: module
+    attributes:
+      label: Faulting module
+      description: Filled in by the crash reporter.
+      placeholder: "VinaText.exe + 0x165233"
+
+  - type: input
+    id: signature
+    attributes:
+      label: Crash signature
+      description: Groups reports of the same crash. Search existing issues for it before you submit.
+      placeholder: "VTC-51ACDD002F1C"
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Diagnostic summary
+      description: The sanitized summary from the crash reporter (Copy Diagnostic Summary). Review it before you submit.
+      render: text
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What were you doing when VinaText stopped working?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: If you can make it happen again, list the steps. Use sample text, not private files.
+      placeholder: |
+        1. Open a file of type ...
+        2. ...
+        3. VinaText stops working
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional information
+      description: Plug-ins, file size, language, anything else that may help. Do not attach crash dumps or private files.
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I reviewed the text above and it contains no private information.
+          required: true

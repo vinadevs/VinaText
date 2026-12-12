@@ -8,6 +8,9 @@
 
 #pragma once
 
+#include <regex>
+#include <memory>
+
 #include "DockPaneBase.h"
 #include "SearchEngine.h"
 #include "UndoRedoEditControl.h"
@@ -24,13 +27,21 @@ public:
 	virtual ~CSearchResultList();
 	void SetSeachWhatString(const CString& strSeachWhat) { m_strSeachWhat = strSeachWhat; }
 	void SetSeachOptions(unsigned int uiSearchOptions) { m_uiSearchOptions = uiSearchOptions; }
+	// the text marked in the Text column: what was searched for (or the new text of a replacement)
+	void SetHighlight(const CString& strText, unsigned int uiSearchOptions, BOOL bLiteral);
 	CString GetSelectedItemsText();
 	CString GetItemsText();
 	afx_msg void OnOutputPreviewFile();
 
 protected:
 	CString m_strSeachWhat;
-	unsigned int m_uiSearchOptions;
+	unsigned int m_uiSearchOptions = 0;
+	CString m_strHighlight;
+	unsigned int m_uiHighlightOptions = 0;
+	BOOL m_bHighlightRegex = FALSE;
+	std::unique_ptr<std::wregex> m_pHighlightRegex;
+	void FindHighlights(const CString& strLine, std::vector<std::pair<int, int>>& matches) const;
+	afx_msg void OnCustomDraw(NMHDR* pNMHDR, LRESULT* pResult);
 	afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
 	afx_msg void OnEditCopy();
 	afx_msg void OnEditClear();

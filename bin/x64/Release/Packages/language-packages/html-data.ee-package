@@ -7,15 +7,6 @@
 // This file can be used, distributed or modified under MIT license
 //////////////////////////////////////////////////////////////////////////
 
-@@ configuration guide:
-- Please change to your target web browser to view HTML file (CHROME_BROWSER, FIREFOX_BROWSER, EDGE_BROWSER, DEFAULT_BROWSER)
-
-@@ compiler path:
-DEFAULT_BROWSER
-
-@@ debugger path:
-DEFAULT_BROWSER
-
 @@ auto complete:
 doctype a abbr accept accept-charset accesskey acronym action address align 
 alink alt applet archive area article asIDE async audio autocomplete autofocus 

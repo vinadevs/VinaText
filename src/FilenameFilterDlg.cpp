@@ -30,7 +30,6 @@ void CFileExtensionFilterDlg::DoDataExchange(CDataExchange* pDX)
 
 BOOL CFileExtensionFilterDlg::OnInitDialog()
 {
-	m_strDlgCaption = _T("Display file extensions only");
 	CDlgBase::OnInitDialog();
 	SET_FOCUS_ON_CHILD_DLG_CONTROL(m_EditUndoRedo);
 	return FALSE;

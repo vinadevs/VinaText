@@ -1,21 +1,19 @@
-// MisspelledReplaceWithDlg.cpp : implementation file
-//
+/*#*******************************************************************************
+# COPYRIGHT NOTES
+# ---------------
+# This is a part of VinaText Project
+# Copyright(C) - free open source - vinadevs
+# This source code can be used, distributed or modified under MIT license
+#*******************************************************************************/
 
 #include "stdafx.h"
 #include "resource.h"
 #include "MisspelledReplaceWithDlg.h"
-#include "afxdialogex.h"
-#include "AppUtil.h"
-#include "EditorDoc.h"
-#include "EditorView.h"
-
-// MisspelledReplaceWithDlg dialog
 
 IMPLEMENT_DYNAMIC(MisspelledReplaceWithDlg, CDlgBase)
 
 MisspelledReplaceWithDlg::MisspelledReplaceWithDlg(CWnd* pParent /*=NULL*/)
 	: CDlgBase(IDD_DIALOG_MISSPELLED_REPLACE, pParent)
-	, m_strTartgetWord(_T(""))
 {
 }
 
@@ -23,86 +21,77 @@ MisspelledReplaceWithDlg::~MisspelledReplaceWithDlg()
 {
 }
 
-void MisspelledReplaceWithDlg::SetSuggestionList(const std::vector<std::wstring>& suggestionList)
+void MisspelledReplaceWithDlg::SetSuggestionList(const std::vector<CString>& suggestionList)
 {
 	m_suggestionList = suggestionList;
 }
 
-void MisspelledReplaceWithDlg::SetTargetWord(const CString & strTartgetWord)
+void MisspelledReplaceWithDlg::SetTargetWord(const CString& strTargetWord)
 {
-	m_strTartgetWord = strTartgetWord;
+	m_strTargetWord = strTargetWord;
 }
 
 void MisspelledReplaceWithDlg::DoDataExchange(CDataExchange* pDX)
 {
 	CDlgBase::DoDataExchange(pDX);
 	DDX_Control(pDX, IDC_LIST_MISSPELLED_REPLACE, m_ListSuggestion);
-	DDX_Text(pDX, IDC_EDIT_MISSPELLED_REPLACE, m_strTartgetWord);
-}
-
-BOOL MisspelledReplaceWithDlg::OnInitDialog()
-{
-	m_strDlgCaption = _T("Misspelled replace with...");
-
-	CDlgBase::OnInitDialog();
-
-	for (const auto& word : m_suggestionList)
-	{
-		m_ListSuggestion.AddString(AppUtils::WStdToCString(word));
-	}
-
-	UpdateData(FALSE);
-
-	return TRUE;
+	DDX_Control(pDX, IDC_EDIT_MISSPELLED_WITH, m_EditUndoRedo);
 }
 
 BEGIN_MESSAGE_MAP(MisspelledReplaceWithDlg, CDlgBase)
-	ON_BN_CLICKED(IDOK, &MisspelledReplaceWithDlg::OnBnClickedOk)
-	ON_BN_CLICKED(IDCANCEL, &MisspelledReplaceWithDlg::OnBnClickedCancel)
-	ON_LBN_DBLCLK(IDC_LIST_MISSPELLED_REPLACE, &MisspelledReplaceWithDlg::OnLbnDblclkListMisspelledReplace)
+	ON_LBN_SELCHANGE(IDC_LIST_MISSPELLED_REPLACE, &MisspelledReplaceWithDlg::OnSelChangeList)
+	ON_LBN_DBLCLK(IDC_LIST_MISSPELLED_REPLACE, &MisspelledReplaceWithDlg::OnDblClkList)
+	ON_EN_CHANGE(IDC_EDIT_MISSPELLED_WITH, &MisspelledReplaceWithDlg::OnChangeReplacement)
 END_MESSAGE_MAP()
 
-// MisspelledReplaceWithDlg message handlers
-
-void MisspelledReplaceWithDlg::OnBnClickedOk()
+BOOL MisspelledReplaceWithDlg::OnInitDialog()
 {
-	// TODO: Add your control notification handler code here
-	DoReplace();
-	CDlgBase::OnOK();
-}
-
-void MisspelledReplaceWithDlg::DoReplace()
-{
-	if (m_ListSuggestion.GetCount() == 0) return;
-	int iSel = m_ListSuggestion.GetCurSel();
-	if (iSel != LB_ERR)
+	m_strDlgCaption = _T("Replace Misspelled Word");
+	CDlgBase::OnInitDialog();
+	SetDlgItemText(IDC_EDIT_MISSPELLED_REPLACE, m_strTargetWord);
+	// the best suggestion first (the order of the spell checker)
+	for (const auto& word : m_suggestionList) m_ListSuggestion.AddString(word);
+	if (m_suggestionList.empty())
 	{
-		CString strSelectedItem;
-		m_ListSuggestion.GetText(iSel, strSelectedItem);
-		if (!strSelectedItem.IsEmpty())
-		{
-			auto pEditorDoc = dynamic_cast<CEditorDoc*>(AppUtils::GetMDIActiveDocument());
-			if (pEditorDoc)
-			{
-				auto pEditor = pEditorDoc->GetEditorCtrl();
-				if (pEditor)
-				{
-					pEditor->ReplaceCurrentWord(strSelectedItem);
-				}
-			}
-		}
+		m_ListSuggestion.AddString(_T("(No spelling suggestions)"));
+		m_ListSuggestion.EnableWindow(FALSE);
+		SetDlgItemText(IDC_EDIT_MISSPELLED_WITH, m_strTargetWord);
 	}
+	else
+	{
+		m_ListSuggestion.SetCurSel(0);
+		SetDlgItemText(IDC_EDIT_MISSPELLED_WITH, m_suggestionList[0]);
+	}
+	OnChangeReplacement();
+	CEdit* pEdit = static_cast<CEdit*>(GetDlgItem(IDC_EDIT_MISSPELLED_WITH));
+	pEdit->SetFocus();
+	pEdit->SetSel(0, -1);
+	return FALSE; // the focus is set
 }
 
-void MisspelledReplaceWithDlg::OnBnClickedCancel()
+void MisspelledReplaceWithDlg::OnSelChangeList()
 {
-	// TODO: Add your control notification handler code here
-	CDlgBase::OnCancel();
+	const int i = m_ListSuggestion.GetCurSel();
+	if (i >= 0 && i < static_cast<int>(m_suggestionList.size())) SetDlgItemText(IDC_EDIT_MISSPELLED_WITH, m_suggestionList[i]);
 }
 
-void MisspelledReplaceWithDlg::OnLbnDblclkListMisspelledReplace()
+void MisspelledReplaceWithDlg::OnDblClkList()
 {
-	// TODO: Add your control notification handler code here
-	DoReplace();
-	CDlgBase::OnCancel();
+	OnSelChangeList();
+	OnOK();
+}
+
+void MisspelledReplaceWithDlg::OnChangeReplacement()
+{
+	CString s;
+	GetDlgItemText(IDC_EDIT_MISSPELLED_WITH, s);
+	GetDlgItem(IDOK)->EnableWindow(!s.Trim().IsEmpty() && s != m_strTargetWord);
+}
+
+void MisspelledReplaceWithDlg::OnOK()
+{
+	GetDlgItemText(IDC_EDIT_MISSPELLED_WITH, m_strReplacement);
+	m_strReplacement.Trim();
+	if (m_strReplacement.IsEmpty()) return;
+	CDlgBase::OnOK();
 }

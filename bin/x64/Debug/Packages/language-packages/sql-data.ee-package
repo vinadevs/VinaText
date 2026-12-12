@@ -7,18 +7,6 @@
 // This file can be used, distributed or modified under MIT license
 //////////////////////////////////////////////////////////////////////////
 
-@@ configuration guide:
-- Please go to below SQL website to install SQL Compiler for windows:
-- After installion, please change below path settings to your installed SQL paths.
-- You can also add more key words to auto complete word list.
-- After editing this file, please reload (F4) your code file to active settings.
-
-@@ compiler path:
-..\Compilers\compiler.exe
-
-@@ debugger path:
-..\Compilers\debugger.exe
-
 @@ auto complete:
 abs absolute access acos add add_months adddate admin after aggregate all 
 allocate alter and any app_name applock_mode applock_test are array as asc 

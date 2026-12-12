@@ -40,6 +40,15 @@ void CCommandLineInfoEx::ParseParam(const TCHAR* pszParam, BOOL bFlag, BOOL bLas
 			m_cmdOption = VINATEXT_CMD_OPTION::VINATEXT_CMD_RESTART_APP;
 			return;
 		}
+		else if (strParam.CompareNoCase(_T("safeMode")) == 0)
+		{
+			m_cmdOption = VINATEXT_CMD_OPTION::VINATEXT_CMD_SAFE_MODE;
+			return;
+		}
+	}
+	else if (m_nShellCommand != FilePrintTo && !strParam.IsEmpty())
+	{
+		m_vecFileNames.push_back(strParam);
 	}
 	CCommandLineInfo::ParseParam(pszParam, bFlag, bLast);
 }
@@ -48,7 +57,7 @@ void CCommandLineInfoEx::ParseParam(const TCHAR* pszParam, BOOL bFlag, BOOL bLas
 
 BOOL CConsoleHepler::m_bOutToNamedPipe = FALSE;
 CString CConsoleHepler::m_strPipeName = PIPE_CMD_OUTPUT_CONSOLE
-CNamedPipe* CConsoleHepler::m_NamedPipe = NULL;
+HANDLE CConsoleHepler::m_hNamedPipe = INVALID_HANDLE_VALUE;
 BOOL CConsoleHepler::m_bConsoleReady = FALSE;
 
 CConsoleHepler::CConsoleHepler()
@@ -166,28 +175,28 @@ void CConsoleHepler::SetNamedPipeName(const CString& stPipeName)
 
 BOOL CConsoleHepler::WriteNamedPipe(const CString& stMsg)
 {
-	// Write the string down the named pipe								
+	if (m_hNamedPipe == INVALID_HANDLE_VALUE) return FALSE;
+	// one message: the text and its terminating zero, at most 4096 bytes (the size of the pipe buffer)
 	CStringA sMsgA(stMsg);
-
-	char szWriteBuf[4096];
-	strcpy_s(szWriteBuf, (const char *)sMsgA);
-
+	const DWORD nBytes = static_cast<DWORD>((std::min)(sMsgA.GetLength(), 4095)) + 1;
+	std::string message(sMsgA.GetString(), nBytes - 1);
+	message.push_back('\0');
 	DWORD dwWritten = 0;
-	if (!m_NamedPipe->Write(&szWriteBuf, sizeof(szWriteBuf) - sizeof(char), &dwWritten))
+	if (!::WriteFile(m_hNamedPipe, message.data(), nBytes, &dwWritten, nullptr))
 	{
 		return FALSE;
 	}
-
-	m_NamedPipe->Flush();
+	::FlushFileBuffers(m_hNamedPipe);
 	return TRUE;
 }
 
 void CConsoleHepler::CloseNamedPipe()
 {
-	if (m_NamedPipe)
+	if (m_hNamedPipe != INVALID_HANDLE_VALUE)
 	{
-		m_NamedPipe->Disconnect();
-		delete m_NamedPipe;
+		::DisconnectNamedPipe(m_hNamedPipe);
+		::CloseHandle(m_hNamedPipe);
+		m_hNamedPipe = INVALID_HANDLE_VALUE;
 	}
 }
 
@@ -198,22 +207,23 @@ BOOL CConsoleHepler::IsOutputToNamedPipe()
 
 void CConsoleHepler::CreateNamedPipe()
 {
-	m_NamedPipe = new CNamedPipe;
-
-	if (m_strPipeName.IsEmpty())
+	if (m_strPipeName.IsEmpty() || m_hNamedPipe != INVALID_HANDLE_VALUE)
 	{
 		return;
 	}
 
-	// Create the server pipe
-	if (!m_NamedPipe->Create(m_strPipeName, PIPE_ACCESS_DUPLEX, PIPE_TYPE_MESSAGE | PIPE_WAIT, 1, 4096, 4096, 1, NULL))
+	// the server end of the pipe: one client, messages of up to 4096 bytes
+	m_hNamedPipe = ::CreateNamedPipe(m_strPipeName, PIPE_ACCESS_DUPLEX, PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1, 4096, 4096, 1, nullptr);
+	if (m_hNamedPipe == INVALID_HANDLE_VALUE)
 	{
 		return;
 	}
 
-	// the thread will block until connected
-	if (!m_NamedPipe->Connect())
+	// blocks until a client connects (a client that connected first is fine too)
+	if (!::ConnectNamedPipe(m_hNamedPipe, nullptr) && ::GetLastError() != ERROR_PIPE_CONNECTED)
 	{
+		::CloseHandle(m_hNamedPipe);
+		m_hNamedPipe = INVALID_HANDLE_VALUE;
 		return;
 	}
 

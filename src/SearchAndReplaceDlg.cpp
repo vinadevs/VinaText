@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "IconManager.h"
 #include "Resource.h"
 #include "SearchAndReplaceDlg.h"
 #include "afxdialogex.h"
@@ -21,8 +22,9 @@
 IMPLEMENT_DYNAMIC(CSearchAndReplaceWindowDlg, CDialogEx)
 
 CSearchAndReplaceWindowDlg::CSearchAndReplaceWindowDlg(CWnd* pParent /*=NULL*/)
-	: CDialogEx(IDD_SEARCH_AND_REPLACE_DIALOG_PANE, pParent)
+	: CDlgBase(IDD_SEARCH_AND_REPLACE_DIALOG_PANE, pParent)
 {
+	SetPaneDialog(TRUE);
 	m_pImglist = NULL;
 	m_pFont = NULL;
 	m_pCurrentTabShow = NULL;
@@ -37,7 +39,7 @@ CSearchAndReplaceWindowDlg::~CSearchAndReplaceWindowDlg()
 
 void CSearchAndReplaceWindowDlg::DoDataExchange(CDataExchange* pDX)
 {
-	CDialogEx::DoDataExchange(pDX);
+	CDlgBase::DoDataExchange(pDX);
 	DDX_Control(pDX, ID_PANE_SEARCH_AND_REPLACE_TAB, m_CTabCtrl);
 }
 
@@ -76,20 +78,6 @@ void CSearchAndReplaceWindowDlg::InitSearchReplaceFromEditor(const CString& strS
 			m_FindAndReplaceDlg.InitSearchReplaceFromEditor(strSearchWhat);
 		}
 	}
-	else if (searchType == SEARCH_REPLACE_GOTO_DLG_TYPE::GOTO)
-	{
-		if (m_GotoDlg.m_hWnd != NULL)
-		{
-			m_CTabCtrl.SetCurSel(2);
-			m_uiActiveTab = TABACTIVE::GOTO_TAB;
-			m_GotoDlg.ShowWindow(SW_SHOW);
-			m_GotoDlg.SetFocus();
-			m_pCurrentTabShow = &m_GotoDlg;
-			m_GotoDlg.InitGotoRangeByDocument();
-			m_GotoDlg.InitGotoInfoFromEditor(strSearchWhat);
-		}
-	}
-
 	UpdateData(FALSE);
 }
 
@@ -147,64 +135,6 @@ void CSearchAndReplaceWindowDlg::InitSearchReplaceFromExplorer(const CString& st
 	}
 }
 
-void CSearchAndReplaceWindowDlg::UpdateFoldingMap(BOOL bActiveDialogTab)
-{
-	if (bActiveDialogTab)
-	{
-		if (m_pCurrentTabShow != NULL)
-		{
-			m_pCurrentTabShow->ShowWindow(SW_HIDE);
-			m_pCurrentTabShow = NULL;
-		}
-
-		if (m_BracketOutLineDlg.m_hWnd != NULL)
-		{
-			m_CTabCtrl.SetCurSel(3);
-			m_uiActiveTab = TABACTIVE::BRACKET_OUTLINE_TAB;
-			m_BracketOutLineDlg.ShowWindow(SW_SHOW);
-			m_BracketOutLineDlg.UpdateData(FALSE);
-			m_BracketOutLineDlg.SetFocus();
-			m_pCurrentTabShow = &m_BracketOutLineDlg;
-			m_BracketOutLineDlg.UpdateFoldingMap(DEFAULT_FOLDONG_MAP_LEVEL);
-		}
-	}
-	else
-	{
-		if (m_BracketOutLineDlg.m_hWnd != NULL)
-		{
-			m_BracketOutLineDlg.UpdateFoldingMap(DEFAULT_FOLDONG_MAP_LEVEL);
-		}
-	}
-}
-
-void CSearchAndReplaceWindowDlg::UpdateGotoRange(BOOL bActiveDialogTab)
-{
-	if (bActiveDialogTab)
-	{
-		if (m_pCurrentTabShow != NULL)
-		{
-			m_pCurrentTabShow->ShowWindow(SW_HIDE);
-			m_pCurrentTabShow = NULL;
-		}
-		if (m_BracketOutLineDlg.m_hWnd != NULL)
-		{
-			m_CTabCtrl.SetCurSel(2);
-			m_uiActiveTab = TABACTIVE::GOTO_TAB;
-			m_GotoDlg.ShowWindow(SW_SHOW);
-			m_GotoDlg.UpdateData(FALSE);
-			m_GotoDlg.SetFocus();
-			m_pCurrentTabShow = &m_GotoDlg;
-		}
-	}
-	else
-	{
-		if (m_GotoDlg.m_hWnd != NULL)
-		{
-			m_GotoDlg.InitGotoRangeByDocument();
-		}
-	}
-}
-
 void CSearchAndReplaceWindowDlg::SaveDialogState()
 {
 	m_FindDlg.SaveDialogState();
@@ -213,17 +143,14 @@ void CSearchAndReplaceWindowDlg::SaveDialogState()
 
 void CSearchAndReplaceWindowDlg::ClearAll()
 {
-	if (m_FindDlg.m_hWnd != NULL && m_FindAndReplaceDlg.m_hWnd != NULL
-		&& m_GotoDlg.m_hWnd != NULL && m_BracketOutLineDlg.m_hWnd != NULL)
+	if (m_FindDlg.m_hWnd != NULL && m_FindAndReplaceDlg.m_hWnd != NULL)
 	{
 		m_FindDlg.ClearAll();
 		m_FindAndReplaceDlg.ClearAll();
-		m_GotoDlg.ClearAll();
-		m_BracketOutLineDlg.ClearAll();
 	}
 }
 
-BEGIN_MESSAGE_MAP(CSearchAndReplaceWindowDlg, CDialogEx)
+BEGIN_MESSAGE_MAP(CSearchAndReplaceWindowDlg, CDlgBase)
 	ON_WM_MOVING()
 	ON_WM_SIZE()
 	ON_NOTIFY(TCN_SELCHANGE, ID_PANE_SEARCH_AND_REPLACE_TAB, &CSearchAndReplaceWindowDlg::OnTcnSelchangeTab)
@@ -233,7 +160,7 @@ END_MESSAGE_MAP()
 
 void CSearchAndReplaceWindowDlg::OnMoving(UINT nSide, LPRECT lpRect)
 {
-	CDialogEx::OnMoving(nSide, lpRect);
+	CDlgBase::OnMoving(nSide, lpRect);
 	// Find Current location of the dialog
 	CRect CurRect;
 	GetWindowRect(&CurRect);
@@ -264,7 +191,7 @@ static void OffsetChildWindow(CWnd* child, int dx, int dy, int dw, int dh)
 
 void CSearchAndReplaceWindowDlg::OnSize(UINT nType, int cx, int cy)
 {
-	CDialogEx::OnSize(nType, cx, cy);
+	CDlgBase::OnSize(nType, cx, cy);
 	if (!cx || !cy) return;
 	int dx = cx - m_SaveRect.right;
 	int dy = cy - m_SaveRect.bottom;
@@ -274,28 +201,21 @@ void CSearchAndReplaceWindowDlg::OnSize(UINT nType, int cx, int cy)
 	{
 		m_CTabCtrl.MoveWindow(0, 0, cx, cy);
 	}
+	const CRect page = m_CTabCtrl.PageRect();
 	if (m_FindDlg.m_hWnd != NULL)
 	{
-		m_FindDlg.MoveWindow(0, 25, cx, cy);
+		m_FindDlg.MoveWindow(page);
 	}
 	if (m_FindAndReplaceDlg.m_hWnd != NULL)
 	{
-		m_FindAndReplaceDlg.MoveWindow(0, 25, cx, cy);
-	}
-	if (m_GotoDlg.m_hWnd != NULL)
-	{
-		m_GotoDlg.MoveWindow(0, 25, cx, cy);
-	}
-	if (m_BracketOutLineDlg.m_hWnd != NULL)
-	{
-		m_BracketOutLineDlg.MoveWindow(0, 25, cx, cy);
+		m_FindAndReplaceDlg.MoveWindow(page);
 	}
 	GetClientRect(&m_SaveRect);
 }
 
 BOOL CSearchAndReplaceWindowDlg::OnInitDialog()
 {
-	CDialogEx::OnInitDialog();
+	CDlgBase::OnInitDialog();
 
 	GetClientRect(&m_SaveRect);
 
@@ -307,45 +227,33 @@ BOOL CSearchAndReplaceWindowDlg::OnInitDialog()
 	}
 
 	m_pImglist = new CImageList();
-	m_pImglist->Create(16, 16, ILC_COLOR32 | ILC_MASK, 0, 3);
-	m_pImglist->Add(AfxGetApp()->LoadIcon(IDR_SEARCH));
-	m_pImglist->Add(AfxGetApp()->LoadIcon(IDR_REPLACE));
-	m_pImglist->Add(AfxGetApp()->LoadIcon(IDR_GOTO));
-	m_pImglist->Add(AfxGetApp()->LoadIcon(IDR_BRACKETS_OUTLINE));
+	if (IconMgr.IsClassic())
+	{
+		m_pImglist->Create(16, 16, ILC_COLOR32 | ILC_MASK, 0, 3);
+		m_pImglist->Add(AfxGetApp()->LoadIcon(IDR_SEARCH));
+		m_pImglist->Add(AfxGetApp()->LoadIcon(IDR_REPLACE));
+	}
 	m_CTabCtrl.SetImageList(m_pImglist);
+	// themed icons: made for the tab background of the current theme (and again when it changes)
+	if (!IconMgr.IsClassic()) m_CTabCtrl.SetThemedIcons({ "search.inFiles", "search.replaceInFiles" }, 16);
 
 	m_CTabCtrl.InsertItem(0, _T("Search In Files"), 0);
 	m_CTabCtrl.InsertItem(1, _T("Replace In Files"), 1);
-	m_CTabCtrl.InsertItem(3, _T("Goto"), 2);
-	m_CTabCtrl.InsertItem(4, _T("Folding Map"), 3);
 
-	m_pFont = new CFont();
-	m_pFont->CreatePointFont(100, _T("Tahoma"));
-	GetDlgItem(ID_PANE_SEARCH_AND_REPLACE_TAB)->SetFont(m_pFont, TRUE);
 
-	CRect rect;
-	m_CTabCtrl.GetClientRect(&rect);
+	const CRect rect = m_CTabCtrl.PageRect();
 
 	// find dialog
 	m_FindDlg.Create(IDD_FIND, &m_CTabCtrl);
-	m_FindDlg.SetWindowPos(NULL, 2, 25, rect.Width() - 10, rect.Height() - 30, SWP_SHOWWINDOW | SWP_NOZORDER);
+	m_FindDlg.SetWindowPos(NULL, rect.left, rect.top, rect.Width(), rect.Height(), SWP_SHOWWINDOW | SWP_NOZORDER);
 	m_FindDlg.ShowWindow(SW_SHOW);
 	m_pCurrentTabShow = &m_FindDlg;
 
 	// replace dialog
 	m_FindAndReplaceDlg.Create(IDD_REPLACE, &m_CTabCtrl);
-	m_FindAndReplaceDlg.SetWindowPos(NULL, 2, 25, rect.Width() - 10, rect.Height() - 30, SWP_SHOWWINDOW | SWP_NOZORDER);
+	m_FindAndReplaceDlg.SetWindowPos(NULL, rect.left, rect.top, rect.Width(), rect.Height(), SWP_SHOWWINDOW | SWP_NOZORDER);
 	m_FindAndReplaceDlg.ShowWindow(SW_HIDE);
 
-	// goto dialog
-	m_GotoDlg.Create(IDD_POS, &m_CTabCtrl);
-	m_GotoDlg.SetWindowPos(NULL, 2, 25, rect.Width() - 10, rect.Height() - 30, SWP_SHOWWINDOW | SWP_NOZORDER);
-	m_GotoDlg.ShowWindow(SW_HIDE);
-
-	// bracket outline dialog
-	m_BracketOutLineDlg.Create(IDD_BRACKET_OUTLINE, &m_CTabCtrl);
-	m_BracketOutLineDlg.SetWindowPos(NULL, 2, 25, rect.Width() - 10, rect.Height() - 30, SWP_SHOWWINDOW | SWP_NOZORDER);
-	m_BracketOutLineDlg.ShowWindow(SW_HIDE);
 
 	UpdateData(FALSE);
 	//attemted an unsupported operation
@@ -355,7 +263,6 @@ BOOL CSearchAndReplaceWindowDlg::OnInitDialog()
 
 void CSearchAndReplaceWindowDlg::OnTcnSelchangeTab(NMHDR * pNMHDR, LRESULT * pResult)
 {
-	// TODO: Add your control notification handler code here
 	if (m_pCurrentTabShow != NULL)
 	{
 		m_pCurrentTabShow->ShowWindow(SW_HIDE);
@@ -381,21 +288,6 @@ void CSearchAndReplaceWindowDlg::OnTcnSelchangeTab(NMHDR * pNMHDR, LRESULT * pRe
 		m_FindAndReplaceDlg.SetFocus();
 		m_pCurrentTabShow = &m_FindAndReplaceDlg;
 		m_FindAndReplaceDlg.SyncSearchReplaceSettings(m_FindDlg.GetSycnFindReplaceSettings());
-		break;
-	case 2:
-		m_uiActiveTab = TABACTIVE::GOTO_TAB;
-		m_GotoDlg.ShowWindow(SW_SHOW);
-		m_GotoDlg.UpdateData(FALSE);
-		m_GotoDlg.SetFocus();
-		m_GotoDlg.InitGotoRangeByDocument();
-		m_pCurrentTabShow = &m_GotoDlg;
-		break;
-	case 3:
-		m_uiActiveTab = TABACTIVE::BRACKET_OUTLINE_TAB;
-		m_BracketOutLineDlg.ShowWindow(SW_SHOW);
-		m_BracketOutLineDlg.UpdateData(FALSE);
-		m_BracketOutLineDlg.SetFocus();
-		m_pCurrentTabShow = &m_BracketOutLineDlg;
 		break;
 	}
 	*pResult = 0;
@@ -439,6 +331,4 @@ void CSearchAndReplaceWindowDlg::UpdateUIVisual()
 {
 	m_FindDlg.UpdateUIVisual();
 	m_FindAndReplaceDlg.UpdateUIVisual();
-	m_GotoDlg.UpdateUIVisual();
-	m_BracketOutLineDlg.UpdateUIVisual();
 }

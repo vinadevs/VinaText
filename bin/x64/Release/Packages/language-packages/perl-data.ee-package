@@ -7,18 +7,6 @@
 // This file can be used, distributed or modified under MIT license
 //////////////////////////////////////////////////////////////////////////
 
-@@ configuration guide:
-- Please go to below Perl website to install Perl Compiler for windows:
-- After installion, please change below path settings to your installed Perl paths.
-- You can also add more key words to auto complete word list.
-- After editing this file, please reload (F4) your code file to active settings.
-
-@@ compiler path:
-..\Compilers\StrawberryPerl\perl\bin\perl.exe
-
-@@ debugger path:
-..\Compilers\StrawberryPerl\perl\bin\perl.exe
-
 @@ auto complete:
 NULL __FILE__ __LINE__ __PACKAGE__ __DATA__ __END__ AUTOLOAD BEGIN CORE 
 DESTROY END EQ GE GT INIT LE LT NE CHECK abs accept alarm and atan2 bind 

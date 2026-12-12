@@ -9,7 +9,6 @@
 #pragma once
 
 #include "Singleton.h"
-#include "NamedPipe.h"
 
 enum class VINATEXT_CMD_OPTION : unsigned int
 {
@@ -17,6 +16,7 @@ enum class VINATEXT_CMD_OPTION : unsigned int
 	VINATEXT_CMD_MOVE_TO_NEW_WINDOW = 1,
 	VINATEXT_CMD_REOPEN_WITH_ADMIN_RIGHT = 2,
 	VINATEXT_CMD_RESTART_APP = 3,
+	VINATEXT_CMD_SAFE_MODE = 4,     // /safeMode: start without reopening the previous documents (crash reporter)
 }; 
 
 class CCommandLineInfoEx : public CCommandLineInfo
@@ -26,6 +26,8 @@ public:
 	virtual ~CCommandLineInfoEx();
 	virtual void ParseParam(const TCHAR* pszParam, BOOL bFlag, BOOL bLast) override;
 	VINATEXT_CMD_OPTION m_cmdOption = VINATEXT_CMD_OPTION::VINATEXT_CMD_OPTION_INIT;
+	// all file paths passed on the command line (m_strFileName holds only the first one)
+	std::vector<CString> m_vecFileNames;
 };
 
 class CConsoleHepler
@@ -49,6 +51,6 @@ private:
 	BOOL WriteNamedPipe(const CString& stMsg);
 	static BOOL m_bConsoleReady;
 	static BOOL m_bOutToNamedPipe;
-	static CNamedPipe* m_NamedPipe;
+	static HANDLE m_hNamedPipe;
 	static CString m_strPipeName;
 };

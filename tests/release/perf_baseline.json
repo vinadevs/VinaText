@@ -1,0 +1,14 @@
+{
+ "version": "2.0",
+ "measured": "2026-12-11",
+ "machine": "release machine",
+ "values": {
+  "private_start_mb": 22.3,
+  "startup_s": 0.76,
+  "open_20mb_s": 0.8,
+  "private_20mb_mb": 67.3,
+  "save_20mb_s": 0.03,
+  "open_pdf_s": 0.68,
+  "search_2000_files_s": 3.01
+ }
+}

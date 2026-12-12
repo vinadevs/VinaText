@@ -7,12 +7,13 @@
 #*******************************************************************************/
 
 #pragma once
+#include "DialogBase.h"
 
 #include "ComboboxMultiLine.h"
 
 // CQuickSearch dialog
 
-class CQuickSearch : public CDialogEx
+class CQuickSearch : public CDlgBase
 {
 	DECLARE_DYNAMIC(CQuickSearch)
 

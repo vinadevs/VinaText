@@ -21,7 +21,6 @@ public:
 	void InitSearchReplaceFromEditor(const CString& strSearchWhat, SEARCH_REPLACE_GOTO_DLG_TYPE searchType);
 	void SearchFromEditor(const CString& strSearchWhat, SEARCH_TYPE searchType, BOOL bSeacrhNext = TRUE, BOOL bHideMessageBox = TRUE, BOOL bSaveSearchWord = TRUE);
 	void InitSearchReplaceFromExplorer(const CString& strFolderPath, SEARCH_REPLACE_GOTO_DLG_TYPE searchType);
-	void UpdateFoldingMap(BOOL bActiveDialogTab = TRUE);
 	void SaveDialogState();
 	void ClearAll();
 	CString GetSearchWhat();

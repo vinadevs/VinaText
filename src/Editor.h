@@ -10,6 +10,7 @@
 
 #include "EditorDataStructure.h"
 #include "SearchEngine.h"
+#include "SyntaxEngine.h"
 
 #pragma warning(disable : 4996)
 
@@ -69,6 +70,12 @@ public:
 	CString GetSelectedTextAtSelection(int nSel);
 	void SetLexer(const char* czLexerName);
 	CString GetLexerNameFromExtension(const CString& szExtension);
+	void ApplySyntaxLanguage(const Syntax::LanguageDefinition& language, CLanguageDatabase* pDatabase);
+	// preview editors (configuration dialog): style with working copies instead of the saved configuration
+	void SetSyntaxPreview(const Syntax::LanguageDefinition* pLanguage, const Syntax::ApplyContext& context) { m_pPreviewLanguage = pLanguage; m_PreviewContext = context; }
+	const Syntax::LanguageDefinition* GetSyntaxLanguage() const; // nullptr with the legacy engine
+	CString GetLanguageId() const { return m_strLanguageId; }
+	BOOL IsUserLanguageMode() const { return m_bUseUserLexer; }
 	void SetKeywords(const char* keywords, int nKeyWordSet = 0);
 	int GetLineIndentPos(int nLine);
 	int GetCurrentLine();
@@ -117,6 +124,9 @@ public:
 	// search and replace
 	void ReplaceSearchedText(const CString & strText);
 	int ReplaceNext(const CString & strSearchWhat, const CString & strReplaceWith);
+	int SearchUtf8InTarget(const std::string& find, int lStart, int lEnd);
+	int ReplaceTargetUtf8(const std::string& replace);
+	int ReplaceAllInRange(const std::string& find, const std::string& replace, int lStart, int& lEnd, std::vector<int>* pReplacedPositions);
 	BOOL ReplaceAll(const CString& strFilePath, const CString& strSearchWhat, const CString& strReplaceWith, TEXT_RESULT_SEARCH_REPLACE_DATA& ResultSearchData);
 	BOOL ReplaceAllInSelection(const CString& strSearchWhat, const CString& strReplaceWith);
 	int SearchTextInRange(const CString& strText, int lStartRange, int lEndRange);
@@ -164,21 +174,9 @@ public:
 	void SetSelectionTextColor(COLORREF color, unsigned int nAlpha);
 
 	// margin makers
-	BOOL AddBreakPoint(VINATEXT_SUPPORTED_LANGUAGE language, int lLine, const CString& strFileName);
-	BOOL DeleteBreakPoint(VINATEXT_SUPPORTED_LANGUAGE language, int lLine, const CString& strFileName);
-	void DeleteAllBreakPoint();
-	BOOL IsLineHasBreakPoint(int lLine);
-	void FindNextBreakPoint();
-	void FindPreviousBreakPoint();
-	void AddDisableBreakPoint(int lLine);
-	void DeleteDisableBreakPoint(int lLine);
-	void DeleteAllDisableBreakPoint();
-	BOOL IsLineHasDisableBreakPoint(int lLine);
-	BOOL HasBreakPoints();
-	void AddDebugPointer(int lLine);
-	void DeleteDebugPointer(int lLine);
-	void DeleteAllDebugPointer();
-	BOOL IsLineHasDebugPointer(int lLine);
+	void FindNextBookmark();
+	void FindPreviousBookmark();
+	void UpdateBookmarkMarker();
 	BOOL AddBookMark(int lLine, const CString& strFileName);
 	BOOL DeleteBookMark(int lLine, const CString& strFileName);
 	void DeleteAllBookMark();
@@ -216,10 +214,15 @@ public:
 	void CollapseAllFoldings();
 	void ToggleAllFoldings();
 	void ToggleCurrentFolding();
-	void FoldingWithLevel(int level2Collapse);
+	BOOL FoldingWithLevel(int nLevel);  // Toggle Level N (View > Code Folding)
+	void EnsureLineVisible(int nLine);  // opens only the folds that hide the line
+	void KeepCaretVisible();            // after folding: moves the caret out of a contracted fold
+	int CaretLine();                    // the caret line, counted from 0 like Scintilla
 	void HideLines(int lLineStart, int lLineEnd);
 	void ShowLines(int lLineStart, int lLineEnd);
 	void SetReadOnlyEditor(BOOL bEnable);
+	// the file's read-only attribute changed on disk: the editor follows it without asking
+	void SyncReadOnlyWithFile(BOOL bFileReadOnly);
 	BOOL IsReadOnlyEditor();
 	CString GetEOLCString();
 	CString GetEOLName();
@@ -247,7 +250,7 @@ public:
 	void SetEditorCodePage(int codePage);
 	int GetEncoding(); // encoding from text file, will be use to read/write data
 	CString GetEncodingName();
-	void SetSaveEncoding(int encoding); // set encoding from user, will be use to read/write data
+	void SetSaveEncoding(int encoding, int nBOM = -1); // encoding for the next save (nBOM: -1 default of the encoding, 0 none, 1 BOM)
 	void SetAnnotationText(const CString& strText, int lLine);
 	void ClearAllAnnotationText();
 	void EnableShowEOL(BOOL bEnable);
@@ -256,7 +259,6 @@ public:
 	void EnableMultiCursorMode(BOOL bEnable);
 	void EnableHotpotStyle(BOOL bEnable);
 	void StartRenderStyleUrl(int lStartStyling, int lLength);
-	void RenderHotSpotForUrlLinks();
 	void SetIndicatorForHighlightWord();
 	void UpdateCaretLineVisible();
 	BOOL GetMultiSelectionModeState();
@@ -266,12 +268,10 @@ public:
 	void SetLanguageBashFontStyle(int iItem, COLORREF rgb);
 	void GetFunctionListFromEditor(const TCHAR *pszChars, int lLength, std::vector<CString>& vecFunctionList);
 	void RenderSearchResultInLine(int lLine, const CString& strWord, unsigned int uiSearchOptions);
-	FoldingLineDataList GetFoldingLineDataList(int levelMax = 3);
 	void EnableUserLexer(const CString& strLexerName);
 	void DisableUserLexer();
 	void RePaintUI();
 	void LoadExternalSettings(CLanguageDatabase* pDatabase);
-	int GetCurrentFolddingLevel();
 	CString GetFileExtension();
 	CString GetLexerName();
 	void ShowHideFoldingMargin(int nPosMouseX);
@@ -307,8 +307,33 @@ public:
 		return m_DirectFunc(m_pDirectPtr, Msg, wParam, lParam);
 	}
 	void SetColorForStyle(int style, COLORREF fore, COLORREF back = RGB(0, 0, 0), int size = -1, const char* face = 0);
+public:
+	// writes the document in its encoding without changing the document state (Save a Copy, autosave)
+	BOOL WriteDocumentToFile(const CString& strFilePath, CString& strError, DWORD& dwError);
+	int GetEffectiveSaveEncoding(bool& bBOM) const;
+	const CString& GetLastSaveError() const { return m_strLastSaveError; }
+	DWORD GetLastSaveWinError() const { return m_dwLastSaveError; }
+	DWORD GetLastLoadError() const { return m_dwLastLoadError; }
+	bool IsLossyDecoded() const { return m_bLossyDecode; }
+	// large file mode: no syntax highlighting / folding / wrapping (set automatically for big files at load)
+	void SetLargeFileMode(bool bLargeFileMode) { m_bLargeFileMode = bLargeFileMode; }
+	bool IsLargeFileMode() const { return m_bLargeFileMode; }
+	bool IsStyleBufferDisabled() const { return m_bStylesDisabled; }
+	// URL links are detected on the visible lines only (a whole-document scan copied the text three times)
+	void RenderVisibleUrlLinks();
+	void RenderHotSpotForUrlLinks(int startPos, int endPos);
+	bool m_bLargeFileMode = false;
+	bool m_bStylesDisabled = false;
+	// Encoding menu: conversion changes what the next save writes, not the text (unless confirmed lossy)
+	bool CanEncodeAs(int nEncoding, bool bBOM, CString& strError);
+	bool ReplaceUnencodableCharacters(int nEncoding);
+	void SetPendingEncoding(int nEncoding, bool bBOM);
+	bool HasPendingEncodingChange() const;
+	int GetLoadedEncoding() const;
+	bool HasBOM() const { return m_bHasBOM; }
+	struct LineEndingCounts { size_t crlf = 0; size_t lf = 0; size_t cr = 0; };
+	LineEndingCounts CountLineEndings();
 private:
-	BOOL SaveFileWithEncoding(const CString& strFilePath);
 
 	int  m_nSearchflags = 0;
 	BOOL m_bLinenumbers = TRUE;
@@ -319,7 +344,6 @@ private:
 	BOOL m_bSearchFromStartFile = FALSE;
 	BOOL m_bEditorInitiated = FALSE;
 	BOOL m_bUseUserLexer = FALSE;
-	int m_CurrentFoldingLevel = -1;
 	// lexer APIs
 	Lexilla::CreateLexerFn m_CreateLexerFunc = NULL;
 	Lexilla::LexerNameFromIDFn m_GetLexerNameFromID = NULL;
@@ -328,10 +352,12 @@ private:
 	DirectPtr  m_pDirectPtr = NULL;
 	// default lexer text hightlight
 	CString m_strUserLexerName;
+	CString m_strLanguageId; // language definition applied by the syntax engine
+	const Syntax::LanguageDefinition* m_pPreviewLanguage = nullptr;
+	Syntax::ApplyContext m_PreviewContext;
 	CString m_strFileExtension;
 	CString m_strFilePath;
 	CString m_strLexerName;
-	FoldingLineDataList m_FoldingLineDataList;
 	// undo-redo
 	MapUndoRedoSelection m_MapUndoRedoSelection;
 	long m_UndoActionToken = UNDOREDO_BLOCKED; // block at initial state
@@ -346,6 +372,11 @@ private:
 	int                   m_encodingSaving = TF_INT;
 	bool                  m_bHasBOM = false;
 	bool                  m_bHasBOMSaving = false;
+	CString               m_strLastSaveError;
+	bool                  m_bLossyDecode = false;   // some bytes of the loaded file were replaced by U+FFFD
+	DWORD                 m_dwLastLoadError = ERROR_SUCCESS;
+	DWORD                 m_dwLastSaveError = ERROR_SUCCESS;
+	bool EncodeDocument(std::string& bom, std::string& encoded, const char*& pText, size_t& nText, CString& strError);
 	bool                  m_bIsFileHasROAttribute = false;
 	bool                  m_bIsReadOnlyEditor = false;
 	bool                  m_bIsWriteProtected = false;

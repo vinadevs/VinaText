@@ -10,6 +10,9 @@
 
 #define _ATL_APARTMENT_THREADED 
 #ifndef VC_EXTRALEAN
+// The Release folder ships an old MSVCP140.dll (14.0.24215, VS 2015). With the VS 2022 STL (17.10+) std::mutex
+// then crashes in mutex::lock; this keeps std::mutex compatible with that runtime (Microsoft documented switch).
+#define _DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR
 #define VC_EXTRALEAN            // Exclude rarely-used stuff from Windows headers
 #endif
 

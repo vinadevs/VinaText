@@ -2,12 +2,9 @@
 # COPYRIGHT NOTES
 # ---------------
 # This is a part of VinaText Project
-# Copyright(C) - free open source - vinadevs
-# This source code can be used, distributed or modified under MIT license
+# Based on Extended CComboBox by _Flaviu (https://www.codeproject.com/Articles/187753/Extended-CComboBox),
+# distributed under The Code Project Open License (CPOL) 1.02 (see license/License-CodeProject.txt)
 #*******************************************************************************/
-
-// Original version could be found here by _Flaviu
-// https://www.codeproject.com/Articles/187753/Extended-CComboBox
 
 #pragma once
 

@@ -204,6 +204,7 @@ public:
 private:
 	std::string m_strRootName;
 	std::ifstream m_JsonFileStreamIn;
+	CString m_strFilePath;
 	picojson::value m_JsonRootValue;
 };
 

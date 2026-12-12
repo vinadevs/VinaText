@@ -7,11 +7,12 @@
 #*******************************************************************************/
 
 #pragma once
+#include "DialogBase.h"
 
 #include "afxdialogex.h"
 #include "UndoRedoEditControl.h"
 
-class QuickGotoLine : public CDialogEx
+class QuickGotoLine : public CDlgBase
 {
 	DECLARE_DYNAMIC(QuickGotoLine)
 

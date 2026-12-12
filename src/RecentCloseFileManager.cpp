@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Log.h"
 #include "RecentCloseFileManager.h"
 #include "AppUtil.h"
 #include "MainFrm.h"
@@ -22,7 +23,7 @@ void CRecentCloseMDITabManager::PushTab(const CString& strPathName, BOOL bCloseT
 				EraseLastTab();
 			}
 			EraseTab(strPathName);
-			LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Close File] %s..."), strPathName);
+			Log::Writef(Log::Level::Info, Log::Component::FileIO, _T("%s"), strPathName);
 		}
 		m_RecentTab.push_front(strPathName);
 	}

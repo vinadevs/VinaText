@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
 #include "Resource.h"
 #include "SelectedPathDlg.h"
 #include "MainFrm.h"
@@ -97,7 +98,6 @@ void CSelectedPathDlg::LoadDialogState()
 
 BOOL CSelectedPathDlg::OnInitDialog()
 {
-	m_strDlgCaption = _T("Please enter the path to go...");
 	CDlgBase::OnInitDialog();
 	LoadDialogState();
 	CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
@@ -124,7 +124,6 @@ END_MESSAGE_MAP()
 
 void CSelectedPathDlg::OnBnClickedOk()
 {
-	// TODO: Add your control notification handler code here
 	UpdateData(TRUE);
 	CString strPath;
 	m_ComboEditPath.GetWindowText(strPath);
@@ -144,6 +143,6 @@ void CSelectedPathDlg::OnBnClickedOk()
 	}
 	else
 	{
-		AfxMessageBox(_T("[Path Error] Input path does not exist!"));
+		Msg::Show("File.Path.NotFound", { { L"path", strPath } });
 	}
 }

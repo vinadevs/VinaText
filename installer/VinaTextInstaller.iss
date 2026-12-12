@@ -1,49 +1,73 @@
-﻿; VINATEXT INSTALLER
+﻿; VINATEXT INSTALLER (Inno Setup 6)
+;
+; Packs the portable folder made by tools/release/make_portable.py (dist\VinaText-Portable-<version>), so the
+; installer and the portable zip always hold the same files. Build:
+;   python tools/release/make_portable.py
+;   "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\VinaTextInstaller.iss
+; The setup program is written to dist\. tests/release/package_test.py checks this script, and installs and
+; uninstalls the setup program in a temporary folder when Inno Setup is installed.
 
 #define MyAppName "VinaText"
-#define MyAppVersion "1.0.9"
-#define MyAppPublisher "vinadevs"
-#define MyAppURL "https://www.vinatext.com"
+#ifndef MyAppVersion
+  #define MyAppVersion "2.0"
+#endif
+#define MyAppPublisher "Vinadevs"
+#define MyAppURL "https://vinatext.dev"
+#ifndef SourceDir
+  #define SourceDir "..\dist\VinaText-Portable-" + MyAppVersion
+#endif
 
 [Setup]
-; NOTE: The value of AppId uniquely identifies this application. Do not use the same AppId value in installers for other applications.
-; (To generate a new GUID, click Tools | Generate GUID inside the IDE.)
+; The AppId identifies VinaText for upgrades and uninstall: never change it.
 AppId={{97D8E29D-3293-406A-8BA5-B855E4880CE8}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-;AppVerName={#MyAppName} {#MyAppVersion}
+AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName=..\VinaText-{#MyAppVersion}
-UsePreviousAppDir=no
+VersionInfoVersion={#MyAppVersion}
+; for everyone (Program Files, administrator) or for the current user only (no administrator): asked at start
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
-; Uncomment the following line to run in non administrative install mode (install for current user only.)
-;PrivilegesRequired=lowest
-OutputDir=..\VinaText\Installer
-OutputBaseFilename=vinatext_setup_x64_{#MyAppVersion}
-Compression=lzma
+DisableProgramGroupPage=yes
+; Windows 10 1607 or later, 64-bit
+MinVersion=10.0.14393
+ArchitecturesAllowed=x64
+ArchitecturesInstallIn64BitMode=x64
+LicenseFile=..\license\License-VinaText.txt
+OutputDir=..\dist
+OutputBaseFilename=VinaText-Setup-x64-{#MyAppVersion}
+Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-SetupIconFile=..\VinaText\VinaTextPortable{#MyAppVersion}\VinaText.ico
+SetupIconFile={#SourceDir}\VinaText.ico
 UninstallDisplayIcon={app}\VinaText.exe
+UninstallDisplayName={#MyAppName} {#MyAppVersion}
+; VinaText must not run while its files are replaced
+CloseApplications=yes
+RestartApplications=no
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}";
-Name: StartAfterInstall; Description: Run application after install
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Icons]
-Name: "{group}\Vinatext"; Filename: "{app}\VinaText.exe"; IconFilename: "{app}\VinaText.ico"
-Name: "{commondesktop}\Vinatext"; Filename: "{app}\VinaText.exe"; Tasks: desktopicon; IconFilename: "{app}\VinaText.ico"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\VinaText.exe"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\VinaText.exe"; Tasks: desktopicon
 
-; NOTE: Replace Source path when need to update version
 [Files]
-Source: "..\VinaText\VinaTextPortable{#MyAppVersion}\*"; DestDir: "{app}\"; Flags: ignoreversion recursesubdirs createallsubdirs
-; NOTE: Don't use "Flags: ignoreversion" on any shared system files
+; VinaText.exe, VinaTextCrashReporter.exe and crashpad_handler.exe stay side by side (crash reporting); the Visual C++
+; and MFC runtime is in the folder (app-local). The portable folder never holds symbol files or AppData.
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,*.ilk,*.exp,*.lib,*.iobj,*.ipdb,AppData\*"
 
 [Run]
-Filename: {app}\VinaText.exe; Flags: shellexec postinstall skipifsilent nowait; Tasks: StartAfterInstall
+Filename: "{app}\VinaText.exe"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent unchecked
+
+; Settings, sessions and crash reports are kept on uninstall: they are the user's (%APPDATA%\VinaText,
+; %LOCALAPPDATA%\VinaText).

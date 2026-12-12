@@ -7,6 +7,12 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "DialogTheme.h"
+#include "MenuUtils.h"
+#include "Messages.h"
+#include "Editor.h"
+#include "Log.h"
+#include "IconManager.h"
 #include "SearchResultWindow.h"
 #include "VinaTextApp.h"
 #include "MainFrm.h"
@@ -14,7 +20,7 @@
 #include "AppUtil.h"
 #include "RAIIUtils.h"
 #include "AppSettings.h"
-#include "LocalizationHandler.h"
+#include "AppTheme.h"
 
 #pragma warning(disable:4996)
 
@@ -171,6 +177,7 @@ void CSearchResultDlg::InitResult(const TEXT_RESULT_SEARCH_REPLACE_DATA & Result
 		strResult.Format(strResult, ResultSearchData._strSearchWhat, ResultSearchData._strReplaceWith, ResultSearchData._strScope, (int)ResultSearchData._nTotalSearchFile, (int)ResultSearchData._nMatchedFiles, (int)ResultSearchData._nLineCounts,
 			(int)ResultSearchData._nMatchedWords, ResultSearchData._TimeMeasured);
 		m_wndResultList.SetSeachWhatString(ResultSearchData._strReplaceWith);
+		m_wndResultList.SetHighlight(ResultSearchData._strReplaceWith, ResultSearchData._nSearchOptions, TRUE);
 	}
 	else
 	{
@@ -178,6 +185,7 @@ void CSearchResultDlg::InitResult(const TEXT_RESULT_SEARCH_REPLACE_DATA & Result
 		strResult.Format(strResult, ResultSearchData._strSearchWhat, ResultSearchData._strScope, (int)ResultSearchData._nTotalSearchFile, (int)ResultSearchData._nMatchedFiles, (int)ResultSearchData._nLineCounts,
 			(int)ResultSearchData._vecSearchDataLine.size(), (int)ResultSearchData._nMatchedWords, ResultSearchData._TimeMeasured);
 		m_wndResultList.SetSeachWhatString(ResultSearchData._strSearchWhat);
+		m_wndResultList.SetHighlight(ResultSearchData._strSearchWhat, ResultSearchData._nSearchOptions, FALSE);
 	}
 	g_strSearchFilterMessage = strResult;
 	m_wndEditFilter.SetWindowTextW(g_strSearchFilterMessage);
@@ -193,6 +201,7 @@ void CSearchResultDlg::ClearResult()
 	ListView_SetExtendedListViewStyle(m_wndResultList.m_hWnd, LVS_EX_FULLROWSELECT);
 	m_wndResultList.SetItemCount(0);
 	m_wndResultList.DeleteAllItems();
+	m_wndResultList.SetHighlight(_T(""), 0, TRUE);
 	g_strSearchFilterMessage = _T("> > > Path Filter...");
 	m_wndEditFilter.SetWindowTextW(g_strSearchFilterMessage);
 }
@@ -284,6 +293,8 @@ void CSearchResultDlg::OnSize(UINT nType, int cx, int cy)
 BOOL CSearchResultDlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
+	// the pane does not paint its background over its controls (less flicker while resizing)
+	ModifyStyle(0, WS_CLIPCHILDREN);
 	UINT nMenuf = MF_BYCOMMAND | MF_GRAYED | MF_DISABLED;
 	CMenu* pSysMenu = GetSystemMenu(FALSE);
 	if (pSysMenu)
@@ -593,9 +604,9 @@ void CSearchResultDlg::InitFilterCtrl()
 void CSearchResultDlg::UpdateListCtrlVisual()
 {
 	m_wndResultList.SetFont(&m_Font);
-	m_wndResultList.SetBkColor(AppSettingMgr.m_AppThemeColor);
-	m_wndResultList.SetTextColor(IS_LIGHT_THEME ? BasicColors::black : BasicColors::white);
-	m_wndResultList.SetTextBkColor(AppSettingMgr.m_AppThemeColor);
+	m_wndResultList.SetBkColor(THEME_COLOR(PanelBackground));
+	m_wndResultList.SetTextColor(THEME_COLOR(PanelForeground));
+	m_wndResultList.SetTextBkColor(THEME_COLOR(PanelBackground));
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -609,6 +620,136 @@ CSearchResultList::CSearchResultList()
 
 CSearchResultList::~CSearchResultList()
 {
+}
+
+void CSearchResultList::SetHighlight(const CString& strText, unsigned int uiSearchOptions, BOOL bLiteral)
+{
+	m_strHighlight = strText;
+	m_uiHighlightOptions = uiSearchOptions;
+	m_bHighlightRegex = !bLiteral && (uiSearchOptions & SCFIND_REGEXP) != 0;
+	m_pHighlightRegex.reset();
+	if (m_bHighlightRegex && !strText.IsEmpty())
+	{
+		try
+		{
+			auto flags = std::regex_constants::ECMAScript;
+			if (!(uiSearchOptions & SCFIND_MATCHCASE)) flags |= std::regex_constants::icase;
+			m_pHighlightRegex = std::make_unique<std::wregex>(std::wstring(strText), flags);
+		}
+		catch (const std::regex_error&) {} // a pattern std::regex does not know: nothing is marked
+	}
+	if (m_hWnd) Invalidate(FALSE);
+}
+
+static bool IsHighlightWordChar(TCHAR c) { return c == _T('_') || ::IsCharAlphaNumeric(c); }
+
+// [start, end) of each match of the searched text in a line
+void CSearchResultList::FindHighlights(const CString& strLine, std::vector<std::pair<int, int>>& matches) const
+{
+	matches.clear();
+	if (m_strHighlight.IsEmpty() || strLine.IsEmpty()) return;
+	const bool bWholeWord = (m_uiHighlightOptions & SCFIND_WHOLEWORD) != 0;
+	if (m_bHighlightRegex)
+	{
+		if (!m_pHighlightRegex) return;
+		const std::wstring line(strLine);
+		for (auto it = std::wsregex_iterator(line.begin(), line.end(), *m_pHighlightRegex); it != std::wsregex_iterator() && matches.size() < 200; ++it)
+		{
+			const int start = static_cast<int>(it->position()), len = static_cast<int>(it->length());
+			if (len > 0) matches.push_back({ start, start + len });
+		}
+		return;
+	}
+	const bool bMatchCase = (m_uiHighlightOptions & SCFIND_MATCHCASE) != 0;
+	CString line(strLine), what(m_strHighlight);
+	if (!bMatchCase) { line.MakeLower(); what.MakeLower(); }
+	for (int i = line.Find(what); i >= 0 && matches.size() < 200; i = line.Find(what, i + 1))
+	{
+		const int end = i + what.GetLength();
+		if (bWholeWord && ((i > 0 && IsHighlightWordChar(line[i - 1])) || (end < line.GetLength() && IsHighlightWordChar(line[end])))) continue;
+		matches.push_back({ i, end });
+		i = end - 1;
+	}
+}
+
+// the Text column is drawn here, with each match of the searched text in a colored box
+void CSearchResultList::OnCustomDraw(NMHDR* pNMHDR, LRESULT* pResult)
+{
+	NMLVCUSTOMDRAW* pCD = reinterpret_cast<NMLVCUSTOMDRAW*>(pNMHDR);
+	*pResult = CDRF_DODEFAULT;
+	switch (pCD->nmcd.dwDrawStage)
+	{
+	case CDDS_PREPAINT:
+		*pResult = m_strHighlight.IsEmpty() ? CDRF_DODEFAULT : CDRF_NOTIFYITEMDRAW;
+		return;
+	case CDDS_ITEMPREPAINT:
+		*pResult = CDRF_NOTIFYSUBITEMDRAW;
+		return;
+	case CDDS_ITEMPREPAINT | CDDS_SUBITEM:
+		break;
+	default:
+		return;
+	}
+	if (pCD->iSubItem != 1) return;
+	const int nItem = static_cast<int>(pCD->nmcd.dwItemSpec);
+	// the line as shown: tabs as spaces, no line break, at most 1000 characters
+	const CString strRaw = GetItemText(nItem, 1);
+	CString strLine;
+	std::vector<int> mapPos; // character of strRaw -> character of strLine
+	mapPos.reserve(strRaw.GetLength() + 1);
+	for (int i = 0; i < strRaw.GetLength() && strLine.GetLength() < 1000; ++i)
+	{
+		mapPos.push_back(strLine.GetLength());
+		const TCHAR c = strRaw[i];
+		if (c == _T('\t')) strLine += _T("    ");
+		else if (c == _T('\r') || c == _T('\n')) continue;
+		else strLine += c;
+	}
+	mapPos.push_back(strLine.GetLength());
+	std::vector<std::pair<int, int>> matches;
+	FindHighlights(strRaw, matches);
+
+	CDC* pDC = CDC::FromHandle(pCD->nmcd.hdc);
+	CRect rc;
+	GetSubItemRect(nItem, 1, LVIR_BOUNDS, rc);
+	const bool bSelected = (GetItemState(nItem, LVIS_SELECTED) & LVIS_SELECTED) != 0;
+	const bool bFocus = ::GetFocus() == m_hWnd;
+	const COLORREF bk = bSelected ? ::GetSysColor(bFocus ? COLOR_HIGHLIGHT : COLOR_BTNFACE) : GetTextBkColor();
+	const COLORREF fg = bSelected ? ::GetSysColor(bFocus ? COLOR_HIGHLIGHTTEXT : COLOR_BTNTEXT) : GetTextColor();
+	const COLORREF markBk = IS_LIGHT_THEME ? RGB(255, 214, 90) : RGB(150, 110, 10);
+	const COLORREF markFg = IS_LIGHT_THEME ? RGB(0, 0, 0) : RGB(255, 255, 255);
+	pDC->FillSolidRect(rc, bk);
+	const int nDpi = ::GetDeviceCaps(pCD->nmcd.hdc, LOGPIXELSX);
+	CRect rcText(rc);
+	rcText.left += ::MulDiv(6, nDpi, 96);
+	rcText.right -= ::MulDiv(2, nDpi, 96);
+	const int nSaved = pDC->SaveDC();
+	pDC->IntersectClipRect(rcText);
+	pDC->SetBkMode(OPAQUE);
+	int x = rcText.left, pos = 0;
+	auto drawPart = [&](int from, int to, COLORREF cFg, COLORREF cBk)
+	{
+		if (to <= from || x >= rcText.right) return;
+		const CString part = strLine.Mid(from, to - from);
+		const CSize size = pDC->GetTextExtent(part);
+		pDC->SetTextColor(cFg);
+		pDC->SetBkColor(cBk);
+		const int y = rcText.top + (rcText.Height() - size.cy) / 2;
+		pDC->ExtTextOut(x, y, ETO_CLIPPED | ETO_OPAQUE, CRect(x, rcText.top + 1, x + size.cx, rcText.bottom - 1), part, nullptr);
+		x += size.cx;
+	};
+	for (const auto& m : matches)
+	{
+		const int from = mapPos[min(m.first, static_cast<int>(mapPos.size()) - 1)];
+		const int to = mapPos[min(m.second, static_cast<int>(mapPos.size()) - 1)];
+		if (from < pos) continue;
+		drawPart(pos, from, fg, bk);
+		drawPart(from, to, markFg, markBk);
+		pos = to;
+	}
+	drawPart(pos, strLine.GetLength(), fg, bk);
+	pDC->RestoreDC(nSaved);
+	*pResult = CDRF_SKIPDEFAULT;
 }
 
 CString CSearchResultList::GetSelectedItemsText()
@@ -660,16 +801,9 @@ CString CSearchResultList::GetItemsText()
 	return strSelectedItemsText;
 }
 
-void CSearchResultList::OnContextMenu(CWnd * pWnd, CPoint point)
+void CSearchResultList::OnContextMenu(CWnd* /*pWnd*/, CPoint point)
 {
-	CMenu menu;
-	if (menu.LoadMenu(IDR_TEXT_RESULT_WINDOW_CONTEXT_MENU))
-	{
-		CMenu* pSubMenu = menu.GetSubMenu(0);
-		if (!pSubMenu) return;
-		VinaTextLocalization.TranslateContextMenu(pSubMenu);
-		pSubMenu->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point.x, point.y, this);
-	}
+	MenuUtils::ShowListMenu(this, IDR_TEXT_RESULT_WINDOW_CONTEXT_MENU, point);
 }
 
 void CSearchResultList::OnEditCopy()
@@ -909,7 +1043,7 @@ void CSearchResultList::OnEditCountSelection()
 			int nItem = GetNextSelectedItem(pos);
 			nCount++;
 		}
-		AfxMessageBoxFormat(MB_ICONINFORMATION, _T("%d selected rows."), nCount);
+		Msg::Show("Explorer.Results.CountSelected", { { L"count", nCount } });
 	}
 }
 
@@ -918,7 +1052,7 @@ void CSearchResultList::OnEditSendToRecyclebin()
 	if (GetFocus()->m_hWnd == m_hWnd)
 	{
 		POSITION hasData = GetFirstSelectedItemPosition(); if (!hasData) return;
-		if (IDYES == AfxMessageBox(_T("Send selected path(s) to Recycle Bin?"), MB_YESNO | MB_ICONWARNING))
+		if (IDYES == Msg::Show("File.Delete.ConfirmSelected", { { L"count", static_cast<int>(GetSelectedCount()) } }))
 		{
 			CSearchResultDlg* pPaneDlg = dynamic_cast<CSearchResultDlg*>(GetParent());
 			if (pPaneDlg)
@@ -949,7 +1083,7 @@ void CSearchResultList::OnEditSendToRecyclebin()
 						}
 						else
 						{
-							LOG_OUTPUT_MESSAGE_FORMAT(_T("[Error] Path %s does not allow to delete!"), strFullPath);
+							Log::Writef(Log::Level::Warning, Log::Component::Search, _T("%s cannot be deleted."), strFullPath);
 						}
 					}
 				}
@@ -983,7 +1117,7 @@ void CSearchResultList::OnEditRevealPath()
 			}
 			else
 			{
-				AfxMessageBox(_T("[Reveal In Explorer Error] path does not exist!"));
+				Msg::Show("File.Path.SelectedNotFound");
 			}
 		}
 	}
@@ -1065,6 +1199,7 @@ BOOL CSearchResultList::PreTranslateMessage(MSG * pMsg)
 }
 
 BEGIN_MESSAGE_MAP(CSearchResultList, CListCtrl)
+	ON_NOTIFY_REFLECT(NM_CUSTOMDRAW, &CSearchResultList::OnCustomDraw)
 	ON_WM_LBUTTONDOWN()
 	ON_WM_LBUTTONDBLCLK()
 	ON_WM_CONTEXTMENU()
@@ -1144,9 +1279,20 @@ BOOL CEditFilter::PreTranslateMessage(MSG* pMsg)
 
 HBRUSH CEditFilter::CtlColor(CDC* pDC, UINT nCtlColor)
 {
-	pDC->SetTextColor(BasicColors::white);
-	pDC->SetBkColor(BasicColors::light_green);
-	return ::CreateSolidBrush(BasicColors::light_green);
+	// the colors of input boxes in the current theme; the hint text is dimmer than a typed filter.
+	// One brush, replaced only when the color changes (a new brush for every paint leaked GDI objects).
+	static CBrush brush;
+	static COLORREF brushColor = CLR_INVALID;
+	const DialogPalette pal = DialogPalette::ForPane();
+	if (brushColor != pal.field || !brush.GetSafeHandle())
+	{
+		if (brush.GetSafeHandle()) brush.DeleteObject();
+		brush.CreateSolidBrush(pal.field);
+		brushColor = pal.field;
+	}
+	pDC->SetTextColor(GetCurrentText() == g_strSearchFilterMessage ? pal.secondary : pal.text);
+	pDC->SetBkColor(pal.field);
+	return static_cast<HBRUSH>(brush.GetSafeHandle());
 }
 
 void CEditFilter::OnSetFocus(CWnd * pOldWnd)

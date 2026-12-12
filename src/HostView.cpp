@@ -7,13 +7,18 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
+#include "Log.h"
 #include "VinaTextApp.h"
 #include "MainFrm.h"
 #include "HostDoc.h"
 #include "HostView.h"
+#include "ChildFrm.h"
 #include "AppUtil.h"
 #include "AppSettings.h"
+#include "AppTheme.h"
 #include "TemporarySettings.h"
+#include "TerminalCtrl.h"
 
 using namespace HostManager;
 
@@ -26,6 +31,10 @@ using namespace HostManager;
 
 IMPLEMENT_DYNCREATE(CHostView, CView)
 
+CHostView::CHostView()
+{
+}
+
 CHostView::~CHostView()
 {
 	TerminateHostProcess();
@@ -34,10 +43,25 @@ CHostView::~CHostView()
 BEGIN_MESSAGE_MAP(CHostView, CView)
 	ON_WM_CREATE()
 	ON_WM_SIZE()
-	ON_UPDATE_COMMAND_UI(ID_FILE_SAVE, OnDisableUpdate)
-	ON_UPDATE_COMMAND_UI(ID_FILE_SAVE_AS, OnDisableUpdate)
+	ON_WM_ERASEBKGND()
+	ON_WM_SETFOCUS()
+	// nothing to save in this tab (also Ctrl+S)
+	ON_COMMAND(ID_FILE_SAVE, &CHostView::OnNothingToSave)
+	ON_COMMAND(ID_FILE_SAVE_AS, &CHostView::OnNothingToSave)
+	ON_COMMAND(ID_FILE_SAVE_A_COPY_AS, &CHostView::OnNothingToSave)
+	ON_UPDATE_COMMAND_UI(ID_FILE_SAVE, &CHostView::OnUpdateNothingToSave)
+	ON_UPDATE_COMMAND_UI(ID_FILE_SAVE_AS, &CHostView::OnUpdateNothingToSave)
+	ON_UPDATE_COMMAND_UI(ID_FILE_SAVE_A_COPY_AS, &CHostView::OnUpdateNothingToSave)
 	ON_UPDATE_COMMAND_UI(ID_FILE_PRINT_PREVIEW, OnDisableUpdate)
 	ON_UPDATE_COMMAND_UI(ID_FILE_PRINT, OnDisableUpdate)
+	// Edit menu and toolbar: the terminal's selection and the clipboard
+	ON_COMMAND(ID_EDIT_COPY, &CHostView::OnEditCopy)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_COPY, &CHostView::OnUpdateEditCopy)
+	ON_COMMAND(ID_EDIT_PASTE, &CHostView::OnEditPaste)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_PASTE, &CHostView::OnUpdateEditPaste)
+	ON_COMMAND(ID_EDIT_SELECT_ALL, &CHostView::OnEditSelectAll)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_SELECT_ALL, &CHostView::OnUpdateEditSelectAll)
+	ON_UPDATE_COMMAND_UI(ID_EDIT_CUT, &CHostView::OnDisableUpdate) // terminal output cannot be cut (Ctrl+X goes to the shell)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -64,53 +88,110 @@ namespace
 	{
 		return reinterpret_cast<CHostView*>(lParam)->CheckThreadID(hwnd);
 	}
+
+	CString ErrorText(DWORD error)
+	{
+		LPWSTR buffer = nullptr;
+		const DWORD n = ::FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+			nullptr, error, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), reinterpret_cast<LPWSTR>(&buffer), 0, nullptr);
+		CString text = n ? CString(buffer, static_cast<int>(n)) : CString();
+		if (buffer) ::LocalFree(buffer);
+		text.Trim();
+		if (text.IsEmpty()) text.Format(L"Error %lu", error);
+		return text;
+	}
+
+	// the full path of a shell given by its file name ("cmd.exe"): the system folder, never the current folder
+	CString ResolveShell(const CString& strProgram)
+	{
+		if (strProgram.FindOneOf(_T("\\/:")) >= 0) return strProgram;  // already a path
+		const std::wstring path = Terminal::Session::SystemProgram(std::wstring(strProgram.GetString()));
+		return path.empty() ? CString() : CString(path.c_str());
+	}
 }
 
 void CHostView::OnInitialUpdate()
 {
 	CView::OnInitialUpdate();
-	CString strAppPathToHost = AppUtils::GetVinaTextApp()->m_STHostAppInfo.m_strAppPathToHost;
-	CString strAppArguments = AppUtils::GetVinaTextApp()->m_STHostAppInfo.m_strAppArguments;
-	CString strAppName = AppUtils::GetVinaTextApp()->m_STHostAppInfo.m_strAppName;
-	CString strClassAppName = AppUtils::GetVinaTextApp()->m_STHostAppInfo.m_strClassAppName;
-	BOOL bRemoveTitleBarWindow = AppUtils::GetVinaTextApp()->m_STHostAppInfo.m_bRemoveTitleBarWindow;
-	BOOL bSilentStartup = AppUtils::GetVinaTextApp()->m_STHostAppInfo.m_bSilentStartup;
-	BOOL bOpenFileMode = AppUtils::GetVinaTextApp()->m_STHostAppInfo.m_bOpenFileMode;
-	int nAppIconID = AppUtils::GetVinaTextApp()->m_STHostAppInfo.m_nAppIconID;
-	int nWaitTime = AppUtils::GetVinaTextApp()->m_STHostAppInfo.m_nWaitTime;
-	HOST_METHOD HostMethod = AppUtils::GetVinaTextApp()->m_STHostAppInfo.m_HostMethod;
-	if (!strAppPathToHost.IsEmpty() && !strAppName.IsEmpty())
+	const STHostAppInfo& info = AppUtils::GetVinaTextApp()->m_STHostAppInfo;
+	const CString strAppPathToHost = info.m_strAppPathToHost;
+	const CString strAppArguments = info.m_strAppArguments;
+	const CString strAppName = info.m_strAppName;
+	if (strAppPathToHost.IsEmpty() || strAppName.IsEmpty())
 	{
-		m_pDocument->SetTitle(strAppName);
-		if (nAppIconID != -1)
+		Msg::Show("Host.Start.Failed", { { L"app", strAppName } });
+		return;
+	}
+	m_pDocument->SetTitle(strAppName);
+	if (info.m_nAppIconID != static_cast<UINT>(-1))
+	{
+		HICON hIcon = AfxGetApp()->LoadIcon(info.m_nAppIconID);
+		this->GetParentFrame()->SetIcon(hIcon, FALSE);
+		if (CChildFrame* pChildFrame = dynamic_cast<CChildFrame*>(GetParentFrame()))
 		{
-			HICON hIcon = AfxGetApp()->LoadIcon(nAppIconID);
-			this->GetParentFrame()->SetIcon(hIcon, FALSE);
-		}
-		m_hJob = CreateWin32ProcessJob(strAppName + OSUtils::GetGUIDGlobal()); // job name must be unique!
-		m_hProcess = CreateWin32ProcessWithHWND(strAppPathToHost, strAppArguments, bOpenFileMode, nWaitTime, bSilentStartup, HostMethod, strClassAppName); // Start child application
-		if (m_hWWND != NULL && ::SetParent(m_hWWND, this->m_hWnd)) // check for child app window handle and set parent of child app to CHostView
-		{
-			if (bRemoveTitleBarWindow)
-			{
-				SetWindowLong(m_hWWND, GWL_STYLE, WS_VISIBLE); // eraze title of child app window.
-			}
-			TemporarySettings.m_hLatestHostWND = m_hWWND; // for global control
-			LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Host Application] Create host document for %s successfuly..."), strAppName);
-		}
-		else // no child window for our process
-		{
-			AfxMessageBoxFormat(MB_ICONWARNING, _T("[Host Error] Create host document for %s failed. Please check if this application was installed on your PC!"), strAppName);
+			pChildFrame->UpdateTabIcon(TRUE); // themed terminal icon (keeps the legacy icon with the classic theme)
 		}
 	}
-	else
+	if (CTerminalCtrl::IsSupported())
 	{
-		AfxMessageBoxFormat(MB_ICONWARNING, _T("[Host Error] Can not start %s!"), strAppName);
+		StartTerminal(strAppPathToHost, strAppArguments, info.m_strWorkingDir);
+		return;
 	}
+	// legacy (Windows before 10 1809): the console window of the shell in the tab
+	m_hJob = CreateWin32ProcessJob();
+	m_hProcess = CreateWin32ProcessWithHWND(ResolveShell(strAppPathToHost), strAppArguments, info.m_bOpenFileMode, info.m_nWaitTime, info.m_bSilentStartup, info.m_HostMethod, info.m_strClassAppName);
+	if (m_hWWND != NULL && ::SetParent(m_hWWND, this->m_hWnd)) // check for child app window handle and set parent of child app to CHostView
+	{
+		if (info.m_bRemoveTitleBarWindow)
+		{
+			SetWindowLong(m_hWWND, GWL_STYLE, WS_VISIBLE); // eraze title of child app window.
+		}
+		TemporarySettings.m_hLatestHostWND = m_hWWND; // for global control
+		CRect rc;
+		GetClientRect(rc);
+		::MoveWindow(m_hWWND, 0, 0, rc.Width(), rc.Height(), TRUE);
+		Log::Writef(Log::Level::Info, Log::Component::Application, _T("Created the host document for %s."), strAppName.GetString());
+	}
+	else // no child window for our process
+	{
+		Msg::Show("Host.Embed.Failed", { { L"app", strAppName } });
+	}
+}
+
+BOOL CHostView::StartTerminal(const CString& strAppPathToHost, const CString& strAppArguments, const CString& strWorkingDir)
+{
+	m_pTerminal.reset(new CTerminalCtrl());
+	if (!m_pTerminal->Create(this, AFX_IDW_PANE_FIRST + 1))
+	{
+		m_pTerminal.reset();
+		Msg::Show("Host.Start.Failed", { { L"app", m_pDocument->GetTitle() } });
+		return FALSE;
+	}
+	CRect rc;
+	GetClientRect(rc);
+	m_pTerminal->MoveWindow(rc);
+	const CString strProgram = ResolveShell(strAppPathToHost);
+	const DWORD error = strProgram.IsEmpty() ? ERROR_FILE_NOT_FOUND
+		: m_pTerminal->Start(std::wstring(strProgram.GetString()), std::wstring(strAppArguments.GetString()), std::wstring(strWorkingDir.GetString()));
+	if (error)
+	{
+		Msg::Show("Terminal.Start.Failed", { { L"app", m_pDocument->GetTitle() }, { L"error", ErrorText(error) } });
+		return FALSE;
+	}
+	m_pTerminal->SetFocus();
+	return TRUE;
+}
+
+BOOL CHostView::TypeText(const CString& strText)
+{
+	if (!m_pTerminal) return FALSE;
+	m_pTerminal->TypeText(strText);
+	return TRUE;
 }
 
 HANDLE CHostView::CreateWin32ProcessWithHWND(const CString& strAppPathToHost, const CString& strAppArguments, BOOL bOpenFileMode, int nWaitTime, BOOL bSilentStartup, HOST_METHOD HostMethod, const CString& strClassName)
 {
+	if (strAppPathToHost.IsEmpty()) return NULL;
 	// the second parameter of CreateProcess should point to writable memory else it will raise access violation
 	CString strCMD;
 	if (bOpenFileMode)
@@ -121,85 +202,65 @@ HANDLE CHostView::CreateWin32ProcessWithHWND(const CString& strAppPathToHost, co
 	{
 		strCMD = ESCAPSE_STRING_WITH_QUOTE(strAppPathToHost) + CSTRING_SPACE + strAppArguments;
 	}
-	PROCESS_INFORMATION processInfo;
-	STARTUPINFO startupInfo;
-	::ZeroMemory(&startupInfo, sizeof(startupInfo));
+	PROCESS_INFORMATION processInfo = {};
+	STARTUPINFO startupInfo = {};
 	startupInfo.cb = sizeof(STARTUPINFO);
-	startupInfo.lpReserved = NULL;
-	startupInfo.lpReserved2 = NULL;
-	startupInfo.cbReserved2 = 0;
-	startupInfo.lpDesktop = NULL;
-	startupInfo.lpTitle = NULL;
 	startupInfo.dwFlags = STARTF_USESHOWWINDOW;
-	startupInfo.dwX = 0;
-	startupInfo.dwY = 0;
-	startupInfo.dwFillAttribute = 0;
-	if (bSilentStartup)
-	{
-		startupInfo.wShowWindow = SW_HIDE;
-	}
-	else
-	{
-		startupInfo.wShowWindow = SW_SHOWMAXIMIZED;
-	}
+	startupInfo.wShowWindow = bSilentStartup ? SW_HIDE : SW_SHOWMAXIMIZED;
 
+	// the program is given with its full path: the current folder is not searched for it
 	LPTSTR szCmdline = strCMD.GetBuffer(strCMD.GetLength() + 1);
-	if (::CreateProcessW(NULL, (LPTSTR)szCmdline,
-	NULL,  // process security
-	NULL,  // thread security
-	FALSE, // no inheritance
-	0,     // no startup flags
-	NULL,  // no special environment
-	NULL,  // default startup directory
-	&startupInfo,
-	&processInfo))
+	const BOOL bCreated = ::CreateProcessW(strAppPathToHost, szCmdline, NULL, NULL, FALSE,
+		CREATE_SUSPENDED, // into the job before it runs
+		NULL, NULL, &startupInfo, &processInfo);
 	strCMD.ReleaseBuffer();
+	if (!bCreated)
 	{
-		if (m_hJob)
+		Log::Writef(Log::Level::Error, Log::Component::Application, _T("Failed to start %s (error %lu)."), strAppPathToHost.GetString(), ::GetLastError());
+		return NULL;
+	}
+	if (m_hJob && !::AssignProcessToJobObject(m_hJob, processInfo.hProcess))
+	{
+		Log::Write(Log::Level::Error, Log::Component::Application, _T("Failed to assign the application process to the host job."));
+	}
+	::ResumeThread(processInfo.hThread);
+	::CloseHandle(processInfo.hThread);
+	::WaitForInputIdle(processInfo.hProcess, nWaitTime);
+	if (HostMethod == HOST_METHOD::USE_ENUMWINDOWS)
+	{
+		m_dwThreadId = processInfo.dwThreadId;
+		// the console window can take a moment: look for it a few times (at most nWaitTime)
+		for (int waited = 0; m_hWWND == NULL && waited <= nWaitTime; waited += 50)
 		{
-			if (!AssignProcessToJobObject(m_hJob, processInfo.hProcess))
-			{
-				LOG_OUTPUT_MESSAGE_COLOR(_T("[Host Error] Assign application process to host job failed!"));
-				return NULL;
-			}
-		}
-		Sleep(nWaitTime);
-		if (HostMethod == HOST_METHOD::USE_ENUMWINDOWS)
-		{
-			m_dwThreadId = processInfo.dwThreadId;
 			::EnumWindows(&EnumWindowsProc, reinterpret_cast<LPARAM>(this)); // Iterate all windows to look up host application
+			if (m_hWWND == NULL) Sleep(50);
 		}
-		else if (HostMethod == HOST_METHOD::USE_FINDWINDOWS)
-		{
-			m_hWWND = ::FindWindow(strClassName, NULL); // Find window normal
-		}
-		else if (HostMethod == HOST_METHOD::USE_FOREGROUNDWINDOWS)
-		{
-			m_hWWND = ::GetForegroundWindow(); // Top most window is our target!
-		}
+	}
+	else if (HostMethod == HOST_METHOD::USE_FINDWINDOWS)
+	{
+		m_hWWND = ::FindWindow(strClassName, NULL); // Find window normal
+	}
+	else if (HostMethod == HOST_METHOD::USE_FOREGROUNDWINDOWS)
+	{
+		m_hWWND = ::GetForegroundWindow(); // Top most window is our target!
 	}
 	return processInfo.hProcess;
 }
 
-HANDLE CHostView::CreateWin32ProcessJob(const CString & strJobName)
+HANDLE CHostView::CreateWin32ProcessJob()
 {
-	HANDLE hJob = CreateJobObject(NULL, strJobName); // important, all child processes need to be grouped!!
+	HANDLE hJob = CreateJobObject(NULL, NULL); // all child processes are grouped (an unnamed job: no name clash)
 	if (hJob == NULL)
 	{
-		AfxMessageBoxFormat(MB_ICONWARNING, _T("[Host Error] Create application process job for %s failed!"), strJobName);
+		Msg::Show("Host.Job.CreateFailed", { { L"name", m_pDocument ? m_pDocument->GetTitle() : CString() } });
 		return NULL;
 	}
-	else
+	JOBOBJECT_EXTENDED_LIMIT_INFORMATION jeli = {};
+	// Configure all child processes associated with the job to terminate when the main process terminated.
+	jeli.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+	if (!SetInformationJobObject(hJob, JobObjectExtendedLimitInformation, &jeli, sizeof(jeli)))
 	{
-		JOBOBJECT_EXTENDED_LIMIT_INFORMATION jeli;
-		memset(&jeli, 0, sizeof(JOBOBJECT_EXTENDED_LIMIT_INFORMATION));
-		memset(&jeli.BasicLimitInformation, 0, sizeof(JOBOBJECT_BASIC_LIMIT_INFORMATION));
-		// Configure all child processes associated with the job to terminate when the main process terminated.
-		jeli.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-		if (!SetInformationJobObject(hJob, JobObjectExtendedLimitInformation, &jeli, sizeof(jeli)))
-		{
-			AfxMessageBox(_T("[Host Error] Set information application job object failed!"));
-		}
+		Msg::Show("Host.Job.ConfigureFailed");
 	}
 	return hJob;
 }
@@ -218,22 +279,41 @@ int CHostView::CheckThreadID(HWND hwnd)
 
 void CHostView::TerminateHostProcess()
 {
-	if (!TerminateJobObject(m_hJob, EXIT_CODE_TERMINATE))
+	if (m_pTerminal)
 	{
-		AfxMessageBox(_T("[Host Error] Terminate application job object failed, please try to kill it from Task Manager!"));
+		m_pTerminal->Stop();
+		return;
 	}
-	TerminateProcess(m_hProcess, EXIT_CODE_TERMINATE);
-	DELETE_WIN32_HANDLE(m_hProcess);
-	DELETE_WIN32_HWND(m_hWWND);
+	if (m_hJob)
+	{
+		if (!TerminateJobObject(m_hJob, EXIT_CODE_TERMINATE))
+		{
+			Log::Write(Log::Level::Warning, Log::Component::Application, _T("Unable to stop the hosted application job."));
+		}
+		DELETE_WIN32_HANDLE(m_hJob);
+	}
+	if (m_hProcess)
+	{
+		TerminateProcess(m_hProcess, EXIT_CODE_TERMINATE);
+		DELETE_WIN32_HANDLE(m_hProcess);
+	}
+	m_hWWND = NULL; // the window belonged to the ended process
 }
 
 void CHostView::OnDraw(CDC * pDC)
 {
+	if (m_pTerminal) return; // the terminal covers the view
 	// draw background
 	CRect rect; GetClientRect(rect);
-	HBRUSH hBrush = ::CreateSolidBrush(AppSettingMgr.m_AppThemeColor);
+	HBRUSH hBrush = ::CreateSolidBrush(THEME_COLOR(PanelBackground));
 	::FillRect(pDC->m_hDC, rect, hBrush);
 	DeleteObject(hBrush);
+}
+
+BOOL CHostView::OnEraseBkgnd(CDC* pDC)
+{
+	if (m_pTerminal) return TRUE;
+	return CView::OnEraseBkgnd(pDC);
 }
 
 int CHostView::OnCreate(LPCREATESTRUCT lpCreateStruct)
@@ -246,10 +326,52 @@ int CHostView::OnCreate(LPCREATESTRUCT lpCreateStruct)
 void CHostView::OnSize(UINT nType, int cx, int cy)
 {
 	CView::OnSize(nType, cx, cy);
-	if (m_hWWND)
+	if (m_pTerminal && m_pTerminal->GetSafeHwnd())
+	{
+		m_pTerminal->MoveWindow(0, 0, cx, cy);
+	}
+	else if (m_hWWND)
 	{
 		::MoveWindow(m_hWWND, 0, 0, cx, cy, TRUE);
 	}
+}
+
+void CHostView::OnSetFocus(CWnd* pOldWnd)
+{
+	CView::OnSetFocus(pOldWnd);
+	// the keyboard goes to the terminal (or to the embedded console)
+	if (m_pTerminal && m_pTerminal->GetSafeHwnd()) m_pTerminal->SetFocus();
+	else if (m_hWWND && ::IsWindow(m_hWWND)) ::SetFocus(m_hWWND);
+}
+
+void CHostView::OnEditCopy()
+{
+	if (m_pTerminal) m_pTerminal->Copy();
+}
+
+void CHostView::OnUpdateEditCopy(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(m_pTerminal && m_pTerminal->CanCopy());
+}
+
+void CHostView::OnEditPaste()
+{
+	if (m_pTerminal) m_pTerminal->PasteClipboard();
+}
+
+void CHostView::OnUpdateEditPaste(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(m_pTerminal && m_pTerminal->CanPaste());
+}
+
+void CHostView::OnEditSelectAll()
+{
+	if (m_pTerminal) m_pTerminal->SelectAll();
+}
+
+void CHostView::OnUpdateEditSelectAll(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(m_pTerminal != nullptr);
 }
 
 void CHostView::OnDisableUpdate(CCmdUI* pCmdUI)

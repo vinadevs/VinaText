@@ -7,8 +7,8 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
 #include "BaseDoc.h"
-#include "FileExplorerDoc.h"
 #include "AppUtil.h"
 #include "MainFrm.h"
 #include "RecentCloseFileManager.h"
@@ -34,6 +34,21 @@ CBaseDoc::~CBaseDoc() {}
 BOOL CBaseDoc::OnOpenDocument(LPCTSTR lpszPathName)
 {
 	TemporarySettings.m_bIsReloadByPreviewMode = FALSE;
+	// CDocument::OnOpenDocument only opens the file (shareDenyWrite) for an empty Serialize: that fails for a file
+	// another program keeps open for writing (a log file). The views read the file themselves with full sharing,
+	// so here it is only checked that the file can be read; a file that cannot is reported by the framework as before.
+	if (lpszPathName)
+	{
+		HANDLE hFile = ::CreateFile(lpszPathName, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+			OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+		if (hFile != INVALID_HANDLE_VALUE)
+		{
+			::CloseHandle(hFile);
+			DeleteContents();
+			SetModifiedFlag(FALSE);
+			return TRUE;
+		}
+	}
 	return CDocument::OnOpenDocument(lpszPathName);
 }
 
@@ -77,15 +92,6 @@ void CBaseDoc::PreprocessSaveFile(LPCTSTR lpszPathName)
 	SetTitle(strFileTitle.GetBuffer());
 	strFileTitle.ReleaseBuffer();
 	TemporarySettings.m_bIsSaveDocument = TRUE;
-}
-
-void CBaseDoc::OnFileSendMailEx()
-{
-	if (PathUtils::IsBlockFormatFileMailServer(GetPathName()))
-	{
-		AfxMessageBox(_T("[Warning] This format file has been blocked from mail server. Please try to rename file extention!"));
-	}
-	OnFileSendMail();
 }
 
 // CBaseDoc diagnostics

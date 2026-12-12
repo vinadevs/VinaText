@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Log.h"
 #include "Resource.h"
 #include "CodePageMFCDlg.h"
 #include "AppUtil.h"
@@ -44,21 +45,24 @@ END_MESSAGE_MAP()
 
 BOOL CCodePageMFCDlg::OnInitDialog()
 {
-	m_strDlgCaption = _T("VinaText System CodePage");
 
 	CDlgBase::OnInitDialog();
 
 	// Initialise list controls
 	CCodePage objCodePages;
 	InitListControl(m_wndInstalled, objCodePages.GetInstalled());
+	EnableResize({ { IDC_INSTALLED, 0, 0, 100, 100 }, { IDOK, 100, 100, 0, 0 }, { IDCANCEL, 100, 100, 0, 0 } }, _T("CodePage"));
+	SetFillColumn(IDC_INSTALLED, 1);
 	
 	if (m_bReopen)
 	{
-		GetDlgItem(IDOK)->SetWindowTextW(_T("Reopen File"));
+		SetWindowText(_T("Reopen with Encoding"));
+		GetDlgItem(IDOK)->SetWindowTextW(_T("Reopen"));
 	}
 	else
 	{
-		GetDlgItem(IDOK)->SetWindowTextW(_T("Save File"));
+		SetWindowText(_T("Convert to Encoding"));
+		GetDlgItem(IDOK)->SetWindowTextW(_T("Convert"));
 	}
 	return TRUE;  // return TRUE  unless you set the focus to a control
 }
@@ -71,8 +75,8 @@ void CCodePageMFCDlg::InitListControl(CListCtrl& listControl, const CCodePage::C
 	CRect rect;
 	listControl.GetClientRect(&rect);
 	// Add columns
-	listControl.InsertColumn(0, _T("Code Page"), LVCFMT_LEFT, 100);
-	listControl.InsertColumn(1, _T("International Name"), LVCFMT_LEFT, 450);
+	listControl.InsertColumn(0, _T("Code Page"), LVCFMT_LEFT, Scale(90));
+	listControl.InsertColumn(1, _T("Name"), LVCFMT_LEFT, Scale(300));
 	// Add each code page
 	for (int  i = 0; i < cpObject.GetCount(); i++)
 	{
@@ -109,7 +113,6 @@ int CALLBACK CCodePageMFCDlg::CompareFunc(LPARAM lParam1, LPARAM lParam2, LPARAM
 
 void CCodePageMFCDlg::OnBnClickedOk()
 {
-	// TODO: Add your control notification handler code here
 	CDlgBase::OnOK();
 	int selectedRow = m_wndInstalled.GetSelectionMark();
 	if (selectedRow != -1)
@@ -122,6 +125,8 @@ void CCodePageMFCDlg::OnBnClickedOk()
 		{
 			nCodePageID = TF_ANSI;
 		}
+		m_nSelectedCodePage = nCodePageID;
+		if (m_bSelectOnly) return;
 		// prepare new setting...
 		CEditorDoc* pEditorActiveDoc = dynamic_cast<CEditorDoc*>(AppUtils::GetMDIActiveDocument());
 		if (pEditorActiveDoc)
@@ -142,7 +147,7 @@ void CCodePageMFCDlg::OnBnClickedOk()
 					pEditorCtrl->SetSaveEncoding(nCodePageID);
 				}
 			}
-			LOG_OUTPUT_MESSAGE_COLOR(AfxCStringFormat(_T("> [Changed Code Page] %s..."), strCodePageName), BasicColors::orange);
+			Log::Write(Log::Level::Info, Log::Component::Encoding, AfxCStringFormat(_T("Changed the code page to %s."), (LPCTSTR)strCodePageName));
 		}
 	}
 }

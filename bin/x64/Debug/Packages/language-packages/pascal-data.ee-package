@@ -7,20 +7,6 @@
 // This file can be used, distributed or modified under MIT license
 //////////////////////////////////////////////////////////////////////////
 
-@@ configuration guide:
-- Please go to below website to download Pascal Compiler for windows:
-https://www.freepascal.org/
-- After installion, please change below path settings to your installed Pascal paths.
-- You can also add more key words to auto complete word list.
-- After editing this file, please reload (F4) your code file to active settings.
-- IMPORTANT NOTE: dont use "crt" unit from Borland Pascal / Turbo Pascal in Free Pascal code.
-
-@@ compiler path:
-..\Compilers\fpc.exe
-
-@@ debugger path:
-..\Compilers\gdb.exe
-
 @@ auto complete:
 and array asm begin case cdecl class const constructor default destructor div 
 do downto else end end. except exit exports external far file finalization 

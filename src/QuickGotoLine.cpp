@@ -17,11 +17,11 @@
 IMPLEMENT_DYNAMIC(QuickGotoLine, CDialogEx)
 
 QuickGotoLine::QuickGotoLine(CWnd* pParent /*=nullptr*/)
-	: CDialogEx(IDD_DIALOG_GOTO_LINE, pParent) {}
+	: CDlgBase(IDD_DIALOG_GOTO_LINE, pParent) {}
 
 BOOL QuickGotoLine::OnInitDialog()
 {
-	CDialogEx::OnInitDialog();
+	CDlgBase::OnInitDialog();
 	HICON hIcon = AfxGetApp()->LoadIcon(IDR_MAINFRAME);
 	SetIcon(hIcon, TRUE);
 	auto pDoc = dynamic_cast<CEditorDoc*>(AppUtils::GetMDIActiveDocument());
@@ -42,11 +42,11 @@ BOOL QuickGotoLine::OnInitDialog()
 
 void QuickGotoLine::DoDataExchange(CDataExchange* pDX)
 {
-	CDialogEx::DoDataExchange(pDX);
+	CDlgBase::DoDataExchange(pDX);
 	DDX_Control(pDX, IDC_EDIT_GOTO_LINE_NUMBER, m_EditLine);
 }
 
-BEGIN_MESSAGE_MAP(QuickGotoLine, CDialogEx)
+BEGIN_MESSAGE_MAP(QuickGotoLine, CDlgBase)
 	ON_BN_CLICKED(IDOK, &QuickGotoLine::OnBnClickedButtonGotoLine)
 END_MESSAGE_MAP()
 
@@ -64,5 +64,5 @@ void QuickGotoLine::OnBnClickedButtonGotoLine()
 			pEditor->SetFocus();
 		}
 	}
-	CDialogEx::OnOK();
+	CDlgBase::OnOK();
 }

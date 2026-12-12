@@ -8,104 +8,100 @@
 
 #pragma once
 
+// Output panel: the records of the diagnostic log (Log.h) in a virtual list, with level and component filters,
+// search, copy, save, pause and auto-scroll. New records are read in batches (one posted message per burst, a short
+// timer): logging from any thread never touches this window.
+
 #include "DockPaneBase.h"
-#include "Editor.h"
-#include "UndoRedoEditControl.h"
+#include "DialogTheme.h"
+#include "Log.h"
+#include <deque>
 
-/////////////////////////////////////////////////////////////////////////////
-// CRichEditCtrlEX
-
-class CRichEditCtrlEX : public CRichEditCtrl
+class COutputPanel : public CWnd
 {
-	DECLARE_DYNAMIC(CRichEditCtrlEX)
-// Construction
 public:
-	CRichEditCtrlEX();
-	virtual ~CRichEditCtrlEX();
-
-	BOOL m_bEnableLineWrap = FALSE;
+	COutputPanel() = default;
+	BOOL CreatePanel(CWnd* pParent);
+	void ClearDisplay();             // hides the records shown so far (the log files are not touched)
+	void ApplySettings();            // columns and theme from the settings
+	CBrush m_statusBrush;            // the status line: the panel color of the theme
+	COLORREF m_statusBack = CLR_INVALID;
+	void FocusSearch();
+	// for tests and diagnostics
+	size_t ShownCount() const { return m_view.size(); }
 
 protected:
-	afx_msg	BOOL OnSetCursor(CWnd * pWnd, UINT nHitTest, UINT message);
-	afx_msg void OnEnterMenuLoop(IN CONST BOOL bIsTrackPopupMenu);
-	afx_msg void OnExitMenuLoop(IN CONST BOOL bIsTrackPopupMenu);
-	afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
-	afx_msg void OnEditCopy();
-	afx_msg void OnEditOpenPath();
-	afx_msg void OnEditRevealPath();
-	afx_msg void OnEditClear();
-	afx_msg void OnEditGoolgeIt();
-	afx_msg void OnEditTranslateIt();
-	afx_msg void OnEditSelectAll();
-	afx_msg void OnEditViewLogInEditor();
-	afx_msg void OnEditWrapLine();
-	afx_msg void OnEditCountMessageLine();
-	CString GetCurrentTextLine();
-	CString GetAllText();
-	virtual BOOL PreTranslateMessage(MSG * pMsg);
-	DECLARE_MESSAGE_MAP()
-	BOOL m_bInMenu = FALSE;
-};
+	enum { IDC_OUT_LEVEL = 201, IDC_OUT_COMPONENT, IDC_OUT_SEARCH, IDC_OUT_CASE, IDC_OUT_CLEAR, IDC_OUT_COPY, IDC_OUT_SAVE, IDC_OUT_PAUSE, IDC_OUT_SCROLL, IDC_OUT_FOLDER, IDC_OUT_LIST, IDC_OUT_STATUS };
+	enum Column { COL_TIME, COL_LEVEL, COL_COMPONENT, COL_MESSAGE, COL_EVENT, COL_THREAD, COL_COUNT };
+	CComboBox m_level, m_component;
+	CEdit m_search;
+	CButton m_case, m_clear, m_copy, m_save, m_pause, m_scroll, m_folder;
+	CListCtrl m_list;
+	CStatic m_status;
+	CFont m_font;
+	CToolTipCtrl m_tips;
+	CBrush m_backBrush;
+	DialogPalette m_pal;                             // the toolbar controls: the colors of the themed dialogs
+	DialogTheme::BrushCache m_brushes;
+	void ThemeControls();
+	COLORREF m_back = RGB(255, 255, 255), m_text = RGB(0, 0, 0);
 
-/////////////////////////////////////////////////////////////////////////////
-// CMessagePaneDlg dialog
+	std::deque<Log::Record> m_records;              // copy of the log history (bounded like it)
+	std::vector<const Log::Record*> m_view;          // records shown (filter applied), in order
+	unsigned long long m_lastSeq = 0;               // last record read from the log
+	unsigned long long m_clearedSeq = 0;            // Clear: records up to this one are hidden
+	bool m_bPending = false;
+	bool m_bPaused = false;
+	bool m_bAutoScroll = true;
+	int m_nLevelFilter = 2;
+	CString m_strComponent;                          // empty: all
+	CString m_strSearch;
+	bool m_bMatchCase = false;
+	std::vector<CString> m_components;
+	unsigned long long m_counts[6] = {};
 
-class CMessagePaneDlg : public CDialogEx
-{
-	DECLARE_DYNAMIC(CMessagePaneDlg)
+	void Layout();
+	void ReadNewRecords();
+	void Rebuild();
+	bool Matches(const Log::Record& r) const;
+	void UpdateStatus();
+	void AddComponent(const std::wstring& c);
+	CString RecordText(const Log::Record& r) const;
+	CString SelectedText(bool bAllShown) const;
+	CString SelectedPath() const;
+	void CopyToClipboard(const CString& s);
+	void SaveAs();
+	void ShowContextMenu(CPoint pt);
+	void SelectNextMatch(bool bForward);
 
-public:
-	CMessagePaneDlg(CWnd* pParent = NULL);   // standard constructor
-	virtual ~CMessagePaneDlg();
-	virtual void OnOK();
-	virtual void OnCancel();
-	// Dialog Data
-#ifdef AFX_DESIGN_TIME
-	enum { IDD = ID_DIALOG_MESSAGE_PANE };
-#endif
-
-	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	void AddLogMessage(const CString& str, COLORREF color);
-	int GetNumVisibleLines(CRichEditCtrl * pCtrl);
-	void ClearAll();
-	void UpdateLogVisual();
-
-	DECLARE_MESSAGE_MAP()
-	afx_msg void OnMoving(UINT nSide, LPRECT lpRect);
+	virtual BOOL PreTranslateMessage(MSG* pMsg);
+	virtual BOOL OnCommand(WPARAM wParam, LPARAM lParam);
+	virtual BOOL OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult);
 	afx_msg void OnSize(UINT nType, int cx, int cy);
-	afx_msg BOOL OnInitDialog();
-
-// Attributes
-protected:
-	CRichEditCtrlEX m_wndOutput;
-	CFont	m_Font;
+	afx_msg void OnTimer(UINT_PTR nIDEvent);
+	afx_msg void OnDestroy();
+	afx_msg void OnContextMenu(CWnd* pWnd, CPoint pt);
+	afx_msg HBRUSH OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor);
+	afx_msg BOOL OnEraseBkgnd(CDC* pDC);
+	afx_msg LRESULT OnLogRecords(WPARAM, LPARAM);
+	DECLARE_MESSAGE_MAP()
 };
-
-/////////////////////////////////////////////////////////////////////////////
-// CMessagePane 
 
 class CMessagePane : public CDockPaneBase
-{	
-// Construction
+{
 public:
 	DECLARE_DYNCREATE(CMessagePane)
 	CMessagePane();
 	virtual ~CMessagePane();
-
-// Implementation
-public:
-	void AddLogMessage(const CString& strMsg, COLORREF color);
-	void ClearAll();
+	void ClearAll() { m_panel.ClearDisplay(); }
+	COutputPanel& Panel() { return m_panel; }
 
 protected:
 	virtual void UpdateUIVisual();
-
-protected:
-	CMessagePaneDlg m_LogPaneDlg;
-
-	// Messages
+	COutputPanel m_panel;
 	afx_msg LRESULT OnDockPaneUpdate(WPARAM wParam, LPARAM lParam);
 	afx_msg int OnCreate(LPCREATESTRUCT lpCreateStruct);
 	afx_msg void OnSize(UINT nType, int cx, int cy);
+	afx_msg void OnSetFocus(CWnd* pOldWnd);
 	DECLARE_MESSAGE_MAP()
 };

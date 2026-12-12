@@ -7,9 +7,12 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
+#include "Log.h"
 #include "AppUtil.h"
 #include "OSUtil.h"
 #include "MainFrm.h"
+#include "SessionSnapshot.h"
 
 ///////////////////////////////// OS Utils //////////////////////////////////////
 
@@ -30,20 +33,16 @@ double OSUtils::StopBenchmark(LONGLONG counterBegin)
 	return dElaspedTime;
 }
 
-void OSUtils::LogStopBenchmark(LOG_TARGET target, LONGLONG counterBegin, const CString& strMessage, COLORREF color)
+void OSUtils::LogStopBenchmark(const wchar_t* component, LONGLONG counterBegin, const CString& strMessage)
 {
-	LONGLONG counterEnd = 0;
-	QueryPerformanceCounter((PLARGE_INTEGER)&counterEnd);
-	LONGLONG freq;
-	QueryPerformanceFrequency((PLARGE_INTEGER)&freq);
-	float fElaspedTime = (float)(counterEnd - counterBegin) / (float)freq;
-	LOG_MESSAGE(target, strMessage + AppUtils::FloatToCString(fElaspedTime) + _T("s"), color);
+	const double dMs = StopBenchmark(counterBegin) * 1000.0;
+	Log::Writef(Log::Level::Info, component, _T("%s (%.1f ms)"), (LPCTSTR)strMessage, dMs);
 }
 
 void OSUtils::CreateProcessAsynchronous(const CString & lpVerb, const CString & cmd, const CString & args, const CString & cDir, BOOL show)
 {
 	::ShellExecute(::GetDesktopWindow(), lpVerb, cmd, args, cDir, show);
-	LOG_OUTPUT_MESSAGE_COLOR(_T("> [System Command Line] ") + cmd + CSTRING_SPACE + args, BasicColors::orange);
+	Log::Write(Log::Level::Info, Log::Component::Tools, cmd + CSTRING_SPACE + args);
 }
 
 unsigned long OSUtils::CreateProcessSynchronous(const CString & lpVerb, const CString & cmd, const CString & args, const CString & cDir, BOOL show)
@@ -69,7 +68,7 @@ unsigned long OSUtils::CreateProcessSynchronous(const CString & lpVerb, const CS
 		return exitCode;
 	}
 
-	LOG_OUTPUT_MESSAGE_COLOR(_T("> [System Command Line] ") + cmd + CSTRING_SPACE + args, BasicColors::orange);
+	Log::Write(Log::Level::Info, Log::Component::Tools, cmd + CSTRING_SPACE + args);
 	return exitCode;
 }
 
@@ -98,19 +97,29 @@ BOOL OSUtils::CreateWin32Process(CString strCmdLine)
 	{
 		DWORD nCode = ::GetLastError();
 		TRACE("CreateProcess Failed code: %d\n", nCode);
-		LOG_OUTPUT_MESSAGE_COLOR(_T("> [System Command Line] failed run: ") + strCmdLine, BasicColors::orange);
+		Log::Write(Log::Level::Error, Log::Component::Tools, _T("Failed to run ") + strCmdLine);
 		return FALSE;
 	}
 	DELETE_WIN32_HANDLE(pi.hProcess);
 	DELETE_WIN32_HANDLE(pi.hThread);
-	LOG_OUTPUT_MESSAGE_COLOR(_T("> [System Command Line] ") + strCmdLine, BasicColors::orange);
+	Log::Write(Log::Level::Info, Log::Component::Tools, strCmdLine);
 	return TRUE;
+}
+
+CString OSUtils::SystemProgramCommand(const CString& strFileName)
+{
+	TCHAR szSystem[MAX_PATH] = {};
+	const UINT n = ::GetSystemDirectory(szSystem, MAX_PATH);
+	if (n == 0 || n >= MAX_PATH) return strFileName;
+	CString strPath = szSystem;
+	strPath += strFileName.CompareNoCase(_T("powershell.exe")) == 0 ? _T("\\WindowsPowerShell\\v1.0\\powershell.exe") : _T("\\") + strFileName;
+	return _T("\"") + strPath + _T("\"");
 }
 
 int OSUtils::RunSystemCMD(const CString& strCmdLine)
 {
 	int ret = ::_wsystem(AppUtils::CStringToWStd(strCmdLine).c_str());
-	LOG_OUTPUT_MESSAGE_COLOR(_T("> [System Command Line] ") + strCmdLine, BasicColors::orange);
+	Log::Write(Log::Level::Info, Log::Component::Tools, strCmdLine);
 	return ret;
 }
 
@@ -193,12 +202,6 @@ HWND OSUtils::GetHWNDFromProcessID(DWORD uiPId)
 		hTmpWnd = ::GetWindow(hTmpWnd, GW_HWNDNEXT);
 	}
 	return NULL;
-}
-
-HWND OSUtils::GetHWNDFromClassNameAndProgramPath(const CString& strClassName, const CString& strExecName)
-{
-	HWND hTmpWnd = ::FindWindowExW(NULL, NULL, strClassName, strExecName);
-	return hTmpWnd;
 }
 
 void OSUtils::KillProcessByID(std::vector<DWORD>& vecProcessID)
@@ -311,7 +314,7 @@ void OSUtils::OpenFileInWebBrowser(const CString& strEXEName, const CString& str
 		CString strAppPath = OSUtils::GetRegistryAppPath(strEXEName);
 		if (strAppPath.IsEmpty())
 		{
-			int nAnwser = AfxMessageBoxFormat(MB_YESNO | MB_ICONWARNING, _T("[%s] has not installed on this computer yet. You can change web browser in language setting file. Do you want to open it by default web browser?"), strEXEName);
+			int nAnwser = Msg::Show("Application.Browser.NotInstalled", { { L"browser", strEXEName } });
 			if (IDYES == nAnwser)
 			{
 				::ShellExecute(NULL, _T("open"), strFilePath, NULL, NULL, SW_SHOW);
@@ -408,28 +411,29 @@ std::wstring OSUtils::GetCMDConsoleResult(const wchar_t* cmd)
 #define SUCCESS_SHELL_EXEC_RET 32
 void OSUtils::UseAdministrationHandler()
 {
-	if (IDYES == AfxMessageBox(_T("[Access is denied] This file maybe use by other processes or need administration right to edit.\n- Do you want to reopen VinaText with administration rights?"), MB_YESNO | MB_ICONWARNING))
+	if (IDYES == Msg::Show("Application.Elevate.Ask"))
 	{
 		CString strPathVinaTextExe = PathUtils::GetVinaTextExePath();
 		if (PathFileExists(strPathVinaTextExe))
 		{
+			// the unsaved changes (also the one that could not be saved) and the open tabs go to the new process
+			if (!SessionSnapshot::PrepareHandOver()) return;
 			const intptr_t bRet = reinterpret_cast<intptr_t>(::ShellExecute(AppUtils::GetMainFrame()->GetSafeHwnd(), TEXT("runas"), strPathVinaTextExe, _T(" -openWithAdminRight "), NULL, SW_SHOW));
-			if (bRet)
+			if (bRet > SUCCESS_SHELL_EXEC_RET)
 			{
-				if (bRet < SUCCESS_SHELL_EXEC_RET)
-				{
-					AfxMessageBox(_T("[Administration Error] Can not reopen VinaText with administration rights!"));
-				}
-				else
-				{
-					AppUtils::GetMainFrame()->DestroyWindow();
-				}
+				SessionSnapshot::CompleteHandOver();
+				AppUtils::GetMainFrame()->DestroyWindow();
+			}
+			else
+			{
+				SessionSnapshot::CancelHandOver();
+				if (bRet != SE_ERR_ACCESSDENIED) Msg::Show("Application.Elevate.Failed"); // access denied: the UAC prompt was declined
 			}
 		}
 		else
 		{
 			CString strMsg; strMsg.Format(_T("[Path Error] \"%s\" does not exist...\n"), strPathVinaTextExe);
-			LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMsg, BasicColors::orange);
+			Log::Write(Log::Level::Info, Log::Component::Tools, strMsg);
 		}
 	} 
 }
@@ -439,19 +443,22 @@ void OSUtils::RestartApplication()
 	CString strPathVinaTextExe = PathUtils::GetVinaTextExePath();
 	if (PathFileExists(strPathVinaTextExe))
 	{
+		if (!SessionSnapshot::PrepareHandOver()) return;
 		const BOOL bRet = OSUtils::CreateWin32Process(strPathVinaTextExe + _T(" -restartApplication "));
 		if (!bRet)
 		{
-			AfxMessageBox(_T("[Error] Could not restart VinaText."));
+			SessionSnapshot::CancelHandOver();
+			Msg::Show("Application.Restart.Failed");
 		}
 		else
 		{
+			SessionSnapshot::CompleteHandOver();
 			AppUtils::GetMainFrame()->DestroyWindow();
 		}
 	}
 	else
 	{
 		CString strMsg; strMsg.Format(_T("[Path Error] \"%s\" does not exist...\n"), strPathVinaTextExe);
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMsg, BasicColors::orange);
+		Log::Write(Log::Level::Info, Log::Component::Tools, strMsg);
 	}
 }

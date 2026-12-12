@@ -4,6 +4,11 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 VisualStudioVersion = 14.0.25420.1
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "VinaText", "src/VinaText.vcxproj", "{BE816CD9-8C1F-4929-91D2-A2B3E01A9DF4}"
+	ProjectSection(ProjectDependencies) = postProject
+		{46811E16-FFDF-4A7D-B53F-D17BF89838DA} = {46811E16-FFDF-4A7D-B53F-D17BF89838DA}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "VinaTextCrashReporter", "src/CrashReporter/VinaTextCrashReporter.vcxproj", "{46811E16-FFDF-4A7D-B53F-D17BF89838DA}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -27,6 +32,15 @@ Global
 		{BE816CD9-8C1F-4929-91D2-A2B3E01A9DF4}.Template|x64.Build.0 = Release|x64
 		{BE816CD9-8C1F-4929-91D2-A2B3E01A9DF4}.Template|x86.ActiveCfg = Release|Win32
 		{BE816CD9-8C1F-4929-91D2-A2B3E01A9DF4}.Template|x86.Build.0 = Release|Win32
+		{46811E16-FFDF-4A7D-B53F-D17BF89838DA}.Debug|x64.ActiveCfg = Debug|x64
+		{46811E16-FFDF-4A7D-B53F-D17BF89838DA}.Debug|x64.Build.0 = Debug|x64
+		{46811E16-FFDF-4A7D-B53F-D17BF89838DA}.Debug|x86.ActiveCfg = Debug|x64
+		{46811E16-FFDF-4A7D-B53F-D17BF89838DA}.Release|x64.ActiveCfg = Release|x64
+		{46811E16-FFDF-4A7D-B53F-D17BF89838DA}.Release|x64.Build.0 = Release|x64
+		{46811E16-FFDF-4A7D-B53F-D17BF89838DA}.Release|x86.ActiveCfg = Release|x64
+		{46811E16-FFDF-4A7D-B53F-D17BF89838DA}.Template|x64.ActiveCfg = Release|x64
+		{46811E16-FFDF-4A7D-B53F-D17BF89838DA}.Template|x64.Build.0 = Release|x64
+		{46811E16-FFDF-4A7D-B53F-D17BF89838DA}.Template|x86.ActiveCfg = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Log.h"
 #include "RAIIUtils.h"
 #include "Editor.h"
 #include "AppUtil.h"
@@ -58,5 +59,5 @@ CBenchmarkTest::CBenchmarkTest(const CString& strTestMessage)
 CBenchmarkTest::~CBenchmarkTest()
 {
 	double dResult = OSUtils::StopBenchmark(m_counter);
-	LOG_OUTPUT_MESSAGE_FORMAT(m_strTestMessage, dResult);
+	Log::Writef(Log::Level::Info, Log::Component::Diagnostics, m_strTestMessage, dResult);
 }
