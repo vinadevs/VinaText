@@ -1,0 +1,12 @@
+CTreeFileCtrl by PJ Naughter (https://www.naughter.com)
+
+src/FileExplorerCtrl.cpp and src/FileExplorerCtrl.h (the File Explorer tree) started from PJ Naughter's CTreeFileCtrl
+(FileTreeCtrl.h / FileTreeCtrl.cpp) and were changed extensively for VinaText.
+
+Copyright (c) PJ Naughter. All rights reserved for the original code.
+
+PJ Naughter's terms for his source code allow it to be used and changed in products, and ask that the copyright
+details of the original modules are kept. They limit the distribution of changed source code; the copyright holder's
+permission (or a rewrite of these two files) is needed for that. This is an open item for the VinaText maintainers.
+
+See https://www.naughter.com for the original code and its exact terms.

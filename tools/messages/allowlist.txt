@@ -1,0 +1,7 @@
+# direct message box calls allowed outside the message service (file or file:line prefix)
+# the message service itself (TaskDialogIndirect, last-resort MessageBox when the service is not available)
+src/Messages.cpp
+# start-up failures before the main window and the message service exist
+src/VinaTextApp.cpp
+# the crash reporter: a separate process without the message service (VinaText may have crashed)
+src/CrashReporter/ReporterMain.cpp

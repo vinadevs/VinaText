@@ -14,68 +14,6 @@
 // for save as image
 //
 
-CImageSaveDialog::CImageSaveDialog(BOOL bOpenFileDialog,
-	LPCTSTR lpszDefExt /*= NULL*/,
-	LPCTSTR lpszFileName/*= NULL*/,
-	DWORD dwFlags /*= OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT*/,
-	LPCTSTR lpszFilter/*= NULL*/,
-	CWnd* pParentWnd/*= NULL*/,
-	DWORD dwSize /*= 0*/,
-	BOOL bVistaStyle /*= TRUE*/)
-	: CFileDialog(bOpenFileDialog,
-		lpszDefExt,
-		lpszFileName,
-		dwFlags, lpszFilter,
-		pParentWnd,
-		dwSize,
-		bVistaStyle)
-{
-}
-
-void CImageSaveDialog::OnTypeChange()
-{
-	CString sFileName(GetFileName());
-	if (sFileName.IsEmpty())
-	{
-		CFileDialog::OnTypeChange();
-		return;
-	}
-	CString sExt(GetFileExt());
-	switch (GetOFN().nFilterIndex)
-	{
-	case 2:
-		sExt.Format(_T("jpg"));
-		break;
-	case 3:
-		sExt.Format(_T("bmp"));
-		break;
-	case 4:
-		sExt.Format(_T("png"));
-		break;
-	case 5:
-		sExt.Format(_T("tiff"));
-		break;
-	case 6:
-		sExt.Format(_T("gif"));
-		break;
-	}
-	int nDotIndex = sFileName.ReverseFind('.');
-	if (-1 != nDotIndex)
-	{
-		int nDiff = sFileName.GetLength() - nDotIndex;
-		if (nDotIndex == (sFileName.GetLength() - nDiff))
-		{
-			sFileName = sFileName.Left(sFileName.GetLength() - nDiff);
-		}
-	}
-	CString sTemp;
-	sTemp.Format(_T("%s.%s"), sFileName, sExt);
-	IFileDialog* pIFD = GetIFileSaveDialog();
-	CStringW sFileNameW(sTemp);
-	pIFD->SetFileName(sFileNameW);
-	pIFD->Release();
-}
-
 /////////////////////////////////////////////////////////////////////////////
 //
 // for save as text

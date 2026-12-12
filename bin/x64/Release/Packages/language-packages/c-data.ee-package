@@ -7,19 +7,6 @@
 // This file can be used, distributed or modified under MIT license
 //////////////////////////////////////////////////////////////////////////
 
-@@ configuration guide:
-- Please go to below website to download MinGW Compiler for windows:
-https://sourceforge.net/projects/mingw-w64/files/
-- After installion, please change below path settings to your installed MinGW paths.
-- You can also add more key words to auto complete word list.
-- After editing this file, please reload (F4) your code file to active settings.
-
-@@ compiler path:
-..\Compilers\mingw64\bin\gcc.exe
-
-@@ debugger path:
-..\Compilers\mingw64\bin\gdb.exe
-
 @@ auto complete:
 abort stdlib.h abs acos math.h asctime time.h asctime_r asin assert assert.h 
 atan atan2 atexit atof atoi atol bsearch btowc stdio.h wchar.h calloc 

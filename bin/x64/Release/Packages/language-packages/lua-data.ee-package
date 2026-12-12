@@ -7,19 +7,6 @@
 // This file can be used, distributed or modified under MIT license
 //////////////////////////////////////////////////////////////////////////
 
-@@ configuration guide:
-- Please go to below website to install Lua Compiler for windows:
-https://www.lua.org/download.html
-- After installion, please change below path settings to your installed Lua paths.
-- You can also add more key words to auto complete word list.
-- After editing this file, please reload (F4) your code file to active settings.
-
-@@ compiler path:
-..\Compilers\compiler.exe
-
-@@ debugger path:
-..\Compilers\debugger.exe
-
 @@ auto complete:
 and break do else elseif end false for function goto if in local nil not or 
 repeat return then true until while _ENV _G _VERSION assert collectgarbage 

@@ -1,6 +1,12 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Messaging">
+      <UniqueIdentifier>{d58845c6-a6bb-4e25-b7f4-b2800a562f15}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Icons">
+      <UniqueIdentifier>{6a3c2f4e-8b1d-4c5a-9e7f-2d4b6c8a0e11}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Resource Files">
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
@@ -20,7 +26,7 @@
     <Filter Include="Dock Windows">
       <UniqueIdentifier>{03c4fb31-945f-4a82-b583-9b05cf57c455}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Dock Windows\Message Window">
+    <Filter Include="Dock Windows\Output">
       <UniqueIdentifier>{209a2acb-dd8d-4a5f-86af-93e0d1533a13}</UniqueIdentifier>
     </Filter>
     <Filter Include="Dock Windows\Bookmark Window">
@@ -28,9 +34,6 @@
     </Filter>
     <Filter Include="Dock Windows\Breakpoint Window">
       <UniqueIdentifier>{9331b459-6bee-49f4-a92e-f9e2576b785a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="TinyXml">
-      <UniqueIdentifier>{cce40058-a43d-4b6f-a47c-65c576b2e89c}</UniqueIdentifier>
     </Filter>
     <Filter Include="Global Header">
       <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
@@ -72,18 +75,6 @@
     <Filter Include="Dock Windows\Status Bar Window">
       <UniqueIdentifier>{c76a9d50-01d6-420c-8e9f-371f8eb09e82}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Dock Windows\Build Debug Window">
-      <UniqueIdentifier>{60ec5d1d-8a97-4a9a-a553-f04d8d81d798}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Dock Windows\Build Debug Window\Compiler">
-      <UniqueIdentifier>{7a855b76-ea45-49d3-b364-bb7991ec919c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Dock Windows\Build Debug Window\Debugger">
-      <UniqueIdentifier>{330984e3-3355-4270-8f45-4aa07f42a9b1}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Dock Windows\Build Debug Window\IPC">
-      <UniqueIdentifier>{9cade6f1-a34f-49f1-9d77-2528d8112060}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Dock Windows\Search And Replace Window">
       <UniqueIdentifier>{15225a90-3811-426a-a2e6-03d7892453e1}</UniqueIdentifier>
     </Filter>
@@ -111,8 +102,11 @@
     <Filter Include="Search Engine">
       <UniqueIdentifier>{b29494b1-57ba-4c04-ae28-a7bc77f99561}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Component GUI\Localization">
-      <UniqueIdentifier>{f3504a40-814f-4aad-9593-9870d26dd247}</UniqueIdentifier>
+    <Filter Include="Component GUI\Text Compare">
+      <UniqueIdentifier>{319ac567-ce87-4c91-85c2-852260a4d4db}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Component GUI\Markdown Preview">
+      <UniqueIdentifier>{6d1f3a52-8b4e-4c2a-9f61-3e7a2d9c5b10}</UniqueIdentifier>
     </Filter>
     <Filter Include="Component GUI\PDF Viewer">
       <UniqueIdentifier>{fee1ec3a-acf8-4892-8f83-e5261350b89b}</UniqueIdentifier>
@@ -122,21 +116,6 @@
     </Filter>
     <Filter Include="Component GUI\PDF Viewer\PDFium">
       <UniqueIdentifier>{4a9cd0f6-c0a2-4ac0-996e-4051298e5041}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Component GUI\PDF Viewer\PDFium\UXReaderLibrary">
-      <UniqueIdentifier>{006078ab-1898-4673-8996-5233a000dc2a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Component GUI\PDF Viewer\PDFium\UXReaderToolbar">
-      <UniqueIdentifier>{004907fb-8207-4273-8199-938e1bb9bf2a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Component GUI\PDF Viewer\PDFium\UXReaderSupport">
-      <UniqueIdentifier>{e4dcb4c0-2367-4cf3-8154-add2153f44a5}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Component GUI\PDF Viewer\PDFium\UXReaderView">
-      <UniqueIdentifier>{9ed041e1-09f6-4cc7-a5a9-20e33bd46804}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Component GUI\PDF Viewer\PDFium\UXReaderInclude">
-      <UniqueIdentifier>{1ca7ce44-9444-4774-866f-af66e57455f5}</UniqueIdentifier>
     </Filter>
     <Filter Include="Diff Engine">
       <UniqueIdentifier>{d4698f84-b73e-40ff-90e9-683bbee2b20b}</UniqueIdentifier>
@@ -167,12 +146,15 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <Text Include="ReadMe.md" />
-    <Text Include="uchardet\README.TXT">
-      <Filter>Component GUI\Text Editor\Unicode Mozilla</Filter>
-    </Text>
-  </ItemGroup>
-  <ItemGroup>
+    <ClInclude Include="IconManager.h">
+      <Filter>Icons</Filter>
+    </ClInclude>
+    <ClInclude Include="VisualManagerModern.h">
+      <Filter>Icons</Filter>
+    </ClInclude>
+    <ClInclude Include="IconCommandTable.inc">
+      <Filter>Icons</Filter>
+    </ClInclude>
     <ClInclude Include="targetver.h">
       <Filter>Global Header</Filter>
     </ClInclude>
@@ -191,16 +173,13 @@
     <ClInclude Include="stdafx.h">
       <Filter>Global Header</Filter>
     </ClInclude>
-    <ClInclude Include="ProgramStatusBarEx.h">
-      <Filter>Dock Windows\Status Bar Window</Filter>
-    </ClInclude>
     <ClInclude Include="FindDlg.h">
       <Filter>Dock Windows\Search And Replace Window</Filter>
     </ClInclude>
-    <ClInclude Include="ReplaceDlg.h">
+    <ClInclude Include="SearchProgressDlg.h">
       <Filter>Dock Windows\Search And Replace Window</Filter>
     </ClInclude>
-    <ClInclude Include="GotoDlg.h">
+    <ClInclude Include="ReplaceDlg.h">
       <Filter>Dock Windows\Search And Replace Window</Filter>
     </ClInclude>
     <ClInclude Include="SearchAndReplaceDlg.h">
@@ -212,29 +191,29 @@
     <ClInclude Include="ShellContextMenu.h">
       <Filter>Dock Windows\File Explorer Window</Filter>
     </ClInclude>
-    <ClInclude Include="tinyXml\tinystr.h">
-      <Filter>TinyXml</Filter>
-    </ClInclude>
-    <ClInclude Include="tinyXml\tinyxml.h">
-      <Filter>TinyXml</Filter>
-    </ClInclude>
     <ClInclude Include="CommandLine.h">
       <Filter>Command Line</Filter>
     </ClInclude>
     <ClInclude Include="DockPaneBase.h">
       <Filter>Dock Windows\Base Window</Filter>
     </ClInclude>
-    <ClInclude Include="MessageWindow.h">
-      <Filter>Dock Windows\Message Window</Filter>
+    <ClInclude Include="Log.h">
+      <Filter>Messaging</Filter>
     </ClInclude>
-    <ClInclude Include="BuildWindow.h">
-      <Filter>Dock Windows\Build Debug Window</Filter>
+    <ClInclude Include="Messages.h">
+      <Filter>Messaging</Filter>
+    </ClInclude>
+    <None Include="MessageCatalog.inc">
+      <Filter>Messaging</Filter>
+    </None>
+    <ClInclude Include="MainStatusBar.h">
+      <Filter>Main Skeleton\Frame UI</Filter>
+    </ClInclude>
+    <ClInclude Include="MessageWindow.h">
+      <Filter>Dock Windows\Output</Filter>
     </ClInclude>
     <ClInclude Include="StringHelper.h">
       <Filter>Utils</Filter>
-    </ClInclude>
-    <ClInclude Include="SetDeleteFileByExtDlg.h">
-      <Filter>Dialog GUI</Filter>
     </ClInclude>
     <ClInclude Include="SetBookmarkPathDlg.h">
       <Filter>Dialog GUI</Filter>
@@ -263,29 +242,17 @@
     <ClInclude Include="InsertAfterWordInLineDlg.h">
       <Filter>Dialog GUI</Filter>
     </ClInclude>
-    <ClInclude Include="BracketOutLineDlg.h">
-      <Filter>Dock Windows\Search And Replace Window</Filter>
-    </ClInclude>
     <ClInclude Include="RAIIUtils.h">
       <Filter>Utils</Filter>
     </ClInclude>
-    <ClInclude Include="Cryptography.h">
-      <Filter>Component GUI\Text Editor\File IO</Filter>
-    </ClInclude>
     <ClInclude Include="EnumDef.h">
       <Filter>Global Header</Filter>
-    </ClInclude>
-    <ClInclude Include="SystemInfo.h">
-      <Filter>Utils</Filter>
     </ClInclude>
     <ClInclude Include="CodePageMFC.h">
       <Filter>Code Page</Filter>
     </ClInclude>
     <ClInclude Include="CodePageMFCDlg.h">
       <Filter>Code Page</Filter>
-    </ClInclude>
-    <ClInclude Include="Compiler.h">
-      <Filter>Dock Windows\Build Debug Window\Compiler</Filter>
     </ClInclude>
     <ClInclude Include="FileUtil.h">
       <Filter>Utils</Filter>
@@ -323,11 +290,20 @@
     <ClInclude Include="AppSettings.h">
       <Filter>Settings</Filter>
     </ClInclude>
+    <ClInclude Include="SessionSnapshot.h">
+      <Filter>Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="CrashReporting.h">
+      <Filter>Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="crash\CrashCore.h">
+      <Filter>Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="crash\CrashpadGlue.h">
+      <Filter>Settings</Filter>
+    </ClInclude>
     <ClInclude Include="VinaTextApp.h">
       <Filter>Main Skeleton\Application</Filter>
-    </ClInclude>
-    <ClInclude Include="GammaDlg.h">
-      <Filter>Dialog GUI</Filter>
     </ClInclude>
     <ClInclude Include="MultiDocTemplateEx.h">
       <Filter>Main Skeleton\Application</Filter>
@@ -341,13 +317,58 @@
     <ClInclude Include="MisspelledReplaceWithDlg.h">
       <Filter>Dialog GUI</Filter>
     </ClInclude>
+    <ClInclude Include="FileInfoDlg.h">
+      <Filter>Dialog GUI</Filter>
+    </ClInclude>
     <ClInclude Include="EditorView.h">
       <Filter>Main Skeleton\View</Filter>
     </ClInclude>
     <ClInclude Include="ImageView.h">
       <Filter>Main Skeleton\View</Filter>
     </ClInclude>
+    <ClInclude Include="ImageEngine.h">
+      <Filter>Main Skeleton\View</Filter>
+    </ClInclude>
+    <ClInclude Include="MarkdownRenderer.h">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClInclude>
+    <ClInclude Include="MarkdownResource.h">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClInclude>
+    <ClInclude Include="MarkdownPreview.h">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClInclude>
+    <ClInclude Include="TextDiff.h">
+      <Filter>Component GUI\Text Compare</Filter>
+    </ClInclude>
+    <ClInclude Include="TextCompare.h">
+      <Filter>Component GUI\Text Compare</Filter>
+    </ClInclude>
+    <ClInclude Include="TextCompareDoc.h">
+      <Filter>Component GUI\Text Compare</Filter>
+    </ClInclude>
+    <ClInclude Include="TextCompareView.h">
+      <Filter>Component GUI\Text Compare</Filter>
+    </ClInclude>
+    <ClInclude Include="TextCompareDlg.h">
+      <Filter>Component GUI\Text Compare</Filter>
+    </ClInclude>
+    <ClInclude Include="MarkdownDoc.h">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClInclude>
+    <ClInclude Include="MarkdownView.h">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\md4c\md4c.h">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\md4c\entity.h">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClInclude>
     <ClInclude Include="PdfView.h">
+      <Filter>Main Skeleton\View</Filter>
+    </ClInclude>
+    <ClInclude Include="PdfEngine.h">
       <Filter>Main Skeleton\View</Filter>
     </ClInclude>
     <ClInclude Include="RecentCloseFileManager.h">
@@ -362,29 +383,14 @@
     <ClInclude Include="QuickReplace.h">
       <Filter>Dock Windows\Search And Replace Window\Quick Search</Filter>
     </ClInclude>
-    <ClInclude Include="SaveFileWithPassWordDlg.h">
-      <Filter>Dialog GUI</Filter>
-    </ClInclude>
-    <ClInclude Include="ReopenFileWithPasswordDlg.h">
-      <Filter>Dialog GUI</Filter>
-    </ClInclude>
     <ClInclude Include="CWMPEventDispatch.h">
       <Filter>Component GUI\Media</Filter>
     </ClInclude>
     <ClInclude Include="CWMPHost.h">
       <Filter>Component GUI\Media</Filter>
     </ClInclude>
-    <ClInclude Include="GifHandler.h">
-      <Filter>Component GUI\Image Processing</Filter>
-    </ClInclude>
     <ClInclude Include="Editor.h">
       <Filter>Component GUI\Text Editor\Editor</Filter>
-    </ClInclude>
-    <ClInclude Include="NamedPipe.h">
-      <Filter>Command Line</Filter>
-    </ClInclude>
-    <ClInclude Include="Memdc.h">
-      <Filter>Component GUI\Image Processing</Filter>
     </ClInclude>
     <ClInclude Include="MediaDoc.h">
       <Filter>Main Skeleton\Document</Filter>
@@ -419,9 +425,6 @@
     <ClInclude Include="SearchAndReplaceWindow.h">
       <Filter>Dock Windows\Search And Replace Window</Filter>
     </ClInclude>
-    <ClInclude Include="ProjectTempateCreatorDlg.h">
-      <Filter>Dialog GUI</Filter>
-    </ClInclude>
     <ClInclude Include="GuiUtils.h">
       <Filter>Utils</Filter>
     </ClInclude>
@@ -429,6 +432,15 @@
       <Filter>Main Skeleton\Document</Filter>
     </ClInclude>
     <ClInclude Include="HostView.h">
+      <Filter>Main Skeleton\View</Filter>
+    </ClInclude>
+    <ClInclude Include="TerminalCtrl.h">
+      <Filter>Main Skeleton\View</Filter>
+    </ClInclude>
+    <ClInclude Include="TerminalEngine.h">
+      <Filter>Main Skeleton\View</Filter>
+    </ClInclude>
+    <ClInclude Include="TerminalSession.h">
       <Filter>Main Skeleton\View</Filter>
     </ClInclude>
     <ClInclude Include="PathUtil.h">
@@ -440,20 +452,17 @@
     <ClInclude Include="HostManager.h">
       <Filter>Main Skeleton\Application</Filter>
     </ClInclude>
-    <ClInclude Include="TextProgressCtrl.h">
-      <Filter>Dock Windows\Status Bar Window</Filter>
-    </ClInclude>
-    <ClInclude Include="CMemDC.h">
-      <Filter>Dock Windows\Status Bar Window</Filter>
-    </ClInclude>
     <ClInclude Include="FindReplaceTextWorker.h">
       <Filter>Search Engine</Filter>
     </ClInclude>
-    <ClInclude Include="Debugger.h">
-      <Filter>Dock Windows\Build Debug Window\Debugger</Filter>
+    <ClInclude Include="SearchFileText.h">
+      <Filter>Search Engine</Filter>
     </ClInclude>
-    <ClInclude Include="MultiThreadWorker.h">
-      <Filter>Dock Windows\Build Debug Window\IPC</Filter>
+    <ClInclude Include="FileIO.h">
+      <Filter>Search Engine</Filter>
+    </ClInclude>
+    <ClInclude Include="EncodingCatalog.h">
+      <Filter>Search Engine</Filter>
     </ClInclude>
     <ClInclude Include="FindPathWorker.h">
       <Filter>Search Engine</Filter>
@@ -464,29 +473,14 @@
     <ClInclude Include="PathResultWindow.h">
       <Filter>Dock Windows\Search Path Result Window</Filter>
     </ClInclude>
-    <ClInclude Include="VinaTextProgressBar.h">
-      <Filter>Dock Windows\Status Bar Window</Filter>
-    </ClInclude>
-    <ClInclude Include="FileExplorerView.h">
-      <Filter>Main Skeleton\View</Filter>
-    </ClInclude>
-    <ClInclude Include="FileExplorerDoc.h">
-      <Filter>Main Skeleton\Document</Filter>
-    </ClInclude>
     <ClInclude Include="SearchResultWindow.h">
       <Filter>Dock Windows\Search Text Result Window</Filter>
     </ClInclude>
     <ClInclude Include="TextFormatConverter.h">
       <Filter>Component GUI\Text Editor\Editor</Filter>
     </ClInclude>
-    <ClInclude Include="BreakpointWindow.h">
-      <Filter>Dock Windows\Breakpoint Window</Filter>
-    </ClInclude>
     <ClInclude Include="AppAboutDlg.h">
       <Filter>Main Skeleton\Application</Filter>
-    </ClInclude>
-    <ClInclude Include="UnicodeUtils.h">
-      <Filter>Component GUI\Text Editor\Editor</Filter>
     </ClInclude>
     <ClInclude Include="Hpsutils.h">
       <Filter>Component GUI\Text Editor\Editor</Filter>
@@ -497,10 +491,19 @@
     <ClInclude Include="WindowsPrinter.h">
       <Filter>Windows Printer</Filter>
     </ClInclude>
-    <ClInclude Include="CreateNewMultiplePath.h">
-      <Filter>Dialog GUI</Filter>
-    </ClInclude>
     <ClInclude Include="DialogBase.h">
+      <Filter>Dialog GUI\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="ThemeManagerDlg.h">
+      <Filter>Dialog GUI\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="NativeMenuTheme.h">
+      <Filter>Dialog GUI\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="AppTheme.h">
+      <Filter>Dialog GUI\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="DialogTheme.h">
       <Filter>Dialog GUI\Base</Filter>
     </ClInclude>
     <ClInclude Include="uchardet\CharDistribution.h">
@@ -584,92 +587,8 @@
     <ClInclude Include="EditorLexerLight.h">
       <Filter>Component GUI\Text Editor\Editor</Filter>
     </ClInclude>
-    <ClInclude Include="VinaTextSettingDlg.h">
-      <Filter>Settings</Filter>
-    </ClInclude>
     <ClInclude Include="QuickGotoLine.h">
       <Filter>Dock Windows\Search And Replace Window\Quick Search</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\ArobatActiveX\AdobeAcrobatWrapper.h">
-      <Filter>Component GUI\PDF Viewer\Arobat Reader</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderDocumentView.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderView</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderDocument.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderView</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderDocumentPage.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderView</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderDocumentPane.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderView</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderBlank.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderBlankPane.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderDataSource.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderDebug.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderGlobals.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderLibrary.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderResource.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderSupport.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderStatusPane.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderToolbar</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderToolbarEdit.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderToolbar</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderToolbarItem.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderToolbar</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderToolbarPane.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderToolbar</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderToolbarText.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderToolbar</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderAction.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderSupport</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderDestination.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderSupport</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderGeometry.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderSupport</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderPageCache.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderSupport</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderSelection.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderSupport</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\UXReaderTemplates.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderSupport</Filter>
-    </ClInclude>
-    <ClInclude Include="pdf\UXReader\common.h">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderInclude</Filter>
-    </ClInclude>
-    <ClInclude Include="WebHandler.h">
-      <Filter>Internet</Filter>
-    </ClInclude>
-    <ClInclude Include="TemplateCreator.h">
-      <Filter>Component GUI\Text Editor\Template File</Filter>
     </ClInclude>
     <ClInclude Include="ComboboxRegexHelper.h">
       <Filter>Dock Windows\Search And Replace Window</Filter>
@@ -677,41 +596,11 @@
     <ClInclude Include="UserExtension.h">
       <Filter>User Extension</Filter>
     </ClInclude>
-    <ClInclude Include="ProgrammingSettingDlg.h">
-      <Filter>Settings</Filter>
-    </ClInclude>
-    <ClInclude Include="GeneralSettingDlg.h">
-      <Filter>Settings</Filter>
-    </ClInclude>
-    <ClInclude Include="ExplorerSettingDlg.h">
-      <Filter>Settings</Filter>
-    </ClInclude>
-    <ClInclude Include="EditorSettingDlg.h">
-      <Filter>Settings</Filter>
+    <ClInclude Include="UserExtensionsDlg.h">
+      <Filter>User Extension</Filter>
     </ClInclude>
     <ClInclude Include="Singleton.h">
       <Filter>Global Header</Filter>
-    </ClInclude>
-    <ClInclude Include="LocalizationDatabase.h">
-      <Filter>Component GUI\Localization</Filter>
-    </ClInclude>
-    <ClInclude Include="LocalizationHandler.h">
-      <Filter>Component GUI\Localization</Filter>
-    </ClInclude>
-    <ClInclude Include="DiffEngine.h">
-      <Filter>Diff Engine</Filter>
-    </ClInclude>
-    <ClInclude Include="FilePartition.h">
-      <Filter>Diff Engine</Filter>
-    </ClInclude>
-    <ClInclude Include="PathComparatorDlg.h">
-      <Filter>Diff Engine</Filter>
-    </ClInclude>
-    <ClInclude Include="WebDoc.h">
-      <Filter>Main Skeleton\Document</Filter>
-    </ClInclude>
-    <ClInclude Include="WebView.h">
-      <Filter>Main Skeleton\View</Filter>
     </ClInclude>
     <ClInclude Include="ComboboxMultiLine.h">
       <Filter>Component GUI\MFC GUI</Filter>
@@ -742,10 +631,10 @@
     <ClCompile Include="FileExplorerDlg.cpp">
       <Filter>Dock Windows\File Explorer Window</Filter>
     </ClCompile>
-    <ClCompile Include="ProgramStatusBarEx.cpp">
-      <Filter>Dock Windows\Status Bar Window</Filter>
-    </ClCompile>
     <ClCompile Include="FindDlg.cpp">
+      <Filter>Dock Windows\Search And Replace Window</Filter>
+    </ClCompile>
+    <ClCompile Include="SearchProgressDlg.cpp">
       <Filter>Dock Windows\Search And Replace Window</Filter>
     </ClCompile>
     <ClCompile Include="ReplaceDlg.cpp">
@@ -754,41 +643,29 @@
     <ClCompile Include="DockPaneBase.cpp">
       <Filter>Dock Windows\Base Window</Filter>
     </ClCompile>
-    <ClCompile Include="GotoDlg.cpp">
-      <Filter>Dock Windows\Search And Replace Window</Filter>
-    </ClCompile>
     <ClCompile Include="SearchAndReplaceDlg.cpp">
       <Filter>Dock Windows\Search And Replace Window</Filter>
     </ClCompile>
     <ClCompile Include="ShellContextMenu.cpp">
       <Filter>Dock Windows\File Explorer Window</Filter>
     </ClCompile>
-    <ClCompile Include="tinyXml\tinystr.cpp">
-      <Filter>TinyXml</Filter>
-    </ClCompile>
-    <ClCompile Include="tinyXml\tinyxml.cpp">
-      <Filter>TinyXml</Filter>
-    </ClCompile>
-    <ClCompile Include="tinyXml\tinyxmlerror.cpp">
-      <Filter>TinyXml</Filter>
-    </ClCompile>
-    <ClCompile Include="tinyXml\tinyxmlparser.cpp">
-      <Filter>TinyXml</Filter>
-    </ClCompile>
     <ClCompile Include="CommandLine.cpp">
       <Filter>Command Line</Filter>
     </ClCompile>
-    <ClCompile Include="MessageWindow.cpp">
-      <Filter>Dock Windows\Message Window</Filter>
+    <ClCompile Include="Log.cpp">
+      <Filter>Messaging</Filter>
     </ClCompile>
-    <ClCompile Include="BuildWindow.cpp">
-      <Filter>Dock Windows\Build Debug Window</Filter>
+    <ClCompile Include="Messages.cpp">
+      <Filter>Messaging</Filter>
+    </ClCompile>
+    <ClCompile Include="MainStatusBar.cpp">
+      <Filter>Main Skeleton\Frame UI</Filter>
+    </ClCompile>
+    <ClCompile Include="MessageWindow.cpp">
+      <Filter>Dock Windows\Output</Filter>
     </ClCompile>
     <ClCompile Include="StringHelper.cpp">
       <Filter>Utils</Filter>
-    </ClCompile>
-    <ClCompile Include="SetDeleteFileByExtDlg.cpp">
-      <Filter>Dialog GUI</Filter>
     </ClCompile>
     <ClCompile Include="SetBookmarkPathDlg.cpp">
       <Filter>Dialog GUI</Filter>
@@ -817,16 +694,7 @@
     <ClCompile Include="InsertAfterWordInLineDlg.cpp">
       <Filter>Dialog GUI</Filter>
     </ClCompile>
-    <ClCompile Include="BracketOutLineDlg.cpp">
-      <Filter>Dock Windows\Search And Replace Window</Filter>
-    </ClCompile>
     <ClCompile Include="RAIIUtils.cpp">
-      <Filter>Utils</Filter>
-    </ClCompile>
-    <ClCompile Include="Cryptography.cpp">
-      <Filter>Component GUI\Text Editor\File IO</Filter>
-    </ClCompile>
-    <ClCompile Include="SystemInfo.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
     <ClCompile Include="CodePageMFC.cpp">
@@ -834,9 +702,6 @@
     </ClCompile>
     <ClCompile Include="CodePageMFCDlg.cpp">
       <Filter>Code Page</Filter>
-    </ClCompile>
-    <ClCompile Include="Compiler.cpp">
-      <Filter>Dock Windows\Build Debug Window\Compiler</Filter>
     </ClCompile>
     <ClCompile Include="FileUtil.cpp">
       <Filter>Utils</Filter>
@@ -871,11 +736,20 @@
     <ClCompile Include="AppSettings.cpp">
       <Filter>Settings</Filter>
     </ClCompile>
+    <ClCompile Include="SessionSnapshot.cpp">
+      <Filter>Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="CrashReporting.cpp">
+      <Filter>Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="crash\CrashCore.cpp">
+      <Filter>Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="crash\CrashpadGlue.cpp">
+      <Filter>Settings</Filter>
+    </ClCompile>
     <ClCompile Include="VinaTextApp.cpp">
       <Filter>Main Skeleton\Application</Filter>
-    </ClCompile>
-    <ClCompile Include="GammaDlg.cpp">
-      <Filter>Dialog GUI</Filter>
     </ClCompile>
     <ClCompile Include="MultiDocTemplateEx.cpp">
       <Filter>Main Skeleton\Application</Filter>
@@ -889,13 +763,79 @@
     <ClCompile Include="MisspelledReplaceWithDlg.cpp">
       <Filter>Dialog GUI</Filter>
     </ClCompile>
+    <ClCompile Include="FileInfoDlg.cpp">
+      <Filter>Dialog GUI</Filter>
+    </ClCompile>
     <ClCompile Include="EditorView.cpp">
+      <Filter>Main Skeleton\View</Filter>
+    </ClCompile>
+    <ClCompile Include="SyntaxConfigDlg.cpp">
+      <Filter>Main Skeleton\View</Filter>
+    </ClCompile>
+    <ClCompile Include="LanguageModeDlg.cpp">
+      <Filter>Main Skeleton\View</Filter>
+    </ClCompile>
+    <ClCompile Include="IconManager.cpp">
+      <Filter>Icons</Filter>
+    </ClCompile>
+    <ClCompile Include="VisualManagerModern.cpp">
+      <Filter>Icons</Filter>
+    </ClCompile>
+    <ClCompile Include="SyntaxEngine.cpp">
+      <Filter>Main Skeleton\View</Filter>
+    </ClCompile>
+    <ClCompile Include="EditorViewSelection.cpp">
       <Filter>Main Skeleton\View</Filter>
     </ClCompile>
     <ClCompile Include="ImageView.cpp">
       <Filter>Main Skeleton\View</Filter>
     </ClCompile>
+    <ClCompile Include="ImageViewParts.cpp">
+      <Filter>Main Skeleton\View</Filter>
+    </ClCompile>
+    <ClCompile Include="ImageEngine.cpp">
+      <Filter>Main Skeleton\View</Filter>
+    </ClCompile>
+    <ClCompile Include="TextDiff.cpp">
+      <Filter>Component GUI\Text Compare</Filter>
+    </ClCompile>
+    <ClCompile Include="TextCompare.cpp">
+      <Filter>Component GUI\Text Compare</Filter>
+    </ClCompile>
+    <ClCompile Include="TextCompareDoc.cpp">
+      <Filter>Component GUI\Text Compare</Filter>
+    </ClCompile>
+    <ClCompile Include="TextCompareView.cpp">
+      <Filter>Component GUI\Text Compare</Filter>
+    </ClCompile>
+    <ClCompile Include="TextCompareDlg.cpp">
+      <Filter>Component GUI\Text Compare</Filter>
+    </ClCompile>
+    <ClCompile Include="MarkdownDoc.cpp">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClCompile>
+    <ClCompile Include="MarkdownView.cpp">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClCompile>
+    <ClCompile Include="MarkdownPreview.cpp">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClCompile>
+    <ClCompile Include="MarkdownRenderer.cpp">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClCompile>
+    <ClCompile Include="MarkdownResource.cpp">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClCompile>
+    <ClCompile Include="..\include\md4c\md4c.c">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClCompile>
+    <ClCompile Include="..\include\md4c\entity.c">
+      <Filter>Component GUI\Markdown Preview</Filter>
+    </ClCompile>
     <ClCompile Include="PdfView.cpp">
+      <Filter>Main Skeleton\View</Filter>
+    </ClCompile>
+    <ClCompile Include="PdfEngine.cpp">
       <Filter>Main Skeleton\View</Filter>
     </ClCompile>
     <ClCompile Include="RecentCloseFileManager.cpp">
@@ -910,20 +850,11 @@
     <ClCompile Include="QuickReplace.cpp">
       <Filter>Dock Windows\Search And Replace Window\Quick Search</Filter>
     </ClCompile>
-    <ClCompile Include="ReopenFileWithPasswordDlg.cpp">
-      <Filter>Dialog GUI</Filter>
-    </ClCompile>
-    <ClCompile Include="SaveFileWithPassWordDlg.cpp">
-      <Filter>Dialog GUI</Filter>
-    </ClCompile>
     <ClCompile Include="CWMPEventDispatch.cpp">
       <Filter>Component GUI\Media</Filter>
     </ClCompile>
     <ClCompile Include="CWMPHost.cpp">
       <Filter>Component GUI\Media</Filter>
-    </ClCompile>
-    <ClCompile Include="GifHandler.cpp">
-      <Filter>Component GUI\Image Processing</Filter>
     </ClCompile>
     <ClCompile Include="Editor.cpp">
       <Filter>Component GUI\Text Editor\Editor</Filter>
@@ -958,9 +889,6 @@
     <ClCompile Include="SearchAndReplaceWindow.cpp">
       <Filter>Dock Windows\Search And Replace Window</Filter>
     </ClCompile>
-    <ClCompile Include="ProjectTempateCreatorDlg.cpp">
-      <Filter>Dialog GUI</Filter>
-    </ClCompile>
     <ClCompile Include="GuiUtils.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
@@ -968,6 +896,18 @@
       <Filter>Main Skeleton\Document</Filter>
     </ClCompile>
     <ClCompile Include="HostView.cpp">
+      <Filter>Main Skeleton\View</Filter>
+    </ClCompile>
+    <ClCompile Include="TerminalCtrl.cpp">
+      <Filter>Main Skeleton\View</Filter>
+    </ClCompile>
+    <ClCompile Include="TerminalEngine.cpp">
+      <Filter>Main Skeleton\View</Filter>
+    </ClCompile>
+    <ClCompile Include="TerminalScreen.cpp">
+      <Filter>Main Skeleton\View</Filter>
+    </ClCompile>
+    <ClCompile Include="TerminalSession.cpp">
       <Filter>Main Skeleton\View</Filter>
     </ClCompile>
     <ClCompile Include="PathUtil.cpp">
@@ -982,17 +922,17 @@
     <ClCompile Include="STLHelper.h">
       <Filter>Global Header</Filter>
     </ClCompile>
-    <ClCompile Include="TextProgressCtrl.cpp">
-      <Filter>Dock Windows\Status Bar Window</Filter>
-    </ClCompile>
     <ClCompile Include="FindReplaceTextWorker.cpp">
       <Filter>Search Engine</Filter>
     </ClCompile>
-    <ClCompile Include="Debugger.cpp">
-      <Filter>Dock Windows\Build Debug Window\Debugger</Filter>
+    <ClCompile Include="SearchFileText.cpp">
+      <Filter>Search Engine</Filter>
     </ClCompile>
-    <ClCompile Include="MultiThreadWorker.cpp">
-      <Filter>Dock Windows\Build Debug Window\IPC</Filter>
+    <ClCompile Include="FileIO.cpp">
+      <Filter>Search Engine</Filter>
+    </ClCompile>
+    <ClCompile Include="EncodingCatalog.cpp">
+      <Filter>Search Engine</Filter>
     </ClCompile>
     <ClCompile Include="FindPathWorker.cpp">
       <Filter>Search Engine</Filter>
@@ -1003,26 +943,14 @@
     <ClCompile Include="PathResultWindow.cpp">
       <Filter>Dock Windows\Search Path Result Window</Filter>
     </ClCompile>
-    <ClCompile Include="VinaTextProgressBar.cpp">
-      <Filter>Dock Windows\Status Bar Window</Filter>
-    </ClCompile>
-    <ClCompile Include="FileExplorerDoc.cpp">
-      <Filter>Main Skeleton\Document</Filter>
-    </ClCompile>
     <ClCompile Include="SearchResultWindow.cpp">
       <Filter>Dock Windows\Search Text Result Window</Filter>
     </ClCompile>
     <ClCompile Include="TextFormatConverter.cpp">
       <Filter>Component GUI\Text Editor\Editor</Filter>
     </ClCompile>
-    <ClCompile Include="BreakpointWindow.cpp">
-      <Filter>Dock Windows\Breakpoint Window</Filter>
-    </ClCompile>
     <ClCompile Include="AppAboutDlg.cpp">
       <Filter>Main Skeleton\Application</Filter>
-    </ClCompile>
-    <ClCompile Include="UnicodeUtils.cpp">
-      <Filter>Component GUI\Text Editor\Editor</Filter>
     </ClCompile>
     <ClCompile Include="Hpslib.cpp">
       <Filter>Component GUI\Text Editor\Editor</Filter>
@@ -1033,10 +961,34 @@
     <ClCompile Include="WindowsPrinter.cpp">
       <Filter>Windows Printer</Filter>
     </ClCompile>
-    <ClCompile Include="CreateNewMultiplePath.cpp">
-      <Filter>Dialog GUI</Filter>
-    </ClCompile>
     <ClCompile Include="DialogBase.cpp">
+      <Filter>Dialog GUI\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="ThemeManagerDlg.cpp">
+      <Filter>Dialog GUI\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="NativeMenuTheme.cpp">
+      <Filter>Dialog GUI\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="MinimapLayout.cpp">
+      <Filter>Component GUI\Text Editor\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="ThemedTabCtrl.cpp">
+      <Filter>Component GUI\MFC GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="ExplorerHoverCard.cpp">
+      <Filter>Component GUI\MFC GUI</Filter>
+    </ClCompile>
+    <ClCompile Include="MinimapWnd.cpp">
+      <Filter>Component GUI\Text Editor\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="AppThemeCore.cpp">
+      <Filter>Dialog GUI\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="AppTheme.cpp">
+      <Filter>Dialog GUI\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="DialogTheme.cpp">
       <Filter>Dialog GUI\Base</Filter>
     </ClCompile>
     <ClCompile Include="uchardet\CharDistribution.cpp">
@@ -1117,98 +1069,14 @@
     <ClCompile Include="uchardet\uchardet.cpp">
       <Filter>Component GUI\Text Editor\Unicode Mozilla</Filter>
     </ClCompile>
-    <ClCompile Include="FileExplorerView.cpp">
-      <Filter>Main Skeleton\View</Filter>
-    </ClCompile>
     <ClCompile Include="EditorLexerDark.cpp">
       <Filter>Component GUI\Text Editor\Editor</Filter>
     </ClCompile>
     <ClCompile Include="EditorLexerLight.cpp">
       <Filter>Component GUI\Text Editor\Editor</Filter>
     </ClCompile>
-    <ClCompile Include="VinaTextSettingDlg.cpp">
-      <Filter>Settings</Filter>
-    </ClCompile>
     <ClCompile Include="QuickGotoLine.cpp">
       <Filter>Dock Windows\Search And Replace Window\Quick Search</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\ArobatActiveX\AdobeAcrobatWrapper.cpp">
-      <Filter>Component GUI\PDF Viewer\Arobat Reader</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderDocument.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderView</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderDocumentView.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderView</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderDocumentPane.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderView</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderDocumentPage.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderView</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderBlankPane.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderDataSource.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderDebug.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderGlobals.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderLibrary.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderResource.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderSupport.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderLibrary</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderStatusPane.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderToolbar</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderToolbarEdit.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderToolbar</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderToolbarItem.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderToolbar</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderToolbarPane.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderToolbar</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderToolbarText.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderToolbar</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderAction.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderSupport</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderDestination.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderSupport</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderGeometry.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderSupport</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderPageCache.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderSupport</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderSelection.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderSupport</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\UXReaderTemplates.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderSupport</Filter>
-    </ClCompile>
-    <ClCompile Include="pdf\UXReader\common.cpp">
-      <Filter>Component GUI\PDF Viewer\PDFium\UXReaderInclude</Filter>
-    </ClCompile>
-    <ClCompile Include="WebHandler.cpp">
-      <Filter>Internet</Filter>
-    </ClCompile>
-    <ClCompile Include="TemplateCreator.cpp">
-      <Filter>Component GUI\Text Editor\Template File</Filter>
     </ClCompile>
     <ClCompile Include="ComboboxRegexHelper.cpp">
       <Filter>Dock Windows\Search And Replace Window</Filter>
@@ -1216,41 +1084,11 @@
     <ClCompile Include="UserExtension.cpp">
       <Filter>User Extension</Filter>
     </ClCompile>
-    <ClCompile Include="EditorSettingDlg.cpp">
-      <Filter>Settings</Filter>
-    </ClCompile>
-    <ClCompile Include="ExplorerSettingDlg.cpp">
-      <Filter>Settings</Filter>
-    </ClCompile>
-    <ClCompile Include="GeneralSettingDlg.cpp">
-      <Filter>Settings</Filter>
-    </ClCompile>
-    <ClCompile Include="ProgrammingSettingDlg.cpp">
-      <Filter>Settings</Filter>
+    <ClCompile Include="UserExtensionsDlg.cpp">
+      <Filter>User Extension</Filter>
     </ClCompile>
     <ClCompile Include="stdafx.cpp">
       <Filter>Global Header</Filter>
-    </ClCompile>
-    <ClCompile Include="LocalizationDatabase.cpp">
-      <Filter>Component GUI\Localization</Filter>
-    </ClCompile>
-    <ClCompile Include="LocalizationHandler.cpp">
-      <Filter>Component GUI\Localization</Filter>
-    </ClCompile>
-    <ClCompile Include="DiffEngine.cpp">
-      <Filter>Diff Engine</Filter>
-    </ClCompile>
-    <ClCompile Include="FilePartition.cpp">
-      <Filter>Diff Engine</Filter>
-    </ClCompile>
-    <ClCompile Include="PathComparatorDlg.cpp">
-      <Filter>Diff Engine</Filter>
-    </ClCompile>
-    <ClCompile Include="WebDoc.cpp">
-      <Filter>Main Skeleton\Document</Filter>
-    </ClCompile>
-    <ClCompile Include="WebView.cpp">
-      <Filter>Main Skeleton\View</Filter>
     </ClCompile>
     <ClCompile Include="ComboboxMultiLine.cpp">
       <Filter>Component GUI\MFC GUI</Filter>
@@ -1277,180 +1115,6 @@
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <Image Include="UserImages.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\Toolbar.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\Toolbar256.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\..\..\..\..\Downloads\Matiasam-Ios7-Style-Notes.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\..\..\..\..\Downloads\3xhumed-Mega-Games-Pack-40-Starcraft-2-Editor-2.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\..\..\..\..\Downloads\Designcontest-Ecommerce-Business-Notes.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\app.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\doc.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\explorer.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\log.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\Toolbar24.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\ToolbarBreakPoint24.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\ToolbarBuild24.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\explorerwindow.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\logwindow.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\searchwindow.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\search.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\replace.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\goto.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\ToolbarBreakPoint.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\ToolbarBuild.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\Insert.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\menu_img.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\menu256.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\Toolbar1.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\Toolbar2.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\docreadonly.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\searchresultwindow.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\build.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\brackets_outline.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\Debugger.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\Debugger24.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\Explorertoolbar16.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\Explorertoolbar24.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\Folder.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\autocomplete.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\editor.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\image.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\pdf.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\media.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\host.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\buildwindow.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\bookmarkwindow.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\terminal.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\msinternet.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\mspaint.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\msppt.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\msexcel.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\msword.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\googlechrome.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\mozillafirefox.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\fileresultwindow.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\fileexplorer.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\breakpointwindow.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\textreferencewindow.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\settingtab.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\VinaText.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="res\VinaTextDoc.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
     <Image Include="..\res\app.ico">
       <Filter>Resource Files</Filter>
     </Image>
@@ -1469,31 +1133,7 @@
     <Image Include="..\res\host.ico">
       <Filter>Resource Files</Filter>
     </Image>
-    <Image Include="..\res\fileexplorer.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
     <Image Include="..\res\terminal.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\msinternet.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\googlechrome.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\mozillafirefox.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\mspaint.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\msppt.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\msexcel.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\msword.ico">
       <Filter>Resource Files</Filter>
     </Image>
     <Image Include="..\res\docreadonly.ico">
@@ -1511,9 +1151,6 @@
     <Image Include="..\res\searchresultwindow.ico">
       <Filter>Resource Files</Filter>
     </Image>
-    <Image Include="..\res\buildwindow.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
     <Image Include="..\res\bookmarkwindow.ico">
       <Filter>Resource Files</Filter>
     </Image>
@@ -1526,62 +1163,17 @@
     <Image Include="..\res\replace.ico">
       <Filter>Resource Files</Filter>
     </Image>
-    <Image Include="..\res\goto.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\brackets_outline.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
     <Image Include="..\res\autocomplete.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\breakpointwindow.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\settingtab.ico">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\Toolbar.bmp">
       <Filter>Resource Files</Filter>
     </Image>
     <Image Include="..\res\Toolbar24.bmp">
       <Filter>Resource Files</Filter>
     </Image>
-    <Image Include="..\res\Debugger.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\Debugger24.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\Explorertoolbar16.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
     <Image Include="..\res\Explorertoolbar24.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\Folder.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\functionmap.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-    <Image Include="..\res\web.ico">
       <Filter>Resource Files</Filter>
     </Image>
   </ItemGroup>
   <ItemGroup>
-    <None Include="res\tfdropcopy.cur">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="res\tfnodropcopy.cur">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="res\tfnodropmove.cur">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="VinaText.rgs">
-      <Filter>Resource Files</Filter>
-    </None>
     <None Include="Hpslib.hr">
       <Filter>Component GUI\Text Editor\Editor</Filter>
     </None>
@@ -1601,9 +1193,6 @@
       <Filter>Component GUI\Text Editor\Unicode Mozilla</Filter>
     </None>
     <None Include="VinaText.aps" />
-    <None Include="res\VinaText.rc2">
-      <Filter>Resource Files</Filter>
-    </None>
     <None Include="..\res\tfdropcopy.cur">
       <Filter>Resource Files</Filter>
     </None>
@@ -1613,8 +1202,5 @@
     <None Include="..\res\tfnodropmove.cur">
       <Filter>Resource Files</Filter>
     </None>
-  </ItemGroup>
-  <ItemGroup>
-    <Midl Include="VinaText.idl" />
   </ItemGroup>
 </Project>

@@ -40,6 +40,10 @@ namespace BasicColors
 namespace AppUtils
 {
 	CString ColorToRGBCString(COLORREF color);
+	// the clipboard, waiting while another program (clipboard history, a clipboard manager, Remote Desktop) has it
+	// open: OpenClipboardPatiently leaves it open on success (close it), WaitForClipboard only checks it can be opened
+	bool OpenClipboardPatiently(HWND hOwner, DWORD dwTimeoutMs = 500);
+	bool WaitForClipboard(HWND hOwner, DWORD dwTimeoutMs = 500);
 	COLORREF RGBCStringToColor(const CString& strRGBColor);
 	CString IntToCString(int n);
 	CString FloatToCString(float f);
@@ -82,7 +86,6 @@ namespace AppUtils
 	void CloseAllDocument();
 	CDocument* GetNextPreviewDocument(PREVIEW_TYPE type);
 	CDocument* GetExistedDocument(CString strFile);
-	CDocument* GetExistedWebDocument(const CString& strTitle);
 	CDocument* GetDocumentFromTitle(const CString & strTitle);
 	CDocument* CreateDocumentFromFile(const CString & strFile);
 	CDocument* CreateNewPreviewDocument(const CString & strFile);
@@ -97,8 +100,7 @@ namespace AppUtils
 	void CloseAllDocumentButThis(CView * pActiveView);
 	BOOL CanCloseAllDocumentLeft(CView * pActiveView);
 	BOOL CanCloseAllDocumentRight(CView * pActiveView);
-	void SaveAllModifiedDocuments(BOOL bIsClosingApp = FALSE);
-	void BackupAllModifiedDocuments(BOOL bIsClosingApp = FALSE);
+	BOOL SaveAllModifiedDocuments(BOOL bIsClosingApp = FALSE); // TRUE when no document is left modified
 	int GetModifiedDocumentCount();
 	std::vector<CDocument*> GetAllDocuments();
 	std::vector<CDocument*> GetAllDocumentTypes(DOCUMENT_TYPE type);
@@ -119,7 +121,6 @@ namespace AppUtils
 	std::vector<long> GetNumberListFromCString(char * str);
 	BOOL IsXMLWhitespace(int ch);
 	CString GetLanguageStringName(VINATEXT_SUPPORTED_LANGUAGE language);
-	BOOL IsLanguageSupportDebugger(VINATEXT_SUPPORTED_LANGUAGE language);
 	BOOL IsLanguageSupportErrorAnnotation(VINATEXT_SUPPORTED_LANGUAGE language);
 	BOOL IsLanguageSupportLexer(VINATEXT_SUPPORTED_LANGUAGE language);
 	std::vector<std::string> SplitterStdString(const std::string & str, const std::string & delimiter);
@@ -137,39 +138,16 @@ namespace AppUtils
 	void ToTitleCase(std::wstring& str);
 	void ToInvertCase(std::wstring& str);
 	void ToRandomCase(std::wstring& str);
-	BOOL TinyXML2Format(const CString& strFile);
 	void CreateNewEditorWithText(const CString & strTitle, const CString & strText);
 	CString GetFileTypeByExtension(const CString& strFileExt);
 	CString GetFileFormatDescription(const CString& strFileExt);
-	void UpdateSettingsForVinatext();
+	void UpdateSettingsForVinatext(BOOL bKeepIndentation = FALSE);
+	void UpdatePanesForSettings();
 }
 
 //////////////////////////////////
 // GLOBAL API 
-// DO NOT CALL BELOW LOG FUNCTIONS IN FOR LOOP!!!
-
-void LOG_MESSAGE(LOG_TARGET target, LPCTSTR lpszMsg, COLORREF color);
-
-void LOG_OUTPUT_MESSAGE_LAST_ERROR();
-
-void LOG_OUTPUT_MESSAGE_COLOR(LPCTSTR lpszMsg, COLORREF color = IS_LIGHT_THEME ? BasicColors::black : BasicColors::white);
-
-void LOG_OUTPUT_MESSAGE_FORMAT(const TCHAR * Fmt, ...);
-
-void LOG_OUTPUT_MESSAGE_WITH_TIME(LPCTSTR lpszMsg, COLORREF color = IS_LIGHT_THEME ? BasicColors::black : BasicColors::white);
-
-void LOG_BUILD_MESSAGE_COLOR(LPCTSTR lpszMsg, COLORREF color = IS_LIGHT_THEME ? BasicColors::black : BasicColors::white);
-
-void LOG_BUILD_MESSAGE_FORMAT(const TCHAR * Fmt, ...);
-
-// only use when log 1 time, for multi message use LOG_OUTPUT_MESSAGE
-void LOG_OUTPUT_MESSAGE_ACTIVE_PANE(LPCTSTR lpszMsg, COLORREF color = IS_LIGHT_THEME ? BasicColors::black : BasicColors::white);
-
-// only use when log 1 time, for multi message use LOG_BUILD_MESSAGE
-void LOG_BUILD_MESSAGE_ACTIVE_PANE(LPCTSTR lpszMsg, COLORREF color = IS_LIGHT_THEME ? BasicColors::black : BasicColors::white);
-
-// use for worker thread
-void LOG_MESSAGE_FROM_THREAD(LOG_TARGET target, CMainFrame* pFrame, LPCTSTR lpszMsg, COLORREF color = IS_LIGHT_THEME ? BasicColors::black : BasicColors::white, CDocument* pDoc = NULL);
+// Logging: Log.h (Log::Write). Messages shown to the user: Messages.h (Msg::Show / Msg::Notify).
 
 // Docking Window and Frames update
 inline void UPDATE_MAIN_FRAME(UINT uiTarget, UINT uiHint, CDocument* pDoc = NULL)
@@ -185,7 +163,5 @@ inline void UPDATE_ALL_VIEWS(UINT uiTarget, UINT uiHint, CDocument* pDoc = NULL)
 }
 
 // helper message box
-int AfxMessageBoxFormat(int MB_ICON, const TCHAR * Fmt, ...);
-
 // helper CString format
 CString AfxCStringFormat(const TCHAR * Fmt, ...);

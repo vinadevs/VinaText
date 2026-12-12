@@ -7,9 +7,11 @@
 #*******************************************************************************/
 
 #pragma once
+#include "DialogBase.h"
 
 #include "QuickReplace.h"
 #include "QuickSearch.h"
+#include "ThemedTabCtrl.h"
 
 // CQuickSearchDialog dialog
 
@@ -17,7 +19,7 @@
 
 class CEditorView;
 
-class CQuickSearchDialog : public CDialogEx
+class CQuickSearchDialog : public CDlgBase
 {
 	DECLARE_DYNAMIC(CQuickSearchDialog)
 
@@ -55,12 +57,14 @@ private:
 	DECLARE_MESSAGE_MAP()
 
 	CRect m_SaveRect;
+	CRect TabPageRect();
+	void PlaceCloseButton();   // the X: a square inside the tab strip, at its right end
 	CImageList *m_pImglist;
 	CFont *m_pFont;
 	CWnd* m_pCurrentTabShow;
 	TABACTIVE m_uiActiveTab;
 	CEditorView* m_pEditorView;
-	CTabCtrl m_CTabCtrl;
+	CThemedTabCtrl m_CTabCtrl;   // tabs drawn in the theme colors
 	CQuickReplace m_FindAndReplaceDlg;
 	CQuickSearch m_FindDlg;
 };

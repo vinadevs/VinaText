@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Log.h"
 #include <bitset>
 #include "TextFormatConverter.h"
 #include "AppUtil.h"
@@ -47,7 +48,7 @@ static unsigned int pos_of_char(const unsigned char chr) {
 		// 2020-10-23: Throw std::exception rather than const char*
 		//(Pablo Martin-Gomez, https://github.com/Bouska)
 		//
-		LOG_OUTPUT_MESSAGE_COLOR(_T("> [Base64 Converter] Input text is not valid base64-encoded data."), BasicColors::orange); return 0;
+		Log::Write(Log::Level::Info, Log::Component::Tools, _T("The input text is not valid Base64 data.")); return 0;
 }
 
 static std::string insert_linebreaks(std::string str, size_t distance) {

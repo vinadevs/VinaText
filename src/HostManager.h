@@ -14,7 +14,6 @@ namespace HostManager
 	{
 		TERMINAL_CMD,
 		TERMINAL_POWERSHELL,
-		FILE_EXPLORER,
 		TERMINAL_WSL,
 	};
 
@@ -31,6 +30,7 @@ namespace HostManager
 		CString m_strAppPathToHost;
 		CString m_strAppArguments;
 		CString m_strClassAppName;
+		CString m_strWorkingDir; // the folder the shell starts in
 		BOOL m_bRemoveTitleBarWindow;
 		BOOL m_bSilentStartup;
 		BOOL m_bOpenFileMode;

@@ -67,7 +67,9 @@ public:
 		if (m_pCtrl)
 		{
 			m_pCtrl->SetRedraw(TRUE);
-			m_pCtrl->Invalidate();
+			// the window and everything inside it: controls moved while drawing was off were never marked for
+			// repainting, and kept stale pixels on screen (the File Explorer panel after resizing it)
+			m_pCtrl->RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
 		}
 	}
 private:

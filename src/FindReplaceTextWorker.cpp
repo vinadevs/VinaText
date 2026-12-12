@@ -7,39 +7,14 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
+#include "Log.h"
 #include "FindReplaceTextWorker.h"
 #include "AppUtil.h"
 #include "PathUtil.h"
 #include "OSUtil.h"
 #include "EditorDoc.h"
 #include "Editor.h"
-
-constexpr int InitialProgress = 0;
-
-void CFindTextWorker::SetTargetSearchFolder(const CString & strPath)
-{
-	m_strTargetSearchPath = strPath;
-}
-
-void CFindTextWorker::SetSearchWhat(const CString & strSearchWhat)
-{
-	m_strSearchWhat = strSearchWhat;
-}
-
-void CFindTextWorker::SetSearchOptions(int nSearchOptions)
-{
-	m_nSearchOptions = nSearchOptions;
-}
-
-void CFindTextWorker::SetIncludeSubFolder(BOOL bIncludeSubFolder)
-{
-	m_bIncludeSubFolder = bIncludeSubFolder;
-}
-
-void CFindTextWorker::SetParentWindow(CWnd* pWndParent)
-{
-	m_pWndParent = pWndParent;
-}
 
 BOOL CFindTextWorker::SearchForwardOnEditor(CEditorCtrl* pEditor, const CString& strSearchWhat, unsigned int nSearchOptions, BOOL bHideMessageBox)
 {
@@ -55,7 +30,7 @@ BOOL CFindTextWorker::SearchForwardOnEditor(CEditorCtrl* pEditor, const CString&
 			pEditor->GotoPosition(nCurPos);
 			if (!bHideMessageBox)
 			{
-				::MessageBox(AfxGetMainWnd()->m_hWnd, AfxCStringFormat(_T("Word not found: %s"), strSearchWhat), _T("Search Text"), MB_ICONINFORMATION);
+				Msg::Show("Search.NoResults", { { L"text", strSearchWhat } });
 				return FALSE;
 			}
 		}
@@ -79,13 +54,64 @@ BOOL CFindTextWorker::SearchBackwardOnEditor(CEditorCtrl* pEditor, const CString
 			pEditor->GotoPosition(nCurPos);
 			if (!bHideMessageBox)
 			{
-				::MessageBox(AfxGetMainWnd()->m_hWnd, AfxCStringFormat(_T("Word not found: %s"), strSearchWhat), _T("Search Text"), MB_ICONINFORMATION);
+				Msg::Show("Search.NoResults", { { L"text", strSearchWhat } });
 				return FALSE;
 			}
 		}
 	}
 	return TRUE;
 }
+
+// ---------------------------------------------------------------------------------------------------------
+// shared by the folder workers
+
+CString CFolderTextWorker::GetCurrentPath() const
+{
+	CSingleLock lock(&m_csPath, TRUE);
+	return CString(m_strCurrentPath.GetString()); // deep copy: never share the buffer across threads
+}
+
+void CFolderTextWorker::SetCurrentPath(const CString& strPath)
+{
+	CSingleLock lock(&m_csPath, TRUE);
+	m_strCurrentPath = CString(strPath.GetString());
+}
+
+void CFolderTextWorker::SetProgress(size_t nDone, size_t nTotal)
+{
+	m_nProgress = nTotal == 0 ? 100 : static_cast<int>((std::min<size_t>)(100, nDone * 100 / nTotal));
+}
+
+std::unique_ptr<CEditorCtrl> CFolderTextWorker::CreateHiddenEditor()
+{
+	std::unique_ptr<CEditorCtrl> pEditor = std::make_unique<CEditorCtrl>();
+	CRect rectEditor;
+	rectEditor.SetRectEmpty();
+	if (!pEditor->Create(_T("Search Editor"), WS_CHILD, rectEditor, CWnd::FromHandle(HWND_MESSAGE), ID_EDITOR_CTRL_SEARCH)
+		|| !::IsWindow(pEditor->GetSafeHwnd()))
+	{
+		return nullptr;
+	}
+	pEditor->DoCommand(SCI_SETCODEPAGE, SC_CP_UTF8);
+	pEditor->DoCommand(SCI_SETUNDOCOLLECTION, 0);
+	return pEditor;
+}
+
+void CFolderTextWorker::SetEditorText(CEditorCtrl* pEditor, const std::string& utf8)
+{
+	pEditor->DoCommand(SCI_CLEARALL);
+	if (!utf8.empty()) pEditor->DoCommand(SCI_APPENDTEXT, utf8.size(), reinterpret_cast<LPARAM>(utf8.data()));
+}
+
+std::string CFolderTextWorker::GetEditorText(CEditorCtrl* pEditor)
+{
+	const size_t nLength = static_cast<size_t>(pEditor->DoCommand(SCI_GETLENGTH));
+	const char* pText = reinterpret_cast<const char*>(pEditor->DoCommand(SCI_GETCHARACTERPOINTER));
+	return (pText && nLength) ? std::string(pText, nLength) : std::string();
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Search in Files
 
 BOOL CFindTextWorker::SearchAllInEditor(const CString& strFilePath,
 	CEditorCtrl* pEditor,
@@ -94,54 +120,39 @@ BOOL CFindTextWorker::SearchAllInEditor(const CString& strFilePath,
 	unsigned int nSearchOptions)
 {
 	unsigned int uiMatchedWords = 0;
-	int nCurPosition = pEditor->GetCurrentPosition();
 	int startRange = 0;
-	int endRange = pEditor->GetTextLength();
-	int targetStart = 0;
-	int targetEnd = 0;
+	const int endRange = pEditor->GetTextLength();
 	int nSearchedLine = -1;
-	// set search options
 	pEditor->DoCommand(SCI_SETSEARCHFLAGS, nSearchOptions);
-	while (targetStart != -1 && targetStart != -2)
+	while (startRange <= endRange)
 	{
-		targetStart = pEditor->SearchTextInRange(strSearchWhat, startRange, endRange);
-		if (targetStart == -1 || targetStart == -2)
+		const int targetStart = pEditor->SearchTextInRange(strSearchWhat, startRange, endRange);
+		if (targetStart < 0) break; // -1: no more matches, -2: invalid regular expression
+		const int targetEnd = static_cast<int>(pEditor->DoCommand(SCI_GETTARGETEND));
+		if (targetEnd > endRange) break;
+		if (targetEnd == targetStart)
 		{
-			break;
+			// zero-length match (regex ^, $, x*): nothing to show, go on one character later
+			if (targetStart >= endRange) break;
+			startRange = static_cast<int>(pEditor->DoCommand(SCI_POSITIONAFTER, targetStart));
+			continue;
 		}
-		targetEnd = static_cast<int>(pEditor->DoCommand(SCI_GETTARGETEND));
-		if (targetEnd > endRange)
+		uiMatchedWords++;
+		const int nCurSearchLine = pEditor->GetLineFromPosition(targetStart) + 1;
+		if (nSearchedLine != nCurSearchLine)
 		{
-			break;
+			nSearchedLine = nCurSearchLine;
+			SEARCH_DATA_LINE dataLine;
+			dataLine._nLineNumber = nCurSearchLine;
+			dataLine._nColumnNumber = pEditor->GetColumnAtPosition(targetStart);
+			dataLine._nPositionNumber = targetStart;
+			CString strTextLine;
+			pEditor->GetTextFromLine(nCurSearchLine, strTextLine);
+			dataLine._strLine = strTextLine;
+			dataLine._strTargetFile = strFilePath;
+			ResultSearchData._vecSearchDataLine.push_back(dataLine);
 		}
-		int indicatorLength = targetEnd - targetStart;
-		if (indicatorLength > 0)
-		{
-			uiMatchedWords++;
-			int nCurSearchLine = pEditor->GetLineFromPosition(targetStart) + 1;
-			if (nSearchedLine != nCurSearchLine)
-			{
-				nSearchedLine = nCurSearchLine;
-				SEARCH_DATA_LINE dataLine;
-				dataLine._nLineNumber = nCurSearchLine;
-				dataLine._nColumnNumber = pEditor->GetColumnAtPosition(targetStart);
-				dataLine._nPositionNumber = targetStart;
-				CString strTextLine;
-				pEditor->GetTextFromLine(nCurSearchLine, strTextLine);
-				dataLine._strLine = strTextLine;
-				dataLine._strTargetFile = strFilePath;
-				ResultSearchData._vecSearchDataLine.push_back(dataLine);
-			}
-		}
-		else
-		{
-			break;
-		}
-		if (targetStart + indicatorLength == endRange)
-		{
-			break;
-		}
-		startRange = targetStart + indicatorLength;
+		startRange = targetEnd;
 	}
 	ResultSearchData._nMatchedWords += uiMatchedWords;
 	ResultSearchData._nLineCounts += pEditor->GetLineCount();
@@ -149,168 +160,62 @@ BOOL CFindTextWorker::SearchAllInEditor(const CString& strFilePath,
 	return uiMatchedWords > 0 ? TRUE : FALSE;
 }
 
+void CFindTextWorker::SearchFile(CEditorCtrl* pEditor, const CString& strFilePath)
+{
+	m_ResultSearchData._nTotalSearchFile++;
+	SetCurrentPath(strFilePath);
+	const auto itOpen = m_OpenDocumentTexts.find(SearchFileText::PathKey(strFilePath));
+	if (itOpen != m_OpenDocumentTexts.end())
+	{
+		SetEditorText(pEditor, itOpen->second); // the editor content, with its unsaved changes
+	}
+	else
+	{
+		SearchFileText::FileText file;
+		const auto status = SearchFileText::Load(strFilePath, file, SearchFileText::DEFAULT_MAX_FILE_BYTES, true);
+		if (status != SearchFileText::LoadStatus::Ok)
+		{
+			if (status != SearchFileText::LoadStatus::Binary) // binary files are skipped silently, like other editors
+			{
+				m_listSkippedFiles.push_back({ strFilePath, SearchFileText::Describe(status) + (file.strDetectedCharset.IsEmpty() ? CString() : _T(" (detected: ") + file.strDetectedCharset + _T(")")) });
+			}
+			return;
+		}
+		SetEditorText(pEditor, file.utf8);
+	}
+	m_ResultSearchData._vecSearchDataLine.reserve(m_ResultSearchData._vecSearchDataLine.size() + 16);
+	if (SearchAllInEditor(strFilePath, pEditor, m_ResultSearchData, m_strSearchWhat, m_nSearchOptions))
+	{
+		m_ResultSearchData._nMatchedFiles++;
+	}
+}
+
 void CFindTextWorker::FindInFolder()
 {
-	CRect rectEditor;
-	rectEditor.SetRectEmpty();
-	std::unique_ptr<CEditorCtrl> pEditor = std::make_unique<CEditorCtrl>();
-	pEditor->Create(_T("Search Editor"), WS_CHILD | WS_CLIPCHILDREN | WS_EX_RTLREADING, rectEditor, m_pWndParent, ID_EDITOR_CTRL_SEARCH);
-	if (::IsWindow(pEditor->GetSafeHwnd()))
+	std::unique_ptr<CEditorCtrl> pEditor = CreateHiddenEditor();
+	if (!pEditor) return;
+	std::vector<CString> files;
+	SearchFileText::EnumerateFiles(m_strTargetSearchPath, m_bIncludeSubFolder != FALSE, m_Filter, m_bCancel, files);
+	SetProgress(0, files.size());
+	for (size_t i = 0; i < files.size() && !m_bCancel; ++i)
 	{
-		std::vector<CString> vecSearchPath;
-		m_nFindProgress = InitialProgress;
-		PathUtils::GetAllFilesFromFolder(m_strTargetSearchPath, vecSearchPath, m_bIncludeSubFolder);
-		auto nTotalFile = vecSearchPath.size();
-		for (auto const& searchpath : vecSearchPath)
-		{
-			m_ResultSearchData._nTotalSearchFile++;
-			if (PathFileExists(searchpath) && CheckFileFilter(searchpath))
-			{
-				pEditor->SetTextToEditor(PathUtils::FileContentToUtf8(searchpath));
-				m_ResultSearchData._vecSearchDataLine.reserve(m_ResultSearchData._vecSearchDataLine.size() + pEditor->GetLineCount());
-				if (CFindTextWorker::SearchAllInEditor(searchpath, pEditor.get(), m_ResultSearchData, m_strSearchWhat, m_nSearchOptions))
-				{
-					m_ResultSearchData._nMatchedFiles++;
-				}
-				m_strCurSearchPath = searchpath;
-				m_nFindProgress = InitialProgress + static_cast<int>(m_ResultSearchData._nTotalSearchFile * 100 / nTotalFile);
-			}
-		}
+		SearchFile(pEditor.get(), files[i]);
+		SetProgress(i + 1, files.size());
 	}
 }
 
-BOOL CFindTextWorker::CheckFileFilter(const CString & strFilePath)
+BOOL CFindTextWorker::FindInFile(const CString& strFilePath)
 {
-	if (m_FileFilters.empty()) return TRUE;
-	if (m_FileFilters[0].Trim() == _T("*.*")) return TRUE;
-	CString strFileExt = PathUtils::GetFileExtention(strFilePath);
-	if (std::find_if(m_FileFilters.begin(), m_FileFilters.end(), [&](CString &strExt) {
-		return strExt.Trim().Mid(2) == strFileExt.Trim();
-	}) != m_FileFilters.end()) {
-		return TRUE;
-	}
-	return FALSE;
-}
-
-void CFindTextWorker::SetFileFilter(const CString& strfileFilter)
-{
-	m_FileFilters = AppUtils::SplitterCString(strfileFilter, ";");
-}
-
-int CFindTextWorker::GetCurrentFindProgress() const
-{
-	return m_nFindProgress;
-}
-
-const CString& CFindTextWorker::GetCurrentSearchPath() const
-{
-	return m_strCurSearchPath;
+	if (!CheckFileFilter(strFilePath)) return FALSE;
+	std::unique_ptr<CEditorCtrl> pEditor = CreateHiddenEditor();
+	if (!pEditor) return FALSE;
+	const unsigned int nMatchedBefore = m_ResultSearchData._nMatchedFiles;
+	SearchFile(pEditor.get(), strFilePath);
+	return m_ResultSearchData._nMatchedFiles > nMatchedBefore ? TRUE : FALSE;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-void CReplaceTextWorker::SetReplaceFolder(const CString & strFolder)
-{
-	m_strReplaceFolder = strFolder;
-}
-
-void CReplaceTextWorker::SetSearchWhat(const CString & strSearchWhat)
-{
-	m_strSearchWhat = strSearchWhat;
-}
-
-void CReplaceTextWorker::SetReplaceWith(const CString & strReplaceWith)
-{
-	m_strReplaceWith = strReplaceWith;
-}
-
-void CReplaceTextWorker::SetSearchOptions(int nSearchOptions)
-{
-	m_nSearchOptions = nSearchOptions;
-}
-
-void CReplaceTextWorker::SetIncludeSubFolder(BOOL bIncludeSubFolder)
-{
-	m_bIncludeSubFolder = bIncludeSubFolder;
-}
-
-int CReplaceTextWorker::GetCurrentReplaceProgress() const
-{
-	return m_nReplaceProgress;
-}
-
-const CString& CReplaceTextWorker::GetCurrentReplacePath() const
-{
-	return m_strCurReplacePath;
-}
-
-void CReplaceTextWorker::ReplaceInFolder()
-{
-	CRect rectEditor;
-	rectEditor.SetRectEmpty();
-	std::unique_ptr<CEditorCtrl> pEditor = std::make_unique<CEditorCtrl>();
-	pEditor->Create(_T("Replace Editor"), WS_CHILD | WS_CLIPCHILDREN | WS_EX_RTLREADING, rectEditor, m_pWndParent, ID_EDITOR_CTRL_SEARCH);
-	if (::IsWindow(pEditor->GetSafeHwnd()))
-	{
-		std::vector<CString> vecFindPath, vecReplacePath;
-		m_nReplaceProgress = InitialProgress;
-		PathUtils::GetAllFilesFromFolder(m_strReplaceFolder, vecFindPath, m_bIncludeSubFolder);
-		for (auto const& findpath : vecFindPath)
-		{
-			if (PathFileExists(findpath) && !PathUtils::IsFileReadOnly(findpath))
-			{
-				if (CheckFileFilter(findpath))
-				{
-					vecReplacePath.push_back(findpath);
-				}
-			}
-			else
-			{
-				m_listFailedReplaceFiles.push_back(findpath);
-			}
-		}
-		auto nTotalFile = vecReplacePath.size();
-		for (auto const& replacepath : vecReplacePath)
-		{
-			m_ResultReplaceData._nTotalSearchFile++;
-			if (CheckFileFilter(replacepath))
-			{
-				pEditor->SetTextToEditor(PathUtils::FileContentToUtf8(replacepath));
-				m_ResultReplaceData._vecSearchDataLine.reserve(m_ResultReplaceData._vecSearchDataLine.size() + pEditor->GetLineCount());
-				if (CReplaceTextWorker::ReplaceAllInEditor(replacepath, pEditor.get(), m_ResultReplaceData, m_strSearchWhat, m_strReplaceWith, m_nSearchOptions))
-				{
-					m_ResultReplaceData._nMatchedFiles++;
-					pEditor->SaveFile(replacepath);
-				}
-				m_strCurReplacePath = replacepath;
-				m_nReplaceProgress = InitialProgress + static_cast<int>(m_ResultReplaceData._nTotalSearchFile * 100 / nTotalFile);
-			}
-		}
-	}
-}
-
-BOOL CReplaceTextWorker::CheckFileFilter(const CString & strFilePath)
-{
-	if (m_FileFilters.empty()) return TRUE;
-	if (m_FileFilters[0].Trim() == _T("*.*")) return TRUE;
-	CString strFileExt = PathUtils::GetFileExtention(strFilePath);
-	if (std::find_if(m_FileFilters.begin(), m_FileFilters.end(), [&](CString &strExt) {
-		return strExt.Trim().Mid(2) == strFileExt.Trim();
-	}) != m_FileFilters.end()) {
-		return TRUE;
-	}
-	return FALSE;
-}
-
-void CReplaceTextWorker::SetFileFilter(const CString& strfileFilter)
-{
-	m_FileFilters = AppUtils::SplitterCString(strfileFilter, ";");
-}
-
-void CReplaceTextWorker::SetParentWindow(CWnd* pWndParent)
-{
-	m_pWndParent = pWndParent;
-}
+// Replace in Files
 
 BOOL CReplaceTextWorker::ReplaceForwardOnEditor(CEditorCtrl* pEditor, const CString& strSearchWhat, const CString& strReplaceWith, unsigned int nSearchOptions, BOOL bHideMessageBox)
 {
@@ -319,7 +224,7 @@ BOOL CReplaceTextWorker::ReplaceForwardOnEditor(CEditorCtrl* pEditor, const CStr
 	{
 		if (!bHideMessageBox)
 		{
-			::MessageBox(AfxGetMainWnd()->m_hWnd, AfxCStringFormat(_T("Word not found: %s"), strSearchWhat), _T("Replace Text"), MB_ICONINFORMATION);
+			Msg::Show("Search.NoResults", { { L"text", strSearchWhat } });
 			return FALSE;
 		}
 	}
@@ -345,18 +250,113 @@ BOOL CReplaceTextWorker::ReplaceAllInSelection(CEditorCtrl* pEditor, const CStri
 	return bMatchedFile;
 }
 
+
+void CReplaceTextWorker::ReplaceFile(CEditorCtrl* pEditor, const CString& strFilePath)
+{
+	m_ResultReplaceData._nTotalSearchFile++;
+	SetCurrentPath(strFilePath);
+	if (m_OpenDocumentKeys.count(SearchFileText::PathKey(strFilePath)))
+	{
+		m_listOpenDocumentFiles.push_back(strFilePath); // replaced in its editor by the UI thread
+		return;
+	}
+	if (PathUtils::IsFileReadOnly(strFilePath))
+	{
+		m_listSkippedFiles.push_back({ strFilePath, SearchFileText::Describe(SearchFileText::SaveStatus::ReadOnly) });
+		return;
+	}
+	SearchFileText::FileText file;
+	const auto loadStatus = SearchFileText::Load(strFilePath, file);
+	if (loadStatus != SearchFileText::LoadStatus::Ok)
+	{
+		if (loadStatus != SearchFileText::LoadStatus::Binary) // never write binary files; skipped silently
+		{
+			m_listSkippedFiles.push_back({ strFilePath, SearchFileText::Describe(loadStatus) + (file.strDetectedCharset.IsEmpty() ? CString() : _T(" (detected: ") + file.strDetectedCharset + _T(")")) });
+		}
+		return;
+	}
+	SetEditorText(pEditor, file.utf8);
+	TEXT_RESULT_SEARCH_REPLACE_DATA fileResult; // kept only when the file is written
+	if (!ReplaceAllInEditor(strFilePath, pEditor, fileResult, m_strSearchWhat, m_strReplaceWith, m_nSearchOptions)) return;
+	const auto saveStatus = SearchFileText::Save(strFilePath, file, GetEditorText(pEditor));
+	if (saveStatus != SearchFileText::SaveStatus::Ok)
+	{
+		m_listSkippedFiles.push_back({ strFilePath, SearchFileText::Describe(saveStatus) });
+		return;
+	}
+	m_ResultReplaceData._nMatchedFiles++;
+	m_ResultReplaceData._nMatchedWords += fileResult._nMatchedWords;
+	m_ResultReplaceData._nLineCounts += fileResult._nLineCounts;
+	m_ResultReplaceData._nSearchOptions = fileResult._nSearchOptions;
+	m_ResultReplaceData._vecSearchDataLine.insert(m_ResultReplaceData._vecSearchDataLine.end(),
+		fileResult._vecSearchDataLine.begin(), fileResult._vecSearchDataLine.end());
+}
+
+void CReplaceTextWorker::ReplaceInFolder()
+{
+	std::unique_ptr<CEditorCtrl> pEditor = CreateHiddenEditor();
+	if (!pEditor) return;
+	std::vector<CString> files;
+	SearchFileText::EnumerateFiles(m_strReplaceFolder, m_bIncludeSubFolder != FALSE, m_Filter, m_bCancel, files);
+	SetProgress(0, files.size());
+	for (size_t i = 0; i < files.size() && !m_bCancel; ++i)
+	{
+		ReplaceFile(pEditor.get(), files[i]);
+		SetProgress(i + 1, files.size());
+	}
+}
+
+BOOL CReplaceTextWorker::ReplaceInFile(const CString& strFilePath)
+{
+	if (!CheckFileFilter(strFilePath)) return FALSE;
+	std::unique_ptr<CEditorCtrl> pEditor = CreateHiddenEditor();
+	if (!pEditor) return FALSE;
+	const unsigned int nMatchedBefore = m_ResultReplaceData._nMatchedFiles;
+	ReplaceFile(pEditor.get(), strFilePath);
+	return m_ResultReplaceData._nMatchedFiles > nMatchedBefore ? TRUE : FALSE;
+}
+
 void CReplaceTextWorker::ReportFailedCases()
 {
-	// log list failed file
-	if (m_listFailedReplaceFiles.size() > 0)
+	if (m_listSkippedFiles.empty()) return;
+	CString strLog;
+	for (auto const& skipped : m_listSkippedFiles)
 	{
-		CString strLog;
-		AfxMessageBox(_T("Replacement finished but some file(s) has read only attribute, please check Message Window for detail."), MB_ICONINFORMATION);
-		for (auto const& path : m_listFailedReplaceFiles)
+		strLog += skipped._strPath + _T(" - ") + skipped._strReason + EDITOR_NEW_LINE_LF;
+	}
+	Log::Write(Log::Level::Info, Log::Component::Search, _T("Files not changed by Replace:"));
+	Log::Write(Log::Level::Info, Log::Component::Search, strLog);
+	Msg::Show("Replace.InFiles.Skipped", { { L"count", static_cast<int>(m_listSkippedFiles.size()) } });
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+namespace OpenDocuments
+{
+	std::map<CString, std::string> CollectTexts()
+	{
+		std::map<CString, std::string> texts;
+		for (CDocument* pDoc : AppUtils::GetAllDocuments())
 		{
-			strLog += path + EDITOR_NEW_LINE_LF;
+			auto pEditorDoc = dynamic_cast<CEditorDoc*>(pDoc);
+			if (!pEditorDoc || pEditorDoc->GetPathName().IsEmpty() || !pEditorDoc->GetEditorCtrl()) continue;
+			CEditorCtrl* pEditor = pEditorDoc->GetEditorCtrl();
+			const size_t nLength = static_cast<size_t>(pEditor->DoCommand(SCI_GETLENGTH));
+			const char* pText = reinterpret_cast<const char*>(pEditor->DoCommand(SCI_GETCHARACTERPOINTER));
+			texts[SearchFileText::PathKey(pEditorDoc->GetPathName())] = (pText && nLength) ? std::string(pText, nLength) : std::string();
 		}
-		LOG_OUTPUT_MESSAGE_COLOR(_T("\n___________| REPLACE TEXT - READ ONLY FILE(S) |________________________________________\n"));
-		LOG_OUTPUT_MESSAGE_COLOR(strLog);
+		return texts;
+	}
+
+	std::map<CString, CDocument*> CollectDocuments()
+	{
+		std::map<CString, CDocument*> docs;
+		for (CDocument* pDoc : AppUtils::GetAllDocuments())
+		{
+			auto pEditorDoc = dynamic_cast<CEditorDoc*>(pDoc);
+			if (!pEditorDoc || pEditorDoc->GetPathName().IsEmpty()) continue;
+			docs[SearchFileText::PathKey(pEditorDoc->GetPathName())] = pDoc;
+		}
+		return docs;
 	}
 }

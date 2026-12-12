@@ -2,12 +2,9 @@
 # COPYRIGHT NOTES
 # ---------------
 # This is a part of VinaText Project
-# Copyright(C) - free open source - vinadevs
-# This source code can be used, distributed or modified under MIT license
+# Based on Extended CComboBox by _Flaviu (https://www.codeproject.com/Articles/187753/Extended-CComboBox),
+# distributed under The Code Project Open License (CPOL) 1.02 (see license/License-CodeProject.txt)
 #*******************************************************************************/
-
-// Original version could be found here by _Flaviu
-// https://www.codeproject.com/Articles/187753/Extended-CComboBox
 
 #pragma once
 
@@ -207,7 +204,6 @@ void CComboboxMultiLine::FitDropDownToItems()
 
 BOOL CComboboxMultiLine::OnDropdown()
 {
-	// TODO: Add your control notification handler code here
 
 	SetCursor(LoadCursor(NULL, IDC_ARROW));
 	::SendMessage(m_hWndToolTip, TTM_TRACKACTIVATE, (WPARAM)FALSE, (LPARAM)(LPTOOLINFO)&m_ToolInfo);
@@ -255,10 +251,15 @@ HBRUSH CComboboxMultiLine::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
 	if (CBS_DROPDOWNLIST == (3 & GetStyle()) || CBS_SIMPLE == (3 & GetStyle()))
 		return hbr;
 
-	// TODO: Change any attributes of the DC here
 
 	if (CTLCOLOR_EDIT == nCtlColor)
 	{
+		// normal state: the colors of the dialog it sits in (its theme); the alert colors stay its own
+		if (!m_bAlertText && !m_bAlertBkg && GetParent())
+		{
+			if (HBRUSH hParent = reinterpret_cast<HBRUSH>(GetParent()->SendMessage(WM_CTLCOLOREDIT, reinterpret_cast<WPARAM>(pDC->GetSafeHdc()), reinterpret_cast<LPARAM>(pWnd->GetSafeHwnd()))))
+				return hParent;
+		}
 		if (! m_bAlertText)
 			pDC->SetTextColor(GetSysColor(COLOR_WINDOWTEXT));
 		else
@@ -275,14 +276,12 @@ HBRUSH CComboboxMultiLine::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
 		}
 	}
 
-	// TODO: Return a different brush if the default is not desired
 
 	return hbr;
 }
 
 BOOL CComboboxMultiLine::OnChildNotify(UINT message, WPARAM wParam, LPARAM lParam, LRESULT* pLResult)
 {
-	// TODO: Add your specialized code here and/or call the base class
 
 	if (CBS_DROPDOWNLIST != (3 & GetStyle()) || (! m_bAlertText && ! m_bAlertBkg) || WM_CTLCOLOREDIT != message)
 		return CComboBox::OnChildNotify(message, wParam, lParam, pLResult);
@@ -357,9 +356,21 @@ void CComboboxMultiLine::OnDestroy()
 	if (NULL != m_ListBox.GetSafeHwnd())
 		m_ListBox.UnsubclassWindow();
 
+	// the tooltips (the combo box's and its list's) have no owner window: they are not destroyed with the dialog
+	if (NULL != m_hWndToolTip)
+	{
+		::DestroyWindow(m_hWndToolTip);
+		m_hWndToolTip = NULL;
+	}
+	HWND* phListTip = m_ListBox.GetToolTipHwnd();
+	if (phListTip && NULL != *phListTip)
+	{
+		::DestroyWindow(*phListTip);
+		*phListTip = NULL;
+	}
+
 	CComboBox::OnDestroy();
 
-	// TODO: Add your message handler code here
 
 	POSITION pos = m_PtrList.GetHeadPosition();
 	while (NULL != pos)
@@ -395,7 +406,6 @@ LRESULT CComboboxMultiLine::OnResetContent(WPARAM wParam, LPARAM lParam)
 
 BOOL CComboboxMultiLine::OnSelendok()
 {
-	// TODO: Add your control notification handler code here
 
 	::SendMessage(m_hWndToolTip, TTM_TRACKACTIVATE, (WPARAM)FALSE, (LPARAM)(LPTOOLINFO)&m_ToolInfo);
 
@@ -416,7 +426,6 @@ BOOL CComboboxMultiLine::OnSelendok()
 
 BOOL CComboboxMultiLine::OnSelchange()
 {
-	// TODO: Add your control notification handler code here
 
 	::SendMessage(m_hWndToolTip, TTM_TRACKACTIVATE, (WPARAM)FALSE, (LPARAM)(LPTOOLINFO)&m_ToolInfo);
 
@@ -441,7 +450,6 @@ BOOL CComboboxMultiLine::OnSelchange()
 
 BOOL CComboboxMultiLine::OnEditchange()
 {
-	// TODO: Add your control notification handler code here
 
 	::SendMessage(m_hWndToolTip, TTM_TRACKACTIVATE, (WPARAM)FALSE, (LPARAM)(LPTOOLINFO)&m_ToolInfo);
 
@@ -507,7 +515,6 @@ BOOL CComboboxMultiLine::OnEditchange()
 
 BOOL CComboboxMultiLine::OnCloseup()
 {
-	// TODO: Add your control notification handler code here
 
 	::SendMessage(*m_ListBox.GetToolTipHwnd(), TTM_TRACKACTIVATE, (WPARAM)FALSE, (LPARAM)(LPTOOLINFO)m_ListBox.GetToolInfo());
 
@@ -675,7 +682,6 @@ void CComboboxMultiLine::SetAlertColorBkg(COLORREF crColor)
 
 void CComboboxMultiLine::OnMouseMove(UINT nFlags, CPoint point)
 {
-	// TODO: Add your message handler code here and/or call default
 
 	CComboBox::OnMouseMove(nFlags, point);
 
@@ -756,7 +762,6 @@ void CComboboxMultiLine::OnMouseMove(UINT nFlags, CPoint point)
 
 void CComboboxMultiLine::OnTimer(UINT_PTR nIDEvent)
 {
-	// TODO: Add your message handler code here and/or call default
 
 	CComboBox::OnTimer(nIDEvent);
 

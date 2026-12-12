@@ -26,7 +26,7 @@ protected:
 
   virtual BOOL OnInitDialog();
 
-  CMFCEditBrowseCtrl m_EditPath;
+  CBrowseEdit m_EditPath;
 
   DECLARE_MESSAGE_MAP()
 };

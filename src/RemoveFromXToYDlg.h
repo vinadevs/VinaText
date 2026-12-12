@@ -34,4 +34,5 @@ public:
 	CString m_strFromX;
 	CString m_strToY;
 	BOOL m_bRemoveFromEndLine;
+	BOOL m_bCharacters = FALSE; // X and Y are characters (Delete Character Range), not positions
 };

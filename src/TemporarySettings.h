@@ -23,8 +23,8 @@ public:
 	BOOL m_bIsSaveDocument = FALSE;
 	BOOL m_bIsReloadByPreviewMode = FALSE;
 	BOOL m_bIsClosingMainFrame = FALSE;
+	BOOL m_bSafeMode = FALSE;       // started with /safeMode: the previous documents are neither reopened nor replaced
 	HWND m_hLatestHostWND = NULL; // latest host window handle
-	CString m_strFileExplorerNavigatePath;
 	CString m_strComboboxQuickSearch;
 protected:
 	SINGLETON_IMPLEMENT(CTemporarySettings)

@@ -1,0 +1,30 @@
+VinaText is a free, open-source file editor and viewer for Windows, not only a text editor. It opens text and code, PDFs, images, audio, video and Markdown in one tabbed workspace, with a File Explorer, search tools and terminals.
+1 . Tabbed workspace
+Documents open in tabs that can be grouped side by side, vertically or horizontally. Light and dark themes follow the Windows setting, and every setting is in the Settings Center.
+2 . View many file formats
+Open text and code, PDFs, images, audio and video in one program. Markdown documents have a live preview, and Text Compare shows the differences between two files or documents.
+3 . Images, video and animated GIFs
+- The image viewer uses the Windows Imaging Component and Direct2D: zoom, rotate, flip, adjust, crop and resize, then save as BMP, PNG, JPEG, GIF or TIFF.
+- Animated GIFs play in the viewer.
+- Audio and video play with the Windows Media Player component.
+4 . Search text in files
+- Ctrl + Shift + F finds a text in many files; Ctrl + Shift + H replaces it.
+- The scope can be the current file, all open documents, the folder of the current file or any folder, with file filters.
+- Search All shows a progress window with a Stop button. Results are listed in the Search Result window.
+5 . Search files and folders
+- Search a folder by name, file type, size (in MB) and created or modified date, with or without subfolders.
+- Filters accept several patterns and exclusions, for example *.cpp; *.h; !*_test*.
+6 . Text editor
+- Multiple cursors and column editing
+- Current line highlight
+- Syntax highlighting for many languages, configured by files
+- Minimap
+- Spell check
+- Unsaved documents are kept when VinaText closes and come back at the next start
+- Large files open quickly
+7 . Developer tools
+- Auto completion of keywords
+- Terminal tabs: CMD, PowerShell and Windows Subsystem for Linux
+8 . Native and lightweight
+- Written in C++ on the Win32 API, MFC and COM, for a fast start and a small footprint.
+- Crash reports stay on your computer; nothing is uploaded.

@@ -78,7 +78,7 @@ class FoldingLevelStack
 {
 public:
 	int levelCount = 0; // 1-based level number
-	int levelStack[12]{};
+	int levelStack[64]{};
 
 	void push(int level)
 	{
@@ -174,27 +174,6 @@ struct BOOKMARK_LINE_DATA
 };
 
 typedef std::vector<BOOKMARK_LINE_DATA> BOOKMARK_LINE_DATA_LIST;
-
-/////////////////////////////////////////////////////////////////////////////
-
-struct BREAKPOINT_LINE_DATA
-{
-	CString _strTargetFile;
-	CString _strLine;
-	CString _strTargetLanguage;
-	CString _strProcessName;
-	BOOL _bDeleteFromList;
-	int _nLineNumber;
-	BREAKPOINT_LINE_DATA() :
-		_nLineNumber(0),
-		_bDeleteFromList(FALSE),
-		_strTargetFile(_T("")),
-		_strTargetLanguage(_T("")),
-		_strProcessName(_T("")),
-		_strLine(_T("")) {}
-};
-
-typedef std::vector<BREAKPOINT_LINE_DATA> BREAKPOINT_LINE_DATA_LIST;
 
 /////////////////////////////////////////////////////////////////////////////
 

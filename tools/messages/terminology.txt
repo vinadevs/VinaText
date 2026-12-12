@@ -1,0 +1,17 @@
+# discouraged term -> preferred term (user-facing strings; regular expressions, whole words, case-insensitive;
+# a match that already reads exactly like the preferred term is not reported)
+# "Options" and "Configuration" stay allowed in dialog names (Search Options, Syntax Configuration).
+# see doc/messages.md, "Terminology"
+Preferences? -> Settings
+Prerefence -> Settings
+Directory -> Folder
+Directories -> Folders
+Explorer Window -> File Explorer
+Message Window -> Output
+Refresh File -> Reload
+read only -> read-only
+recycle bin -> Recycle Bin
+auto complete -> autocomplete
+web browser -> browser
+execution file -> program
+successfuly -> successfully

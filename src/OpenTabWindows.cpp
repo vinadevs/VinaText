@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
 #include "afxdialogex.h"
 #include "OpenTabWindows.h"
 #include "resource.h"
@@ -33,6 +34,12 @@ BOOL COpenTabWindows::OnInitDialog()
 {
 	CDlgBase::OnInitDialog();
 	InitiateList();
+	EnableResize({
+		{ IDC_LIST_OPEN_TAB, 0, 0, 100, 100 },
+		{ IDC_BUTTON_ACTIVE_TAB, 100, 0, 0, 0 }, { IDC_BUTTON_SAVE_TAB, 100, 0, 0, 0 },
+		{ IDC_BUTTON_COPY_PATH_TAB, 100, 0, 0, 0 }, { IDC_BUTTON_CLOSE_TAB, 100, 0, 0, 0 },
+		{ IDOK, 100, 100, 0, 0 } }, _T("OpenDocuments"));
+	SetFillColumn(IDC_LIST_OPEN_TAB, 1);
 	m_listTab.SetFocus();
 	return TRUE;
 }
@@ -82,9 +89,12 @@ void COpenTabWindows::OnSelectAll()
 void COpenTabWindows::InitiateList()
 {
 	m_listTab.DeleteAllItems();
-	m_listTab.SetExtendedStyle(m_listTab.GetExtendedStyle() | LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES);
-	m_listTab.InsertColumn(0, L"File Name", LVCFMT_LEFT, 150);
-	m_listTab.InsertColumn(1, L"Full Path", LVCFMT_LEFT, 500);
+	m_listTab.SetExtendedStyle(m_listTab.GetExtendedStyle() | LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
+	if (m_listTab.GetHeaderCtrl()->GetItemCount() == 0) // the list is filled again after a close or save: the columns stay
+	{
+		m_listTab.InsertColumn(0, L"File Name", LVCFMT_LEFT, Scale(180));
+		m_listTab.InsertColumn(1, L"Full Path", LVCFMT_LEFT, Scale(400));
+	}
 	const auto listOpenTabs = AppUtils::GetAllDocuments();
 	int nNumberTabs = (int)listOpenTabs.size();
 	for (int i = nNumberTabs - 1; i >= 0; --i)
@@ -100,7 +110,7 @@ void COpenTabWindows::InitiateList()
 	}
 	m_listTab.SetItemState(0, LVIS_SELECTED, LVIS_SELECTED);
 
-	SetWindowText(AfxCStringFormat(_T("Current Windows (%d)"), nNumberTabs));
+	SetWindowText(AfxCStringFormat(_T("Open Documents (%d)"), nNumberTabs));
 	return;
 }
 
@@ -121,7 +131,7 @@ void COpenTabWindows::OnCopyFullPath()
 			GlobalUnlock(hGlobal);
 			SetClipboardData(CF_UNICODETEXT, hGlobal);
 			CloseClipboard();
-			AfxMessageBox(_T("Full Path Copied."), MB_ICONINFORMATION);
+			Msg::Show("Explorer.PathCopied");
 		}
 	}
 }

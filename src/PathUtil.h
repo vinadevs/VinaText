@@ -22,10 +22,8 @@ namespace PathUtils
 	CString GetVinaTextBackUpPath();
 	CString	GetVinaTextAppDataPath();
 	CString GetLanguageSettingFilePath(const CString & strLanguageName);
-	CString GetLanguageTemplateFilePath(VINATEXT_SUPPORTED_LANGUAGE language);
 	CString	GetUserExtensionPath();
 	CString	GetVinaTextPackagePath();
-	CString	GetVinaTextLocalizationPath();
 	CString GetSyntaxHighlightUserDataPath();
 	CString GetAbsolutePath(const CString& strPath);
 	CString GetDataBaseFileFilter();
@@ -45,6 +43,8 @@ namespace PathUtils
 	CString GetCopyFileFromSourceFile(const CString& strDestFolder, const CString& strSourceFile, BOOL bIsCutFileOperation = FALSE);
 	CString BackslashToForwardslash(LPCTSTR path);
 	BOOL IsDirectory(const CString& strPath);
+	// a device (NUL, CON, COM1, \.\PhysicalDrive0, a pipe ...), not a file or a folder: never opened as a document
+	BOOL IsDevicePath(const CString& strPath);
 	BOOL IsFileAlreadyOpened(const CString& strPath);
 	BOOL GetAllPathsByExtensionFromFolder(const CString& path, std::vector<CString>& vecFileName, std::vector<CString>& vecPath, CString strStringInFilePath, CString strFileExt = _T("\\*.*"));
 	void GetAllFilesFromFolder(const CString& sDir, std::vector<CString>& vecFiles, BOOL bIncludeSubFolder = TRUE);
@@ -68,12 +68,10 @@ namespace PathUtils
 	LONGLONG GetFileSize(const CString& szFile);
 	char * SizeMemoryToString(uint64_t size);
 	BOOL OpenFileSystem(CString szFile);
-	BOOL IsBlockFormatFileMailServer(const CString & strFile);
 	BOOL IsExeFile(const CString& strPath);
 	BOOL IsBinaryFile(const CString & strFile, BINARY_FILE_TYPE BinnaryFileType = FILE_BINNARY);
 	BOOL IsBinaryFileByContent(const CString & strFile);
 	BOOL IsImageFile(const CString & strFile);
-	BOOL IsGifFile(const CString & strFile);
 	BOOL IsPdfFile(const CString & strFile);
 	BOOL IsMediaFile(const CString & strFile);
 	BOOL IsOfficeFile(const CString & strFile);
@@ -87,5 +85,4 @@ namespace PathUtils
 	BOOL CopyDirectory(const CString & strSourceFolder, const CString & strDestFolder);
 	CString ReadLastCharacterFromFile(const CString& strFile);
 	BOOL IsFileHasTrailingReturn(const CString& strFile);
-	CString GetFileSystemInformation(const CString & strFullPath);
 }

@@ -358,73 +358,50 @@ WordList CTextAlignment::SplitTextIntoWords(const std::wstring &text)
 
 std::wstring CTextAlignment::AlignText(const std::wstring& text, Alignment align, const std::wstring& eol)
 {
-	std::wstringstream m_OutputBuffer;
+	// the words of text, filled into lines of at most the page width (a longer word gets a line of its own)
+	const size_t width = static_cast<size_t>((std::max)(1, static_cast<int>(AppSettingMgr.m_nPageAlignmentWidth)));
 	WordList words = SplitTextIntoWords(text);
+	std::vector<std::wstring> lines;
 	std::wstring line;
 	for (const std::wstring& word : words)
 	{
-		if (line.size() + word.size() + 1 > AppSettingMgr.m_nPageAlignmentWidth)
+		if (!line.empty() && line.size() + 1 + word.size() > width)
 		{
-			// next word doesn't fit into the line.
-			if (align == Alignment::Center)
-			{
-				m_OutputBuffer << std::wstring((AppSettingMgr.m_nPageAlignmentWidth - line.size()) / 2, ' ') << line << eol;
-			}
-			else if (align == Alignment::Justify)
-			{
-				size_t pos = line.find_first_of(' ');
-				if (pos != std::wstring::npos)
-				{
-					while (line.size() < AppSettingMgr.m_nPageAlignmentWidth)
-					{
-						pos = line.find_first_not_of(' ', pos);
-						line.insert(pos, L" ");
-						pos = line.find_first_of(' ', pos + 1);
-						if (pos == std::string::npos)
-						{
-							pos = line.find_first_of(' ');
-						}
-					}
-				}
-				m_OutputBuffer << line << eol;
-			}
-			else if (align == Alignment::Left)
-			{
-				m_OutputBuffer << line << eol;
-			}
-			else if (align == Alignment::Right)
-			{
-				m_OutputBuffer << std::setw(AppSettingMgr.m_nPageAlignmentWidth) << std::right << line << eol;
-			}
+			lines.push_back(line);
 			line.clear();
-			line = word;
 		}
-		else
+		if (!line.empty()) line += L' ';
+		line += word;
+	}
+	if (!line.empty()) lines.push_back(line);
+	std::wstring out;
+	for (size_t i = 0; i < lines.size(); ++i)
+	{
+		std::wstring l = lines[i];
+		const size_t room = l.size() < width ? width - l.size() : 0;
+		if (align == Alignment::Center) l.insert(0, room / 2, L' ');
+		else if (align == Alignment::Right) l.insert(0, room, L' ');
+		else if (align == Alignment::Justify && i + 1 < lines.size() && room > 0)
 		{
-			if (!line.empty())
+			// the extra spaces spread over the gaps between the words, the first gaps get one more;
+			// the last line of a paragraph stays left aligned
+			WordList w = SplitTextIntoWords(l);
+			if (w.size() > 1)
 			{
-				line.append(L" ");
+				const size_t gaps = w.size() - 1;
+				auto it = w.begin();
+				l = *it++;
+				for (size_t g = 0; g < gaps; ++g, ++it)
+				{
+					l.append(1 + room / gaps + (g < room % gaps ? 1 : 0), L' ');
+					l += *it;
+				}
 			}
-			line.append(word);
 		}
+		if (i) out += eol;
+		out += l;
 	}
-	if (align == Alignment::Center)
-	{
-		m_OutputBuffer << std::wstring((AppSettingMgr.m_nPageAlignmentWidth - line.size()) / 2, ' ') << line << eol;
-	}
-	else if (align == Alignment::Left)
-	{
-		m_OutputBuffer << line << eol;
-	}
-	else if (align == Alignment::Right)
-	{
-		m_OutputBuffer << std::setw(AppSettingMgr.m_nPageAlignmentWidth) << std::right << line << eol;
-	}
-	else if (align == Alignment::Justify)
-	{
-		m_OutputBuffer << line << eol;
-	}
-	return m_OutputBuffer.str().substr(0, m_OutputBuffer.str().size() - eol.length());
+	return out;
 }
 
 //////////////////////////////////

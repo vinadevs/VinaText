@@ -11,36 +11,33 @@
 #include "afxwin.h"
 #include "DialogBase.h"
 
-// MisspelledReplaceWithDlg dialog
-
+// Replace Misspelled Word: pick a suggestion or type the replacement. The caller makes the replacement.
 class MisspelledReplaceWithDlg : public CDlgBase
 {
 	DECLARE_DYNAMIC(MisspelledReplaceWithDlg)
 
 public:
-	MisspelledReplaceWithDlg(CWnd* pParent = NULL);   // standard constructor
+	MisspelledReplaceWithDlg(CWnd* pParent = NULL);
 	virtual ~MisspelledReplaceWithDlg();
-	void SetSuggestionList(const std::vector<std::wstring>& suggestionList);
-	void SetTargetWord(const CString& strTartgetWord);
+	void SetSuggestionList(const std::vector<CString>& suggestionList);
+	void SetTargetWord(const CString& strTargetWord);
+	const CString& GetReplacement() const { return m_strReplacement; }
 
-// Dialog Data
 #ifdef AFX_DESIGN_TIME
 	enum { IDD = IDD_DIALOG_MISSPELLED_REPLACE };
 #endif
 
 protected:
-	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
+	virtual void DoDataExchange(CDataExchange* pDX);
 	virtual BOOL OnInitDialog();
-
+	virtual void OnOK();
+	afx_msg void OnSelChangeList();
+	afx_msg void OnDblClkList();
+	afx_msg void OnChangeReplacement();
 	DECLARE_MESSAGE_MAP()
-public:
-	afx_msg void OnBnClickedOk();
-	afx_msg void OnBnClickedCancel();
-
-	void DoReplace();
 
 	CListBox m_ListSuggestion;
-	std::vector<std::wstring> m_suggestionList;
-	CString m_strTartgetWord;
-	afx_msg void OnLbnDblclkListMisspelledReplace();
+	std::vector<CString> m_suggestionList;
+	CString m_strTargetWord;
+	CString m_strReplacement;
 };

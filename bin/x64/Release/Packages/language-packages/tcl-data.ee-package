@@ -7,18 +7,6 @@
 // This file can be used, distributed or modified under MIT license
 //////////////////////////////////////////////////////////////////////////
 
-@@ configuration guide:
-- Please go to below TCL website to install TCL Compiler for windows:
-- After installion, please change below path settings to your installed TCL paths.
-- You can also add more key words to auto complete word list.
-- After editing this file, please reload (F4) your code file to active settings.
-
-@@ compiler path:
-..\Compilers\compiler.exe
-
-@@ debugger path:
-..\Compilers\debugger.exe
-
 @@ auto complete:
 after append apply array auto_execok auto_import auto_load auto_load_index 
 auto_qualify auto_reset bgerror binary break catch cd chan clock close concat 

@@ -7,8 +7,15 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "MenuUtils.h"
+#include "IconManager.h"
+#include "VisualManagerModern.h"
 #include "VinaTextApp.h"
 #include "MainFrm.h"
+#include "UserExtensionsDlg.h"
+#include "Messages.h"
+#include "Log.h"
+#include "EncodingCatalog.h"
 #include "ChildFrm.h"
 #include "EditorDoc.h"
 #include "EditorView.h"
@@ -20,25 +27,41 @@
 #include "MediaView.h"
 #include "HostDoc.h"
 #include "HostView.h"
-#include "WebDoc.h"
-#include "FileExplorerDoc.h"
-#include "FileExplorerView.h"
 #include "AppSettings.h"
-#include "MultiThreadWorker.h"
-#include "Debugger.h"
 #include "SetBookmarkPathDlg.h"
 #include "QuickSearchDialog.h"
 #include "BookMarkPathDlg.h"
-#include "VinaTextSettingDlg.h"
+#include "SettingsCenterDlg.h"
+#include "FileInfoDlg.h"
 #include "GuiUtils.h"
 #include "HostManager.h"
-#include "SystemInfo.h"
 #include "WindowsPrinter.h"
-#include "LocalizationHandler.h"
-#include "PathComparatorDlg.h"
+#include "SingleInstanceApp.h"
+#include "SyntaxConfigDlg.h"
 #include "RecentCloseFileManager.h"
 #include "OpenTabWindows.h"
 #include "TemporarySettings.h"
+#include "AppTheme.h"
+#include "NativeMenuTheme.h"
+#include "MinimapWnd.h"
+#include "TerminalCtrl.h"
+#include "SyntaxEngine.h"
+#include "MarkdownDoc.h"
+#include "MarkdownPreview.h"
+#include "TextCompare.h"
+#include "TextCompareView.h"
+#include "TextCompareDoc.h"
+#include "Log.h"
+#include "SessionSnapshot.h"
+#include "CrashReporting.h"
+#include <dwmapi.h>
+
+namespace { const UINT_PTR TIMER_SESSION_SNAPSHOT = 0x5E55; } // once a second; SessionSnapshot::Tick applies the interval
+
+namespace
+{
+	const UINT WM_APPLICATION_THEME_CHANGED = AppTheme::Manager::ThemeChangedMessage();
+}
 
 // CMainFrame
 
@@ -46,19 +69,36 @@
 
 IMPLEMENT_DYNAMIC(CMainFrame, CMDIFrameWndEx)
 
-const UINT MAIN_MENU_FILE = 0;
-const UINT MAIN_MENU_USER_EXTENSION = 9;
-const UINT SUB_MENU_RECENT_FILE = 17;
-
-static UINT g_Statusbar_Indicators[] =
+namespace
 {
-	ID_INDICATOR_ENCODING,
-	ID_INDICATOR_CURRENT_LANGUAGE,
-	ID_INDICATOR_CARET_INFO,
-	ID_INDICATOR_MATCHEDS,
-	ID_INDICATOR_SELECTIONS,
-	ID_INDICATOR_EDITOR_EOL,
-};
+	// the submenu of pMenu that contains the command (positions change when menus are edited)
+	CMenu* FindSubMenuWithCommand(CMenu* pMenu, UINT nCommand, bool bRecursive = false)
+	{
+		if (!pMenu) return nullptr;
+		for (int i = 0; i < pMenu->GetMenuItemCount(); ++i)
+		{
+			CMenu* pSub = pMenu->GetSubMenu(i);
+			if (!pSub) continue;
+			for (int j = 0; j < pSub->GetMenuItemCount(); ++j)
+			{
+				if (pSub->GetMenuItemID(j) == nCommand) return pSub;
+			}
+			if (bRecursive)
+			{
+				if (CMenu* pFound = FindSubMenuWithCommand(pSub, nCommand, true)) return pFound;
+			}
+		}
+		return nullptr;
+	}
+	bool MenuHasCommand(CMenu* pMenu, UINT nCommand)
+	{
+		for (int i = 0; pMenu && i < pMenu->GetMenuItemCount(); ++i)
+		{
+			if (pMenu->GetMenuItemID(i) == nCommand) return true;
+		}
+		return false;
+	}
+}
 
 BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWndEx)
 	ON_WM_TIMER()
@@ -67,15 +107,15 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWndEx)
 	ON_WM_CLOSE()
 	ON_WM_DROPFILES()
 	ON_WM_SIZE()
+	ON_WM_MOVE()
 	ON_WM_MOVING()
 	ON_WM_INITMENUPOPUP()
 
 	ON_MESSAGE(UMW_MAIN_FRAME_UPDATE, &CMainFrame::OnMainFrameUpdate)
 	ON_MESSAGE(WM_COPYDATA, &CMainFrame::OnCopyData)
-	ON_MESSAGE(UWM_GUI_WORKER_HANDLER_DEBUG_NOTIFY_LINE_PONITER, &CMainFrame::OnCompilerNotifyDebugLinePointer)
+	ON_MESSAGE(UMW_OPEN_FILES_FROM_ANOTHER_INSTANCE, &CMainFrame::OnOpenFilesFromAnotherInstance)
 	ON_COMMAND(UMW_SET_COLOR_ACTIVE_TAB_MDI, &CMainFrame::OnHighLightMDIActiveTab)
 	ON_COMMAND(UMW_SET_READ_ONLY_TAB_MDI, &CMainFrame::OnUpdateIconReadOnlyTab)
-	ON_COMMAND(UMW_DISABLE_ALL_READ_ONLY_TAB_MDI, &CMainFrame::OnUpdateIconAllReadOnlyTab)
 	ON_COMMAND(ID_EDITOR_FULL_SCREEN_MODE, &CMainFrame::OnFullScreeenMode)
 	ON_COMMAND(ID_CLEAN_UP_ALL_WINDOW, &CMainFrame::OnCleanUpAllWindows)
 	ON_COMMAND(ID_HIDE_ALL_DOCKWINDOW, &CMainFrame::OnHideAllWindows)
@@ -92,79 +132,11 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWndEx)
 	ON_UPDATE_COMMAND_UI(ID_PANE_SEARCH_AND_REPLACE_WINDOW, &CMainFrame::OnUpdateViewSearchAndReplaceWindow)
 	ON_COMMAND(ID_PANE_TEXT_RESULT_WINDOW, &CMainFrame::OnViewSearchResultPane)
 	ON_UPDATE_COMMAND_UI(ID_PANE_TEXT_RESULT_WINDOW, &CMainFrame::OnUpdateViewSearchResultPane)
-	ON_COMMAND(ID_PANE_BUILD_WINDOW, &CMainFrame::OnViewBuildPane)
-	ON_UPDATE_COMMAND_UI(ID_PANE_BUILD_WINDOW, &CMainFrame::OnUpdateViewBuildPane)
 	ON_COMMAND(ID_PANE_BOOKMARK_WINDOW, &CMainFrame::OnViewBookmarkPane)
 	ON_UPDATE_COMMAND_UI(ID_PANE_BOOKMARK_WINDOW, &CMainFrame::OnUpdateViewBookmarkPane)
 	ON_COMMAND(ID_PANE_FILE_RESULT_WINDOW, &CMainFrame::OnViewFileResultPane)
 	ON_UPDATE_COMMAND_UI(ID_PANE_FILE_RESULT_WINDOW, &CMainFrame::OnUpdateViewFileResultPane)
-	ON_COMMAND(ID_PANE_BREAKPOINT_WINDOW, &CMainFrame::OnViewBreakpointPane)
-	ON_UPDATE_COMMAND_UI(ID_PANE_BREAKPOINT_WINDOW, &CMainFrame::OnUpdateViewBreakpointPane)
 	ON_COMMAND(ID_CURRENT_WINDOWS, &CMainFrame::OnWindowManager)
-	ON_COMMAND(ID_TOOLS_ALLOWCREATEFOLDER, &CMainFrame::OnToolsAllowCreateFolder)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_ALLOWCREATEFOLDER, &CMainFrame::OnUpdateToolsAllowCreateFolder)
-	ON_COMMAND(ID_TOOLS_ALLOWDELETE, &CMainFrame::OnToolsAllowDelete)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_ALLOWDELETE, &CMainFrame::OnUpdateToolsAllowDelete)
-	ON_COMMAND(ID_TOOLS_ALLOWOPEN, &CMainFrame::OnToolsAllowOpen)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_ALLOWOPEN, &CMainFrame::OnUpdateToolsAllowOpen)
-	ON_COMMAND(ID_TOOLS_ALLOWRENAME, &CMainFrame::OnToolsAllowRename)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_ALLOWRENAME, &CMainFrame::OnUpdateToolsAllowRename)
-	ON_COMMAND(ID_TOOLS_ALLOWPROPERTIES, &CMainFrame::OnToolsAllowProperties)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_ALLOWPROPERTIES, &CMainFrame::OnUpdateToolsAllowProperties)
-	ON_COMMAND(ID_TOOLS_SHOWFILES, &CMainFrame::OnToolsShowFiles)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_SHOWFILES, &CMainFrame::OnUpdateToolsShowFiles)
-	ON_COMMAND(ID_TOOLS_ALLOWDRAGDROP, &CMainFrame::OnToolsAllowDragDrop)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_ALLOWDRAGDROP, &CMainFrame::OnUpdateToolsAllowDragDrop)
-	ON_COMMAND(ID_TOOLS_HIDECDROM, &CMainFrame::OnToolsHideCDROM)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDECDROM, &CMainFrame::OnUpdateToolsHideCDROM)
-	ON_COMMAND(ID_TOOLS_HIDEFIXED, &CMainFrame::OnToolsHideFixed)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEFIXED, &CMainFrame::OnUpdateToolsHideFixed)
-	ON_COMMAND(ID_TOOLS_HIDERAMDISKS, &CMainFrame::OnToolsHideRAMDisks)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDERAMDISKS, &CMainFrame::OnUpdateToolsHideRAMDisks)
-	ON_COMMAND(ID_TOOLS_HIDEREMOVABLE, &CMainFrame::OnToolsHideRemovable)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEREMOVABLE, &CMainFrame::OnUpdateToolsHideRemovable)
-	ON_COMMAND(ID_TOOLS_HIDEREMOTE, &CMainFrame::OnToolsHideRemote)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEREMOTE, &CMainFrame::OnUpdateToolsHideRemote)
-	ON_COMMAND(ID_TOOLS_HIDEHIDDEN, &CMainFrame::OnToolsHideHidden)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEHIDDEN, &CMainFrame::OnUpdateToolsHideHidden)
-	ON_COMMAND(ID_TOOLS_HIDEARCHIVE, &CMainFrame::OnToolsHideArchive)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEARCHIVE, &CMainFrame::OnUpdateToolsHideArchive)
-	ON_COMMAND(ID_TOOLS_HIDECOMPRESSED, &CMainFrame::OnToolsHideCompressed)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDECOMPRESSED, &CMainFrame::OnUpdateToolsHideCompressed)
-	ON_COMMAND(ID_TOOLS_HIDESYSTEM, &CMainFrame::OnToolsHideSystem)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDESYSTEM, &CMainFrame::OnUpdateToolsHideSystem)
-	ON_COMMAND(ID_TOOLS_HIDETEMPORARY, &CMainFrame::OnToolsHideTemporary)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDETEMPORARY, &CMainFrame::OnUpdateToolsHideTemporary)
-	ON_COMMAND(ID_TOOLS_HIDEENCRYPTED, &CMainFrame::OnToolsHideEncrypted)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEENCRYPTED, &CMainFrame::OnUpdateToolsHideEncrypted)
-	ON_COMMAND(ID_TOOLS_HIDEOFFLINE, &CMainFrame::OnToolsHideOffline)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEOFFLINE, &CMainFrame::OnUpdateToolsHideOffline)
-	ON_COMMAND(ID_TOOLS_HIDEREADONLY, &CMainFrame::OnToolsHideReadOnly)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEREADONLY, &CMainFrame::OnUpdateToolsHideReadOnly)
-	ON_COMMAND(ID_TOOLS_HIDEREPARSEPOINT, &CMainFrame::OnToolsHideReparsePoint)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEREPARSEPOINT, &CMainFrame::OnUpdateToolsHideReparsePoint)
-	ON_COMMAND(ID_TOOLS_HIDESPARSE, &CMainFrame::OnToolsHideSparse)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDESPARSE, &CMainFrame::OnUpdateToolsHideSparse)
-	ON_COMMAND(ID_TOOLS_HIDEHIDDEN2, &CMainFrame::OnToolsHideHidden2)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEHIDDEN2, &CMainFrame::OnUpdateToolsHideHidden2)
-	ON_COMMAND(ID_TOOLS_HIDEARCHIVE2, &CMainFrame::OnToolsHideArchive2)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEARCHIVE2, &CMainFrame::OnUpdateToolsHideArchive2)
-	ON_COMMAND(ID_TOOLS_HIDECOMPRESSED2, &CMainFrame::OnToolsHideCompressed2)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDECOMPRESSED2, &CMainFrame::OnUpdateToolsHideCompressed2)
-	ON_COMMAND(ID_TOOLS_HIDESYSTEM2, &CMainFrame::OnToolsHideSystem2)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDESYSTEM2, &CMainFrame::OnUpdateToolsHideSystem2)
-	ON_COMMAND(ID_TOOLS_HIDETEMPORARY2, &CMainFrame::OnToolsHideTemporary2)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDETEMPORARY2, &CMainFrame::OnUpdateToolsHideTemporary2)
-	ON_COMMAND(ID_TOOLS_HIDEENCRYPTED2, &CMainFrame::OnToolsHideEncrypted2)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEENCRYPTED2, &CMainFrame::OnUpdateToolsHideEncrypted2)
-	ON_COMMAND(ID_TOOLS_HIDEOFFLINE2, &CMainFrame::OnToolsHideOffline2)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEOFFLINE2, &CMainFrame::OnUpdateToolsHideOffline2)
-	ON_COMMAND(ID_TOOLS_HIDEREADONLY2, &CMainFrame::OnToolsHideReadOnly2)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEREADONLY2, &CMainFrame::OnUpdateToolsHideReadOnly2)
-	ON_COMMAND(ID_TOOLS_HIDEREPARSEPOINT2, &CMainFrame::OnToolsHideReparsePoint2)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEREPARSEPOINT2, &CMainFrame::OnUpdateToolsHideReparsePoint2)
-	ON_COMMAND(ID_TOOLS_HIDESPARSE2, &CMainFrame::OnToolsHideSparse2)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDESPARSE2, &CMainFrame::OnUpdateToolsHideSparse2)
 	ON_COMMAND(ID_TOOLS_REFRESH, &CMainFrame::OnToolsRefresh)
 	ON_COMMAND(ID_TOOLS_FORWARD, &CMainFrame::OnToolsGoForward)
 	ON_COMMAND(ID_TOOLS_BACK, &CMainFrame::OnToolsGoBack)
@@ -178,54 +150,33 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWndEx)
 	ON_UPDATE_COMMAND_UI(ID_TOOLS_PREVIEW_MODE, &CMainFrame::OnUpdateToolsPreviewMode)
 	ON_COMMAND(ID_SWITCH_EPLORER_TO_ACTIVE_TAB, &CMainFrame::OnToolsSwitchFocusToActiveTab)
 	ON_COMMAND(ID_TOOLS_SETROOTFOLDER, &CMainFrame::OnToolsSetRootFolder)
-	ON_COMMAND(ID_TOOLS_HIDENETWORK, &CMainFrame::OnToolsHideNetwork)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDENETWORK, &CMainFrame::OnUpdateToolsHideNetwork)
-	ON_COMMAND(ID_TOOLS_SHOWSHAREDFOLDERS, &CMainFrame::OnToolsShowSharedFolders)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_SHOWSHAREDFOLDERS, &CMainFrame::OnUpdateToolsShowSharedFolders)
-	ON_COMMAND(ID_TOOLS_SHOWALLNETWORKITEMS, &CMainFrame::OnToolsShowAllNetworkItems)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_SHOWALLNETWORKITEMS, &CMainFrame::OnUpdateToolsShowAllNetworkItems)
-	ON_COMMAND(ID_TOOLS_SHOWNETWORKPRINTERS, &CMainFrame::OnToolsShowNetworkPrinters)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_SHOWNETWORKPRINTERS, &CMainFrame::OnUpdateToolsShowNetworkPrinters)
-	ON_COMMAND(ID_TOOLS_SHOWNETWORKSHARES, &CMainFrame::OnToolsShowNetworkShares)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_SHOWNETWORKSHARES, &CMainFrame::OnUpdateToolsShowNetworkShares)
-	ON_COMMAND(ID_TOOLS_SHOWDRIVELABELS, &CMainFrame::OnToolsShowDriveLabels)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_SHOWDRIVELABELS, &CMainFrame::OnUpdateToolsShowDriveLabels)
-	ON_COMMAND(ID_TOOLS_HIDEMYCOMPUTER, &CMainFrame::OnToolsHideMyComputer)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEMYCOMPUTER, &CMainFrame::OnUpdateToolsHideMyComputer)
-	ON_COMMAND(ID_TOOLS_SHOWROOTEDFOLDER, &CMainFrame::OnToolsShowRootedFolder)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_SHOWROOTEDFOLDER, &CMainFrame::OnUpdateToolsShowRootedFolder)
-	ON_COMMAND(ID_TOOLS_HIDEDESKTOP, &CMainFrame::OnToolsHideDesktop)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEDESKTOP, &CMainFrame::OnUpdateToolsHideDesktop)
-	ON_COMMAND(ID_TOOLS_HIDEMYDOCUMENTS, &CMainFrame::OnToolsHideMyDocuments)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDEMYDOCUMENTS, &CMainFrame::OnUpdateToolsHideMyDocuments)
-	ON_COMMAND(ID_TOOLS_HIDECURRENTUSERFOLDER, &CMainFrame::OnToolsHideCurrentUserFolder)
-	ON_UPDATE_COMMAND_UI(ID_TOOLS_HIDECURRENTUSERFOLDER, &CMainFrame::OnUpdateToolsHideCurrentUserFolder)
 	ON_COMMAND(ID_MDI_TABBED_DOCUMENT, &CMainFrame::OnMdiTabbedDocument)
 	ON_UPDATE_COMMAND_UI(ID_MDI_TABBED_DOCUMENT, &CMainFrame::OnUpdateMdiTabbedDocument)	
 	ON_COMMAND(ID_VIEW_APP_SETTINGS, &CMainFrame::OnVinaTextSettings)
+	ON_COMMAND(ID_VIEW_MINIMAP, &CMainFrame::OnViewMinimap)
+	ON_UPDATE_COMMAND_UI(ID_VIEW_MINIMAP, &CMainFrame::OnUpdateViewMinimap)
+	ON_COMMAND(ID_VIEW_MINIMAP_SETTINGS, &CMainFrame::OnViewMinimapSettings)
+	ON_COMMAND(ID_VIEW_EXPLORER_SETTINGS, &CMainFrame::OnViewExplorerSettings)
+	ON_COMMAND_RANGE(ID_MINIMAP_CHARACTERS, ID_MINIMAP_MOVE_RIGHT, &CMainFrame::OnMinimapOption)
+	ON_UPDATE_COMMAND_UI_RANGE(ID_MINIMAP_CHARACTERS, ID_MINIMAP_MOVE_RIGHT, &CMainFrame::OnUpdateMinimapOption)
+	ON_COMMAND(ID_DOCUMENT_FILE_SUMMARY, &CMainFrame::OnFileInformation)
+	ON_UPDATE_COMMAND_UI(ID_DOCUMENT_FILE_SUMMARY, &CMainFrame::OnUpdateFileInformation)
+	ON_COMMAND(ID_SYNTAX_CONFIGURATION, &CMainFrame::OnSyntaxConfiguration)
 	ON_COMMAND(ID_TOOLS_SETROOTFOLDER, &CMainFrame::OnToolsSetRootFolder)
 	ON_COMMAND(ID_TOOLS_REMOVE_FOLDER, &CMainFrame::OnToolsRemoveFolder)
 	ON_COMMAND(ID_TOOLS_BACK_TO_ORIGINAL, &CMainFrame::OnToolsBackToOriginalExplorer)
 	ON_COMMAND(ID_PATH_VINATEXT_BOOKMARK, &CMainFrame::OnToolsBookMarkAPath)
 	ON_COMMAND(ID_PATH_VINATEXT_BOOKMARK_TABLE, &CMainFrame::OnToolsOpenBookMarkPathTable)
-	ON_COMMAND(ID_PATH_VINATEXT, &CMainFrame::OnToolsOpenFolderVinaText)
-	ON_COMMAND(ID_PATH_VINATEXT_TEMP, &CMainFrame::OnToolsOpenFolderTemp)
-	ON_COMMAND(ID_PATH_VINATEXT_APPDATA, &CMainFrame::OnToolsOpenFolderAppData)
 	ON_COMMAND(ID_OPEN_NEW_CMD_TAB, &CMainFrame::OnTerminalOpenNewCMDWindow)
 	ON_COMMAND(ID_OPEN_NEW_POWERSHELL_TAB, &CMainFrame::OnTerminalOpenNewPowerShellWindow)
 	ON_COMMAND(ID_OPEN_NEW_WSL_TAB, &CMainFrame::OnTerminalOpenNewWSLWindow)
-	ON_COMMAND(ID_FILE_SEND_MAIL, &CMainFrame::OnFileSendMailEx)
-	ON_UPDATE_COMMAND_UI(ID_FILE_SEND_MAIL, &CMainFrame::OnUpdateFileSendMailEx)
-	ON_COMMAND(ID_HOST_FILE_EXPLORER, &CMainFrame::OnHostFileExplorer)
-	ON_COMMAND(ID_TOOL_PYTHON_PIP_WINDOW, &CMainFrame::OnToolPythonPipWindow)
-	ON_COMMAND(ID_TOOL_NODEJS_NPM_WINDOW, &CMainFrame::OnToolNodeJSNPMWindow)
-	ON_COMMAND(ID_TOOL_GET_SYSTEM_INFO, &CMainFrame::OnOptionsGetSystemInformation)
-	ON_COMMAND(ID_TOOL_GET_WIFI_INFO, &CMainFrame::OnOptionsGetWifiInformation)
-	ON_COMMAND(ID_TOOL_GET_PATH_ENV_VARIABLE_INFO, &CMainFrame::OnOptionsGetPATHVariable)
 
 	// register messages
 	ON_REGISTERED_MESSAGE(AFX_WM_ON_GET_TAB_TOOLTIP, &CMainFrame::OnGetTabToolTip)
 	ON_REGISTERED_MESSAGE(AFX_WM_CHANGE_ACTIVE_TAB, &CMainFrame::OnAfxWmChangedActiveTab)
+	ON_REGISTERED_MESSAGE(WM_APPLICATION_THEME_CHANGED, &CMainFrame::OnApplicationThemeChanged)
+	ON_WM_SETTINGCHANGE()
+	ON_WM_SYSCOLORCHANGE()
 
 	// from MDI tab menu
 	ON_COMMAND(ID_MDI_TAB_GET_FULL_FILE_PATH_DOUBLE_QUOTE, &CMainFrame::OnOptionGetFullFilePathDoubleQuote)
@@ -252,12 +203,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWndEx)
 	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_LOCATE_IN_FILE_EXPLORER, &CMainFrame::OnUpdateOpenFileEplorer)
 	ON_COMMAND(ID_TB_OPEN_NEW_TERMINAL_WINDOWS, &CMainFrame::OnOpenToolbarTerminalWindows)
 	ON_COMMAND(ID_MDI_TAB_OPEN_CMD, &CMainFrame::OnOpenCMDHere)
-	ON_COMMAND(ID_MDI_TAB_OPEN_CMD_APPEND_FILE, &CMainFrame::OnOpenCMDAppendFileName)
-	ON_COMMAND(ID_MDI_TAB_OPEN_CMD_APPEND_PATH, &CMainFrame::OnOpenCMDAppendFilePath)
-	ON_COMMAND(ID_MDI_TAB_OPEN_CMD_PASTE_CLIPBOARD, &CMainFrame::OnOpenCMDPasteClipboard)
 	ON_COMMAND(ID_MDI_TAB_OPEN_WSL, &CMainFrame::OnOpenWSLHere)
-	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_OPEN_CMD_APPEND_FILE, &CMainFrame::OnUpdateOpenCMDAppendFile)
-	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_OPEN_CMD_APPEND_PATH, &CMainFrame::OnUpdateOpenCMDAppendFilePath)
 	ON_COMMAND(ID_MDI_TAB_OPEN_POWERSHELL, &CMainFrame::OnOpenPowerShellHere)
 	ON_COMMAND(ID_MDI_TAB_SHOW_PROPERTIES, &CMainFrame::OnOpenGitFileProperties)
 	ON_COMMAND(ID_MDI_TAB_RENAME, &CMainFrame::OnRenameDocument)
@@ -285,6 +231,31 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWndEx)
 	ON_UPDATE_COMMAND_UI(ID_TB_NEW_TAB_VERTICAL_GROUP, &CMainFrame::OnUpdateToolbarVerticalTabGroup)
 	ON_UPDATE_COMMAND_UI(ID_TB_NEW_TAB_HORIZONTAL_GROUP, &CMainFrame::OnUpdateToolbarHorizontalTabGroup)
 
+	// availability
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_RENAME, &CMainFrame::OnUpdateNeedsFile)
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_DELETE_FILE, &CMainFrame::OnUpdateNeedsFile)
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_FILE_COPY, &CMainFrame::OnUpdateNeedsFile)
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_CLONE_FILE, &CMainFrame::OnUpdateCloneFile)
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_MOVE_NEW_WINDOW, &CMainFrame::OnUpdateNeedsPath)
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_FILE_CHROME, &CMainFrame::OnUpdateNeedsFile)
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_FILE_EDGE, &CMainFrame::OnUpdateNeedsFile)
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_FILE_FIREFOX, &CMainFrame::OnUpdateNeedsFile)
+	ON_UPDATE_COMMAND_UI(ID_MDI_SWITCH_TO_NEXT_TAB, &CMainFrame::OnUpdateNeedsTabs)
+	ON_UPDATE_COMMAND_UI(ID_MDI_SWITCH_TO_PREVIOUS_TAB, &CMainFrame::OnUpdateNeedsTabs)
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_NEW_VERTICAL_TAB, &CMainFrame::OnUpdateTabGroupCommand)
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_NEW_HORIZONTAL_TAB, &CMainFrame::OnUpdateTabGroupCommand)
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_MOVE_NEXT_TAB, &CMainFrame::OnUpdateTabGroupCommand)
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_MOVE_ALL_NEXT_TAB, &CMainFrame::OnUpdateTabGroupCommand)
+	ON_UPDATE_COMMAND_UI(ID_MDI_TAB_MOVE_ALL_PREVIOUS_TAB, &CMainFrame::OnUpdateTabGroupCommand)
+	ON_COMMAND(ID_FILE_SAVE_ALL, &CMainFrame::OnFileSaveAll)
+	ON_UPDATE_COMMAND_UI(ID_FILE_SAVE_ALL, &CMainFrame::OnUpdateFileSaveAll)
+	ON_COMMAND(ID_VIEW_STATUS_BAR, &CMainFrame::OnViewStatusBar)
+	ON_UPDATE_COMMAND_UI(ID_VIEW_STATUS_BAR, &CMainFrame::OnUpdateViewStatusBar)
+	ON_UPDATE_COMMAND_UI(ID_CURRENT_WINDOWS, &CMainFrame::OnUpdateNeedsDocument)
+	ON_UPDATE_COMMAND_UI(ID_SWITCH_EPLORER_TO_ACTIVE_TAB, &CMainFrame::OnUpdateNeedsPath)
+	ON_UPDATE_COMMAND_UI(ID_FILE_OPEN_ALL_CLOSED_RECENT, &CMainFrame::OnUpdateRecentClosedList)
+	ON_UPDATE_COMMAND_UI(ID_FILE_CLEAR_CLOSED_RECENT, &CMainFrame::OnUpdateRecentClosedList)
+
 	// windows printer
 	ON_COMMAND(ID_EXPLORER_PRINT_FILE_NOW, &CMainFrame::OnPrintFileNow)
 	ON_COMMAND(ID_EXPLORER_PRINT_SETUP_DLG, &CMainFrame::OnPrintFileSetupDlg)
@@ -295,14 +266,15 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWndEx)
 
 	// User Extensions
 	ON_COMMAND(ID_EXTENSION_CONFIGURATION, &CMainFrame::OnUserExtensions)
-	ON_COMMAND(ID_EXTENSION_REFESH_LIST, &CMainFrame::OnExtensionRefreshList)
 	ON_COMMAND_RANGE(USER_EXTENSION_ID_1, USER_EXTENSION_ID_30, &CMainFrame::OnUserExtension)
 
 	// Plugins
-	ON_COMMAND(ID_PATH_COMPARATOR_TOOL, &CMainFrame::OnPathComparatorTool)
 
 	// Recent Files
 	ON_COMMAND_RANGE(ID_FILE_RECENT_FIRST, ID_FILE_RECENT_LAST, &CMainFrame::OnOpenFileRecent)
+	// Text Compare: commands that start a comparison (the commands of a comparison are handled by its view)
+	ON_COMMAND_RANGE(ID_COMPARE_FILES, ID_COMPARE_WITH_SELECTED, &CMainFrame::OnCompareCommand)
+	ON_UPDATE_COMMAND_UI_RANGE(ID_COMPARE_FILES, ID_COMPARE_WITH_SELECTED, &CMainFrame::OnUpdateCompareCommand)
 
 END_MESSAGE_MAP()
 
@@ -310,7 +282,6 @@ END_MESSAGE_MAP()
 
 CMainFrame::CMainFrame()
 {
-	// TODO: add member initialization code here
 	CMFCPopupMenu::SetForceShadow(TRUE);
 	m_bCanConvertControlBarToMDIChild = TRUE; // for converting docking pane to document tab
 	// Font initiating
@@ -331,10 +302,6 @@ LRESULT CMainFrame::OnMainFrameUpdate(WPARAM wParam, LPARAM lParam)
 	switch (wMsgTarget)
 	{
 	case MAIN_FRAME_UPDATE_MSG::MAIN_FRAME_UPDATE_ALL_DOCKPANE:
-		if (m_wndBuildWindow.GetSafeHwnd())
-		{
-			m_wndBuildWindow.SendMessage(UMW_DOCK_PANE_UPDATE, wParam, lParam);
-		}
 		if (m_wndFileExplorer.GetSafeHwnd())
 		{
 			m_wndFileExplorer.SendMessage(UMW_DOCK_PANE_UPDATE, wParam, lParam);
@@ -355,10 +322,6 @@ LRESULT CMainFrame::OnMainFrameUpdate(WPARAM wParam, LPARAM lParam)
 		{
 			m_wndBookmarkWindow.SendMessage(UMW_DOCK_PANE_UPDATE, wParam, lParam);
 		}
-		if (m_wndBreakpointWindow.GetSafeHwnd())
-		{
-			m_wndBreakpointWindow.SendMessage(UMW_DOCK_PANE_UPDATE, wParam, lParam);
-		}
 		if (m_wndPathResultWindow.GetSafeHwnd())
 		{
 			m_wndPathResultWindow.SendMessage(UMW_DOCK_PANE_UPDATE, wParam, lParam);
@@ -368,31 +331,22 @@ LRESULT CMainFrame::OnMainFrameUpdate(WPARAM wParam, LPARAM lParam)
 	return 0;
 }
 
+void CMainFrame::OnMove(int x, int y)
+{
+	CMDIFrameWndEx::OnMove(x, y);
+	Msg::OnMainWindowChanged();
+}
+
 void CMainFrame::OnSize(UINT nType, int cx, int cy)
 {
+	Msg::OnMainWindowChanged();   // notifications follow the window
 	CMDIFrameWndEx::OnSize(nType, cx, cy);
-	if (m_wndStatusBar.GetSafeHwnd())
-	{
-		OnStatusBarSize(cx);
-	}
 	switch (nType)
 	{
 	case SIZE_MINIMIZED:
 		if (m_pQuickSearchDialog) m_pQuickSearchDialog->ShowWindow(SW_HIDE);
 		break;
 	}
-}
-
-void CMainFrame::OnStatusBarSize(int cx)
-{
-	UINT nStyle = m_wndStatusBar.GetPaneStyle(1);
-	int indexCX = cx / 6;
-	m_wndStatusBar.SetPaneWidth(0, indexCX); // encoding
-	m_wndStatusBar.SetPaneWidth(1, indexCX); // file type
-	m_wndStatusBar.SetPaneWidth(2, indexCX * 2); // caret info
-	m_wndStatusBar.SetPaneWidth(3, indexCX / 2); // matches
-	m_wndStatusBar.SetPaneWidth(4, indexCX / 2); // selections
-	m_wndStatusBar.SetPaneWidth(5, indexCX); // eol
 }
 
 void CMainFrame::OnMoving(UINT nSide, LPRECT lpRect)
@@ -455,11 +409,27 @@ void CMainFrame::OnDropFiles(HDROP hDropInfo)
 
 void CMainFrame::OnClose()
 {
+	// a modal window (a question, a dialog) is open, possibly in the middle of opening or saving a document: closing
+	// now would destroy documents under it. The modal window comes to the front; closing can be asked again after.
+	if (!IsWindowEnabled())
+	{
+		HWND hPopup = ::GetLastActivePopup(GetSafeHwnd());
+		if (hPopup && hPopup != GetSafeHwnd()) ::SetForegroundWindow(hPopup);
+		return;
+	}
 	if (m_pQuickSearchDialog) m_pQuickSearchDialog->OnCancel();
 	AppSettingMgr.ResetEditorCaretInfo();
 	TemporarySettings.m_bIsClosingMainFrame = TRUE;
+	CrashReporting::SetPhase("shutdown");
 	theApp.SaveRecentFilesData();
+	const HWND hWnd = GetSafeHwnd();
 	CMDIFrameWndEx::OnClose();
+	// the close was cancelled (a save question): documents closed from now on are not closing with the app
+	if (::IsWindow(hWnd))
+	{
+		TemporarySettings.m_bIsClosingMainFrame = FALSE;
+		CrashReporting::SetPhase("running");
+	}
 }
 
 int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
@@ -481,14 +451,16 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 
 	// top main menu
 	VERIFY(m_MainMenu.LoadMenu(IDR_MAINFRAME)); // load main menu bar
-	VinaTextLocalization.TranslateContextMenu(&m_MainMenu); // translate to native language
 	SetMenu(&m_MainMenu); // set back to mainframe
-	m_UserExtension.LoadMenuUserExtensions(m_MainMenu.GetSubMenu(MAIN_MENU_USER_EXTENSION)); // load user defined extensions
+	m_UserExtension.Load(); // the user's extensions (Tools > Extensions)
+	m_UserExtension.BuildMenu(FindSubMenuWithCommand(&m_MainMenu, ID_EXTENSION_CONFIGURATION, true));
+	// menu icons are applied when each popup opens (OnInitMenuPopup)
 
 	// prevent the menu bar from taking the focus on activation
 	CMFCPopupMenu::SetForceMenuFocus(FALSE);
 
-	// Create main toolbar:
+	// Create main toolbar (images are replaced by the icon manager, rendered at the physical pixel size):
+	CMFCToolBar::m_bDontScaleImages = TRUE;
 	if (!m_wndToolBar.CreateEx(this, TBSTYLE_FLAT, WS_CHILD | WS_VISIBLE | CBRS_TOP | CBRS_GRIPPER | CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC) || !m_wndToolBar.LoadToolBar(IDR_MAINFRAME_24))
 	{
 		TRACE0("Failed to create toolbar\n");
@@ -496,57 +468,21 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	}
 
 	// Create status bar:
-	if (!m_wndStatusBar.Create(this) || !m_wndStatusBar.SetIndicators(g_Statusbar_Indicators, sizeof(g_Statusbar_Indicators) / sizeof(UINT)))
+	if (!m_wndStatusBar.CreateBar(this, &m_Font))
 	{
 		TRACE0("Failed to create status bar\n");
 		return -1;      // fail to create
 	}
-	m_wndStatusBar.SetFont(&m_Font);
 
 	EnableAutoHidePanes(CBRS_ALIGN_ANY);
 
 	// set the visual manager used to draw all user interface elements
-	switch (AppSettingMgr.m_ApplicationThemeLook)
-	{
-	case APPLICATION_THEME_LOOK::THEME_OFFICE_2003:
-		CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CMFCVisualManagerOffice2003));
-		break;
-
-	case APPLICATION_THEME_LOOK::THEME_VISUAL_STUDIO_2005:
-		CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CMFCVisualManagerVS2005));
-		CMFCVisualManagerVS2005::m_bRoundedAutohideButtons = FALSE;
-		break;
-
-	case APPLICATION_THEME_LOOK::THEME_WINDOWS_XP_NATIVE:
-		CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CMFCVisualManagerWindows));
-		CMFCVisualManagerWindows::m_b3DTabsXPTheme = TRUE;
-		break;
-
-	case APPLICATION_THEME_LOOK::THEME_OFFICE_2007_LUNA_BLUE:
-		CMFCVisualManagerOffice2007::SetStyle(CMFCVisualManagerOffice2007::Office2007_LunaBlue);
-		CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CMFCVisualManagerOffice2007));
-		break;
-
-	case APPLICATION_THEME_LOOK::THEME_OFFICE_2007_OBSIDIAN_BLACK:
-		CMFCVisualManagerOffice2007::SetStyle(CMFCVisualManagerOffice2007::Office2007_ObsidianBlack);
-		CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CMFCVisualManagerOffice2007));
-		break;
-
-	case APPLICATION_THEME_LOOK::THEME_OFFICE_2007_AQUA:
-		CMFCVisualManagerOffice2007::SetStyle(CMFCVisualManagerOffice2007::Office2007_Aqua);
-		CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CMFCVisualManagerOffice2007));
-		break;
-
-	case APPLICATION_THEME_LOOK::THEME_OFFICE_2007_SILVER_LOOK:
-		CMFCVisualManagerOffice2007::SetStyle(CMFCVisualManagerOffice2007::Office2007_Silver);
-		CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CMFCVisualManagerOffice2007));
-		break;
-
-	case APPLICATION_THEME_LOOK::THEME_VISUAL_STUDIO_2008_LOOK:
-		CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CMFCVisualManagerVS2008));
-		break;
-	}
+	SelectVisualManager();
+	ApplyTitleBarTheme();
 	CDockingManager::SetDockingMode(DT_SMART);
+
+	// toolbar icons are colored for the toolbar background of the visual manager
+	IconMgr.ApplyToToolBar(m_wndToolBar, FALSE);
 
 	theApp.GetTooltipManager()->SetTooltipParams(AFX_TOOLTIP_TYPE_ALL, NULL, NULL);
 
@@ -559,7 +495,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 		return -1;
 	}
 
-	// TODO: Delete these five lines if you don't want the toolbar and menubar to be dockable
+	// the toolbar can be docked on any side
 	m_wndToolBar.EnableDocking(CBRS_ALIGN_ANY);
 	DockPane(&m_wndToolBar);
 	ShowPane(&m_wndToolBar, TRUE, FALSE, TRUE);
@@ -575,45 +511,62 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 
 	RecalcLayout();
 
+	SetTimer(TIMER_SESSION_SNAPSHOT, 1000, nullptr);
+
 	return 0;
-}
-
-void CMainFrame::UpdateFoldingMap(BOOL bActiveDialogTab)
-{
-	if (m_wndSearchAndReplaceWindow.GetSafeHwnd())
-	{
-		if (bActiveDialogTab)
-		{
-			ShowPane(&m_wndSearchAndReplaceWindow, TRUE, FALSE, TRUE);
-		}
-		m_wndSearchAndReplaceWindow.UpdateFoldingMap(bActiveDialogTab);
-	}
-}
-
-void CMainFrame::ShowErrorLineOnEditor()
-{
-	if (m_wndBuildWindow.GetSafeHwnd())
-	{
-		m_wndBuildWindow.ShowErrorLineOnEditor();
-	}
 }
 
 void CMainFrame::OnTimer(UINT_PTR nIDEvent)
 {
+	if (nIDEvent == TIMER_SESSION_SNAPSHOT)
+	{
+		SessionSnapshot::Tick();
+		CrashReporting::Tick();
+		return;
+	}
 	CMDIFrameWndEx::OnTimer(nIDEvent);
 }
 
 void CMainFrame::OnInitMenuPopup(CMenu* pPopupMenu, UINT nIndex, BOOL bSysMenu)
 {
+	// character sets are listed from the encoding catalog when their submenu opens the first time
+	if (!bSysMenu && pPopupMenu && pPopupMenu->GetMenuItemCount() == 1)
+	{
+		const UINT nFirst = pPopupMenu->GetMenuItemID(0);
+		if (nFirst == ID_ENCODING_RELOAD_CHARSET) EncodingCatalog::FillCharacterSetMenu(pPopupMenu, EncodingCatalog::ID_RELOAD_FIRST);
+		else if (nFirst == ID_ENCODING_CONVERT_CHARSET) EncodingCatalog::FillCharacterSetMenu(pPopupMenu, EncodingCatalog::ID_CONVERT_FIRST);
+	}
 	CMDIFrameWnd::OnInitMenuPopup(pPopupMenu, nIndex, bSysMenu);
-	if (nIndex == MAIN_MENU_FILE && !bSysMenu) InitRecentFilesList(pPopupMenu);
+	if (!bSysMenu && MenuHasCommand(pPopupMenu, ID_FILE_NEW)) InitRecentFilesList(pPopupMenu);
+	if (!bSysMenu && MenuHasCommand(pPopupMenu, ID_LANGUAGE_MODE_SELECT)) UpdateDocumentMenu(pPopupMenu);
+	if (!bSysMenu && pPopupMenu) IconMgr.ApplyToMenu(pPopupMenu->GetSafeHmenu(), FALSE); // icons rendered on first use
+}
+
+// the language, encoding and line ending of the active document are shown in the Document menu
+void CMainFrame::UpdateDocumentMenu(CMenu* pMenu)
+{
+	CString strLanguage, strEncoding, strEol;
+	if (CEditorView* pView = dynamic_cast<CEditorView*>(AppUtils::GetMDIActiveView()))
+	{
+		strLanguage = pView->DetectCurrentDocLanguage();
+		strEncoding = pView->GetEditorCtrl()->GetEncodingName();
+		const auto nEol = pView->GetEditorCtrl()->DoCommand(SCI_GETEOLMODE);
+		strEol = nEol == SC_EOL_CRLF ? _T("CR LF") : (nEol == SC_EOL_LF ? _T("LF") : _T("CR"));
+	}
+	for (int i = 0; i < pMenu->GetMenuItemCount(); ++i)
+	{
+		CMenu* pSub = pMenu->GetSubMenu(i);
+		if (!pSub && pMenu->GetMenuItemID(i) == ID_LANGUAGE_MODE_SELECT) MenuUtils::SetState(pMenu, i, strLanguage);
+		else if (pSub && MenuHasCommand(pSub, ID_ENCODING_RELOAD_UTF8)) MenuUtils::SetState(pMenu, i, strEncoding);
+		else if (pSub && MenuHasCommand(pSub, ID_EOL_WINDOW_CRLF)) MenuUtils::SetState(pMenu, i, strEol);
+	}
 }
 
 void CMainFrame::OnUpdateFrameTitle(BOOL bAddToTitle)
 {
 	CDocument* pDoc = AppUtils::GetMDIActiveDocument();
 	CString strTitle;
-	if (pDoc && !pDoc->IsKindOf(RUNTIME_CLASS(CWebDoc)))
+	if (pDoc)
 	{
 		CString strFilePath = pDoc->GetPathName();
 		CString strDocTitle = pDoc->GetTitle();
@@ -664,8 +617,8 @@ BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
 {
 	if (!CMDIFrameWndEx::PreCreateWindow(cs))
 		return FALSE;
-	// TODO: Modify the Window class or styles here by modifying
-	//  the CREATESTRUCT cs
+	// the frame does not paint over its panes, toolbars and editors (less flicker while resizing)
+	cs.style |= WS_CLIPCHILDREN;
 
 	return TRUE;
 }
@@ -693,6 +646,17 @@ void CMainFrame::OnWindowManager()
 	dlg.DoModal();
 }
 
+void CMainFrame::OnSyntaxConfiguration()
+{
+	CString strLanguage;
+	if (CEditorView* pView = dynamic_cast<CEditorView*>(AppUtils::GetMDIActiveView()))
+	{
+		strLanguage = pView->GetEditorCtrl()->GetLanguageId();
+	}
+	CSyntaxConfigDlg dlg(strLanguage, this);
+	dlg.DoModal();
+}
+
 void CMainFrame::OnFullScreeenMode()
 {
 	CMDIFrameWndEx::ShowFullScreen();
@@ -700,14 +664,47 @@ void CMainFrame::OnFullScreeenMode()
 
 LRESULT CMainFrame::OnCopyData(WPARAM wParam, LPARAM lParam)
 {
+	// sent by another VinaText instance, e.g. when many files are opened at once from Windows Explorer
 	PCOPYDATASTRUCT pCDS = (PCOPYDATASTRUCT)lParam;
-	if (pCDS->dwData == 1) 
+	if (pCDS == NULL) return FALSE;
+	if (pCDS->dwData == VINATEXT_COPYDATA_OPEN_FILE)
 	{
-		TCHAR szBuf[4096];
-		memcpy(szBuf, pCDS->lpData, sizeof(TCHAR)*(size_t)pCDS->cbData);
-		szBuf[pCDS->cbData] = 0; // end string buffer...
+		if (pCDS->lpData == NULL || pCDS->cbData < sizeof(TCHAR)) return FALSE;
+		LPCTSTR szPath = (LPCTSTR)pCDS->lpData;
+		CString strPath(szPath, (int)_tcsnlen(szPath, pCDS->cbData / sizeof(TCHAR)));
+		if (strPath.IsEmpty()) return FALSE;
+		// don't open the document inside this SendMessage call (the sender is blocked
+		// and opening may show dialogs), queue it and process it asynchronously
+		m_vecFilesFromAnotherInstance.push_back(strPath);
+		PostMessage(UMW_OPEN_FILES_FROM_ANOTHER_INSTANCE);
+		return TRUE;
+	}
+	else if (pCDS->dwData == VINATEXT_COPYDATA_ACTIVATE)
+	{
+		PostMessage(UMW_OPEN_FILES_FROM_ANOTHER_INSTANCE);
+		return TRUE;
 	}
 	return FALSE;
+}
+
+LRESULT CMainFrame::OnOpenFilesFromAnotherInstance(WPARAM wParam, LPARAM lParam)
+{
+	std::vector<CString> vecFiles;
+	vecFiles.swap(m_vecFilesFromAnotherInstance);
+	if (!vecFiles.empty())
+	{
+		CWaitCursor wait;
+		for (const auto& strFile : vecFiles)
+		{
+			// long paths are passed on too: OnOpenDocument explains that they cannot be opened
+			if (PathFileExists(strFile) || strFile.GetLength() >= MAX_PATH)
+			{
+				theApp.OnOpenDocument(strFile);
+			}
+		}
+	}
+	theApp.ActivateMainWindow();
+	return 0;
 }
 
 void CMainFrame::OnMdiTabbedDocument()
@@ -749,12 +746,10 @@ void CMainFrame::OnQuickReplace()
 
 void CMainFrame::OnCleanUpAllWindows()
 {
-	ClearDataOnDockPane(DOCKABLE_PANE_TYPE::BUILD_PANE);
 	ClearDataOnDockPane(DOCKABLE_PANE_TYPE::LOG_MESSAGE_PANE);
 	ClearDataOnDockPane(DOCKABLE_PANE_TYPE::SEARCH_RESULT_PANE);
 	ClearDataOnDockPane(DOCKABLE_PANE_TYPE::SEARCH_AND_REPLACE_PANE);
 	ClearDataOnDockPane(DOCKABLE_PANE_TYPE::BOOKMARK_PANE);
-	ClearDataOnDockPane(DOCKABLE_PANE_TYPE::BREAKPOINT_PANE);
 	ClearDataOnDockPane(DOCKABLE_PANE_TYPE::PATH_RESULT_PANE);
 }
 
@@ -764,10 +759,8 @@ void CMainFrame::OnHideAllWindows()
 	ShowPane(&m_wndFileExplorer, FALSE, FALSE, FALSE);
 	ShowPane(&m_wndSearchAndReplaceWindow, FALSE, FALSE, FALSE);
 	ShowPane(&m_wndSearchResultPane, FALSE, FALSE, FALSE);
-	ShowPane(&m_wndBuildWindow, FALSE, FALSE, FALSE);
 	ShowPane(&m_wndBookmarkWindow, FALSE, FALSE, FALSE);
 	ShowPane(&m_wndPathResultWindow, FALSE, FALSE, FALSE);
-	ShowPane(&m_wndBreakpointWindow, FALSE, FALSE, FALSE);
 	m_wndFileExplorer.SetActiveWindow();
 	RecalcLayout();
 }
@@ -778,10 +771,8 @@ void CMainFrame::OnShowAllWindows()
 	ShowPane(&m_wndFileExplorer, TRUE, FALSE, TRUE);
 	ShowPane(&m_wndSearchAndReplaceWindow, TRUE, FALSE, TRUE);
 	ShowPane(&m_wndSearchResultPane, TRUE, FALSE, TRUE);
-	ShowPane(&m_wndBuildWindow, TRUE, FALSE, TRUE);
 	ShowPane(&m_wndBookmarkWindow, TRUE, FALSE, TRUE);
 	ShowPane(&m_wndPathResultWindow, TRUE, FALSE, TRUE);
-	ShowPane(&m_wndBreakpointWindow, TRUE, FALSE, TRUE);
 	m_wndFileExplorer.SetActiveWindow();
 	RecalcLayout();
 }
@@ -838,18 +829,6 @@ void CMainFrame::OnUpdateViewBookmarkPane(CCmdUI * pCmdUI)
 	pCmdUI->SetCheck(m_wndBookmarkWindow.IsVisible());
 }
 
-void CMainFrame::OnViewBreakpointPane()
-{
-	ShowPane(&m_wndBreakpointWindow, !m_wndBreakpointWindow.IsVisible(), FALSE, TRUE);
-	m_wndBreakpointWindow.SetActiveWindow();
-	RecalcLayout();
-}
-
-void CMainFrame::OnUpdateViewBreakpointPane(CCmdUI * pCmdUI)
-{
-	pCmdUI->SetCheck(m_wndBreakpointWindow.IsVisible());
-}
-
 void CMainFrame::OnViewFileResultPane()
 {
 	ShowPane(&m_wndPathResultWindow, !m_wndPathResultWindow.IsVisible(), FALSE, TRUE);
@@ -865,18 +844,6 @@ void CMainFrame::OnUpdateViewFileResultPane(CCmdUI * pCmdUI)
 void CMainFrame::OnUpdateViewSearchResultPane(CCmdUI * pCmdUI)
 {
 	pCmdUI->SetCheck(m_wndSearchResultPane.IsVisible());
-}
-
-void CMainFrame::OnViewBuildPane()
-{
-	ShowPane(&m_wndBuildWindow, !m_wndBuildWindow.IsVisible(), FALSE, TRUE);
-	m_wndBuildWindow.SetActiveWindow();
-	RecalcLayout();
-}
-
-void CMainFrame::OnUpdateViewBuildPane(CCmdUI * pCmdUI)
-{
-	pCmdUI->SetCheck(m_wndBuildWindow.IsVisible());
 }
 
 void CMainFrame::OnViewSearchResultPane()
@@ -905,476 +872,297 @@ BOOL CMainFrame::LoadFrame(UINT nIDResource, DWORD dwDefaultStyle, CWnd* pParent
 		return FALSE;
 	}
 	m_wndToolBar.RestoreOriginalState();
+	// RestoreOriginalState reloads the resource bitmap and the 16 px sizes: put the themed icons back
+	IconMgr.ApplyToToolBar(m_wndToolBar, FALSE);
+	RecalcLayout();
 	return TRUE;
 }
 
-void CMainFrame::OnToolsAllowDelete() noexcept
+#ifdef _DEBUG
+namespace
 {
-	GetFileExplorerCtrl().SetAllowDelete(!GetFileExplorerCtrl().GetAllowDelete());
+	// state of a command as the toolbar and the menus see it
+	class CProbeCmdUI : public CCmdUI
+	{
+	public:
+		BOOL m_bEnabled = FALSE, m_bChanged = FALSE;
+		int m_nCheck = 0;
+		virtual void Enable(BOOL bOn = TRUE) override { m_bEnabled = bOn; m_bChanged = TRUE; m_bEnableChanged = TRUE; }
+		virtual void SetCheck(int nCheck = 1) override { m_nCheck = nCheck; }
+		virtual void SetRadio(BOOL bOn = TRUE) override { m_nCheck = bOn ? 1 : 0; }
+		virtual void SetText(LPCTSTR) override {}
+	};
 }
 
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsAllowDelete(CCmdUI* pCmdUI)
+#endif
+
+bool CMainFrame::ThemedMenuBar() const
 {
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetAllowDelete());
+	return AppSettingMgr.m_ApplicationThemeLook == APPLICATION_THEME_LOOK::THEME_MODERN && !AppTheme::Manager::WindowsHighContrast();
 }
 
-void CMainFrame::OnToolsAllowOpen() noexcept
+LRESULT CMainFrame::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
-	GetFileExplorerCtrl().SetAllowOpen(!GetFileExplorerCtrl().GetAllowOpen());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsAllowOpen(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetAllowOpen());
-}
-
-void CMainFrame::OnToolsAllowRename() noexcept
-{
-	GetFileExplorerCtrl().SetAllowRename(!GetFileExplorerCtrl().GetAllowRename());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsAllowRename(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetAllowRename());
-}
-
-void CMainFrame::OnToolsAllowProperties() noexcept
-{
-	GetFileExplorerCtrl().SetAllowProperties(!GetFileExplorerCtrl().GetAllowProperties());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsAllowProperties(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetAllowProperties());
-}
-
-void CMainFrame::OnToolsShowFiles()
-{
-	GetFileExplorerCtrl().SetShowFiles(!GetFileExplorerCtrl().GetShowFiles());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsShowFiles(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetShowFiles());
-}
-
-void CMainFrame::OnToolsAllowCreateFolder() noexcept
-{
-	GetFileExplorerCtrl().SetAllowCreateFolder(!GetFileExplorerCtrl().GetAllowCreateFolder());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsAllowCreateFolder(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetAllowCreateFolder());
-}
-
-void CMainFrame::OnToolsAllowDragDrop() noexcept
-{
-	GetFileExplorerCtrl().SetAllowDragDrop(!GetFileExplorerCtrl().GetAllowDragDrop());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsAllowDragDrop(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetAllowDragDrop());
+#ifdef _DEBUG
+	// Debug builds only, for tests (tools/menus): "VinaText.Test.CommandState", wParam = command.
+	// Result: 1 = enabled, 2 = checked, 4 = an update handler decided.
+	static const UINT WM_TEST_COMMAND_STATE = ::RegisterWindowMessage(_T("VinaText.Test.CommandState"));
+	if (message == WM_TEST_COMMAND_STATE)
+	{
+		CProbeCmdUI ui;
+		ui.m_nID = static_cast<UINT>(wParam);
+		ui.m_pOther = nullptr;
+		ui.DoUpdate(this, TRUE);
+		return (ui.m_bEnabled ? 1 : 0) | (ui.m_nCheck ? 2 : 0) | (ui.m_bChanged ? 4 : 0);
+	}
+	// Debug builds only, for the theme leak test: "VinaText.Test.ThemeStep", wParam = one step of a theme change
+	static const UINT WM_TEST_THEME_STEP = ::RegisterWindowMessage(_T("VinaText.Test.ThemeStep"));
+	if (message == WM_TEST_THEME_STEP)
+	{
+		switch (wParam)
+		{
+		case 1: ApplyApplicationLook(); break;
+		case 2: RefreshApplicationIcons(FALSE); break;
+		case 3: AppUtils::UpdateSettingsForVinatext(TRUE); break;
+		case 4: ApplyTitleBarTheme(); break;
+		case 5: SelectVisualManager(); break;
+		case 6: AppUtils::UpdatePanesForSettings(); break;
+		case 7: DialogTheme::NotifyThemeChanged(); break;
+		case 8: RestoreThemeColors(); break;
+		// a whole theme change, as the Settings Center makes it: lParam 0 = light mode, 1 = dark mode
+		case 9:
+		{
+			AppSettingMgr.m_nThemeMode = static_cast<int>(lParam);
+			std::wstring error;
+			ThemeMgr.Apply(AppTheme::ChoiceFromSettings(), &error);
+			break;
+		}
+		// moves the right edge of the File Explorer panel by lParam pixels, as dragging it with the mouse does
+		case 10:
+		{
+			CPaneDivider* pDivider = m_wndFileExplorer.GetDefaultPaneDivider();
+			if (!pDivider) return 0;
+			CPoint offset(static_cast<int>(lParam), 0);
+			pDivider->Move(offset);
+			break;
+		}
+		// opens the File menu below its menu bar item (post it: the menu runs until step 12 closes it)
+		case 11:
+		{
+			CMenu* pMenu = GetMenu();
+			CMenu* pFile = pMenu ? pMenu->GetSubMenu(0) : nullptr;
+			if (!pFile) return 0;
+			CRect item;
+			::GetMenuItemRect(m_hWnd, pMenu->GetSafeHmenu(), 0, &item);
+			OnInitMenuPopup(pFile, 0, FALSE);
+			pFile->TrackPopupMenu(TPM_LEFTALIGN | TPM_TOPALIGN, item.left, item.bottom, this);
+			break;
+		}
+		case 12: ::EndMenu(); break;
+		// the File Explorer hover card: 0 this program, 1 its folder, 2 drive C:, 3 a missing file, 4 hide
+		case 13:
+		{
+			TCHAR exe[MAX_PATH] = {};
+			::GetModuleFileName(nullptr, exe, MAX_PATH);
+			CString path = exe;
+			if (lParam == 1) path = path.Left(path.ReverseFind(_T('\\')));
+			else if (lParam == 2) path = _T("C:\\");
+			else if (lParam == 3) path += _T(".missing");
+			GetFileExplorerCtrl().TestHoverCard(lParam == 4 ? CString() : path);
+			break;
+		}
+		case 14: // the active terminal tab: types %TEMP%\VinaText.Test.TerminalInput.txt (UTF-8)
+		case 15: // the active terminal tab: its state to %TEMP%\VinaText.Test.TerminalState.txt (UTF-8)
+		{
+			CMDIChildWnd* pChild = MDIGetActive();
+			CHostView* pHost = pChild ? DYNAMIC_DOWNCAST(CHostView, pChild->GetActiveView()) : nullptr;
+			CTerminalCtrl* pTerminal = pHost ? pHost->GetTerminal() : nullptr;
+			if (!pTerminal) return 0;
+			TCHAR temp[MAX_PATH] = {};
+			::GetTempPath(MAX_PATH, temp);
+			CString path = CString(temp) + (wParam == 14 ? _T("VinaText.Test.TerminalInput.txt") : _T("VinaText.Test.TerminalState.txt"));
+			if (wParam == 14)
+			{
+				CFile file;
+				if (!file.Open(path, CFile::modeRead | CFile::shareDenyNone)) return 0;
+				std::string bytes(static_cast<size_t>(file.GetLength()), '\0');
+				if (!bytes.empty()) file.Read(&bytes[0], static_cast<UINT>(bytes.size()));
+				const int n = ::MultiByteToWideChar(CP_UTF8, 0, bytes.data(), static_cast<int>(bytes.size()), nullptr, 0);
+				std::wstring text(static_cast<size_t>(n), L' ');
+				if (n > 0) ::MultiByteToWideChar(CP_UTF8, 0, bytes.data(), static_cast<int>(bytes.size()), &text[0], n);
+				pTerminal->TypeText(CString(text.c_str(), n));
+			}
+			else
+			{
+				const std::string text = Terminal::ToUtf8(std::wstring(pTerminal->DescribeState().GetString()));
+				CFile file;
+				if (!file.Open(path, CFile::modeCreate | CFile::modeWrite)) return 0;
+				file.Write(text.data(), static_cast<UINT>(text.size()));
+			}
+			break;
+		}
+		case 16: // terminal tests: lParam 1 = %TEMP%\VinaText.Test.Clipboard.txt stands in for the clipboard, 0 = the clipboard
+		{
+			TCHAR temp[MAX_PATH] = {};
+			::GetTempPath(MAX_PATH, temp);
+			CTerminalCtrl::SetTestClipboardFile(lParam ? CString(temp) + _T("VinaText.Test.Clipboard.txt") : CString());
+			break;
+		}
+		case 17: // terminal tests: a key down (LOWORD lParam = virtual key, HIWORD = Ctrl 4 | Alt 2 | Shift 1) through
+		         // the application's message routing, as the message loop does with a real key (nothing is posted)
+		{
+			CMDIChildWnd* pChild = MDIGetActive();
+			CHostView* pHost = pChild ? DYNAMIC_DOWNCAST(CHostView, pChild->GetActiveView()) : nullptr;
+			CTerminalCtrl* pTerminal = pHost ? pHost->GetTerminal() : nullptr;
+			if (!pTerminal || ::GetFocus() != pTerminal->GetSafeHwnd()) return 0;
+			MSG msg = {};
+			msg.hwnd = pTerminal->GetSafeHwnd();
+			msg.message = WM_KEYDOWN;
+			msg.wParam = LOWORD(lParam);
+			msg.lParam = 1;
+			CTerminalCtrl::SetTestModifiers(HIWORD(lParam));
+			const BOOL handled = AfxGetApp()->PreTranslateMessage(&msg);
+			CTerminalCtrl::SetTestModifiers(-1);
+			return handled ? 1 : 2;
+		}
+		case 18: // terminal tests: a mouse gesture (lParam bits 0-3 action, 4-13 col1, 14-23 row1, 24-33 col2, 34-43 row2)
+		case 19: // terminal tests: the context menu (lParam = item to choose, 0 none); returns 0x100 | the enabled items
+		{
+			CMDIChildWnd* pChild = MDIGetActive();
+			CHostView* pHost = pChild ? DYNAMIC_DOWNCAST(CHostView, pChild->GetActiveView()) : nullptr;
+			CTerminalCtrl* pTerminal = pHost ? pHost->GetTerminal() : nullptr;
+			if (!pTerminal) return 0;
+			const unsigned long long v = static_cast<unsigned long long>(lParam);
+			if (wParam == 19) return 0x100 | pTerminal->TestContextMenu(static_cast<int>(v));
+			return pTerminal->TestMouse(static_cast<int>(v & 0xF), static_cast<int>((v >> 4) & 0x3FF), static_cast<int>((v >> 14) & 0x3FF),
+				static_cast<int>((v >> 24) & 0x3FF), static_cast<int>((v >> 34) & 0x3FF));
+		}
+		case 20: // editor tests: a key down (LOWORD lParam = virtual key, HIWORD = Ctrl 4 | Alt 2 | Shift 1) to the focused window,
+		         // through the message routing as the message loop does; the modifiers are set in this thread's key state only
+		         // and restored. Edit > Paste is counted, not run. Returns handled (1) | 2 if the focus was an editor | count << 8
+		{
+			HWND hFocus = ::GetFocus();
+			if (!hFocus) return 0;
+			BYTE saved[256], keys[256];
+			if (!::GetKeyboardState(saved)) return 0;
+			memcpy(keys, saved, sizeof(keys));
+			const int mods = HIWORD(lParam);
+			keys[VK_CONTROL] = keys[VK_LCONTROL] = (mods & 4) ? 0x80 : 0;
+			keys[VK_MENU] = keys[VK_LMENU] = (mods & 2) ? 0x80 : 0;
+			keys[VK_SHIFT] = keys[VK_LSHIFT] = (mods & 1) ? 0x80 : 0;
+			::SetKeyboardState(keys);
+			CEditorView::s_nTestPasteProbe = 0;
+			MSG msg = {};
+			msg.hwnd = hFocus;
+			msg.message = WM_KEYDOWN;
+			msg.wParam = LOWORD(lParam);
+			msg.lParam = 1;
+			BOOL handled = AfxGetApp()->PreTranslateMessage(&msg);
+			const int count = CEditorView::s_nTestPasteProbe;
+			CEditorView::s_nTestPasteProbe = -1;
+			::SetKeyboardState(saved);
+			TCHAR szClass[32] = {};
+			::GetClassName(hFocus, szClass, 32);
+			return (handled ? 1 : 0) | (_tcscmp(szClass, _T("Scintilla")) == 0 ? 2 : 0) | (count << 8);
+		}
+		case 24: // Text Compare tests: runs each line of %TEMP%\VinaText.Test.Compare.In.txt (UTF-8, see TextCompare::TestCommand),
+		         // the answers to %TEMP%\VinaText.Test.Compare.Out.txt, separated by lines "---"
+		{
+			TCHAR temp[MAX_PATH] = {};
+			::GetTempPath(MAX_PATH, temp);
+			CFile in;
+			if (!in.Open(CString(temp) + _T("VinaText.Test.Compare.In.txt"), CFile::modeRead | CFile::shareDenyNone)) return 0;
+			std::string bytes(static_cast<size_t>(in.GetLength()), '\0');
+			if (!bytes.empty()) in.Read(&bytes[0], static_cast<UINT>(bytes.size()));
+			in.Close();
+			const CString text = AppUtils::UTF8_TO_UTF16(CStringA(bytes.c_str(), static_cast<int>(bytes.size())));
+			CString out;
+			int pos = 0;
+			while (pos < text.GetLength())
+			{
+				int end = text.Find(_T('\n'), pos);
+				if (end < 0) end = text.GetLength();
+				CString line = text.Mid(pos, end - pos);
+				line.TrimRight(_T("\r"));
+				pos = end + 1;
+				if (line.IsEmpty()) continue;
+				out += TextCompare::TestCommand(line) + _T("\n---\n");
+			}
+			const CStringA utf8 = AppUtils::UTF16_TO_UTF8(out);
+			CFile file;
+			if (!file.Open(CString(temp) + _T("VinaText.Test.Compare.Out.txt"), CFile::modeCreate | CFile::modeWrite)) return 0;
+			file.Write(utf8.GetString(), static_cast<UINT>(utf8.GetLength()));
+			return 1;
+		}
+		case 23: // status bar pane lParam: MAKELONG(left, right) in client coordinates, its text in %TEMP%\VinaText.Test.StatusPane.txt
+		{
+			if (lParam < 0 || lParam >= m_wndStatusBar.GetCount()) return 0;
+			CRect rc;
+			m_wndStatusBar.GetItemRect(static_cast<int>(lParam), &rc);
+			TCHAR szTemp[MAX_PATH] = {};
+			::GetTempPath(MAX_PATH, szTemp);
+			CStdioFile file;
+			if (file.Open(CString(szTemp) + _T("VinaText.Test.StatusPane.txt"), CFile::modeCreate | CFile::modeWrite | CFile::typeText))
+			{
+				file.WriteString(m_wndStatusBar.GetPaneText(static_cast<int>(lParam)));
+				file.Close();
+			}
+			return MAKELONG(rc.left, rc.right);
+		}
+		case 22: // the active tab group: MAKELONG(right edge of its last tab, number of tabs), client coordinates
+		{
+			CMFCTabCtrl* pTabs = GetActiveMDITabGroup();
+			if (!pTabs || pTabs->GetTabsNum() == 0) return 0;
+			CRect rcTab;
+			pTabs->GetTabRect(pTabs->GetTabsNum() - 1, rcTab);
+			return MAKELONG(rcTab.right, pTabs->GetTabsNum());
+		}
+		case 21: // the items of the tab context menu for the active tab (without showing it), one "id<TAB>text" per line,
+		         // to %TEMP%\VinaText.Test.TabMenu.txt (UTF-8)
+		{
+			CMenu menu;
+			if (!menu.LoadMenu(IDR_MDI_TAB_POPUP)) return 0;
+			CMenu* pPopup = menu.GetSubMenu(0);
+			if (!pPopup) return 0;
+			PrepareMDITabContextMenu(pPopup, 0xFFFFFFFF);
+			// submenu items as "Parent > Item"
+			CString text;
+			std::function<void(CMenu*, const CString&)> list = [&](CMenu* pMenu, const CString& prefix)
+			{
+				for (int i = 0; i < pMenu->GetMenuItemCount(); ++i)
+				{
+					CString item, line;
+					pMenu->GetMenuString(i, item, MF_BYPOSITION);
+					line.Format(_T("%u\t%s%s\n"), pMenu->GetMenuItemID(i), (LPCTSTR)prefix, (LPCTSTR)item);
+					text += line;
+					if (CMenu* pSub = pMenu->GetSubMenu(i)) list(pSub, prefix + item + _T(" > "));
+				}
+			};
+			list(pPopup, CString());
+			TCHAR temp[MAX_PATH] = {};
+			::GetTempPath(MAX_PATH, temp);
+			CFile file;
+			if (!file.Open(CString(temp) + _T("VinaText.Test.TabMenu.txt"), CFile::modeCreate | CFile::modeWrite)) return 0;
+			CT2CA utf8(text, CP_UTF8);
+			file.Write(static_cast<const char*>(utf8), static_cast<UINT>(strlen(utf8)));
+			break;
+		}
+		default: return 0;
+		}
+		return 1;
+	}
+#endif
+	// the menu bar in the theme colors
+	LRESULT result = 0;
+	if (NativeMenuTheme::HandleMessage(m_hWnd, message, wParam, lParam, result, ThemedMenuBar())) return result;
+	result = CMDIFrameWndEx::WindowProc(message, wParam, lParam);
+	if ((message == WM_NCPAINT || message == WM_NCACTIVATE) && ThemedMenuBar()) NativeMenuTheme::PaintLineBelowMenuBar(m_hWnd);
+	return result;
 }
 
 BOOL CMainFrame::OnCmdMsg(UINT nID, int nCode, void* pExtra, AFX_CMDHANDLERINFO* pHandlerInfo)
 {
-	//Give the control first crack
-	//if (GetFileExplorerCtrl().OnCmdMsg(nID, nCode, pExtra, pHandlerInfo))
-	//	return TRUE;
 	return CMDIFrameWndEx::OnCmdMsg(nID, nCode, pExtra, pHandlerInfo);
-}
-
-void CMainFrame::OnToolsHideCDROM()
-{
-	if (GetFileExplorerCtrl().GetDriveHideFlags() & CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_CDROM)
-		GetFileExplorerCtrl().SetDriveHideFlags(GetFileExplorerCtrl().GetDriveHideFlags() & ~CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_CDROM);
-	else
-		GetFileExplorerCtrl().SetDriveHideFlags(GetFileExplorerCtrl().GetDriveHideFlags() | CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_CDROM);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideCDROM(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetDriveHideFlags() & CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_CDROM);
-}
-
-void CMainFrame::OnToolsHideFixed()
-{
-	if (GetFileExplorerCtrl().GetDriveHideFlags() & CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_FIXED)
-		GetFileExplorerCtrl().SetDriveHideFlags(GetFileExplorerCtrl().GetDriveHideFlags() & ~CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_FIXED);
-	else
-		GetFileExplorerCtrl().SetDriveHideFlags(GetFileExplorerCtrl().GetDriveHideFlags() | CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_FIXED);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideFixed(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetDriveHideFlags() & CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_FIXED);
-}
-
-void CMainFrame::OnToolsHideRAMDisks()
-{
-	if (GetFileExplorerCtrl().GetDriveHideFlags() & CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_RAMDISK)
-		GetFileExplorerCtrl().SetDriveHideFlags(GetFileExplorerCtrl().GetDriveHideFlags() & ~CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_RAMDISK);
-	else
-		GetFileExplorerCtrl().SetDriveHideFlags(GetFileExplorerCtrl().GetDriveHideFlags() | CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_RAMDISK);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideRAMDisks(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetDriveHideFlags() & CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_RAMDISK);
-}
-
-void CMainFrame::OnToolsHideRemovable()
-{
-	if (GetFileExplorerCtrl().GetDriveHideFlags() & CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_REMOVABLE)
-		GetFileExplorerCtrl().SetDriveHideFlags(GetFileExplorerCtrl().GetDriveHideFlags() & ~CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_REMOVABLE);
-	else
-		GetFileExplorerCtrl().SetDriveHideFlags(GetFileExplorerCtrl().GetDriveHideFlags() | CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_REMOVABLE);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideRemovable(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetDriveHideFlags() & CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_REMOVABLE);
-}
-
-void CMainFrame::OnToolsHideRemote()
-{
-	if (GetFileExplorerCtrl().GetDriveHideFlags() & CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_REMOTE)
-		GetFileExplorerCtrl().SetDriveHideFlags(GetFileExplorerCtrl().GetDriveHideFlags() & ~CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_REMOTE);
-	else
-		GetFileExplorerCtrl().SetDriveHideFlags(GetFileExplorerCtrl().GetDriveHideFlags() | CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_REMOTE);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideRemote(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetDriveHideFlags() & CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_REMOTE);
-}
-
-void CMainFrame::OnToolsHideHidden()
-{
-	if (GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_HIDDEN)
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() & ~FILE_ATTRIBUTE_HIDDEN);
-	else
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() | FILE_ATTRIBUTE_HIDDEN);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideHidden(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_HIDDEN);
-}
-
-void CMainFrame::OnToolsHideArchive()
-{
-	if (GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_ARCHIVE)
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() & ~FILE_ATTRIBUTE_ARCHIVE);
-	else
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() | FILE_ATTRIBUTE_ARCHIVE);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideArchive(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_ARCHIVE);
-}
-
-void CMainFrame::OnToolsHideCompressed()
-{
-	if (GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_COMPRESSED)
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() & ~FILE_ATTRIBUTE_COMPRESSED);
-	else
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() | FILE_ATTRIBUTE_COMPRESSED);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideCompressed(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_COMPRESSED);
-}
-
-void CMainFrame::OnToolsHideSystem()
-{
-	if (GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_SYSTEM)
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() & ~FILE_ATTRIBUTE_SYSTEM);
-	else
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() | FILE_ATTRIBUTE_SYSTEM);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideSystem(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_SYSTEM);
-}
-
-void CMainFrame::OnToolsHideTemporary()
-{
-	if (GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_TEMPORARY)
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() & ~FILE_ATTRIBUTE_TEMPORARY);
-	else
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() | FILE_ATTRIBUTE_TEMPORARY);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideTemporary(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_TEMPORARY);
-}
-
-void CMainFrame::OnToolsHideEncrypted()
-{
-	if (GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_ENCRYPTED)
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() & ~FILE_ATTRIBUTE_ENCRYPTED);
-	else
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() | FILE_ATTRIBUTE_ENCRYPTED);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideEncrypted(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_ENCRYPTED);
-}
-
-void CMainFrame::OnToolsHideOffline()
-{
-	if (GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_OFFLINE)
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() & ~FILE_ATTRIBUTE_OFFLINE);
-	else
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() | FILE_ATTRIBUTE_OFFLINE);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideOffline(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_OFFLINE);
-}
-
-void CMainFrame::OnToolsHideReadOnly()
-{
-	if (GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_READONLY)
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() & ~FILE_ATTRIBUTE_READONLY);
-	else
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() | FILE_ATTRIBUTE_READONLY);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideReadOnly(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_READONLY);
-}
-
-void CMainFrame::OnToolsHideReparsePoint()
-{
-	if (GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_REPARSE_POINT)
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() & ~FILE_ATTRIBUTE_REPARSE_POINT);
-	else
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() | FILE_ATTRIBUTE_REPARSE_POINT);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideReparsePoint(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_REPARSE_POINT);
-}
-
-void CMainFrame::OnToolsHideSparse()
-{
-	if (GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_SPARSE_FILE)
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() & ~FILE_ATTRIBUTE_SPARSE_FILE);
-	else
-		GetFileExplorerCtrl().SetFileHideFlags(GetFileExplorerCtrl().GetFileHideFlags() | FILE_ATTRIBUTE_SPARSE_FILE);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideSparse(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFileHideFlags() & FILE_ATTRIBUTE_SPARSE_FILE);
-}
-
-void CMainFrame::OnToolsHideHidden2()
-{
-	if (GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_HIDDEN)
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() & ~FILE_ATTRIBUTE_HIDDEN);
-	else
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() | FILE_ATTRIBUTE_HIDDEN);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideHidden2(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_HIDDEN);
-}
-
-void CMainFrame::OnToolsHideArchive2()
-{
-	if (GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_ARCHIVE)
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() & ~FILE_ATTRIBUTE_ARCHIVE);
-	else
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() | FILE_ATTRIBUTE_ARCHIVE);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideArchive2(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_ARCHIVE);
-}
-
-void CMainFrame::OnToolsHideCompressed2()
-{
-	if (GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_COMPRESSED)
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() & ~FILE_ATTRIBUTE_COMPRESSED);
-	else
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() | FILE_ATTRIBUTE_COMPRESSED);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideCompressed2(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_COMPRESSED);
-}
-
-void CMainFrame::OnToolsHideSystem2()
-{
-	if (GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_SYSTEM)
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() & ~FILE_ATTRIBUTE_SYSTEM);
-	else
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() | FILE_ATTRIBUTE_SYSTEM);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideSystem2(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_SYSTEM);
-}
-
-void CMainFrame::OnToolsHideTemporary2()
-{
-	if (GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_TEMPORARY)
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() & ~FILE_ATTRIBUTE_TEMPORARY);
-	else
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() | FILE_ATTRIBUTE_TEMPORARY);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideTemporary2(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_TEMPORARY);
-}
-
-void CMainFrame::OnToolsHideEncrypted2()
-{
-	if (GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_ENCRYPTED)
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() & ~FILE_ATTRIBUTE_ENCRYPTED);
-	else
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() | FILE_ATTRIBUTE_ENCRYPTED);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideEncrypted2(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_ENCRYPTED);
-}
-
-void CMainFrame::OnToolsHideOffline2()
-{
-	if (GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_OFFLINE)
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() & ~FILE_ATTRIBUTE_OFFLINE);
-	else
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() | FILE_ATTRIBUTE_OFFLINE);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideOffline2(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_OFFLINE);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnToolsHideReadOnly2()
-{
-	if (GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_READONLY)
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() & ~FILE_ATTRIBUTE_READONLY);
-	else
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() | FILE_ATTRIBUTE_READONLY);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideReadOnly2(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_READONLY);
-}
-
-
-void CMainFrame::OnToolsHideReparsePoint2()
-{
-	if (GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_REPARSE_POINT)
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() & ~FILE_ATTRIBUTE_REPARSE_POINT);
-	else
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() | FILE_ATTRIBUTE_REPARSE_POINT);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideReparsePoint2(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_REPARSE_POINT);
-}
-
-void CMainFrame::OnToolsHideSparse2()
-{
-	if (GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_SPARSE_FILE)
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() & ~FILE_ATTRIBUTE_SPARSE_FILE);
-	else
-		GetFileExplorerCtrl().SetFolderHideFlags(GetFileExplorerCtrl().GetFolderHideFlags() | FILE_ATTRIBUTE_SPARSE_FILE);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideSparse2(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetFolderHideFlags() & FILE_ATTRIBUTE_SPARSE_FILE);
 }
 
 void CMainFrame::OnToolsAutoRefresh()
@@ -1439,30 +1227,6 @@ void CMainFrame::OnUpdateToolsAutoRefresh(CCmdUI* pCmdUI)
 	pCmdUI->SetCheck(GetFileExplorerCtrl().GetAutoRefresh());
 }
 
-void CMainFrame::OnToolsHideNetwork()
-{
-	GetFileExplorerCtrl().SetShowNetwork(!GetFileExplorerCtrl().GetShowNetwork());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideNetwork(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(!GetFileExplorerCtrl().GetShowNetwork());
-}
-
-void CMainFrame::OnToolsShowSharedFolders()
-{
-	GetFileExplorerCtrl().SetUsingDifferentIconForSharedFolders(!GetFileExplorerCtrl().GetUsingDifferentIconForSharedFolders());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsShowSharedFolders(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetUsingDifferentIconForSharedFolders());
-}
-
 void CMainFrame::OnToolsSetRootFolder()
 {
 	GetFileExplorerCtrl().SetAsWorkspaceFolder();
@@ -1471,8 +1235,12 @@ void CMainFrame::OnToolsSetRootFolder()
 #pragma warning(suppress: 26434)
 void CMainFrame::OnDestroy()
 {
+	// stop receiving files from other instances
+	CSingleInstanceApp::UnregisterInstanceWindow(GetSafeHwnd());
+	// stop theming the scroll bars of new windows
+	NativeMenuTheme::EndScrollBarTheme();
+
 	// kill all worker thread...
-	FinalizeWorkerThread();
 
 	// save some GUI settings to registry...
 	CWinApp* pApp = AfxGetApp();
@@ -1512,117 +1280,6 @@ void CMainFrame::OnDestroy()
 	}
 
 	CMDIFrameWndEx::OnDestroy();
-}
-
-void CMainFrame::OnToolsShowAllNetworkItems()
-{
-	GetFileExplorerCtrl().SetNetworkItemTypes(RESOURCETYPE_ANY);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsShowAllNetworkItems(CCmdUI* pCmdUI)
-{
-	const DWORD dwTypes = GetFileExplorerCtrl().GetNetworkItemTypes();
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(dwTypes == RESOURCETYPE_ANY);
-}
-
-void CMainFrame::OnToolsShowNetworkPrinters()
-{
-	GetFileExplorerCtrl().SetNetworkItemTypes(RESOURCETYPE_PRINT);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsShowNetworkPrinters(CCmdUI* pCmdUI)
-{
-	const DWORD dwTypes = GetFileExplorerCtrl().GetNetworkItemTypes();
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(dwTypes == RESOURCETYPE_PRINT);
-}
-
-void CMainFrame::OnToolsShowNetworkShares()
-{
-	GetFileExplorerCtrl().SetNetworkItemTypes(RESOURCETYPE_DISK);
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsShowNetworkShares(CCmdUI* pCmdUI)
-{
-	const DWORD dwTypes = GetFileExplorerCtrl().GetNetworkItemTypes();
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(dwTypes & RESOURCETYPE_DISK);
-}
-
-void CMainFrame::OnToolsShowDriveLabels()
-{
-	GetFileExplorerCtrl().SetShowDriveLabels(!GetFileExplorerCtrl().GetShowDriveLabels());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsShowDriveLabels(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetShowDriveLabels());
-}
-
-void CMainFrame::OnToolsHideMyComputer()
-{
-	GetFileExplorerCtrl().SetShowMyComputer(!GetFileExplorerCtrl().GetShowMyComputer());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideMyComputer(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(!GetFileExplorerCtrl().GetShowMyComputer());
-}
-
-void CMainFrame::OnToolsShowRootedFolder()
-{
-	GetFileExplorerCtrl().SetShowRootedFolder(!GetFileExplorerCtrl().GetShowRootedFolder());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsShowRootedFolder(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(GetFileExplorerCtrl().GetShowRootedFolder());
-}
-
-void CMainFrame::OnToolsHideDesktop()
-{
-	GetFileExplorerCtrl().SetShowDesktop(!GetFileExplorerCtrl().GetShowDesktop());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideDesktop(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(!GetFileExplorerCtrl().GetShowDesktop());
-}
-
-void CMainFrame::OnToolsHideMyDocuments()
-{
-	GetFileExplorerCtrl().SetShowMyDocuments(!GetFileExplorerCtrl().GetShowMyDocuments());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideMyDocuments(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(!GetFileExplorerCtrl().GetShowMyDocuments());
-}
-
-void CMainFrame::OnToolsHideCurrentUserFolder()
-{
-	GetFileExplorerCtrl().SetShowCurrentUserFolder(!GetFileExplorerCtrl().GetShowCurrentUserFolder());
-}
-
-#pragma warning(suppress: 26429)
-void CMainFrame::OnUpdateToolsHideCurrentUserFolder(CCmdUI* pCmdUI)
-{
-#pragma warning(suppress: 26486)
-	pCmdUI->SetCheck(!GetFileExplorerCtrl().GetShowCurrentUserFolder());
 }
 
 BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
@@ -1690,6 +1347,10 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
 			if (tabIndex == -1) // not tab area
 			{
 				AppUtils::GetVinaTextApp()->OnFileNewEditor();
+				// the double click ends here: passed on, the tab bar would find the new tab under the pointer and take
+				// it for the start of a tab drag (mouse capture, Ctrl+V and other shortcuts lost until the next click)
+				if (::GetCapture() == tabGroup->GetSafeHwnd()) ::ReleaseCapture();
+				return TRUE;
 			}
 			else if (AppSettingMgr.m_bRevealExplorerWhenDlbClkFile) // tab area
 			{
@@ -1744,6 +1405,17 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
 	}
 	case WM_KEYDOWN:
 	{
+		// while the pointer rests on a document tab, the tab bar holds the mouse capture to track the hover highlight;
+		// with it, shortcuts such as Ctrl+V were lost. A key releases that capture (no button is down: not a drag);
+		// the highlight returns with the next mouse move
+		if (HWND hCapture = ::GetCapture())
+		{
+			const bool bButtonDown = (::GetKeyState(VK_LBUTTON) & 0x8000) || (::GetKeyState(VK_RBUTTON) & 0x8000) || (::GetKeyState(VK_MBUTTON) & 0x8000);
+			if (!bButtonDown && dynamic_cast<CMFCTabCtrl*>(CWnd::FromHandlePermanent(hCapture)) && ::IsChild(m_hWndMDIClient, hCapture))
+			{
+				::ReleaseCapture();
+			}
+		}
 		switch (pMsg->wParam)
 		{
 			case 'C':
@@ -1768,7 +1440,7 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
 									if (!strPathName.IsEmpty())
 									{
 										PushTextToClipBoard(strPathName);
-										LOG_OUTPUT_MESSAGE_FORMAT(_T("> [From Tab] Copied full file path %s..."), strPathName);
+										Log::Writef(Log::Level::Info, Log::Component::Application, _T("Copied the full path %s."), strPathName);
 										return TRUE;
 									}
 								}
@@ -1776,7 +1448,7 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
 						}
 					}
 				}
-				else if (GetKeyState(VK_CONTROL))
+				else if (GetKeyState(VK_CONTROL) & 0x8000)
 				{
 					CImageDoc* pImageDocActiveDoc = dynamic_cast<CImageDoc*>(AppUtils::GetMDIActiveDocument());
 					{
@@ -1841,12 +1513,7 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
 				break;
 			case 'E':
 			{
-				if (GetKeyState(VK_CONTROL) & 0x8000 && (GetKeyState(VK_SHIFT) & 0x8000))
-				{
-					OnHostFileExplorer();
-					return TRUE;
-				}
-				else if (GetKeyState(VK_CONTROL) & 0x8000)
+				if ((GetKeyState(VK_CONTROL) & 0x8000) && !(GetKeyState(VK_SHIFT) & 0x8000))
 				{
 					OnOpenContainerFolder();
 					return TRUE;
@@ -1872,15 +1539,6 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
 				if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_SHIFT) & 0x8000))
 				{
 					OnMDITabMoveToNewVinaText();
-					return TRUE;
-				}
-				break;
-			}
-			case 'P':
-			{
-				if ((GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_SHIFT) & 0x8000))
-				{
-					AppUtils::GetVinaTextApp()->OnNewProjectTemplate();
 					return TRUE;
 				}
 				break;
@@ -2093,16 +1751,6 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
 				}
 				break;
 			}
-			case VK_F9:
-			{
-				CEditorView* pEditorView = dynamic_cast<CEditorView*>(AppUtils::GetMDIActiveView());
-				if (pEditorView)
-				{
-					pEditorView->ToggleAddBreakPoint();
-					return TRUE;
-				}
-				break;
-			}
 			case VK_F11:
 			{
 				if ((GetKeyState(VK_MENU) & 0x8000))
@@ -2168,9 +1816,20 @@ BOOL CMainFrame::OnShowMDITabContextMenu(CPoint point, DWORD dwAllowedItems, BOO
 	CMenu* pPopup = menu.GetSubMenu(0);
 	ASSERT(pPopup != NULL);
 
-	auto pActiveDoc = dynamic_cast<CBaseDoc*>(AppUtils::GetMDIActiveDocument());
-
 	if (pPopup)
+	{
+		PrepareMDITabContextMenu(pPopup, dwAllowedItems);
+		// system menu style
+		IconMgr.ApplyToMenu(pPopup->GetSafeHmenu()); // icons of the active icon theme
+		pPopup->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point.x, point.y, this);
+	}
+	return TRUE;
+}
+
+// the items of the tab context menu for the active document
+void CMainFrame::PrepareMDITabContextMenu(CMenu* pPopup, DWORD dwAllowedItems)
+{
+	auto pActiveDoc = dynamic_cast<CBaseDoc*>(AppUtils::GetMDIActiveDocument());
 	{
 		if (pActiveDoc == NULL)
 		{
@@ -2183,73 +1842,52 @@ BOOL CMainFrame::OnShowMDITabContextMenu(CPoint point, DWORD dwAllowedItems, BOO
 		}
 		else
 		{
+			const bool bPreview = pActiveDoc->IsKindOf(RUNTIME_CLASS(CMarkdownDoc));
+			const bool bCompare = pActiveDoc->IsKindOf(RUNTIME_CLASS(CTextCompareDoc));
 			if (pActiveDoc->IsKindOf(RUNTIME_CLASS(CPdfDoc)) || pActiveDoc->IsKindOf(RUNTIME_CLASS(CMediaDoc))
-				|| pActiveDoc->IsKindOf(RUNTIME_CLASS(CHostDoc)) || pActiveDoc->IsKindOf(RUNTIME_CLASS(CFileExplorerDoc)))
+				|| pActiveDoc->IsKindOf(RUNTIME_CLASS(CHostDoc)) || bPreview || bCompare)
 			{
-				pPopup->DeleteMenu(ID_FILE_SAVE, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_FILE_SAVE_AS, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_FILE_SAVE_ALL, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_CLONE_FILE, MF_BYCOMMAND);
-				pPopup->RemoveMenu(5, MF_BYPOSITION);
+				MenuUtils::Remove(pPopup, { ID_FILE_SAVE, ID_FILE_SAVE_AS, ID_FILE_SAVE_ALL, ID_MDI_TAB_CLONE_FILE });
 			}
-
-			if (pActiveDoc->GetPathName().IsEmpty())
+			// Markdown: the preview from the document's tab, the source from the preview's tab
+			if (!MarkdownPreview::IsMarkdownDocument(pActiveDoc))
 			{
-				pPopup->DeleteMenu(ID_MDI_TAB_GET_FULL_FILE_PATH_DOUBLE_QUOTE, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_GET_FULL_FILE_PATH, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_GET_FULL_FILE_PATH_FORWARD_SLASH, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_GET_FULL_FILE_PATH_DOUBLE_SLASH, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_GET_FOLDER_PATH, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_GET_FILE_NAME, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_GET_FILE_NAME_NO_EXTENSION, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_OPEN_CONTAINER_FOLDER, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_LOCATE_IN_FILE_EXPLORER, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_SHOW_PROPERTIES, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_CLONE_FILE, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_RELOAD, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_RENAME, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_DELETE_FILE, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_FILE_COPY, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_MOVE_NEW_WINDOW, MF_BYCOMMAND);
-				pPopup->DeleteMenu(ID_MDI_TAB_BOOKMARK_FILE, MF_BYCOMMAND);
-				if (AppUtils::GetDocumentTypeCount(DOCUMENT_TYPE::DOC_ALL) == 1)
-				{
-					pPopup->RemoveMenu(1, MF_BYPOSITION);
-					pPopup->RemoveMenu(7, MF_BYPOSITION);
-					pPopup->RemoveMenu(7, MF_BYPOSITION);
-					pPopup->RemoveMenu(7, MF_BYPOSITION);
-					pPopup->RemoveMenu(7, MF_BYPOSITION);
-					pPopup->RemoveMenu(7, MF_BYPOSITION);
-				}
-				else if (pActiveDoc->IsKindOf(RUNTIME_CLASS(CHostDoc)))
-				{
-					pPopup->RemoveMenu(6, MF_BYPOSITION);
-					pPopup->RemoveMenu(6, MF_BYPOSITION);
-					pPopup->RemoveMenu(6, MF_BYPOSITION);
-				}
-				else
-				{
-					pPopup->RemoveMenu(8, MF_BYPOSITION);
-					pPopup->RemoveMenu(8, MF_BYPOSITION);
-					pPopup->RemoveMenu(8, MF_BYPOSITION);
-					pPopup->RemoveMenu(8, MF_BYPOSITION);
-				}
+				pPopup->DeleteMenu(ID_MARKDOWN_OPEN_PREVIEW, MF_BYCOMMAND);
 			}
-
-			if (AppUtils::GetDocumentTypeCount(DOCUMENT_TYPE::DOC_ALL) == 1)
+			if (!bPreview)
 			{
-				pPopup->RemoveMenu(1, MF_BYPOSITION);
-				if (pActiveDoc->IsKindOf(RUNTIME_CLASS(CFileExplorerDoc)))
-				{
-					pPopup->RemoveMenu(6, MF_BYPOSITION);
-				}
+				pPopup->DeleteMenu(ID_MARKDOWN_OPEN_SOURCE, MF_BYCOMMAND);
+			}
+			// Text Compare: from the tab of a text document
+			CEditorDoc* pEditorDoc = dynamic_cast<CEditorDoc*>(pActiveDoc);
+			if (!pEditorDoc)
+			{
+				MenuUtils::Remove(pPopup, { ID_COMPARE_WITH_SAVED, ID_COMPARE_WITH_FILE, ID_COMPARE_SELECT_FOR_COMPARE, ID_COMPARE_WITH_SELECTED });
 			}
 			else
 			{
-				if (pActiveDoc->IsKindOf(RUNTIME_CLASS(CFileExplorerDoc)))
+				if (!TextCompare::CanCompareWithSaved(pEditorDoc)) pPopup->DeleteMenu(ID_COMPARE_WITH_SAVED, MF_BYCOMMAND);
+				if (!TextCompare::HasSelection() || TextCompare::IsSelected(TextCompare::FromDocument(pEditorDoc))) pPopup->DeleteMenu(ID_COMPARE_WITH_SELECTED, MF_BYCOMMAND);
+				else
 				{
-					pPopup->RemoveMenu(7, MF_BYPOSITION);
+					CString name = TextCompare::SelectionName();
+					name.Replace(_T("&"), _T("&&"));
+					const CString label = _T("With Selecte&d (") + name + _T(")");
+					pPopup->ModifyMenu(ID_COMPARE_WITH_SELECTED, MF_BYCOMMAND | MF_STRING, ID_COMPARE_WITH_SELECTED, label);
 				}
+			}
+			const BOOL bNoPath = pActiveDoc->GetPathName().IsEmpty();
+			if (bNoPath)
+			{
+				MenuUtils::Remove(pPopup, { ID_MDI_TAB_GET_FULL_FILE_PATH_DOUBLE_QUOTE, ID_MDI_TAB_GET_FULL_FILE_PATH,
+					ID_MDI_TAB_GET_FULL_FILE_PATH_FORWARD_SLASH, ID_MDI_TAB_GET_FULL_FILE_PATH_DOUBLE_SLASH, ID_MDI_TAB_GET_FOLDER_PATH,
+					ID_MDI_TAB_GET_FILE_NAME, ID_MDI_TAB_GET_FILE_NAME_NO_EXTENSION, ID_MDI_TAB_OPEN_CONTAINER_FOLDER,
+					ID_MDI_TAB_LOCATE_IN_FILE_EXPLORER, ID_MDI_TAB_MOVE_NEW_WINDOW });
+			}
+			if (bNoPath)
+			{
+				MenuUtils::Remove(pPopup, { ID_MDI_TAB_RELOAD, ID_MDI_TAB_RENAME, ID_MDI_TAB_CLONE_FILE, ID_MDI_TAB_DELETE_FILE, ID_MDI_TAB_FILE_COPY,
+					ID_MDI_TAB_BOOKMARK_FILE, ID_MDI_TAB_FILE_CHROME, ID_MDI_TAB_FILE_EDGE, ID_MDI_TAB_FILE_FIREFOX });
 			}
 
 			if ((dwAllowedItems & AFX_MDI_CREATE_HORZ_GROUP) == 0)
@@ -2293,16 +1931,9 @@ BOOL CMainFrame::OnShowMDITabContextMenu(CPoint point, DWORD dwAllowedItems, BOO
 			{
 				pPopup->DeleteMenu(ID_MDI_TAB_CLOSE_ALL_DOC_RIGHT, MF_BYCOMMAND);
 			}
-			if (pActiveDoc->GetPathName().IsEmpty() && AppUtils::GetDocumentTypeCount(DOCUMENT_TYPE::DOC_ALL) == 1)
-			{
-				pPopup->RemoveMenu(0, MF_BYPOSITION);
-			}
+			MenuUtils::Tidy(pPopup);
 		}
-		// system menu style
-		VinaTextLocalization.TranslateContextMenu(pPopup);
-		pPopup->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point.x, point.y, this);
 	}
-	return TRUE;
 }
 
 void CMainFrame::OnMouseMove(UINT nFlags, CPoint point)
@@ -2312,65 +1943,55 @@ void CMainFrame::OnMouseMove(UINT nFlags, CPoint point)
 
 void CMainFrame::SetDockingPaneIcons(BOOL bBigIcons)
 {
-	m_wndFileExplorer.SetIcon(AfxGetApp()->LoadIcon(IDR_FILE_EXPLORER_WINDOW), bBigIcons);
-	m_wndMessageWindow.SetIcon(AfxGetApp()->LoadIcon(IDR_LOG_WINDOW), bBigIcons);
-	m_wndSearchAndReplaceWindow.SetIcon(AfxGetApp()->LoadIcon(IDR_SEARCH_WINDOW), bBigIcons);
-	m_wndSearchResultPane.SetIcon(AfxGetApp()->LoadIcon(IDR_SEARCH_RESULT_WINDOW), bBigIcons);
-	m_wndBuildWindow.SetIcon(AfxGetApp()->LoadIcon(IDR_BUILD_WINDOW), bBigIcons);
-	m_wndBookmarkWindow.SetIcon(AfxGetApp()->LoadIcon(IDR_BOOKMARK_WINDOW), bBigIcons);
-	m_wndPathResultWindow.SetIcon(AfxGetApp()->LoadIcon(IDR_FILE_RESULT_WINDOW), bBigIcons);
-	m_wndBreakpointWindow.SetIcon(AfxGetApp()->LoadIcon(IDR_BREAKPOINT_WINDOW), bBigIcons);
+	// themed icons (owned by the icon manager); the legacy icons with the classic theme
+	auto PaneIcon = [](const char* id, UINT nLegacy) { HICON h = IconMgr.GetPaneIcon(id); return h ? h : AfxGetApp()->LoadIcon(nLegacy); };
+	m_wndFileExplorer.SetIcon(PaneIcon("pane.explorer", IDR_FILE_EXPLORER_WINDOW), bBigIcons);
+	m_wndMessageWindow.SetIcon(PaneIcon("pane.output", IDR_LOG_WINDOW), bBigIcons);
+	m_wndSearchAndReplaceWindow.SetIcon(PaneIcon("pane.search", IDR_SEARCH_WINDOW), bBigIcons);
+	m_wndSearchResultPane.SetIcon(PaneIcon("pane.searchResults", IDR_SEARCH_RESULT_WINDOW), bBigIcons);
+	m_wndBookmarkWindow.SetIcon(PaneIcon("pane.bookmarks", IDR_BOOKMARK_WINDOW), bBigIcons);
+	m_wndPathResultWindow.SetIcon(PaneIcon("pane.pathResults", IDR_FILE_RESULT_WINDOW), bBigIcons);
 	UpdateMDITabbedBarsIcons();
 }
 
 BOOL CMainFrame::CreateDockingBars()
 {
 	DWORD dwLeftStyle = WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | CBRS_LEFT | CBRS_FLOAT_MULTI;
-	if (!m_wndFileExplorer.Create(Native_Language("Explorer Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_FILE_EXPLORER, dwLeftStyle))
+	if (!m_wndFileExplorer.Create(_T("Explorer Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_FILE_EXPLORER, dwLeftStyle))
 	{
 		TRACE0("Failed to create Explorer Window\n");
 		return FALSE; // failed to create
 	}
 
 	DWORD dwBottomStyle = WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | CBRS_BOTTOM | CBRS_FLOAT_MULTI;
-	if (!m_wndMessageWindow.Create(Native_Language("Message Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_OUTPUT_WINDOW, dwBottomStyle))
+	if (!m_wndMessageWindow.Create(_T("Output"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_OUTPUT_WINDOW, dwBottomStyle))
 	{
 		TRACE0("Failed to create Message Window\n");
 		return FALSE; // failed to create
 	}
 
 	DWORD dwRightStyle = WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | CBRS_RIGHT | CBRS_FLOAT_MULTI;
-	if (!m_wndSearchAndReplaceWindow.Create(Native_Language("Search Text Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_SEARCH_AND_REPLACE_WINDOW, dwRightStyle))
+	if (!m_wndSearchAndReplaceWindow.Create(_T("Search Text Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_SEARCH_AND_REPLACE_WINDOW, dwRightStyle))
 	{
 		TRACE0("Failed to create Search Text Window\n");
 		return FALSE; // failed to create
 	}
 
-	if (!m_wndSearchResultPane.Create(Native_Language("Search Result Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_TEXT_RESULT_WINDOW, dwBottomStyle))
+	if (!m_wndSearchResultPane.Create(_T("Search Result Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_TEXT_RESULT_WINDOW, dwBottomStyle))
 	{
 		TRACE0("Failed to create Search Result Window\n");
 		return FALSE; // failed to create
 	}
 
-	if (!m_wndBuildWindow.Create(Native_Language("Debug Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_BUILD_WINDOW, dwBottomStyle))
-	{
-		TRACE0("Failed to create Build Window\n");
-		return FALSE; // failed to create
-	}
 
-	if (!m_wndBookmarkWindow.Create(Native_Language("Bookmark Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_BOOKMARK_WINDOW, dwBottomStyle))
+	if (!m_wndBookmarkWindow.Create(_T("Bookmark Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_BOOKMARK_WINDOW, dwBottomStyle))
 	{
 		TRACE0("Failed to create Bookmark Window\n");
 		return FALSE; // failed to create
 	}
 
-	if (!m_wndBreakpointWindow.Create(Native_Language("Breakpoint Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_BREAKPOINT_WINDOW, dwBottomStyle))
-	{
-		TRACE0("Failed to create Breakpoint Window\n");
-		return FALSE; // failed to create
-	}
 
-	if (!m_wndPathResultWindow.Create(Native_Language("Path Result Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_FILE_RESULT_WINDOW, dwBottomStyle))
+	if (!m_wndPathResultWindow.Create(_T("Path Result Window"), this, CRect(0, 0, 300, 200), TRUE, ID_PANE_FILE_RESULT_WINDOW, dwBottomStyle))
 	{
 		TRACE0("Failed to create Path Result Window\n");
 		return FALSE; // failed to create
@@ -2394,17 +2015,11 @@ BOOL CMainFrame::CreateDockingBars()
 	DockPane(&m_wndSearchResultPane);
 	ShowPane(&m_wndSearchResultPane, FALSE, FALSE, FALSE);
 
-	m_wndBuildWindow.EnableDocking(CBRS_ALIGN_ANY);
-	DockPane(&m_wndBuildWindow);
-	ShowPane(&m_wndBuildWindow, FALSE, FALSE, FALSE);
 
 	m_wndBookmarkWindow.EnableDocking(CBRS_ALIGN_ANY);
 	DockPane(&m_wndBookmarkWindow);
 	ShowPane(&m_wndBookmarkWindow, FALSE, FALSE, FALSE);
 
-	m_wndBreakpointWindow.EnableDocking(CBRS_ALIGN_ANY);
-	DockPane(&m_wndBreakpointWindow);
-	ShowPane(&m_wndBreakpointWindow, FALSE, FALSE, FALSE);
 
 	m_wndPathResultWindow.EnableDocking(CBRS_ALIGN_ANY);
 	DockPane(&m_wndPathResultWindow);
@@ -2412,9 +2027,7 @@ BOOL CMainFrame::CreateDockingBars()
 
 	CDockablePane* pTabbedBar = NULL;
 	m_wndSearchResultPane.AttachToTabWnd(&m_wndMessageWindow, DM_SHOW, TRUE, &pTabbedBar);
-	m_wndBuildWindow.AttachToTabWnd(&m_wndMessageWindow, DM_SHOW, TRUE, &pTabbedBar);
 	m_wndBookmarkWindow.AttachToTabWnd(&m_wndMessageWindow, DM_SHOW, TRUE, &pTabbedBar);
-	m_wndBreakpointWindow.AttachToTabWnd(&m_wndMessageWindow, DM_SHOW, TRUE, &pTabbedBar);
 	m_wndPathResultWindow.AttachToTabWnd(&m_wndMessageWindow, DM_SHOW, TRUE, &pTabbedBar);
 
 	// has to add code for ReactiveTabAfterFloatPane also !!
@@ -2442,14 +2055,6 @@ void CMainFrame::ClearDataOnDockPane(DOCKABLE_PANE_TYPE type)
 			if (m_wndMessageWindow.GetSafeHwnd())
 			{
 				m_wndMessageWindow.ClearAll();
-			}
-			break;
-		}
-		case DOCKABLE_PANE_TYPE::BUILD_PANE:
-		{
-			if (m_wndBuildWindow.GetSafeHwnd())
-			{
-				m_wndBuildWindow.ClearAll();
 			}
 			break;
 		}
@@ -2485,37 +2090,6 @@ void CMainFrame::ClearDataOnDockPane(DOCKABLE_PANE_TYPE type)
 			}
 			break;
 		}
-		case DOCKABLE_PANE_TYPE::BREAKPOINT_PANE:
-		{
-			if (m_wndBreakpointWindow.GetSafeHwnd())
-			{
-				m_wndBreakpointWindow.ClearAll();
-			}
-			break;
-		}
-	}
-}
-
-void CMainFrame::PrintMessage(LOG_TARGET target, CString strMsg, COLORREF col)
-{
-	switch (target)
-	{
-		case LOG_TARGET::MESSAGE_WINDOW:
-		{
-			if (m_wndMessageWindow.GetSafeHwnd())
-			{
-				m_wndMessageWindow.AddLogMessage(strMsg, col);
-			}
-			break;
-		}
-		case LOG_TARGET::BUILD_WINDOW:
-		{
-			if (m_wndBuildWindow.GetSafeHwnd())
-			{
-				m_wndBuildWindow.AddLogMessage(strMsg, col);
-			}
-			break;
-		}
 	}
 }
 
@@ -2546,14 +2120,6 @@ void CMainFrame::AddBookmarkLineDataToPane(const BOOKMARK_LINE_DATA & BookmarkDa
 	if (m_wndBookmarkWindow.GetSafeHwnd())
 	{
 		m_wndBookmarkWindow.AddBookmarkData(BookmarkData);
-	}
-}
-
-void CMainFrame::AddBreakpointLineDataToPane(const BREAKPOINT_LINE_DATA & BreakpointData)
-{
-	if (m_wndBreakpointWindow.GetSafeHwnd())
-	{
-		m_wndBreakpointWindow.AddBreakpointData(BreakpointData);
 	}
 }
 
@@ -2632,10 +2198,8 @@ void CMainFrame::OnChangeAppLook(BOOL bOneNoteTabs, BOOL bMDITabColors, BOOL bIs
 
 	CTabbedPane::EnableTabAutoColor(bDockTabColors);
 
-	// Reload toolbar images:
-	CMFCToolBar::ResetAllImages();
-
-	m_wndToolBar.LoadBitmap(IDR_MAINFRAME_24);
+	// Reload toolbar images (themed icons):
+	RefreshApplicationIcons(FALSE);
 
 	CDockingManager* pDockManager = GetDockingManager();
 	ASSERT_VALID(pDockManager);
@@ -2707,7 +2271,11 @@ void CMainFrame::OnUpdateIconReadOnlyTab()
 	{
 		auto pParentFrame = pView->GetParentFrame();
 		auto pChildFrame = dynamic_cast<CChildFrame*>(pParentFrame);
-		if (pChildFrame)
+		if (pChildFrame && !IconMgr.IsClassic() && IconMgr.FileIcons() != Icons::FileIconMode::None)
+		{
+			pChildFrame->UpdateTabIcon(TRUE);
+		}
+		else if (pChildFrame)
 		{
 			if (pView->GetEditorCtrl()->IsReadOnlyEditor())
 			{
@@ -2753,13 +2321,6 @@ void CMainFrame::ActiveDockPane(DOCKABLE_PANE_TYPE type)
 			m_wndSearchResultPane.SetActiveWindow();
 		}
 		break;
-	case DOCKABLE_PANE_TYPE::BUILD_PANE:
-		if (m_wndBuildWindow.GetSafeHwnd())
-		{
-			ShowPane(&m_wndBuildWindow, TRUE, FALSE, TRUE);
-			m_wndBuildWindow.SetActiveWindow();
-		}
-		break;
 	case DOCKABLE_PANE_TYPE::BOOKMARK_PANE:
 		if (m_wndBookmarkWindow.GetSafeHwnd())
 		{
@@ -2772,13 +2333,6 @@ void CMainFrame::ActiveDockPane(DOCKABLE_PANE_TYPE type)
 		{
 			ShowPane(&m_wndPathResultWindow, TRUE, FALSE, TRUE);
 			m_wndPathResultWindow.SetActiveWindow();
-		}
-		break;
-	case DOCKABLE_PANE_TYPE::BREAKPOINT_PANE:
-		if (m_wndBreakpointWindow.GetSafeHwnd())
-		{
-			ShowPane(&m_wndBreakpointWindow, TRUE, FALSE, TRUE);
-			m_wndBreakpointWindow.SetActiveWindow();
 		}
 		break;
 	default:
@@ -2829,8 +2383,8 @@ LRESULT CMainFrame::OnAfxWmChangedActiveTab(WPARAM wParam, LPARAM lParam)
 	if (pView)
 	{
 		if (!TemporarySettings.m_bIsStartAppInstance) // ignore when start up
-			pView->ReupdateTrackingBar();
-		if (!m_wndStatusBar.IsPaneVisible()) {
+			pView->RelayoutEditor();
+		if (!m_wndStatusBar.IsPaneVisible() && m_bStatusBarWanted) {
 			ShowPane(&m_wndStatusBar, TRUE, FALSE, TRUE);
 			if (!TemporarySettings.m_bIsStartAppInstance && AppUtils::GetDocumentTypeCount(DOCUMENT_TYPE::DOC_ALL) == 1) {
 				CDocument* pDoc = pView->GetDocument();
@@ -2842,15 +2396,185 @@ LRESULT CMainFrame::OnAfxWmChangedActiveTab(WPARAM wParam, LPARAM lParam)
 	}
 	else
 	{
-		ShowPane(&m_wndStatusBar, FALSE, FALSE, FALSE);
+		UpdateStatusBarVisibility();
 	}
 	return 0;
 }
 
 void CMainFrame::OnVinaTextSettings()
 {
-	VinaTextSettingDlg dlg;
-	dlg.DoModal();
+	ShowSettingsCenter(L"");
+}
+
+// View > Minimap, and the shortcut menu of the minimap: the choices are settings of every editor (saved at once)
+void CMainFrame::OnViewMinimap()
+{
+	AppSettingMgr.m_bMinimapEnabled = !AppSettingMgr.m_bMinimapEnabled;
+	AppSettingMgr.SaveSettingData();
+	CMinimapWnd::ApplySettingsToAll();
+}
+
+void CMainFrame::OnUpdateViewMinimap(CCmdUI* pCmdUI)
+{
+	pCmdUI->SetCheck(AppSettingMgr.m_bMinimapEnabled ? 1 : 0);
+}
+
+void CMainFrame::OnViewMinimapSettings()
+{
+	ShowSettingsCenter(L"Text Editor", "MinimapEnabled");
+}
+
+// Settings > File Explorer Settings...: the options that were in the Settings > File Explorer menu
+void CMainFrame::OnViewExplorerSettings()
+{
+	ShowSettingsCenter(L"Workspace", "ExplorerAllowOpen");
+}
+
+void CMainFrame::OnMinimapOption(UINT nID)
+{
+	switch (nID)
+	{
+	case ID_MINIMAP_CHARACTERS: AppSettingMgr.m_nMinimapRenderMode = 0; break;
+	case ID_MINIMAP_BLOCKS: AppSettingMgr.m_nMinimapRenderMode = 1; break;
+	case ID_MINIMAP_MOVE_LEFT: AppSettingMgr.m_nMinimapSide = 1; break;
+	case ID_MINIMAP_MOVE_RIGHT: AppSettingMgr.m_nMinimapSide = 0; break;
+	default: return;
+	}
+	AppSettingMgr.SaveSettingData();
+	CMinimapWnd::ApplySettingsToAll();
+}
+
+void CMainFrame::OnUpdateMinimapOption(CCmdUI* pCmdUI)
+{
+	switch (pCmdUI->m_nID)
+	{
+	case ID_MINIMAP_CHARACTERS: pCmdUI->SetRadio(AppSettingMgr.m_nMinimapRenderMode == 0); break;
+	case ID_MINIMAP_BLOCKS: pCmdUI->SetRadio(AppSettingMgr.m_nMinimapRenderMode == 1); break;
+	default: pCmdUI->Enable(AppSettingMgr.m_bMinimapEnabled); break;
+	}
+}
+
+void CMainFrame::ShowSettingsCenter(LPCWSTR lpszCategory, const char* focusSettingId)
+{
+	CSettingsCenterDlg dlg(lpszCategory, this, focusSettingId ? focusSettingId : "");
+	if (dlg.DoModal() != CSettingsCenterDlg::RESULT_RESET_LAYOUT) return;
+	AppUtils::CloseAllDocument();
+	if (AppUtils::GetModifiedDocumentCount() > 0) return; // the user kept unsaved work: nothing is reset
+	AppSettingMgr.ResetAllSettings();
+	AppSettingMgr.ResetWindowPlacements();
+	AppSettingMgr.SaveSettingData();
+	OSUtils::RestartApplication();
+}
+
+// the visual manager: always "Modern Flat (Fluent)", which draws in the theme colors. The other MFC looks
+// (Office, Visual Studio, Windows native) cannot be chosen: the Application theme setting was removed (1.17).
+void CMainFrame::SelectVisualManager()
+{
+	CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CVisualManagerModern));
+}
+
+// the title bar and window border (dark mode on Windows 10 2004+; caption, text and border colors on Windows 11)
+void CMainFrame::ApplyTitleBarTheme()
+{
+	if (!GetSafeHwnd()) return;
+	const bool modern = AppSettingMgr.m_ApplicationThemeLook == APPLICATION_THEME_LOOK::THEME_MODERN;
+	const BOOL dark = modern && ThemeMgr.IsDark();
+	::DwmSetWindowAttribute(m_hWnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &dark, sizeof(dark));
+	const COLORREF none = 0xFFFFFFFF; // DWMWA_COLOR_DEFAULT
+	const bool colors = modern && !ThemeMgr.IsHighContrast();
+	const COLORREF caption = colors ? THEME_COLOR(TitleBackground) : none;
+	const COLORREF text = colors ? THEME_COLOR(TitleForeground) : none;
+	const COLORREF border = colors ? THEME_COLOR(BorderActive) : none;
+	::DwmSetWindowAttribute(m_hWnd, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
+	::DwmSetWindowAttribute(m_hWnd, 36 /* DWMWA_TEXT_COLOR */, &text, sizeof(text));
+	::DwmSetWindowAttribute(m_hWnd, 34 /* DWMWA_BORDER_COLOR */, &border, sizeof(border));
+	// drop-down and shortcut menus: the Windows dark style in dark themes
+	NativeMenuTheme::SetMenusDark(modern && ThemeMgr.IsDark() && !ThemeMgr.IsHighContrast());
+	::DrawMenuBar(m_hWnd);
+	// scroll bars of the editor, panels and viewers: the same
+	NativeMenuTheme::SetScrollBarsDark(modern && ThemeMgr.IsDark() && !ThemeMgr.IsHighContrast());
+}
+
+// the active application theme changed (AppTheme::Manager): every part of the window takes the new colors.
+// Only colors change: the documents, their text, selection and scroll position stay as they are.
+LRESULT CMainFrame::OnApplicationThemeChanged(WPARAM, LPARAM)
+{
+	CWaitCursor wait;
+	const ULONGLONG start = ::GetTickCount64();
+	ApplyApplicationLook();                  // visual manager, title bar, tabs, menus, toolbars, status bar
+	RefreshApplicationIcons(FALSE);          // icons are drawn for the toolbar background
+	AppUtils::UpdateSettingsForVinatext(TRUE); // editors, panels, open dialogs
+	CrashReporting::ThemeChanged();          // the crash reporter (another process)
+	m_wndClientArea.RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME);
+	RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME);
+	Log::Writef(Log::Level::Info, Log::Component::Settings, _T("Theme \"%s\" applied in %llu ms."),
+		Syntax::FromUtf8(ThemeMgr.ActiveId()).GetString(), ::GetTickCount64() - start);
+	return 0;
+}
+
+// MFC resets its shared colors to the Windows colors on some system messages: the Modern look sets the theme colors again
+void CMainFrame::RestoreThemeColors()
+{
+	if (CVisualManagerModern* vm = DYNAMIC_DOWNCAST(CVisualManagerModern, CMFCVisualManager::GetInstance())) vm->OnUpdateSystemColors();
+}
+
+void CMainFrame::OnSysColorChange()
+{
+	CMDIFrameWndEx::OnSysColorChange();
+	RestoreThemeColors();
+	RefreshApplicationIcons(TRUE);
+}
+
+// Windows changed light/dark mode or high contrast: the theme follows when the settings ask for it
+void CMainFrame::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+{
+	CMDIFrameWndEx::OnSettingChange(uFlags, lpszSection);
+	RestoreThemeColors(); // MFC put the Windows colors back into its shared colors
+	const bool colorSet = lpszSection && _tcscmp(lpszSection, _T("ImmersiveColorSet")) == 0;
+	if (colorSet || uFlags == SPI_SETHIGHCONTRAST)
+	{
+		if (uFlags == SPI_SETHIGHCONTRAST) ThemeMgr.Reload(); // the "Windows System" theme reads the new system colors
+		ThemeMgr.Apply(AppTheme::ChoiceFromSettings());
+	}
+}
+
+void CMainFrame::ApplyApplicationLook()
+{
+	CMainFrame* pMainFrame = this;
+	const BOOL bOneNoteTabs = TRUE, bDockTabColors = FALSE, bRoundedTabs = FALSE, bCustomTooltips = TRUE, bActiveTabCloseButton = FALSE;
+	if (pMainFrame != NULL)
+	{
+		pMainFrame->LockWindowUpdate();
+	}
+
+	CTabbedPane::m_StyleTabWnd = CMFCTabCtrl::STYLE_3D;
+	SelectVisualManager();
+	ApplyTitleBarTheme();
+
+	CWindowDC dc(NULL);
+	CDockingManager::SetDockingMode(DT_SMART);
+
+	CTabbedPane::ResetTabs();
+
+	if (bCustomTooltips)
+	{
+		CMFCToolTipInfo params;
+		params.m_bVislManagerTheme = TRUE;
+
+		theApp.GetTooltipManager()->SetTooltipParams(AFX_TOOLTIP_TYPE_ALL, RUNTIME_CLASS(CMFCToolTipCtrl), &params);
+	}
+	else
+	{
+		theApp.GetTooltipManager()->SetTooltipParams(AFX_TOOLTIP_TYPE_ALL, NULL, NULL);
+	}
+
+	if (pMainFrame != NULL)
+	{
+		pMainFrame->OnChangeAppLook(bOneNoteTabs/* OneNote tabs */, bOneNoteTabs /* MDI tab colors*/, AppSettingMgr.m_ApplicationThemeLook != 0 /* VS.NET look */, bDockTabColors /* Dock tab colors*/, AppSettingMgr.m_ApplicationThemeLook == 1 || AppSettingMgr.m_ApplicationThemeLook == 7 || AppSettingMgr.m_ApplicationThemeLook == APPLICATION_THEME_LOOK::THEME_MODERN /* VS 2005/2008 MDI tabs */, bActiveTabCloseButton);
+
+		pMainFrame->UnlockWindowUpdate();
+		pMainFrame->RedrawWindow();
+	}
 }
 
 void CMainFrame::OnToolsRemoveFolder()
@@ -2915,7 +2639,7 @@ void CMainFrame::RevealInExplorerWindow(const CString& strPath)
 		GetFileExplorerCtrl().SetFocus();
 		return;
 	}
-	LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Explorer Window] can not found revealed path in current workspace..."));
+	Log::Writef(Log::Level::Info, Log::Component::Explorer, _T("The path to reveal is not in the current workspace."));
 }
 
 void CMainFrame::ReactiveTabAfterFloatPane()
@@ -2940,11 +2664,6 @@ void CMainFrame::ReactiveTabAfterFloatPane()
 		ShowPane(&m_wndSearchResultPane, TRUE, FALSE, TRUE);
 		m_wndSearchResultPane.SetActiveWindow();
 	}
-	if (m_wndBuildWindow.GetSafeHwnd() && m_wndBuildWindow.IsVisible() && m_wndBuildWindow.IsTabbed())
-	{
-		ShowPane(&m_wndBuildWindow, TRUE, FALSE, TRUE);
-		m_wndBuildWindow.SetActiveWindow();
-	}
 	if (m_wndBookmarkWindow.GetSafeHwnd() && m_wndBookmarkWindow.IsVisible() && m_wndBookmarkWindow.IsTabbed())
 	{
 		ShowPane(&m_wndBookmarkWindow, TRUE, FALSE, TRUE);
@@ -2955,50 +2674,7 @@ void CMainFrame::ReactiveTabAfterFloatPane()
 		ShowPane(&m_wndPathResultWindow, TRUE, FALSE, TRUE);
 		m_wndPathResultWindow.SetActiveWindow();
 	}
-	if (m_wndBreakpointWindow.GetSafeHwnd() && m_wndBreakpointWindow.IsVisible() && m_wndBreakpointWindow.IsTabbed())
-	{
-		ShowPane(&m_wndBreakpointWindow, TRUE, FALSE, TRUE);
-		m_wndBreakpointWindow.SetActiveWindow();
-	}
 	RecalcLayout();
-}
-
-void CMainFrame::OnToolsOpenFolderVinaText()
-{
-	CString strFolderPath = PathUtils::GetVinaTextPath();
-	if (!PathFileExists(strFolderPath))
-	{
-		AfxMessageBox(_T("[Path Error] VinaText install path does not exist!"));
-		return;
-	}
-	RevealInExplorerWindow(strFolderPath);
-}
-
-void CMainFrame::OnToolsOpenFolderTemp()
-{
-	CString strFolderPath = PathUtils::GetVinaTextTempPath();
-	if (!PathFileExists(strFolderPath))
-	{
-		AfxMessageBox(_T("[Path Error] VinaText temp path does not exist!"));
-		return;
-	}
-	PathUtils::OpenFileSystem(strFolderPath);
-}
-
-void CMainFrame::OnToolsOpenFolderAppData()
-{
-	CString strAppDataFolderPath = PathUtils::GetVinaTextAppDataPath();
-	if (!PathFileExists(strAppDataFolderPath))
-	{
-		AfxMessageBox(_T("[Path Error] VinaText app data path does not exist!"));
-		return;
-	}
-	RevealInExplorerWindow(strAppDataFolderPath);
-}
-
-void CMainFrame::FinalizeWorkerThread()
-{
-	ThreadWorkerMgr.FinalizeThreadWorker();
 }
 
 BOOL CMainFrame::IsSameMDITabGroup(CView* pActiveView, CView* pParentView)
@@ -3177,46 +2853,6 @@ void CMainFrame::ReleaseQuickSearchDialog()
 	m_pQuickSearchDialog = NULL;
 }
 
-BOOL CMainFrame::HasDebuggerDocument(CEditorDoc* pDocument)
-{
-	return m_DebuggerDocList.find(pDocument) != m_DebuggerDocList.end();
-}
-
-void CMainFrame::RemoveDebuggerDocument(CEditorDoc* pDocument)
-{
-	m_DebuggerDocList.erase(pDocument);
-}
-
-void CMainFrame::OnUpdateIconAllReadOnlyTab()
-{
-	for (auto pDoc : m_DebuggerDocList)
-	{
-		if (!pDoc) continue;
-		if (pDoc->GetEditorCtrl())
-		{
-			pDoc->GetEditorCtrl()->SetReadOnlyEditor(FALSE);
-		}
-		CEditorView* pView = pDoc->GetEditorView();
-		if (pView)
-		{
-			auto pParentFrame = pView->GetParentFrame();
-			auto pChildFrame = dynamic_cast<CChildFrame*>(pParentFrame);
-			if (pChildFrame)
-			{
-				if (pView->GetEditorCtrl()->IsReadOnlyEditor())
-				{
-					pChildFrame->SetIcon(AfxGetApp()->LoadIcon(IDR_EDITOR_DOC_READ_ONLY), FALSE);
-				}
-				else
-				{
-					pChildFrame->SetIcon(AfxGetApp()->LoadIcon(IDR_EDITOR_DOC), FALSE);
-				}
-			}
-		}
-	}
-	m_DebuggerDocList.clear();
-}
-
 // activate the third tabbed view from the first tab group
 // VERIFY(ActivateTabInGroup(0, 2));
 BOOL CMainFrame::ActivateTabInGroup(INT_PTR nTabGroupIndex, int nTabItemIndex /*= -1*/)
@@ -3272,86 +2908,6 @@ unsigned int CMainFrame::GetQuickSearchOption()
 		return m_wndSearchAndReplaceWindow.GetSearchOption();
 	}
 	return 0;
-}
-
-void CMainFrame::UpdateEditorUiForDebugger(CEditorDoc* pEditorDoc, DWORD lPointerLine)
-{
-	if (pEditorDoc)
-	{
-		m_DebuggerDocList.insert(pEditorDoc);
-		auto pEditor = pEditorDoc->GetEditorCtrl();
-		if (pEditor)
-		{
-			pEditor->AddDebugPointer(lPointerLine);
-			pEditor->GotoLine(lPointerLine);
-			pEditor->SetLineCenterDisplay(lPointerLine);
-			pEditor->SetFocus();
-			if (!pEditor->IsReadOnlyEditor())
-			{
-				pEditorDoc->GetEditorView()->ChangeToEditorReadOnly();
-			}
-		}
-	}
-}
-
-void CMainFrame::RemoveAllBreakPointDebuggerDoc(VINATEXT_SUPPORTED_LANGUAGE language)
-{
-	for (auto pDoc : m_DebuggerDocList)
-	{
-		if (!pDoc) continue;
-		if (pDoc->GetEditorCtrl()
-			&& pDoc->GetEditorView()->GetCurrentDocLanguague() == language)
-		{
-			pDoc->GetEditorCtrl()->DeleteAllBreakPoint();
-		}
-	}
-}
-
-BOOL CMainFrame::IsDebuggerDocument(CEditorDoc* pDoc)
-{
-	for (auto pDocDebugger : m_DebuggerDocList)
-	{
-		if (pDocDebugger == pDoc)
-		{
-			return TRUE;
-		}
-	}
-	return FALSE;
-}
-
-LRESULT CMainFrame::OnCompilerNotifyDebugLinePointer(WPARAM wParam, LPARAM lParam)
-{
-	DWORD lPointerLine = (DWORD)lParam;
-	LPCTSTR szFileName = (LPCTSTR)wParam;
-
-	if (lPointerLine > 0 && PathFileExists(szFileName))
-	{
-		auto pEditorActiveView = dynamic_cast<CEditorDoc*>(AppUtils::GetMDIActiveDocument());
-		{
-			if (pEditorActiveView)
-			{
-				auto pEditorActive = pEditorActiveView->GetEditorCtrl();
-				if (pEditorActive)
-				{
-					pEditorActive->DeleteAllDebugPointer();
-				}
-			}
-		}
-
-		auto pOpenedDoc = AppUtils::GetExistedDocument(szFileName);
-		if (!pOpenedDoc)
-		{
-			AppUtils::CreateDocumentFromFile(szFileName);
-			auto pEditorDoc = dynamic_cast<CEditorDoc*>(AppUtils::GetMDIActiveDocument());
-			UpdateEditorUiForDebugger(pEditorDoc, lPointerLine);
-		}
-		else if (AppUtils::SetActiveDocument(pOpenedDoc))
-		{
-			auto pEditorDoc = dynamic_cast<CEditorDoc*>(pOpenedDoc);
-			UpdateEditorUiForDebugger(pEditorDoc, lPointerLine);
-		}
-	}
-	return 0L;
 }
 
 //////////////////// mdi tab commands ///////////////////////////
@@ -3541,77 +3097,20 @@ BOOL CMainFrame::SetCurrentDirectoryTerminal()
 void CMainFrame::OnOpenCMDHere()
 {
 	SetCurrentDirectoryTerminal();
-	OSUtils::CreateWin32Process(_T("cmd.exe"));
+	OSUtils::CreateWin32Process(OSUtils::SystemProgramCommand(_T("cmd.exe")));
 }
 
-CString CMainFrame::GetClipboardPlainText()
-{
-	if (!OpenClipboard())
-		return CString();
-
-#ifdef UNICODE
-	HANDLE hglb = ::GetClipboardData(CF_UNICODETEXT);
-#else
-	HANDLE hglb = ::GetClipboardData(CF_TEXT);
-#endif
-	if (hglb == NULL)
-	{
-		CloseClipboard();
-		return CString();
-	}
-	CString strClipBoardText = reinterpret_cast<LPTSTR>(::GlobalLock(hglb));
-	if (!strClipBoardText.IsEmpty())
-	{
-		::GlobalUnlock(hglb);
-	}
-	CloseClipboard();
-	return strClipBoardText;
-}
-
-
-void CMainFrame::OnOpenCMDPasteClipboard()
-{
-	SetCurrentDirectoryTerminal();
-	OSUtils::CreateWin32Process(_T("cmd.exe"));
-	Sleep(500);
-	HWND hCMD = OSUtils::GetHWNDFromClassNameAndProgramPath(L"ConsoleWindowClass", L"C:\\WINDOWS\\system32\\cmd.exe");
-	OSUtils::PatseClipboardToCMD(hCMD);
-}
-
-void CMainFrame::OnOpenCMDAppendFileName()
-{
-	if (!SetCurrentDirectoryTerminal()) return;
-	OSUtils::CreateWin32Process(_T("cmd.exe"));
-	Sleep(500);
-	CString strClipBoardText = GetClipboardPlainText();
-	OnGetFileName();
-	HWND hCMD = OSUtils::GetHWNDFromClassNameAndProgramPath(L"ConsoleWindowClass", L"C:\\WINDOWS\\system32\\cmd.exe");
-	OSUtils::PatseClipboardToCMD(hCMD);
-	PushTextToClipBoard(strClipBoardText);
-}
-
-void CMainFrame::OnOpenCMDAppendFilePath()
-{
-	if (!SetCurrentDirectoryTerminal()) return;
-	OSUtils::CreateWin32Process(_T("cmd.exe"));
-	Sleep(500);
-	CString strClipBoardText = GetClipboardPlainText();
-	OnOptionGetFullFilePathDoubleQuote();
-	HWND hCMD = OSUtils::GetHWNDFromClassNameAndProgramPath(L"ConsoleWindowClass", L"C:\\WINDOWS\\system32\\cmd.exe");
-	OSUtils::PatseClipboardToCMD(hCMD);
-	PushTextToClipBoard(strClipBoardText);
-}
 
 void CMainFrame::OnOpenWSLHere()
 {
 	SetCurrentDirectoryTerminal();
-	OSUtils::CreateWin32Process(_T("wsl.exe"));
+	OSUtils::CreateWin32Process(OSUtils::SystemProgramCommand(_T("wsl.exe")));
 }
 
 void CMainFrame::OnOpenPowerShellHere()
 {
 	SetCurrentDirectoryTerminal();
-	OSUtils::CreateWin32Process(_T("powershell.exe"));
+	OSUtils::CreateWin32Process(OSUtils::SystemProgramCommand(_T("powershell.exe")));
 }
 
 void CMainFrame::OnOpenGitFileProperties()
@@ -3674,16 +3173,16 @@ void CMainFrame::OnRenameDocument()
 			// Refresh explorer window
 			GetFileExplorerCtrl().Refresh();
 			RevealInExplorerWindow(strNewFilePath);
-			LOG_OUTPUT_MESSAGE_FORMAT(_T("> Renamed %s to %s..."), strOldFilePath, strNewFilePath);
+			Log::Writef(Log::Level::Info, Log::Component::Application, _T("Renamed %s to %s"), strOldFilePath, strNewFilePath);
 		}
 	}
 }
 
 void CMainFrame::OnReLoadDocument()
 {
-	if (ThreadWorkerMgr.IsRunning() || ThreadWorkerMgr.IsDebuggerRunning())
+	if (CEditorView* pEditorView = dynamic_cast<CEditorView*>(AppUtils::GetMDIActiveView()))
 	{
-		AfxMessageBox(_T("Please stop running program/debugger before reload file!"));
+		pEditorView->ReloadFromDisk();
 		return;
 	}
 	CViewBase* pView = dynamic_cast<CViewBase*>(AppUtils::GetMDIActiveView());
@@ -3696,8 +3195,7 @@ void CMainFrame::OnReLoadDocument()
 		ASSERT(pDoc); if (!pDoc) return;
 		if (PathFileExists(pDoc->GetPathName()))
 		{
-			VinaTextDebugger.RemoveBreakPointDataInFile(pDoc->GetPathName());
-			LOG_OUTPUT_MESSAGE_ACTIVE_PANE(AfxCStringFormat(_T("> [Reload File] %s..."), pDoc->GetPathName()), BasicColors::orange);
+			Log::Write(Log::Level::Info, Log::Component::Application, AfxCStringFormat(_T("Reloading %s."), pDoc->GetPathName()));
 		}
 	}
 }
@@ -3765,7 +3263,7 @@ void CMainFrame::OnMDITabMoveToNewVinaText()
 	{
 		CString strMsg;
 		strMsg.Format(_T("[Path Error] \"%s\" does not exist...\n"), strPathVinaTextExe);
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMsg, BasicColors::orange);
+		Log::Write(Log::Level::Info, Log::Component::Application, strMsg);
 	}
 }
 
@@ -3799,7 +3297,7 @@ void CMainFrame::OnMDITabCloneFile()
 	{
 		if (CopyFile(strPathName, strClonePathName, FALSE))
 		{
-			LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Clone File] Created file \"%s\""), strClonePathName);
+			Log::Writef(Log::Level::Info, Log::Component::FileIO, _T("Created file \"%s\""), strClonePathName);
 			// Open new doc
 			CDocument* pClonedDoc = AppUtils::CreateDocumentFromFile(strClonePathName);
 			if (pClonedDoc)
@@ -3862,36 +3360,215 @@ void CMainFrame::OnMDITabOpenInEdge()
 	OSUtils::OpenFileInWebBrowser(_T("shell:Appsfolder\\Microsoft.MicrosoftEdge_8wekyb3d8bbwe!MicrosoftEdge"), strFilePath);
 }
 
+// the active tab shows a file or folder that exists (not a new file that was never saved)
 void CMainFrame::UpdateUIByCheckExistFile(CCmdUI * pCmdUI)
 {
 	CDocument* pDoc = GetActiveFrame()->GetActiveDocument();
-	ASSERT(pDoc); if (!pDoc) return;
-	if (!PathFileExists(pDoc->GetPathName()))
+	pCmdUI->Enable(pDoc && PathFileExists(pDoc->GetPathName())); // no document is open: not available
+}
+
+// the active tab shows a saved file: commands that work on the file itself (a folder tab is not a file)
+BOOL CMainFrame::IsActiveTabSavedFile()
+{
+	CDocument* pDoc = GetActiveFrame()->GetActiveDocument();
+	if (!pDoc) return FALSE;
+	const CString strPath = pDoc->GetPathName();
+	return PathFileExists(strPath) && !PathIsDirectory(strPath);
+}
+
+// File Information: every saved file (text, image, PDF, media)
+void CMainFrame::OnFileInformation()
+{
+	CDocument* pDoc = GetActiveFrame()->GetActiveDocument();
+	if (!pDoc || !IsActiveTabSavedFile()) return;
+	CFileInfoDlg dlg(pDoc, this);
+	dlg.DoModal();
+}
+
+void CMainFrame::OnUpdateFileInformation(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(IsActiveTabSavedFile());
+}
+
+void CMainFrame::OnUpdateNeedsPath(CCmdUI* pCmdUI)
+{
+	UpdateUIByCheckExistFile(pCmdUI);
+}
+
+// only text files can be cloned (CMainFrame::OnMDITabCloneFile)
+void CMainFrame::OnUpdateCloneFile(CCmdUI* pCmdUI)
+{
+	CDocument* pDoc = GetActiveFrame()->GetActiveDocument();
+	pCmdUI->Enable(IsActiveTabSavedFile() && pDoc && pDoc->IsKindOf(RUNTIME_CLASS(CEditorDoc)));
+}
+
+// Save All works on every open file, whatever the active tab is
+void CMainFrame::OnFileSaveAll()
+{
+	AppUtils::SaveAllModifiedDocuments();
+}
+
+void CMainFrame::OnUpdateFileSaveAll(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(AppUtils::GetModifiedDocumentCount() > 0);
+}
+
+// tab groups: what MFC allows for the active tab (the same rules as the tab context menu)
+void CMainFrame::OnUpdateTabGroupCommand(CCmdUI* pCmdUI)
+{
+	if (!MDIGetActive())
 	{
 		pCmdUI->Enable(FALSE);
+		return;
 	}
-	else
+	const DWORD dwAllowed = GetMDITabsContextMenuAllowedItems();
+	switch (pCmdUI->m_nID)
 	{
-		pCmdUI->Enable(TRUE);
+	case ID_MDI_TAB_NEW_VERTICAL_TAB: pCmdUI->Enable((dwAllowed & AFX_MDI_CREATE_VERT_GROUP) != 0); break;
+	case ID_MDI_TAB_NEW_HORIZONTAL_TAB: pCmdUI->Enable((dwAllowed & AFX_MDI_CREATE_HORZ_GROUP) != 0); break;
+	case ID_MDI_TAB_MOVE_NEXT_TAB:
+	case ID_MDI_TAB_MOVE_ALL_NEXT_TAB: pCmdUI->Enable((dwAllowed & AFX_MDI_CAN_MOVE_NEXT) != 0); break;
+	case ID_MDI_TAB_MOVE_PREVIOUS_TAB:
+	case ID_MDI_TAB_MOVE_ALL_PREVIOUS_TAB: pCmdUI->Enable((dwAllowed & AFX_MDI_CAN_MOVE_PREV) != 0); break;
+	case ID_TB_NEW_TAB_VERTICAL_GROUP:
+	case ID_TB_NEW_TAB_HORIZONTAL_GROUP:
+	{
+		// with two groups the button moves the tab to the other group, otherwise it makes a new group
+		const DWORD dwCreate = pCmdUI->m_nID == ID_TB_NEW_TAB_VERTICAL_GROUP ? AFX_MDI_CREATE_VERT_GROUP : AFX_MDI_CREATE_HORZ_GROUP;
+		pCmdUI->Enable(GetMDITabGroups().GetCount() > 1 ? (dwAllowed & (AFX_MDI_CAN_MOVE_NEXT | AFX_MDI_CAN_MOVE_PREV)) != 0 : (dwAllowed & dwCreate) != 0);
+		break;
 	}
+	default: pCmdUI->Enable(FALSE); break;
+	}
+}
+
+bool CMainFrame::IsStatusBarPaneClickable(UINT nIndicator)
+{
+	if (!dynamic_cast<CEditorView*>(AppUtils::GetMDIActiveView())) return false;
+	switch (nIndicator)
+	{
+	case ID_INDICATOR_CARET_INFO:
+	case ID_INDICATOR_INDENTATION:
+	case ID_INDICATOR_ENCODING:
+	case ID_INDICATOR_EDITOR_EOL:
+	case ID_INDICATOR_CURRENT_LANGUAGE:
+		return true;
+	default:
+		return false;
+	}
+}
+
+void CMainFrame::OnStatusBarPaneClick(UINT nIndicator, const CRect& rcPane)
+{
+	CEditorView* pView = dynamic_cast<CEditorView*>(AppUtils::GetMDIActiveView());
+	if (!pView) return;
+	switch (nIndicator)
+	{
+	case ID_INDICATOR_CARET_INFO: PostMessage(WM_COMMAND, ID_OPTIONS_GOTOLINE); break;
+	case ID_INDICATOR_CURRENT_LANGUAGE: PostMessage(WM_COMMAND, ID_LANGUAGE_MODE_SELECT); break;
+	case ID_INDICATOR_ENCODING:
+	case ID_INDICATOR_EDITOR_EOL:
+	{
+		// the Encoding and Line Endings submenus of the main menu, above the pane
+		CMenu* pPopup = FindSubMenuWithCommand(&m_MainMenu, nIndicator == ID_INDICATOR_ENCODING ? ID_ENCODING_RELOAD_UTF8 : ID_EOL_WINDOW_CRLF, true);
+		if (pPopup) pPopup->TrackPopupMenu(TPM_LEFTALIGN | TPM_BOTTOMALIGN | TPM_LEFTBUTTON, rcPane.left, rcPane.top, this);
+		break;
+	}
+	case ID_INDICATOR_INDENTATION:
+	{
+		// spaces or tabs and the tab size of this document
+		CEditorCtrl* pEditor = pView->GetEditorCtrl();
+		const bool bTabs = pEditor->DoCommand(SCI_GETUSETABS) != 0;
+		int nSize = static_cast<int>(pEditor->DoCommand(SCI_GETINDENT));
+		if (nSize <= 0 || bTabs) nSize = static_cast<int>(pEditor->DoCommand(SCI_GETTABWIDTH));
+		enum { CMD_SPACES = 1, CMD_TABS, CMD_SIZE_BASE = 100 };
+		CMenu menu;
+		menu.CreatePopupMenu();
+		menu.AppendMenu(MF_STRING | (bTabs ? 0 : MF_CHECKED), CMD_SPACES, _T("Indent Using &Spaces"));
+		menu.AppendMenu(MF_STRING | (bTabs ? MF_CHECKED : 0), CMD_TABS, _T("Indent Using &Tabs"));
+		menu.AppendMenu(MF_SEPARATOR);
+		for (int n : { 2, 3, 4, 8 })
+		{
+			CString strItem;
+			strItem.Format(_T("Tab Size: &%d"), n);
+			menu.AppendMenu(MF_STRING | (n == nSize ? MF_CHECKED : 0), CMD_SIZE_BASE + n, strItem);
+		}
+		const UINT nCmd = menu.TrackPopupMenu(TPM_LEFTALIGN | TPM_BOTTOMALIGN | TPM_LEFTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY, rcPane.left, rcPane.top, this);
+		if (nCmd == CMD_SPACES || nCmd == CMD_TABS)
+		{
+			pEditor->DoCommand(SCI_SETUSETABS, nCmd == CMD_TABS ? 1 : 0);
+			pEditor->DoCommand(SCI_SETINDENT, nCmd == CMD_TABS ? 0 : nSize);
+		}
+		else if (nCmd > CMD_SIZE_BASE)
+		{
+			const int n = static_cast<int>(nCmd) - CMD_SIZE_BASE;
+			pEditor->DoCommand(SCI_SETTABWIDTH, n);
+			pEditor->DoCommand(SCI_SETINDENT, bTabs ? 0 : n);
+		}
+		break;
+	}
+	default: break;
+	}
+}
+
+// the status bar is used by text, image and PDF tabs; the choice of the user is kept for them
+BOOL CMainFrame::ActiveViewUsesStatusBar()
+{
+	CView* pView = AppUtils::GetMDIActiveView();
+	return pView && (pView->IsKindOf(RUNTIME_CLASS(CEditorView)) || pView->IsKindOf(RUNTIME_CLASS(CImageView)) || pView->IsKindOf(RUNTIME_CLASS(CPdfView)));
+}
+
+void CMainFrame::UpdateStatusBarVisibility()
+{
+	const BOOL bShow = m_bStatusBarWanted && ActiveViewUsesStatusBar();
+	if (m_wndStatusBar.GetSafeHwnd() && (m_wndStatusBar.IsPaneVisible() != bShow)) ShowPane(&m_wndStatusBar, bShow, FALSE, bShow);
+}
+
+void CMainFrame::OnViewStatusBar()
+{
+	m_bStatusBarWanted = !m_bStatusBarWanted;
+	UpdateStatusBarVisibility();
+	RecalcLayout();
+}
+
+void CMainFrame::OnUpdateViewStatusBar(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(ActiveViewUsesStatusBar());
+	pCmdUI->SetCheck(m_bStatusBarWanted && ActiveViewUsesStatusBar());
+}
+
+void CMainFrame::OnUpdateNeedsFile(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(IsActiveTabSavedFile());
+}
+
+void CMainFrame::OnUpdateNeedsTabs(CCmdUI* pCmdUI)
+{
+	int nTabs = 0; // the MDI client also has the tab group windows as children
+	for (HWND h = ::GetWindow(m_hWndMDIClient, GW_CHILD); h && nTabs < 2; h = ::GetWindow(h, GW_HWNDNEXT))
+	{
+		const CWnd* pWnd = CWnd::FromHandlePermanent(h);
+		if (pWnd && pWnd->IsKindOf(RUNTIME_CLASS(CMDIChildWnd))) ++nTabs;
+	}
+	pCmdUI->Enable(nTabs > 1);
+}
+
+void CMainFrame::OnUpdateNeedsDocument(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(MDIGetActive() != nullptr);
+}
+
+void CMainFrame::OnUpdateRecentClosedList(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(RecentCloseMDITabManager.HasRecentClosedTab());
 }
 
 void CMainFrame::OnUpdateReLoadDocument(CCmdUI * pCmdUI)
 {
-	UpdateUIByCheckExistFile(pCmdUI);
+	pCmdUI->Enable(IsActiveTabSavedFile());
 }
 
 void CMainFrame::OnUpdateOpenFileEplorer(CCmdUI * pCmdUI)
-{
-	UpdateUIByCheckExistFile(pCmdUI);
-}
-
-void CMainFrame::OnUpdateOpenCMDAppendFile(CCmdUI * pCmdUI)
-{
-	UpdateUIByCheckExistFile(pCmdUI);
-}
-
-void CMainFrame::OnUpdateOpenCMDAppendFilePath(CCmdUI * pCmdUI)
 {
 	UpdateUIByCheckExistFile(pCmdUI);
 }
@@ -3903,7 +3580,7 @@ void CMainFrame::OnUpdateOpenContainerFolder(CCmdUI * pCmdUI)
 
 void CMainFrame::OnUpdateBookmarkFile(CCmdUI * pCmdUI)
 {
-	UpdateUIByCheckExistFile(pCmdUI);
+	pCmdUI->Enable(IsActiveTabSavedFile());
 }
 
 void CMainFrame::OnUpdateCloseAllDocument(CCmdUI* pCmdUI)
@@ -3946,17 +3623,17 @@ void CMainFrame::OnUpdateCloseDocument(CCmdUI* pCmdUI)
 
 void CMainFrame::OnUpdateToolbarVerticalTabGroup(CCmdUI* pCmdUI)
 {
-	UpdateUIByCheckTabGroup(pCmdUI);
+	OnUpdateTabGroupCommand(pCmdUI);
 }
 
 void CMainFrame::OnUpdateToolbarHorizontalTabGroup(CCmdUI* pCmdUI)
 {
-	UpdateUIByCheckTabGroup(pCmdUI);
+	OnUpdateTabGroupCommand(pCmdUI);
 }
 
 void CMainFrame::OnUpdateMDITabMoveToPreviousGroup(CCmdUI* pCmdUI)
 {
-	UpdateUIByCheckTabGroup(pCmdUI);
+	OnUpdateTabGroupCommand(pCmdUI);
 }
 
 void CMainFrame::OnCloseAllDocumentUnmodified()
@@ -3971,10 +3648,10 @@ void CMainFrame::OnDeleteFile()
 	CString strFileToDelete = pDoc->GetPathName();
 	if (!PathFileExists(strFileToDelete))
 	{
-		AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] Path \"%s\" does not exist!"), strFileToDelete);
+		Msg::Show("File.Path.NotFound", { { L"path", strFileToDelete } });
 		return;
 	}
-	if (IDYES == AfxMessageBoxFormat(MB_YESNO | MB_ICONWARNING, _T("Send path \"%s\" to Recycle Bin?"), strFileToDelete))
+	if (IDYES == Msg::Show("File.Delete.Confirm", { { L"path", strFileToDelete } }))
 	{
 		// close document before change file in system...
 		AppUtils::CloseDocumentByFilePath(strFileToDelete);
@@ -3987,11 +3664,11 @@ void CMainFrame::OnDeleteFile()
 			{
 				GetFileExplorerCtrl().DeleteItem(hDeleteItem);
 			}
-			LOG_OUTPUT_MESSAGE_FORMAT(_T("> Deleted path \"%s\", you can restore it from recycle bin..."), strFileToDelete);
+			Msg::Show("File.Delete.Done", { { L"path", strFileToDelete } });
 		}
 		else
 		{
-			AfxMessageBoxFormat(MB_ICONWARNING, _T("[Delete Error] Path \"%s\" does not allow to delete!"), strFileToDelete);
+			Msg::Show("File.Delete.Failed", { { L"path", strFileToDelete } });
 		}
 	}
 }
@@ -4006,18 +3683,18 @@ void CMainFrame::OnDocumentBookMark()
 	CDocument* pDoc = GetActiveFrame()->GetActiveDocument();
 	if (!pDoc) return; CString strPathToBookmark = pDoc->GetPathName();
 	CSetPathDlg dlg;
-	dlg.m_strDlgCaption = _T("Bookmark this path...");
+	dlg.m_strDlgCaption = _T("Bookmark Path");
 	dlg.m_sPath = strPathToBookmark;
 	if (dlg.DoModal() == IDOK)
 	{
 		CString strPathBookmarkSave = PathUtils::GetVinaTextBookmarkPath();
 		if (PathUtils::SaveFileAppendNoDuplicateLine(strPathBookmarkSave, dlg.m_sPath + EDITOR_NEW_LINE_LF))
 		{
-			LOG_OUTPUT_MESSAGE_FORMAT(_T("> Added new bookmark path: %s"), dlg.m_sPath);
+			Log::Writef(Log::Level::Info, Log::Component::Application, _T("Added new bookmark path: %s"), dlg.m_sPath);
 		}
 		else
 		{
-			AfxMessageBox(_T("This path was already existed in bookmark table."), MB_ICONINFORMATION);
+			Msg::Show("Bookmark.Path.Exists");
 		}
 		OnToolsOpenBookMarkPathTable();
 	}
@@ -4041,22 +3718,6 @@ BOOL CMainFrame::OnCloseMiniFrame(CPaneFrameWnd* pWnd)
 	return CMDIFrameWndEx::OnCloseMiniFrame(pWnd);
 }
 
-void CMainFrame::OnFileSendMailEx()
-{
-	CBaseDoc* pDoc = dynamic_cast<CBaseDoc*>(AppUtils::GetMDIActiveDocument());
-	if (pDoc)
-	{
-		pDoc->OnFileSendMailEx();
-	}
-}
-
-void CMainFrame::OnUpdateFileSendMailEx(CCmdUI * pCmdUI)
-{
-	CDocument* pDoc = GetActiveFrame()->GetActiveDocument();
-	if (!pDoc) return;
-	pCmdUI->Enable(PathFileExists(pDoc->GetPathName()));
-}
-
 using namespace HostManager;
 void CMainFrame::OnTerminalOpenNewCMDWindow()
 {
@@ -4076,123 +3737,6 @@ void CMainFrame::OnTerminalOpenNewWSLWindow()
 	HostApplicaton(HOST_APP_TYPE::TERMINAL_WSL, L"wsl.exe");
 }
 
-void CMainFrame::OnHostFileExplorer()
-{
-	CString strNavigatePath = GetCurrentDocFolder();
-	HostApplicaton(HOST_APP_TYPE::FILE_EXPLORER, _T(""), strNavigatePath);
-}
-
-void CMainFrame::OnToolPythonPipWindow()
-{
-	if (AppSettingMgr.m_strPythonFolderPath == _T("C:\\"))
-	{
-		AfxMessageBox(_T("Python Pip3 path does not exist, please set up it in Preference > Programming Settings > PythonFolderPath!"));
-		return;
-	}
-	if (!PathFileExists(AppSettingMgr.m_strPythonFolderPath))
-	{
-		CString strMsg;
-		strMsg.Format(_T("[Pip Path Error] \"%s\" does not exist...\n"), AppSettingMgr.m_strPythonFolderPath);
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMsg, BasicColors::orange);
-		return;
-	}
-	SetCurrentDirectoryW(AppSettingMgr.m_strPythonFolderPath);
-	HostApplicaton(HOST_APP_TYPE::TERMINAL_POWERSHELL, L"powershell.exe");
-	Sleep(500);
-	// clipboard process...
-	CString strClipBoardText = GetClipboardPlainText();
-	PushTextToClipBoard(_T(".\\python(ver).exe -m pip install -t Lib\\site-packages -U <package-name>"));
-	OSUtils::PatseClipboardToCMD(TemporarySettings.m_hLatestHostWND);
-	PushTextToClipBoard(strClipBoardText);
-}
-
-void CMainFrame::OnToolNodeJSNPMWindow()
-{
-	if (AppSettingMgr.m_strNodeJSFolderPath == _T("C:\\"))
-	{
-		AfxMessageBox(_T("NodeJS path does not exist, please set up it in Preference > Programming Settings > NodeJSFolderPath!"));
-		return;
-	}
-	if (!PathFileExists(AppSettingMgr.m_strNodeJSFolderPath))
-	{
-		CString strMsg;
-		strMsg.Format(_T("[NodeJS Path Error] \"%s\" does not exist...\n"), AppSettingMgr.m_strNodeJSFolderPath);
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMsg, BasicColors::orange);
-		return;
-	}
-	SetCurrentDirectoryW(AppSettingMgr.m_strNodeJSFolderPath);
-	HostApplicaton(HOST_APP_TYPE::TERMINAL_POWERSHELL, L"powershell.exe");
-	Sleep(500);
-	// clipboard process...
-	CString strClipBoardText = GetClipboardPlainText();
-	PushTextToClipBoard(_T("npm install <package_name>"));
-	OSUtils::PatseClipboardToCMD(TemporarySettings.m_hLatestHostWND);
-	PushTextToClipBoard(strClipBoardText);
-}
-
-void CMainFrame::OnOptionsGetWifiInformation()
-{
-	CString strMsg = _T("\n________________| INTERNET WIFI INFORMATION |______________________________\n");
-	CSystemInfo info;
-	std::vector<std::wstring> wifi = info.GetSystemWifiList();
-	if (wifi.empty())
-	{
-		strMsg += _T("> Error, can not access wifi information...\n");
-	}
-	else
-	{
-		for (const std::wstring& ssid : wifi)
-		{
-			strMsg += _T("> Getting password for [") + AppUtils::WStdToCString(ssid) + _T("] ...\n");
-			strMsg += _T("Password\t:\t") + AppUtils::WStdToCString(info.GetWifiPassword(ssid)) + _T("\n\n");
-		}
-	}
-	strMsg += _T("___________________________________________________________________________\n\n");
-	LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMsg);
-}
-
-void CMainFrame::OnOptionsGetSystemInformation()
-{
-	CString strMsg = _T("\n________________| SYSTEM INFORMATION |_____________________________________\n");
-	CSystemInfo info;
-	CStringArray macAddress, ipAddress;
-	info.GetMACPhysicalIPAddress(macAddress, ipAddress);
-	for (int i = 0; i < macAddress.GetCount(); ++i)
-	{
-		CString strTemp = _T("MAC Address %d: %s");
-		strTemp.Format(strTemp, i, macAddress[i]);
-		strMsg += strTemp + EDITOR_NEW_LINE_LF;
-	}
-	for (int i = 0; i < ipAddress.GetCount(); ++i)
-	{
-		CString strTemp = _T("IP Address %d: %s");
-		strTemp.Format(strTemp, i, ipAddress[i]);
-		strMsg += strTemp + EDITOR_NEW_LINE_LF;
-	}
-	auto strInfoHardware = info.GetGeneralHardwareInformation();
-	strMsg += AppUtils::WStdToCString(strInfoHardware);
-	strMsg += _T("___________________________________________________________________________\n\n");
-	LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMsg);
-}
-
-void CMainFrame::OnOptionsGetPATHVariable()
-{
-	CString strMsg = _T("\n________________| PATH ENVIRONMENT VARIABLES |_____________________________\n");
-	auto size = GetEnvironmentVariableW(L"PATH", NULL, 0);
-	std::wstring strPath(size, 0);
-	GetEnvironmentVariableW(L"PATH", &strPath[0], size);
-	std::vector<std::wstring> vecPaths = AppUtils::SplitterWStdString(strPath, L";");
-	std::wstring line;
-	for (auto const& path : vecPaths)
-	{
-		if (path.empty()) continue;
-		line += path + EDITOR_NEW_LINE_LF;
-	}
-	strMsg += AppUtils::WStdToCString(line);
-	strMsg += _T("\n___________________________________________________________________________\n\n");
-	LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMsg);
-}
-
 void CMainFrame::OnPrintFileNow()
 {
 	CDocument* pDoc = GetActiveFrame()->GetActiveDocument(); if (pDoc == NULL) return;
@@ -4202,7 +3746,7 @@ void CMainFrame::OnPrintFileNow()
 		if (pEditorDoc == NULL) return;
 		CWindowsPrinter printer(pEditorDoc->GetPathName(), this->GetSafeHwnd());
 		printer.PrintText(FALSE, pEditorDoc->GetEditorCtrl());
-		LOG_OUTPUT_MESSAGE_COLOR(AfxCStringFormat(_T("> [Text Printer] Printing %s..."), pEditorDoc->GetPathName()), BasicColors::orange);
+		Log::Write(Log::Level::Info, Log::Component::Application, AfxCStringFormat(_T("Printing %s."), pEditorDoc->GetPathName()));
 	}
 	else if (pDoc->IsKindOf(RUNTIME_CLASS(CImageDoc)))
 	{
@@ -4210,7 +3754,7 @@ void CMainFrame::OnPrintFileNow()
 		if (pImageDoc == NULL) return;
 		CWindowsPrinter printer(pImageDoc->GetPathName(), this->GetSafeHwnd());
 		printer.PrintImage(FALSE, pImageDoc->GetImageView());
-		LOG_OUTPUT_MESSAGE_COLOR(AfxCStringFormat(_T("> [Image Printer] Printing %s..."), pImageDoc->GetPathName()), BasicColors::orange);
+		Log::Write(Log::Level::Info, Log::Component::Application, AfxCStringFormat(_T("Printing %s."), pImageDoc->GetPathName()));
 	}
 }
 
@@ -4252,7 +3796,7 @@ void CMainFrame::OnToolbarVerticalTabGroup()
 {
 	if (GetMDITabGroups().GetCount() > 1)
 	{
-		OnMDITabMoveToNextGroup();
+		MDITabMoveToNextGroup((GetMDITabsContextMenuAllowedItems() & AFX_MDI_CAN_MOVE_NEXT) != 0); // to the other group
 	}
 	else 
 	{
@@ -4264,7 +3808,7 @@ void CMainFrame::OnToolbarHorizontalTabGroup()
 {
 	if (GetMDITabGroups().GetCount() > 1)
 	{
-		OnMDITabMoveToNextGroup();
+		MDITabMoveToNextGroup((GetMDITabsContextMenuAllowedItems() & AFX_MDI_CAN_MOVE_NEXT) != 0); // to the other group
 	}
 	else
 	{
@@ -4313,103 +3857,141 @@ void CMainFrame::OnUpdatePrintPageSetupDlg(CCmdUI * pCmdUI)
 BOOL CMainFrameToolBar::OnUserToolTip(CMFCToolBarButton * pButton, CString & strTTText) const
 {
 	if (pButton->m_nID == ID_FILE_NEW)
-		strTTText = Native_Language("New File");
+		strTTText = _T("New File");
 	else if (pButton->m_nID == ID_FILE_OPEN)
-		strTTText = Native_Language("Open File");
+		strTTText = _T("Open File");
 	else if (pButton->m_nID == ID_FILE_SAVE)
-		strTTText = Native_Language("Save File");
+		strTTText = _T("Save File");
 	else if (pButton->m_nID == ID_FILE_SAVE_ALL)
-		strTTText = Native_Language("Save All");
+		strTTText = _T("Save All");
 	else if (pButton->m_nID == ID_EDIT_CUT)
-		strTTText = Native_Language("Cut");
+		strTTText = _T("Cut");
 	else if (pButton->m_nID == ID_EDIT_COPY)
-		strTTText = Native_Language("Copy");
+		strTTText = _T("Copy");
 	else if (pButton->m_nID == ID_EDIT_PASTE)
-		strTTText = Native_Language("Paste");
+		strTTText = _T("Paste");
 	else if (pButton->m_nID == ID_EXPLORER_PRINT_SETUP_DLG)
-		strTTText = Native_Language("Print Current File");
+		strTTText = _T("Print Current File");
 	else if (pButton->m_nID == ID_PANE_FILE_EXPLORER)
-		strTTText = Native_Language("Explorer Window (Ctrl+Shift+Q)");
+		strTTText = _T("Explorer Window (Ctrl+Shift+Q)");
 	else if (pButton->m_nID == ID_EDIT_UNDO)
-		strTTText = Native_Language("Undo Change");
+		strTTText = _T("Undo Change");
 	else if (pButton->m_nID == ID_EDIT_REDO)
-		strTTText = Native_Language("Redo Change");
+		strTTText = _T("Redo Change");
 	else if (pButton->m_nID == ID_PANE_OUTPUT_WINDOW)
-		strTTText = Native_Language("Message Window");
-	else if (pButton->m_nID == ID_PANE_BUILD_WINDOW)
-		strTTText = Native_Language("Debug Window");
+		strTTText = _T("Output");
 	else if (pButton->m_nID == ID_QUICK_SEARCH)
-		strTTText = Native_Language("Quick Search Dialog");
+		strTTText = _T("Quick Search Dialog");
 	else if (pButton->m_nID == ID_PANE_SEARCH_AND_REPLACE_WINDOW)
-		strTTText = Native_Language("Search Text Window (Ctrl+Shift+F)");
+		strTTText = _T("Search Text Window (Ctrl+Shift+F)");
 	else if (pButton->m_nID == ID_HIDE_ALL_DOCKWINDOW)
-		strTTText = Native_Language("Hide All Dock Windows");
+		strTTText = _T("Hide All Dock Windows");
 	else if (pButton->m_nID == ID_CURRENT_WINDOWS)
-		strTTText = Native_Language("Current Windows");
+		strTTText = _T("Current Windows");
 	else if (pButton->m_nID == ID_EDITOR_COMMENT)
-		strTTText = Native_Language("Comment Code");
+		strTTText = _T("Comment Code");
 	else if (pButton->m_nID == ID_EDITOR_UNCOMMENT)
-		strTTText = Native_Language("Uncomment Code");
+		strTTText = _T("Uncomment Code");
 	else if (pButton->m_nID == ID_OPTIONS_WRAPLINE)
-		strTTText = Native_Language("Enable Wrap Line Mode");
-	else if (pButton->m_nID == ID_EDIT_SYNC_SCROLL_VIEW)
-		strTTText = Native_Language("Enable Sync. Views Mode");
+		strTTText = _T("Enable Wrap Line Mode");
 	else if (pButton->m_nID == ID_DOCUMENT_SET_READ_ONLY)
-		strTTText = Native_Language("Enable Read Only Mode");
+		strTTText = _T("Enable Read Only Mode");
 	else if (pButton->m_nID == ID_MDI_TAB_CLOSE_ALL_DOC)
-		strTTText = Native_Language("Close All Tabs");
+		strTTText = _T("Close All Tabs");
 	else if (pButton->m_nID == ID_EDIT_SHOW_ALL_CHARACTOR)
-		strTTText = Native_Language("Show All Hidden Characters");
-	else if (pButton->m_nID == ID_EDITOR_SHOW_TRACKING_BAR)
-		strTTText = Native_Language("Matched Word Tracking Bar");
+		strTTText = _T("Show All Hidden Characters");
+	else if (pButton->m_nID == ID_VIEW_MINIMAP)
+		strTTText = _T("Show Minimap");
 	else if (pButton->m_nID == ID_EDITOR_FULL_SCREEN_MODE)
-		strTTText = Native_Language("Enable Full Screen Mode");
-	else if (pButton->m_nID == ID_DEBUGGER_START)
-		strTTText = Native_Language("Start Debugging");
+		strTTText = _T("Enable Full Screen Mode");
 	else if (pButton->m_nID == ID_TOGGLE_AUTO_COMPLETE)
-		strTTText = Native_Language("Auto Show Complete Word");
+		strTTText = _T("Auto Show Complete Word");
 	else if (pButton->m_nID == ID_PATH_VINATEXT_BOOKMARK_TABLE)
-		strTTText = Native_Language("Open Path Bookmark Table");
+		strTTText = _T("Open Path Bookmark Table");
 	else if (pButton->m_nID == ID_DOCUMENT_FILE_SUMMARY)
-		strTTText = Native_Language("Print File Information");
+		strTTText = _T("File Information");
 	else if (pButton->m_nID == ID_MDI_TAB_MOVE_PREVIOUS_TAB)
-		strTTText = Native_Language("Move To Previous Tab Group");
+		strTTText = _T("Move To Previous Tab Group");
 	else if (pButton->m_nID == ID_TB_NEW_TAB_VERTICAL_GROUP)
-		strTTText = Native_Language("Move To Vertical Tab Group");
+		strTTText = _T("Move To Vertical Tab Group");
 	else if (pButton->m_nID == ID_TB_NEW_TAB_HORIZONTAL_GROUP)
-		strTTText = Native_Language("Move To Horizontal Tab Group");
+		strTTText = _T("Move To Horizontal Tab Group");
 	else if (pButton->m_nID == ID_MDI_TAB_OPEN_CONTAINER_FOLDER)
-		strTTText = Native_Language("Reveal File In Container Folder");
+		strTTText = _T("Reveal File In Container Folder");
 	else if (pButton->m_nID == ID_MDI_TAB_LOCATE_IN_FILE_EXPLORER)
-		strTTText = Native_Language("Reveal File In Explorer Window (Ctrl+Shift+Q)");
+		strTTText = _T("Reveal File In Explorer Window (Ctrl+Shift+Q)");
 	else if (pButton->m_nID == ID_TB_OPEN_NEW_TERMINAL_WINDOWS)
-		strTTText = Native_Language("Open New Terminal Window");
-	else if (pButton->m_nID == ID_DOCUMENT_TRANSLATE)
-		strTTText = Native_Language("Translate Selected Text");
+		strTTText = _T("Open New Terminal Window");
 	else if (pButton->m_nID == ID_MDI_TAB_RELOAD)
-		strTTText = Native_Language("Reload Current File");
-	else if (pButton->m_nID == ID_MDI_TAB_CLOSE)
-		strTTText = Native_Language("Close Current File");
+		strTTText = _T("Reload Current File");
 	else if (pButton->m_nID == ID_VIEW_ZOOM_IN)
-		strTTText = Native_Language("Zoom In Editor View (Ctrl+ScrollUp)");
+		strTTText = _T("Zoom In (Ctrl+ScrollUp)");
 	else if (pButton->m_nID == ID_VIEW_ZOOM_OUT)
-		strTTText = Native_Language("Zoom Out Editor View (Ctrl+ScrollDown)");
+		strTTText = _T("Zoom Out (Ctrl+ScrollDown)");
 	else if (pButton->m_nID == ID_TOOLS_PREVIEW_MODE)
-		strTTText = Native_Language("Enable Explorer Preview File Mode");
+		strTTText = _T("Enable Explorer Preview File Mode");
+	AppendShortcutToTooltip(pButton->m_nID, strTTText);
 	return TRUE;
+}
+
+// "Save File" -> "Save File (Ctrl+S)": the shortcut is the accelerator text of the main menu item
+void CMainFrameToolBar::AppendShortcutToTooltip(UINT nID, CString& strTTText)
+{
+	if (strTTText.IsEmpty() || strTTText.Find(_T('(')) >= 0) return;
+	CWnd* pMain = AfxGetMainWnd();
+	CMenu* pMenu = pMain ? pMain->GetMenu() : nullptr;
+	if (!pMenu) return;
+	CString strMenu;
+	if (pMenu->GetMenuString(nID, strMenu, MF_BYCOMMAND) <= 0) return;
+	const int tab = strMenu.Find(_T('\t'));
+	if (tab >= 0 && tab + 1 < strMenu.GetLength()) strTTText += _T(" (") + strMenu.Mid(tab + 1) + _T(")");
+}
+
+// icon theme / size / color / file icon setting changed, or the visual manager changed
+void CMainFrame::RefreshApplicationIcons(BOOL bInvalidate)
+{
+	// the main menu references bitmaps of the cache: detach them before the cache is cleared
+	IconMgr.ApplyToMenu(m_MainMenu.GetSafeHmenu(), TRUE, TRUE);
+	IconMgr.SetSettings(Icons::CIconManager::SettingsFromApp()); // also clears the caches
+	UNREFERENCED_PARAMETER(bInvalidate);
+	IconMgr.ApplyToToolBar(m_wndToolBar, FALSE);
+	SetDockingPaneIcons(FALSE);
+	m_wndFileExplorer.RefreshIcons();
+	// document tabs
+	POSITION posTemplate = AfxGetApp()->GetFirstDocTemplatePosition();
+	while (posTemplate)
+	{
+		CDocTemplate* pTemplate = AfxGetApp()->GetNextDocTemplate(posTemplate);
+		POSITION posDoc = pTemplate->GetFirstDocPosition();
+		while (posDoc)
+		{
+			CDocument* pDoc = pTemplate->GetNextDoc(posDoc);
+			POSITION posView = pDoc->GetFirstViewPosition();
+			while (posView)
+			{
+				CView* pView = pDoc->GetNextView(posView);
+				CChildFrame* pFrame = pView ? dynamic_cast<CChildFrame*>(pView->GetParentFrame()) : nullptr;
+				if (!pFrame) continue;
+				if (IconMgr.IsClassic() || IconMgr.FileIcons() == Icons::FileIconMode::None)
+					pFrame->RestoreTemplateIcon();
+				else
+					pFrame->UpdateTabIcon(TRUE);
+				if (CEditorView* pEditorView = dynamic_cast<CEditorView*>(pView))
+					pEditorView->GetEditorCtrl()->UpdateBookmarkMarker();
+			}
+		}
+	}
+	RecalcLayout();
+	m_wndToolBar.RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+	UpdateMDITabbedBarsIcons();
 }
 
 ///////////////////////////// USER EXTENSIONS //////////////////////////////////////////////////
 
 void CMainFrame::OnUserExtensions()
 {
-	m_UserExtension.OpenConfigFile();
-}
-
-void CMainFrame::OnExtensionRefreshList()
-{
-	m_UserExtension.LoadMenuUserExtensions(m_MainMenu.GetSubMenu(MAIN_MENU_USER_EXTENSION), TRUE);
-	AfxMessageBox(_T("Extension list refreshed."), MB_ICONINFORMATION);
+	CUserExtensionsDlg dlg(m_UserExtension, this);
+	if (dlg.DoModal() == IDOK) m_UserExtension.BuildMenu(FindSubMenuWithCommand(&m_MainMenu, ID_EXTENSION_CONFIGURATION, true));
 }
 
 void CMainFrame::OnUserExtension(UINT nIDExtension)
@@ -4419,28 +4001,11 @@ void CMainFrame::OnUserExtension(UINT nIDExtension)
 
 ///////////////////////////// PLUGINS //////////////////////////////////////////////////
 
-void CMainFrame::OnPathComparatorTool()
-{
-	if (!m_pPathComparatorDlg)
-		m_pPathComparatorDlg = new CPathComparatorDlg();
-	if (!m_pPathComparatorDlg->GetSafeHwnd())
-	{ 
-		m_pPathComparatorDlg->Create(CPathComparatorDlg::IDD, this);
-		m_pPathComparatorDlg->ShowWindow(SW_SHOW);
-		m_pPathComparatorDlg->CenterWindow();
-	}
-}
-
-void CMainFrame::ReleasePathComparatorToolDialog()
-{
-	m_pPathComparatorDlg = NULL;
-}
-
 ///////////////////////////// RECENT FILES //////////////////////////////////////////////////
 
 void CMainFrame::InitRecentFilesList(CMenu* pFileMenu)
 {
-	CMenu* pRecentMenu = pFileMenu->GetSubMenu(SUB_MENU_RECENT_FILE);
+	CMenu* pRecentMenu = FindSubMenuWithCommand(pFileMenu, ID_FILE_OPEN_CLOSED_RECENT);
 	if (pRecentMenu)
 	{
 		if (pRecentMenu->GetMenuItemCount() == 4 && !RecentCloseMDITabManager.HasRecentClosedTab())
@@ -4468,10 +4033,8 @@ void CMainFrame::InitRecentFilesList(CMenu* pFileMenu)
 
 void CMainFrame::OnOpenFileRecent(UINT nIDExtension)
 {
-	CMenu* pFileMenu = m_MainMenu.GetSubMenu(MAIN_MENU_FILE);
-	if (pFileMenu)
+	CMenu* pRecentMenu = FindSubMenuWithCommand(&m_MainMenu, ID_FILE_OPEN_CLOSED_RECENT, true);
 	{
-		CMenu* pRecentMenu = pFileMenu->GetSubMenu(SUB_MENU_RECENT_FILE);
 		if (pRecentMenu)
 		{
 			CString strPathName;
@@ -4482,5 +4045,44 @@ void CMainFrame::OnOpenFileRecent(UINT nIDExtension)
 			if (found != m_FileRecentIDMap.end()) m_FileRecentIDMap.erase(found);
 			RecentCloseMDITabManager.EraseTab(strPathName);
 		}
+	}
+}
+
+// ------------------------------------------------------------------------------------------- Text Compare
+
+void CMainFrame::OnCompareCommand(UINT nID)
+{
+	CEditorDoc* pDoc = dynamic_cast<CEditorDoc*>(AppUtils::GetMDIActiveDocument());
+	switch (nID)
+	{
+	case ID_COMPARE_FILES: TextCompare::ShowCompareDialog(); break;
+	case ID_COMPARE_OPEN_DOCUMENTS:
+	{
+		// the active document and the next open one, preselected
+		CEditorDoc* pOther = nullptr;
+		for (CEditorDoc* d : TextCompare::OpenTextDocuments()) if (d != pDoc) { pOther = d; break; }
+		TextCompare::ShowCompareDialog(pDoc, pOther);
+		break;
+	}
+	case ID_COMPARE_WITH_FILE: if (pDoc) TextCompare::CompareWithFile(pDoc); break;
+	case ID_COMPARE_WITH_SAVED: if (pDoc) TextCompare::CompareWithSavedVersion(pDoc); break;
+	case ID_COMPARE_SELECT_FOR_COMPARE: if (pDoc) TextCompare::SelectForCompare(TextCompare::FromDocument(pDoc)); break;
+	case ID_COMPARE_WITH_SELECTED: if (pDoc) TextCompare::CompareWithSelected(TextCompare::FromDocument(pDoc)); break;
+	}
+}
+
+void CMainFrame::OnUpdateCompareCommand(CCmdUI* pCmdUI)
+{
+	CEditorDoc* pDoc = dynamic_cast<CEditorDoc*>(AppUtils::GetMDIActiveDocument());
+	switch (pCmdUI->m_nID)
+	{
+	case ID_COMPARE_FILES: pCmdUI->Enable(TRUE); break;
+	case ID_COMPARE_OPEN_DOCUMENTS: pCmdUI->Enable(TextCompare::OpenTextDocuments().size() >= 2); break;
+	case ID_COMPARE_WITH_FILE:
+	case ID_COMPARE_SELECT_FOR_COMPARE: pCmdUI->Enable(pDoc != nullptr); break;
+	case ID_COMPARE_WITH_SAVED: pCmdUI->Enable(TextCompare::CanCompareWithSaved(pDoc)); break;
+	case ID_COMPARE_WITH_SELECTED:
+		pCmdUI->Enable(pDoc != nullptr && TextCompare::HasSelection() && !TextCompare::IsSelected(TextCompare::FromDocument(pDoc)));
+		break;
 	}
 }

@@ -1,0 +1,16 @@
+Code published on The Code Project (https://www.codeproject.com)
+
+1. WndResizer
+   Author: Mizan Rahman
+   Source: http://www.codeproject.com/KB/dialog/WndResizer.aspx
+   Used for: resizing the controls of dialogs (src/WndResizer.cpp, src/WndResizer.h)
+
+2. Extended CComboBox
+   Author: _Flaviu
+   Source: https://www.codeproject.com/Articles/187753/Extended-CComboBox
+   Used for: the multi-line combo box and its list (src/ComboboxMultiLine.cpp/.h, src/ComboBoxExtList.cpp/.h)
+
+Both are distributed under The Code Project Open License (CPOL) 1.02:
+https://www.codeproject.com/info/cpol10.aspx
+
+The files carry VinaText's changes. The work is provided "as is", without warranty of any kind.

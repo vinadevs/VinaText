@@ -7,6 +7,8 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
+#include "Log.h"
 #include "VinaTextApp.h"
 #include "MainFrm.h"
 #include "MediaDoc.h"
@@ -83,13 +85,13 @@ void CMediaView::OnInitialUpdate()
 		auto startMeasureTime = OSUtils::StartBenchmark();
 		if (!m_wndMWP.OpenMediaFile(ATL::CComBSTR(strFileMediaPath)))
 		{
-			AfxMessageBox(_T("[Media Error] Can not open this file!"));
+			Msg::Show("Media.Open.Failed", { { L"file", strFileMediaPath } });
 			return;
 		}
 		if (!TemporarySettings.m_bIsReloadByPreviewMode)
 		{
-			CString strMsg = AfxCStringFormat(_T("> [Load File] %s - timelapse: "), strFileMediaPath);
-			OSUtils::LogStopBenchmark(LOG_TARGET::MESSAGE_WINDOW, startMeasureTime, strMsg);
+			CString strMsg = AfxCStringFormat(_T("Opened %s"), (LPCTSTR)strFileMediaPath);
+			OSUtils::LogStopBenchmark(Log::Component::Media, startMeasureTime, strMsg);
 		}
 		// check last write time point
 		UpdateFileLastWriteTime(strFileMediaPath);
@@ -118,7 +120,7 @@ int CMediaView::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	CRect dump(0, 0, 0, 0);
 	if (!m_wndMWP.Create(GetSafeHwnd(), dump, L"WMP Host Container", style, 0, (UINT)0))
 	{
-		AfxMessageBox(_T("[Media Error] Can not initialize Window Media Player!"));
+		Msg::Show("Media.Player.Unavailable");
 		return -1;
 	}
 	return 0;
@@ -196,7 +198,7 @@ int CMediaView::WatchFileSystemState()
 	{
 		if (nFileState & FILE_SYSTEM_STATE::FILE_DELETED)
 		{
-			AfxMessageBoxFormat(MB_ICONWARNING | MB_OK, _T("[System Warning] %s has been deleted from file system by an external operation!"), strFile);
+			Msg::Show("File.External.Deleted", { { L"file", strFile } });
 			AppUtils::CloseDeletedDocument(this, strFile);
 			return nFileState;
 		}
@@ -204,14 +206,13 @@ int CMediaView::WatchFileSystemState()
 		{
 			if (nFileState & FILE_SYSTEM_STATE::FILE_CHANGED_READONLY)
 			{
-				CString strCurrentTime = OSUtils::DateToCStringABDHMSY(OSUtils::GetCurrentTimeEx());
 				if (AppSettingMgr.m_bDisplayMessageBoxForFileChange)
 				{
-					AfxMessageBox(_T("[System Warning] At ") + strCurrentTime + _T(", ") + strFile + _T(" has changed read only state..."));
+					Msg::Show("File.External.AttributesChanged", { { L"file", strFile } });
 				}
 				else
 				{
-					LOG_OUTPUT_MESSAGE_ACTIVE_PANE(_T("> [System Warning] At ") + strCurrentTime + _T(", ") + strFile + _T(" has changed read only state..."), BasicColors::orange);
+					Log::Write(Log::Level::Warning, Log::Component::FileIO, strFile + _T(" changed its read-only state."));
 				}
 			}
 			if (nFileState & FILE_SYSTEM_STATE::FILE_CONTENT_MODIFIED)

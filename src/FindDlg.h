@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #pragma once
+#include "DialogBase.h"
 
 #include "resource.h"
 #include "UndoRedoEditControl.h"
@@ -15,9 +16,8 @@
 #include "WndResizer.h"
 
 class CScrollHelper;
-class CVinaTextProgressBar;
 class CEditorCtrl;
-class CFindDlg : public CDialogEx
+class CFindDlg : public CDlgBase
 {
 	DECLARE_DYNAMIC(CFindDlg)
 public:
@@ -53,7 +53,7 @@ protected:
 
 	CWndResizer m_resizer;
 	CUndoRedoEditControl m_EditFilter;
-	CMFCEditBrowseCtrl m_EditSpecialPath;
+	CBrowseEdit m_EditSpecialPath;
 	CStringArray m_strSearchWhats;
 	CComboboxMultiLine	m_comboSearchWhat;
 	CComboBox	m_comboSearchScope;
@@ -70,9 +70,12 @@ protected:
 	int m_nSearchOptions = 0;
 
 	// background search
-	std::unique_ptr<CVinaTextProgressBar> m_pFindProgressBar{nullptr};
 	static UINT FindBackgroundThreadProc(LPVOID pParam);
 	HANDLE m_hThreadFindBackground = NULL;
+	CFindTextWorker* m_pActiveFinder = nullptr; // while a folder search runs
+	std::shared_ptr<bool> m_pAliveToken = std::make_shared<bool>(true);
+	bool RunFolderSearch(const CString& strFolder, const CString& strSearchWhat, TEXT_RESULT_SEARCH_REPLACE_DATA& ResultSearchData);
+	void ReportSkippedFiles(const std::vector<SKIPPED_SEARCH_FILE>& skipped);
 
 	virtual BOOL OnInitDialog();
 	virtual BOOL PreTranslateMessage(MSG * pMsg);
@@ -89,8 +92,6 @@ protected:
 	afx_msg void OnSearchEditChange();
 	afx_msg void OnDropFiles(HDROP hDropInfo);
 	afx_msg void OnCbnSelchangeSearchEditCombo();
-	afx_msg BOOL OnEraseBkgnd(CDC* pDC);
-	afx_msg HBRUSH OnCtlColor(CDC * pDC, CWnd * pWnd, UINT nCtlColor);
 	afx_msg void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
 	afx_msg void OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
 	afx_msg BOOL OnMouseWheel(UINT nFlags, short zDelta, CPoint pt);

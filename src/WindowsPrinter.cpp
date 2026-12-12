@@ -7,11 +7,11 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
 #include <Commdlg.h>
 #include "WindowsPrinter.h"
 #include "Editor.h"
 #include "ImageView.h"
-#include "Memdc.h"
 
 CWindowsPrinter::CWindowsPrinter(const CString& strDocumentPath, HWND hParent/*= NULL*/)
 {
@@ -343,6 +343,7 @@ void CWindowsPrinter::PrintImage(BOOL bShowPrinterDlg, CImageView* pView)
 
 void CWindowsPrinter::PrintPDF()
 {
-    ShellExecute(NULL, L"print", m_strDocumentPath, NULL, NULL, SW_HIDE);
-    AfxMessageBox(_T("PDF file printed."), MB_ICONINFORMATION);
+    const HINSTANCE hResult = ShellExecute(NULL, L"print", m_strDocumentPath, NULL, NULL, SW_HIDE);
+    if (reinterpret_cast<INT_PTR>(hResult) > 32) Msg::Show("Pdf.Print.Sent", { { L"file", m_strDocumentPath } });
+    else Msg::Show("Pdf.Print.Failed", {}, Msg::Details(m_strDocumentPath));
 }

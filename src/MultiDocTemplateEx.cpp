@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
 #include "VinaTextApp.h"
 #include "BaseDoc.h"
 #include "AppUtil.h"
@@ -79,9 +80,7 @@ CDocument* CMultiDocTemplateEx::OpenDocumentFile(LPCTSTR lpszPathName, BOOL bAdd
 	{
 		if (AppSettingMgr.m_bWarningForFileNotExist)
 		{
-			CString strMessage = _T("[Path Error] File \"%s\" does not exist. Do you want to create it?");
-			strMessage.Format(strMessage, lpszPathName);
-			if (IDYES == AfxMessageBox(strMessage, MB_YESNO | MB_ICONWARNING))
+			if (IDYES == Msg::Show("File.NotFound.Create", { { L"file", lpszPathName } }))
 			{
 				if (!PathUtils::CreateNewEmptyFile(lpszPathName))
 				{

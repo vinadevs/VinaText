@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #pragma once
+#include "DialogBase.h"
 
 #include "resource.h"
 #include "UndoRedoEditControl.h"
@@ -17,9 +18,8 @@
 // CFindAndReplaceDlg dialog
 
 class CScrollHelper;
-class CVinaTextProgressBar;
 
-class CFindAndReplaceDlg : public CDialogEx
+class CFindAndReplaceDlg : public CDlgBase
 {
 	DECLARE_DYNAMIC(CFindAndReplaceDlg)
 
@@ -62,14 +62,16 @@ protected:
 	CString		m_strFileFilter;
 	CString		m_strSpecificPath;
 	std::unique_ptr<CScrollHelper> m_pScrollHelper{nullptr};
-	CMFCEditBrowseCtrl m_EditSpecialPath;
+	CBrowseEdit m_EditSpecialPath;
 	CUndoRedoEditControl m_EditFilter;
 	int m_nSearchOptions = 0;
 
 	// background replace
-	std::unique_ptr<CVinaTextProgressBar> m_pReplaceProgressBar{nullptr};
 	static UINT ReplaceBackgroundThreadProc(LPVOID pParam);
 	HANDLE m_hThreadReplaceBackground = NULL;
+	CReplaceTextWorker* m_pActiveReplacer = nullptr; // while a folder replacement runs
+	std::shared_ptr<bool> m_pAliveToken = std::make_shared<bool>(true);
+	bool RunFolderReplace(const CString& strFolder, const CString& strSearchWhat, const CString& strReplaceWith, TEXT_RESULT_SEARCH_REPLACE_DATA& ResultSearchData);
 	CWndResizer m_resizer;
 
 	BOOL AskBeforeContinueReplace(const CString& strWhereToReplace);
@@ -92,9 +94,7 @@ protected:
 	afx_msg void OnSearchEditChange();
 	afx_msg void OnDropFiles(HDROP hDropInfo);
 	afx_msg void OnCbnSelchangeSearchEditCombo();
-	afx_msg BOOL OnEraseBkgnd(CDC* pDC);
 	afx_msg void OnClickCheckBoxRegex();
-	afx_msg HBRUSH OnCtlColor(CDC * pDC, CWnd * pWnd, UINT nCtlColor);
 	afx_msg void OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
 	afx_msg void OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
 	afx_msg BOOL OnMouseWheel(UINT nFlags, short zDelta, CPoint pt);

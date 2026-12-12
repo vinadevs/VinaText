@@ -25,13 +25,19 @@ public:
 	virtual BOOL CanShowOnTaskBarTabs() override;
 	virtual void ActivateFrame(int nCmdShow = -1);
 	virtual LPCTSTR GetDocumentName(CObject** pObj);
+	virtual void OnUpdateFrameTitle(BOOL bAddToTitle) override;
+	void UpdateTabIcon(BOOL bForce = FALSE);
+	void RestoreTemplateIcon();
+protected:
+	HICON m_hTabIcon = nullptr; // owned by the icon manager cache
+	CString m_strTabIconKey;
+public:
 
 	BOOL IsEditorFrame();
 	BOOL IsPdfFrame();
 	BOOL IsImageFrame();
 	BOOL IsMediaFrame();
 	BOOL IsHostFrame();
-	BOOL IsFileExplorerFrame();
 
 // Implementation
 public:
@@ -43,5 +49,6 @@ public:
 
 // Generated message map functions
 protected:
+	afx_msg void OnSetFocus(CWnd* pOldWnd);
 	DECLARE_MESSAGE_MAP()
 };

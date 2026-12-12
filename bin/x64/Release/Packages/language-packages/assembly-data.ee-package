@@ -7,20 +7,6 @@
 // This file can be used, distributed or modified under MIT license
 //////////////////////////////////////////////////////////////////////////
 
-@@ configuration guide:
-- Please go to below website to download Flat Assembly Compiler for windows:
-https://flatassembler.net/
-- After installion, please copy this batch file Vinatext\Packages\FASM.bat to your installed paths
-and edit below path settings to your new copied batch file.
-- You can also add more key words to auto complete word list.
-- After editing this file, please reload (F4) your code file to active settings.
-
-@@ compiler path:
-..\Compilers\fasmw17325\FASM.bat
-
-@@ debugger path:
-..\Compilers\fasmw17325\FASM.bat
-
 @@ auto complete:
 aaa aad aam aas adc add and call cbw cdqe clc cld cli cmc cmp cmps cmpsb cmpsw cwd daa das dec 
 div esc hlt idiv imul in inc int into iret ja jae jb jbe jc jcxz je jg jge jl jle jmp jna jnae 

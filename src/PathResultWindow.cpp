@@ -7,6 +7,12 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "DialogTheme.h"
+#include "MenuUtils.h"
+#include "Messages.h"
+#include "Editor.h"
+#include "Log.h"
+#include "IconManager.h"
 #include "PathResultWindow.h"
 #include "VinaTextApp.h"
 #include "MainFrm.h"
@@ -17,7 +23,7 @@
 #include "AppUtil.h"
 #include "RAIIUtils.h"
 #include "AppSettings.h"
-#include "LocalizationHandler.h"
+#include "AppTheme.h"
 
 #pragma warning(disable:4996)
 
@@ -140,9 +146,9 @@ END_MESSAGE_MAP()
 void CPathResultDlg::UpdateListCtrlVisual()
 {
 	m_wndResultList.SetFont(&m_Font);
-	m_wndResultList.SetBkColor(AppSettingMgr.m_AppThemeColor);
-	m_wndResultList.SetTextColor(IS_LIGHT_THEME ? BasicColors::black : BasicColors::white);
-	m_wndResultList.SetTextBkColor(AppSettingMgr.m_AppThemeColor);
+	m_wndResultList.SetBkColor(THEME_COLOR(PanelBackground));
+	m_wndResultList.SetTextColor(THEME_COLOR(PanelForeground));
+	m_wndResultList.SetTextBkColor(THEME_COLOR(PanelBackground));
 }
 
 void CPathResultDlg::DoDataExchange(CDataExchange* pDX)
@@ -255,6 +261,8 @@ void CPathResultDlg::OnSize(UINT nType, int cx, int cy)
 BOOL CPathResultDlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
+	// the pane does not paint its background over its controls (less flicker while resizing)
+	ModifyStyle(0, WS_CLIPCHILDREN);
 	UINT nMenuf = MF_BYCOMMAND | MF_GRAYED | MF_DISABLED;
 	CMenu* pSysMenu = GetSystemMenu(FALSE);
 	if (pSysMenu)
@@ -617,16 +625,9 @@ CString CPathResultList::GetItemsText()
 	return strSelectedItemsText;
 }
 
-void CPathResultList::OnContextMenu(CWnd * pWnd, CPoint point)
+void CPathResultList::OnContextMenu(CWnd* /*pWnd*/, CPoint point)
 {
-	CMenu menu;
-	if (menu.LoadMenu(IDR_PATH_RESULT_WINDOW_CONTEXT_MENU))
-	{
-		CMenu* pSubMenu = menu.GetSubMenu(0);
-		if (!pSubMenu) return;
-		VinaTextLocalization.TranslateContextMenu(pSubMenu);
-		pSubMenu->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point.x, point.y, this);
-	}
+	MenuUtils::ShowListMenu(this, IDR_PATH_RESULT_WINDOW_CONTEXT_MENU, point);
 }
 
 void CPathResultList::OnEditCopy()
@@ -845,7 +846,7 @@ void CPathResultList::OpenSelectedPath()
 			}
 			else
 			{
-				AfxMessageBox(_T("[Path Error] selected path does not exist!"));
+				Msg::Show("File.Path.SelectedNotFound");
 			}
 		}
 	}
@@ -872,7 +873,7 @@ void CPathResultList::OnEditRevealPath()
 			}
 			else
 			{
-				AfxMessageBox(_T("[Reveal In Explorer Error] path does not exist!"));
+				Msg::Show("File.Path.SelectedNotFound");
 			}
 		}
 	}
@@ -930,7 +931,7 @@ void CPathResultList::OnEditCountSelection()
 			int nItem = GetNextSelectedItem(pos);
 			nCount++;
 		}
-		AfxMessageBoxFormat(MB_ICONINFORMATION, _T("%d selected rows."), nCount);
+		Msg::Show("Explorer.Results.CountSelected", { { L"count", nCount } });
 	}
 }
 
@@ -939,7 +940,7 @@ void CPathResultList::OnEditSendToRecyclebin()
 	if (GetFocus()->m_hWnd == m_hWnd)
 	{
 		POSITION hasData = GetFirstSelectedItemPosition(); if (!hasData) return;
-		if (IDYES == AfxMessageBox(_T("Send selected path(s) to Recycle Bin?"), MB_YESNO | MB_ICONWARNING))
+		if (IDYES == Msg::Show("File.Delete.ConfirmSelected", { { L"count", static_cast<int>(GetSelectedCount()) } }))
 		{
 			CPathResultDlg* pPaneDlg = dynamic_cast<CPathResultDlg*>(GetParent());
 			if (pPaneDlg)
@@ -970,7 +971,7 @@ void CPathResultList::OnEditSendToRecyclebin()
 						}
 						else
 						{
-							LOG_OUTPUT_MESSAGE_FORMAT(_T("[Delete Path Error] Path %s does not allow to delete..."), strFullPath);
+							Log::Writef(Log::Level::Warning, Log::Component::Explorer, _T("%s cannot be deleted."), strFullPath);
 						}
 					}
 				}
@@ -1137,9 +1138,20 @@ BOOL CPathEditFilter::PreTranslateMessage(MSG* pMsg)
 
 HBRUSH CPathEditFilter::CtlColor(CDC* pDC, UINT nCtlColor)
 {
-	pDC->SetTextColor(BasicColors::white);
-	pDC->SetBkColor(BasicColors::light_green);
-	return ::CreateSolidBrush(BasicColors::light_green);
+	// the colors of input boxes in the current theme; the hint text is dimmer than a typed filter.
+	// One brush, replaced only when the color changes (a new brush for every paint leaked GDI objects).
+	static CBrush brush;
+	static COLORREF brushColor = CLR_INVALID;
+	const DialogPalette pal = DialogPalette::ForPane();
+	if (brushColor != pal.field || !brush.GetSafeHandle())
+	{
+		if (brush.GetSafeHandle()) brush.DeleteObject();
+		brush.CreateSolidBrush(pal.field);
+		brushColor = pal.field;
+	}
+	pDC->SetTextColor(GetCurrentText() == g_strSearchFilterMessage ? pal.secondary : pal.text);
+	pDC->SetBkColor(pal.field);
+	return static_cast<HBRUSH>(brush.GetSafeHandle());
 }
 
 void CPathEditFilter::OnSetFocus(CWnd * pOldWnd)

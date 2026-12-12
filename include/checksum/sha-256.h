@@ -1,5 +1,8 @@
 #pragma once
 
+// Based on sha-2 by Alain Mosnier (https://github.com/amosnier/sha-2), Zero-Clause BSD license
+// (see license/License-Checksum.txt)
+
 #include <stdint.h>
 #include <string.h>
 

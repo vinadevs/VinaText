@@ -58,12 +58,7 @@
 #define TVM_SETEXTENDEDSTYLE (TV_FIRST + 44)
 #endif //#ifndef TVM_SETEXTENDEDSTYLE
 
-#define UWM_GUI_WORKER_HANDLER_NOTIFY_PROGRESS (WM_APP + 300) 
-#define UWM_GUI_WORKER_HANDLER_BUILD_NOTIFY_EXIT_CODE (WM_APP + 301) 
-#define UWM_GUI_WORKER_HANDLER_RUN_NOTIFY_EXIT_CODE (WM_APP + 302)
-#define UWM_GUI_WORKER_HANDLER_DEBUG_NOTIFY_EXIT_CODE (WM_APP + 303)
 #define UWM_GUI_DIRECTORY_NOTIFIER_FILE_CHANGE (WM_APP + 304)
-#define UWM_GUI_WORKER_HANDLER_DEBUG_NOTIFY_LINE_PONITER (WM_APP + 305)
 #define UMW_MAIN_FRAME_UPDATE (WM_USER + 309)
 #define UMW_DOCK_PANE_UPDATE (WM_USER + 310)
 
@@ -83,11 +78,6 @@
 #define GET_ARRAY_SIZE(x) ((sizeof(x)/sizeof(0[x])) / ((size_t)(!(sizeof(x) % sizeof(0[x])))))
 #define ESCAPSE_STRING_WITH_QUOTE(str) _T("\"") + str + _T("\"")
 
-#define GOOGLE_SEARCH_API _T("www.google.com/search?q=")
-#define GOOGLE_TRANSLATE_PREFIX_API _T("https://translate.google.com/?hl=vi&sl=auto&tl=vi&text=")
-#define GOOGLE_TRANSLATE_SUFFIX_API _T("%0A&op=translate")
-#define STACKOVERFLOW_API _T(" site:www.stackoverflow.com")
-#define WIKIPEDIA_SEARCH_API _T("http://en.wikipedia.org/wiki/Special:Search?search=")
 
 // VinaText encoding
 #define TF_INT			-1

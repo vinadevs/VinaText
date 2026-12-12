@@ -48,15 +48,6 @@ void CSearchAndReplaceWindow::InitSearchReplaceFromExplorer(const CString& strFo
 	}
 }
 
-void CSearchAndReplaceWindow::UpdateFoldingMap(BOOL bActiveDialogTab)
-{
-	if (m_SearchAndReplaceWindowDlg.m_hWnd != NULL)
-	{
-		m_SearchAndReplaceWindowDlg.UpdateFoldingMap(bActiveDialogTab);
-		m_SearchAndReplaceWindowDlg.UpdateGotoRange(FALSE);
-	}
-}
-
 void CSearchAndReplaceWindow::SaveDialogState()
 {
 	m_SearchAndReplaceWindowDlg.SaveDialogState();
@@ -91,7 +82,6 @@ int CSearchAndReplaceWindow::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	if (CDockPaneBase::OnCreate(lpCreateStruct) == -1)
 		return -1;
 
-	// TODO:  Add your specialized creation code here
 	m_SearchAndReplaceWindowDlg.Create(IDD_SEARCH_AND_REPLACE_DIALOG_PANE, this);
 	m_SearchAndReplaceWindowDlg.ShowWindow(SW_SHOW);
 
@@ -104,7 +94,6 @@ void CSearchAndReplaceWindow::OnSize(UINT nType, int cx, int cy)
 {
 	CDockPaneBase::OnSize(nType, cx, cy);
 
-	// TODO: Add your message handler code here and/or call default
 	m_SearchAndReplaceWindowDlg.SetWindowPos(NULL, 0, 0, cx, cy, SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER);
 }
 

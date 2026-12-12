@@ -7,19 +7,6 @@
 // This file can be used, distributed or modified under MIT license
 //////////////////////////////////////////////////////////////////////////
 
-@@ configuration guide:
-- Please go to below website to download FreeBASIC Compiler for windows:
-https://freebasic.net/
-- After installion, please change below path settings to your installed FreeBASIC paths.
-- You can also add more key words to auto complete word list.
-- After editing this file, please reload (F4) your code file to active settings.
-
-@@ compiler path:
-..\Compilers\fbc32.exe
-
-@@ debugger path:
-..\Compilers\gdb.exe
-
 @@ auto complete:
 abs access acos alias allocate append as asc asin asm atan2 atn base beep bin 
 binary bload bsave byref byval call callocate case cdecl chain chdir chr 

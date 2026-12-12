@@ -7,16 +7,16 @@
 #*******************************************************************************/
 
 #pragma once
+#include "DialogBase.h"
 
 #include "afxcmn.h"
 #include "FindDlg.h"
 #include "ReplaceDlg.h"
-#include "GotoDlg.h"
-#include "BracketOutLineDlg.h"
+#include "ThemedTabCtrl.h"
 
 // CSearchAndReplaceWindowDlg dialog
 
-class CSearchAndReplaceWindowDlg : public CDialogEx
+class CSearchAndReplaceWindowDlg : public CDlgBase
 {
 	DECLARE_DYNAMIC(CSearchAndReplaceWindowDlg)
 
@@ -31,8 +31,6 @@ public:
 	void InitSearchReplaceFromEditor(const CString& strSearchWhat, SEARCH_REPLACE_GOTO_DLG_TYPE searchType );
 	void SearchFromEditor(const CString& strSearchWhat, SEARCH_TYPE searchType, BOOL bSeacrhNext = TRUE, BOOL bHideMessageBox = TRUE, BOOL bSaveSearchWord = TRUE);
 	void InitSearchReplaceFromExplorer(const CString& strFolderPath, SEARCH_REPLACE_GOTO_DLG_TYPE searchType);
-	void UpdateFoldingMap(BOOL bActiveDialogTab = TRUE);
-	void UpdateGotoRange(BOOL bActiveDialogTab = TRUE);
 	void SaveDialogState();
 	void ClearAll();
 	CString GetSearchWhat();
@@ -53,22 +51,18 @@ public:
 	{
 		FIND_TAB = 0,
 		FIND_REPLACE_TAB = 1,
-		GOTO_TAB = 2,
-		BRACKET_OUTLINE_TAB = 3,
 	};
 
 protected:
 	CRect m_SaveRect;
 	CImageList *m_pImglist;
 	CFont *m_pFont;
-	CTabCtrl m_CTabCtrl;
+	CThemedTabCtrl m_CTabCtrl { true };   // tabs drawn in the theme colors (pane background)
 	CWnd* m_pCurrentTabShow;
 	TABACTIVE m_uiActiveTab;
 	CStringArray m_strFindstrings;
 
 	// function dialogs
 	CFindAndReplaceDlg m_FindAndReplaceDlg;
-	CBracketOutLineDlg m_BracketOutLineDlg;
 	CFindDlg m_FindDlg;
-	CGotoDlg m_GotoDlg;
 };

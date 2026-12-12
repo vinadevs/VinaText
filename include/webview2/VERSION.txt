@@ -1,0 +1,4 @@
+Microsoft.Web.WebView2 SDK 1.0.1774.30 (NuGet package, stable channel)
+Files taken unchanged: build/native/include/WebView2.h, WebView2EnvironmentOptions.h, LICENSE.txt (BSD 3-clause)
+Static loader: build/native/x64/WebView2LoaderStatic.lib -> lib/{Debug,Release}/x64 (no WebView2Loader.dll to ship)
+The WebView2 Runtime itself is not bundled: it is part of Windows 11 and is installed on most Windows 10 systems.

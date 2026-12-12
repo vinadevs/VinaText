@@ -40,6 +40,18 @@ void CRemoveFromXToYDlg::DoDataExchange(CDataExchange* pDX)
 BOOL CRemoveFromXToYDlg::OnInitDialog()
 {
 	CDlgBase::OnInitDialog();
+	if (m_bCharacters)
+	{
+		// one character each: letters and symbols, not only digits
+		for (UINT id : { IDC_EDIT_REMOVE_FROM_X, IDC_EDIT_REMOVE_TO_Y })
+		{
+			CEdit* pEdit = static_cast<CEdit*>(GetDlgItem(id));
+			pEdit->ModifyStyle(ES_NUMBER, 0);
+			pEdit->SetLimitText(1);
+		}
+		SetDlgItemText(IDC_STATIC_REMOVE_FROM_X, _T("From character:"));
+		SetDlgItemText(IDC_STATIC_REMOVE_TO_Y, _T("To character:"));
+	}
 	SET_FOCUS_ON_CHILD_DLG_CONTROL(m_EditUndoRedo);
 	return FALSE;
 }

@@ -42,6 +42,7 @@ public:
 
 	CFileExplorerCtrl& GetFileExplorerCtrl () { return m_FileExplorerCtrl; }
 	void UpdateUIVisual();
+	void RefreshIcons();
 
 // Dialog Data
 #ifdef AFX_DESIGN_TIME

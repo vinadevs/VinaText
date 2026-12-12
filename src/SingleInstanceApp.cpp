@@ -9,101 +9,134 @@
 #include "stdafx.h"
 #include "SingleInstanceApp.h"
 
-CSingleInstanceApp::CSingleInstanceApp(TCHAR *strMutexName)
+// When the user selects many files in Windows Explorer and opens them with VinaText,
+// Explorer starts one VinaText process per file, all at nearly the same time.
+// The first process owns the mutex and becomes the primary instance. The others wait
+// until the primary has finished its initialization (ready event), then hand their
+// file over through WM_COPYDATA and exit.
+
+static const DWORD WAIT_PRIMARY_READY_TIMEOUT_MS = 30000;
+static const UINT  SEND_FILE_TIMEOUT_MS = 10000;
+
+CSingleInstanceApp::CSingleInstanceApp()
 {
-	//Make sure that you use a name that is unique for this application otherwise
-	//two apps may think they are the same if they are using same name for
-	//3rd parm to CreateMutex
+	m_hMutex = ::CreateMutex(NULL, FALSE, VINATEXT_SINGLE_INSTANCE_UID); // do early
+	m_dwLastError = ::GetLastError();
 
-	m_lpszUID = strMutexName;
-	m_hMutex = CreateMutex(NULL, FALSE, strMutexName); //do early
-	m_dwLastError = GetLastError(); 
-
-	// If two different applications register the same message string, 
-	// the applications return the same message value. The message 
-	// remains registered until the session ends. If the message is 
-	// successfully registered, the return value is a message identifier 
-	// in the range 0xC000 through 0xFFFF.
-
-	ASSERT(m_uMsgCheckInst == NULL); // Only once
-	m_uMsgCheckInst = ::RegisterWindowMessage(m_lpszUID);
-	ASSERT(m_uMsgCheckInst >= 0xC000 && m_uMsgCheckInst <= 0xFFFF);
+	// manual-reset, non-signaled: set by the primary instance once it can receive files
+	m_hReadyEvent = ::CreateEvent(NULL, TRUE, FALSE, VINATEXT_SINGLE_INSTANCE_READY_EVENT);
+	if (m_hReadyEvent == NULL)
+	{
+		// e.g. the primary runs elevated and we only have limited access
+		m_hReadyEvent = ::OpenEvent(SYNCHRONIZE, FALSE, VINATEXT_SINGLE_INSTANCE_READY_EVENT);
+	}
 }
 
 CSingleInstanceApp::~CSingleInstanceApp()
 {
-	if (m_hMutex)  //Do not forget to close handles.
+	if (m_hReadyEvent)
+	{
+		DELETE_WIN32_HANDLE(m_hReadyEvent)
+	}
+	if (m_hMutex)
 	{
 		DELETE_WIN32_HANDLE(m_hMutex)
 	}
-	m_uMsgCheckInst = NULL;
 }
 
 BOOL CSingleInstanceApp::IsAppAlreadyRunning()
 {
-	return (ERROR_ALREADY_EXISTS == m_dwLastError);
+	return (ERROR_ALREADY_EXISTS == m_dwLastError || ERROR_ACCESS_DENIED == m_dwLastError);
 }
 
-void CSingleInstanceApp::SendMessageToExistedInstance(CString strFileName)
+void CSingleInstanceApp::NotifyInstanceReady(HWND hWnd)
 {
-	if (m_lpszUID != NULL)
+	if (!::IsWindow(hWnd)) return;
+	::SetProp(hWnd, VINATEXT_SINGLE_INSTANCE_WND_PROP, (HANDLE)1);
+	// allow non-elevated instances to send files to an elevated instance
+	::ChangeWindowMessageFilterEx(hWnd, WM_COPYDATA, MSGFLT_ALLOW, NULL);
+	if (m_hReadyEvent)
 	{
-		// If another instance is found, pass document file name to it
-		// only if command line contains FileNew or FileOpen parameters
-		// and exit instance. In other cases such as FilePrint, etc., 
-		// do not exit instance because framework will process the commands 
-		// itself in invisible mode and will exit.
-
-		if (FindAnotherInstance(m_lpszUID))
-		{
-			WPARAM wpCmdLine = NULL;
-			wpCmdLine = (ATOM)::GlobalAddAtom(strFileName);
-			BroadcastInstanceMessage(wpCmdLine, NULL);
-		}
+		::SetEvent(m_hReadyEvent);
 	}
 }
 
-BOOL CSingleInstanceApp::FindAnotherInstance(LPCTSTR lpszUID)
+void CSingleInstanceApp::UnregisterInstanceWindow(HWND hWnd)
 {
-	ASSERT(lpszUID != NULL);
-
-	// Create a new mutex. If fails means that process already exists:
-
-	HANDLE hMutex = ::CreateMutex(NULL, FALSE, lpszUID);
-	DWORD  dwError = ::GetLastError();
-
-	if (hMutex != NULL)
+	if (::IsWindow(hWnd))
 	{
-		// Close mutex handle
-		::ReleaseMutex(hMutex);
-		hMutex = NULL;
+		::RemoveProp(hWnd, VINATEXT_SINGLE_INSTANCE_WND_PROP);
+	}
+}
 
-		// Another instance of application is running:
+static BOOL CALLBACK FindInstanceWindowProc(HWND hWnd, LPARAM lParam)
+{
+	DWORD dwProcessId = 0;
+	::GetWindowThreadProcessId(hWnd, &dwProcessId);
+	if (dwProcessId != ::GetCurrentProcessId() && ::GetProp(hWnd, VINATEXT_SINGLE_INSTANCE_WND_PROP) != NULL)
+	{
+		*reinterpret_cast<HWND*>(lParam) = hWnd;
+		return FALSE; // stop enumeration
+	}
+	return TRUE;
+}
 
-		if (dwError == ERROR_ALREADY_EXISTS || dwError == ERROR_ACCESS_DENIED)
+HWND CSingleInstanceApp::FindExistedInstanceWindow()
+{
+	HWND hFound = NULL;
+	::EnumWindows(FindInstanceWindowProc, reinterpret_cast<LPARAM>(&hFound));
+	return hFound;
+}
+
+BOOL CSingleInstanceApp::SendFilesToExistedInstance(const std::vector<CString>& vecFiles)
+{
+	if (m_hReadyEvent)
+	{
+		::WaitForSingleObject(m_hReadyEvent, WAIT_PRIMARY_READY_TIMEOUT_MS);
+	}
+
+	HWND hWnd = FindExistedInstanceWindow();
+	if (hWnd == NULL)
+	{
+		return FALSE;
+	}
+
+	// we were started by the user, so pass the foreground right to the running instance
+	DWORD dwProcessId = 0;
+	::GetWindowThreadProcessId(hWnd, &dwProcessId);
+	::AllowSetForegroundWindow(dwProcessId);
+
+	BOOL bDelivered = FALSE;
+	for (const auto& strFile : vecFiles)
+	{
+		if (strFile.IsEmpty()) continue;
+
+		// the running instance has a different current directory, send absolute path
+		CString strFullPath = strFile;
+		DWORD dwLen = ::GetFullPathName(strFile, 0, NULL, NULL);
+		if (dwLen > 0)
 		{
-			return TRUE;
+			dwLen = ::GetFullPathName(strFile, dwLen, strFullPath.GetBuffer(dwLen), NULL);
+			strFullPath.ReleaseBuffer(dwLen);
+		}
+
+		COPYDATASTRUCT cds = {};
+		cds.dwData = VINATEXT_COPYDATA_OPEN_FILE;
+		cds.cbData = (DWORD)((strFullPath.GetLength() + 1) * sizeof(TCHAR));
+		cds.lpData = (PVOID)(LPCTSTR)strFullPath;
+		DWORD_PTR dwResult = 0;
+		if (::SendMessageTimeout(hWnd, WM_COPYDATA, 0, (LPARAM)&cds, SMTO_ABORTIFHUNG, SEND_FILE_TIMEOUT_MS, &dwResult) && dwResult)
+		{
+			bDelivered = TRUE;
 		}
 	}
 
-	return FALSE;
-}
-
-BOOL CSingleInstanceApp::BroadcastInstanceMessage(WPARAM wParam, LPARAM lParam)
-{
-	ASSERT(m_uMsgCheckInst != NULL);
-
-	// One process can terminate the other process by broadcasting the private message 
-	// using the BroadcastSystemMessage function as follows:
-
-	DWORD dwReceipents = BSM_APPLICATIONS;
-
-	// Send the message to all other instances.
-	// If the function succeeds, the return value is a positive value.
-	// If the function is unable to broadcast the message, the return value is �1.
-
-	LONG lRet = ::BroadcastSystemMessage(BSF_IGNORECURRENTTASK | BSF_FORCEIFHUNG |
-		BSF_POSTMESSAGE, &dwReceipents, m_uMsgCheckInst, wParam, lParam);
-
-	return (BOOL)(lRet != -1);
+	COPYDATASTRUCT cds = {};
+	cds.dwData = VINATEXT_COPYDATA_ACTIVATE;
+	DWORD_PTR dwResult = 0;
+	if (::SendMessageTimeout(hWnd, WM_COPYDATA, 0, (LPARAM)&cds, SMTO_ABORTIFHUNG, SEND_FILE_TIMEOUT_MS, &dwResult) && dwResult)
+	{
+		bDelivered = TRUE;
+	}
+	return bDelivered;
 }

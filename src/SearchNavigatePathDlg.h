@@ -13,7 +13,7 @@
 
 // CSearchNavigatePathDlg dialog
 
-class CVinaTextProgressBar;
+class CFindPathWorker;
 
 class CSearchNavigatePathDlg : public CDlgBase
 {
@@ -53,19 +53,17 @@ protected:
 	BOOL m_bSearchWithoutMatchName;
 	BOOL m_bAddResultToDockWindow;
 	int  m_nRelaceResult;
-	double m_dMinFileSize;
-	double m_dMaxFileSize;
 	std::vector<CString> m_ListPathIgnore;
-	CMFCEditBrowseCtrl m_EditFilePath;
+	CBrowseEdit m_EditFilePath;
 	CDateTimeCtrl m_StartModifiedDatePicker;
 	CDateTimeCtrl m_EndModifiedDatePicker;
 	CDateTimeCtrl m_StartCreatedDatePicker;
 	CDateTimeCtrl m_EndCreatedDatePicker;
 
 	// background search
-	std::unique_ptr<CVinaTextProgressBar> m_pFindProgressBar;
 	static UINT FindBackgroundThreadProc(LPVOID pParam);
-	HANDLE m_hThreadFindBackground = NULL;
+	CFindPathWorker* m_pActiveFinder = nullptr;                          // while a search runs
+	std::shared_ptr<bool> m_pAliveToken = std::make_shared<bool>(true);   // false once the window is gone
 
 	afx_msg void OnBnClickedCheckSerachFileSize();
 	afx_msg void OnBnClickedCheckDateCreatedBetween();

@@ -26,6 +26,13 @@ namespace GuiUtils
 		int spacing = 10,
 		int bolderOffsetLeft = 15,
 		int bolderOffsetRight = 13);
+	// Lays out buttons in rows across a column (parent client coordinates), starting at the first button's top.
+	// As many buttons share a row as fit with their whole label; the others go on the next rows.
+	// Returns the bottom of the last row.
+	int LayoutButtonRows(CWnd* parent, const std::vector<int>& buttonIDs, int left, int right);
+	// Check boxes, radio buttons and labels inside a group box end at its inner right edge (they stuck out
+	// over the border when a narrow pane shrank the group box)
+	void FitControlsInGroupBox(CWnd* parent, int groupBoxID);
 	inline void ForceRedrawCWnd(CWnd * pWnd)
 	{
 		if (pWnd) 

@@ -7,6 +7,10 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "MenuUtils.h"
+#include "Messages.h"
+#include "Editor.h"
+#include "IconManager.h"
 #include "BookmarkWindow.h"
 #include "VinaTextApp.h"
 #include "MainFrm.h"
@@ -14,8 +18,8 @@
 #include "AppUtil.h"
 #include "RAIIUtils.h"
 #include "AppSettings.h"
+#include "AppTheme.h"
 #include "FileUtil.h"
-#include "LocalizationHandler.h"
 
 #pragma warning(disable:4996)
 
@@ -209,7 +213,7 @@ void CBookmarkDlg::ClearSelectedBoorkmark()
 		}
 		else
 		{
-			AfxMessageBox(_T("[Delete Error] bookmark path does not exist!"));
+			Msg::Show("File.Path.NotFound", { { L"path", strFileTarget } });
 		}
 		
 	}
@@ -249,6 +253,8 @@ void CBookmarkDlg::OnCancel()
 BOOL CBookmarkDlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
+	// the pane does not paint its background over its controls (less flicker while resizing)
+	ModifyStyle(0, WS_CLIPCHILDREN);
 	UINT nMenuf = MF_BYCOMMAND | MF_GRAYED | MF_DISABLED;
 	CMenu* pSysMenu = GetSystemMenu(FALSE);
 	if (pSysMenu)
@@ -440,13 +446,14 @@ void CBookmarkDlg::InitListCtrl()
 void CBookmarkDlg::UpdateListCtrlVisual()
 {
 	m_wndBookmarkList.SetFont(&m_Font);
-	m_wndBookmarkList.SetBkColor(AppSettingMgr.m_AppThemeColor);
-	m_wndBookmarkList.SetTextColor(IS_LIGHT_THEME ? BasicColors::black : BasicColors::white);
-	m_wndBookmarkList.SetTextBkColor(AppSettingMgr.m_AppThemeColor);
+	m_wndBookmarkList.SetBkColor(THEME_COLOR(PanelBackground));
+	m_wndBookmarkList.SetTextColor(THEME_COLOR(PanelForeground));
+	m_wndBookmarkList.SetTextBkColor(THEME_COLOR(PanelBackground));
 }
 
 void CBookmarkDlg::SaveBookmarkData()
 {
+	if (!AppSettingMgr.m_bSaveDataBookmarkWindow) return;
 	CString strFilePath = PathUtils::GetVinaTextAppDataPath() + _T("bookmark-window-state.dat");
 	CAppDataFile writer(strFilePath, CAppDataFile::SERIALIZE_MODE::WRITE);
 	writer.SerializeBookmarkDataIn(m_BookmarkData);
@@ -454,6 +461,7 @@ void CBookmarkDlg::SaveBookmarkData()
 
 void CBookmarkDlg::LoadBookmarkData()
 {
+	if (!AppSettingMgr.m_bSaveDataBookmarkWindow) return;
 	CString strJsonFilePath = PathUtils::GetVinaTextAppDataPath() + _T("bookmark-window-state.dat");
 	if (!PathFileExists(strJsonFilePath))
 	{
@@ -531,16 +539,9 @@ CString CBookmarkList::GetItemsText()
 	return strSelectedItemsText;
 }
 
-void CBookmarkList::OnContextMenu(CWnd * pWnd, CPoint point)
+void CBookmarkList::OnContextMenu(CWnd* /*pWnd*/, CPoint point)
 {
-	CMenu menu;
-	if (menu.LoadMenu(IDR_BOOKMARK_WINDOW_CONTEXT_MENU))
-	{
-		CMenu* pSubMenu = menu.GetSubMenu(0);
-		if (!pSubMenu) return;
-		VinaTextLocalization.TranslateContextMenu(pSubMenu);
-		pSubMenu->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point.x, point.y, this);
-	}
+	MenuUtils::ShowListMenu(this, IDR_BOOKMARK_WINDOW_CONTEXT_MENU, point);
 }
 
 void CBookmarkList::OnEditCopy()
@@ -758,7 +759,7 @@ void CBookmarkList::OnEditRevealPath()
 			}
 			else
 			{
-				AfxMessageBox(_T("[Reveal In Explorer Error] path does not exist!"));
+				Msg::Show("File.Path.SelectedNotFound");
 			}
 		}
 	}

@@ -60,7 +60,7 @@ BEGIN
     "#endif\r\n"
     "#endif\r\n"
     "\r\n"
-    "1 TYPELIB ""VinaText.tlb""\0"
+    "\0"
 END
 
 #endif    // APSTUDIO_INVOKED
@@ -85,13 +85,13 @@ IDR_MEDIA_DOC           ICON                    "..\\res\\media.ico"
 
 IDR_HOST_DOC            ICON                    "..\\res\\host.ico"
 
-IDR_FILE_EXPLORER_DOC   ICON                    "..\\res\\fileexplorer.ico"
+IDR_MARKDOWN_DOC        ICON                    "..\\res\\editor.ico"
+IDR_TEXTCOMPARE_DOC     ICON                    "..\\res\\editor.ico"
+
 
 IDR_TERMINAL_DOC        ICON                    "..\\res\\terminal.ico"
 
-IDR_MSPAINT_DOC         ICON                    "..\\res\\mspaint.ico"
 
-IDR_WEB_DOC             ICON                    "..\\res\\web.ico"
 
 IDR_EDITOR_DOC_READ_ONLY ICON                    "..\\res\\docreadonly.ico"
 
@@ -103,7 +103,6 @@ IDR_SEARCH_WINDOW       ICON                    "..\\res\\searchwindow.ico"
 
 IDR_SEARCH_RESULT_WINDOW ICON                    "..\\res\\searchresultwindow.ico"
 
-IDR_BUILD_WINDOW        ICON                    "..\\res\\buildwindow.ico"
 
 IDR_BOOKMARK_WINDOW     ICON                    "..\\res\\bookmarkwindow.ico"
 
@@ -113,15 +112,11 @@ IDR_SEARCH              ICON                    "..\\res\\search.ico"
 
 IDR_REPLACE             ICON                    "..\\res\\replace.ico"
 
-IDR_GOTO                ICON                    "..\\res\\goto.ico"
 
-IDR_BRACKETS_OUTLINE    ICON                    "..\\res\\brackets_outline.ico"
 
 IDR_AUTO_COMPLETE       ICON                    "..\\res\\autocomplete.ico"
 
-IDR_BREAKPOINT_WINDOW   ICON                    "..\\res\\breakpointwindow.ico"
 
-IDR_SETTING_TAB         ICON                    "..\\res\\settingtab.ico"
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -141,65 +136,18 @@ IDR_TREEFILECTRL_NO_DROPMOVE CURSOR                  "..\\res\\tfnodropmove.cur"
 // Bitmap
 //
 
-IDR_MAINFRAME           BITMAP                  "..\\res\\Toolbar.bmp"
 
 IDR_MAINFRAME_24        BITMAP                  "..\\res\\Toolbar24.bmp"
 
-IDR_TOOLBAR_DEBUGGER_24 BITMAP                  "..\\res\\Debugger24.bmp"
 
 IDR_EXPLORER_TOOLBAR_24 BITMAP                  "..\\res\\Explorertoolbar24.bmp"
 
-IDR_FUNCTION_MAP        BITMAP                  "..\\res\\functionmap.bmp"
 
 
 /////////////////////////////////////////////////////////////////////////////
 //
 // Toolbar
 //
-
-IDR_MAINFRAME TOOLBAR 16, 16
-BEGIN
-    BUTTON      ID_FILE_NEW
-    BUTTON      ID_FILE_OPEN
-    BUTTON      ID_FILE_SAVE
-    BUTTON      ID_FILE_SAVE_ALL
-    SEPARATOR
-    BUTTON      ID_EDIT_CUT
-    BUTTON      ID_EDIT_COPY
-    BUTTON      ID_EDIT_PASTE
-    SEPARATOR
-    BUTTON      ID_PANE_FILE_EXPLORER
-    SEPARATOR
-    BUTTON      ID_EDIT_UNDO
-    BUTTON      ID_EDIT_REDO
-    SEPARATOR
-    BUTTON      ID_PANE_OUTPUT_WINDOW
-    BUTTON      ID_QUICK_SEARCH
-    BUTTON      ID_PANE_SEARCH_AND_REPLACE_WINDOW
-    BUTTON      ID_CURRENT_WINDOWS
-    SEPARATOR
-    BUTTON      ID_EDITOR_COMMENT
-    BUTTON      ID_EDITOR_UNCOMMENT
-    BUTTON      ID_DOCUMENT_SET_READ_ONLY
-    BUTTON      ID_MDI_TAB_CLOSE_ALL_DOC
-    BUTTON      ID_EDIT_SHOW_ALL_CHARACTOR
-    BUTTON      ID_EDITOR_SHOW_TRACKING_BAR
-    BUTTON      ID_EDITOR_FULL_SCREEN_MODE
-    SEPARATOR
-    BUTTON      ID_DEBUGGER_START
-    BUTTON      ID_TOGGLE_AUTO_COMPLETE
-    BUTTON      ID_PATH_VINATEXT_BOOKMARK_TABLE
-    BUTTON      ID_DOCUMENT_FILE_SUMMARY
-    BUTTON      ID_MDI_TAB_MOVE_PREVIOUS_TAB
-    BUTTON      ID_MDI_TAB_NEW_VERTICAL_TAB
-    SEPARATOR
-    BUTTON      ID_MDI_TAB_OPEN_CONTAINER_FOLDER
-    BUTTON      ID_MDI_TAB_LOCATE_IN_FILE_EXPLORER
-    BUTTON      ID_TB_OPEN_NEW_TERMINAL_WINDOWS
-    BUTTON      ID_DOCUMENT_TRANSLATE
-    BUTTON      ID_MDI_TAB_RELOAD
-    BUTTON      ID_MDI_TAB_CLOSE
-END
 
 IDR_MAINFRAME_24 TOOLBAR 16, 16
 BEGIN
@@ -212,17 +160,15 @@ BEGIN
     BUTTON      ID_EDIT_CUT
     BUTTON      ID_EDIT_COPY
     BUTTON      ID_EDIT_PASTE
-    BUTTON      ID_DOCUMENT_TRANSLATE
     SEPARATOR
     BUTTON      ID_EDIT_UNDO
     BUTTON      ID_EDIT_REDO
     SEPARATOR
     BUTTON      ID_PANE_FILE_EXPLORER
     BUTTON      ID_PANE_OUTPUT_WINDOW
-    BUTTON      ID_PANE_BUILD_WINDOW
     BUTTON      ID_QUICK_SEARCH
     BUTTON      ID_PANE_SEARCH_AND_REPLACE_WINDOW
-    BUTTON      ID_EDITOR_SHOW_TRACKING_BAR
+    BUTTON      ID_VIEW_MINIMAP
     BUTTON      ID_HIDE_ALL_DOCKWINDOW
     SEPARATOR
     BUTTON      ID_OPTIONS_WRAPLINE
@@ -231,15 +177,12 @@ BEGIN
     BUTTON      ID_EDITOR_COMMENT
     BUTTON      ID_EDITOR_UNCOMMENT
     SEPARATOR
-    BUTTON      ID_DEBUGGER_START
-    SEPARATOR
     BUTTON      ID_MDI_TAB_MOVE_PREVIOUS_TAB
     BUTTON      ID_TB_NEW_TAB_VERTICAL_GROUP
     BUTTON      ID_TB_NEW_TAB_HORIZONTAL_GROUP
     SEPARATOR
     BUTTON      ID_EDITOR_FULL_SCREEN_MODE
     BUTTON      ID_CURRENT_WINDOWS
-    BUTTON      ID_EDIT_SYNC_SCROLL_VIEW
     SEPARATOR
     BUTTON      ID_VIEW_ZOOM_IN
     BUTTON      ID_VIEW_ZOOM_OUT
@@ -254,25 +197,6 @@ BEGIN
     BUTTON      ID_MDI_TAB_RELOAD
     BUTTON      ID_DOCUMENT_SET_READ_ONLY
     BUTTON      ID_MDI_TAB_CLOSE_ALL_DOC
-    BUTTON      ID_MDI_TAB_CLOSE
-END
-
-IDR_TOOLBAR_DEBUGGER_24 TOOLBAR 16, 15
-BEGIN
-    BUTTON      ID_DEBUGGER_START
-    BUTTON      ID_DEBUGGER_STOP
-    BUTTON      ID_DEBUGGER_RESTART
-    SEPARATOR
-    BUTTON      ID_DEBUGGER_CALL_STACK
-    BUTTON      ID_DEBUGGER_VARIABLE_VALUE
-    BUTTON      ID_DEBUGGER_VARIABLE_TYPE
-    SEPARATOR
-    BUTTON      ID_DEBUGGER_STEPOVER
-    BUTTON      ID_DEBUGGER_STEPINTO
-    SEPARATOR
-    BUTTON      ID_DEBUGGER_STEPOVER
-    BUTTON      ID_OPTIONS_ADD_NEW_BREAKPOINT
-    BUTTON      ID_OPTIONS_DELETE_ALL_BREAKPOINT
 END
 
 IDR_EXPLORER_TOOLBAR_24 TOOLBAR 16, 15
@@ -298,672 +222,694 @@ END
 
 IDR_MAINFRAME MENU
 BEGIN
-    POPUP "File"
+    POPUP "&File"
     BEGIN
-        MENUITEM "New File\tCtrl+N",            ID_FILE_NEW
+        MENUITEM "Ne&w File\tCtrl+N",               ID_FILE_NEW
         MENUITEM SEPARATOR
-        MENUITEM "Open File\tCtrl+O",           ID_FILE_OPEN
-        POPUP "Reopen With Encoding"
+        MENUITEM "Open &File...\tCtrl+O",           ID_FILE_OPEN
+        MENUITEM "Ope&n Folder...\tCtrl+Shift+O",   ID_FILE_OPEN_FOLDER_TO_WORKSPACE
+        POPUP "O&pen Recent"
         BEGIN
-            MENUITEM "ANSI",                        ID_OPEN_ENCODING_ANSI
-            MENUITEM "UTF-8",                       ID_OPEN_ENCODING_UTF8
-            MENUITEM "UTF-16-LE",                   ID_OPEN_ENCODING_UTF16LE
-            MENUITEM "UTF-16-BE",                   ID_OPEN_ENCODING_UTF16BE
-            MENUITEM "UTF-32-LE",                   ID_OPEN_ENCODING_UTF32LE
-            MENUITEM "UTF-32-BE",                   ID_OPEN_ENCODING_UTF32BE
-            MENUITEM SEPARATOR
-            MENUITEM "Code Page Table...",          ID_FILE_OPEN_AS_ENCODING
+            MENUITEM "R&eopen Last Closed File\tCtrl+Shift+T", ID_FILE_OPEN_CLOSED_RECENT
+            MENUITEM "&Reopen All Closed Files",    ID_FILE_OPEN_ALL_CLOSED_RECENT
+            MENUITEM "&Clear Recent List",          ID_FILE_CLEAR_CLOSED_RECENT
         END
         MENUITEM SEPARATOR
-        MENUITEM "Save File\tCtrl+S",           ID_FILE_SAVE
-        MENUITEM "Save File As\tCtrl+Shift+S",  ID_FILE_SAVE_AS
-        MENUITEM "Save All",                    ID_FILE_SAVE_ALL
-        POPUP "Save As Encoding"
+        MENUITEM "&Save\tCtrl+S",                   ID_FILE_SAVE
+        MENUITEM "Sa&ve As...\tCtrl+Shift+S",       ID_FILE_SAVE_AS
+        MENUITEM "Save a &Copy As...",              ID_FILE_SAVE_A_COPY_AS
+        MENUITEM "S&ave All",                       ID_FILE_SAVE_ALL
+        MENUITEM "Reloa&d from Disk\tF4",           ID_MDI_TAB_RELOAD
+        MENUITEM SEPARATOR
+        POPUP "P&rint"
         BEGIN
-            MENUITEM "ANSI",                        ID_SAVE_ENCODING_ANSI
-            MENUITEM "UTF-8",                       ID_SAVE_ENCODING_UTF8
-            MENUITEM "UTF-16-LE",                   ID_SAVE_ENCODING_UTF16LE
-            MENUITEM "UTF-16-BE",                   ID_SAVE_ENCODING_UTF16BE
-            MENUITEM "UTF-32-LE",                   ID_SAVE_ENCODING_UTF32LE
-            MENUITEM "UTF-32-BE",                   ID_SAVE_ENCODING_UTF32BE
-            MENUITEM SEPARATOR
-            MENUITEM "Code Page Table...",          ID_FILE_SAVE_AS_ENCODING
+            MENUITEM "Pr&int Active File",          ID_EXPLORER_PRINT_FILE_NOW
+            MENUITEM "P&rint...\tCtrl+P",           ID_EXPLORER_PRINT_SETUP_DLG
+            MENUITEM "&Page Setup...",              ID_EXPLORER_PRINT_PAGE_DLG
         END
         MENUITEM SEPARATOR
-        MENUITEM "Close File\tCtrl+W",          ID_MDI_TAB_CLOSE
-        MENUITEM "Close All\tCtrl+Alt+F4",      ID_MDI_TAB_CLOSE_ALL_DOC
+        MENUITEM "Cl&ose File\tCtrl+W",             ID_MDI_TAB_CLOSE
+        MENUITEM "C&lose All Files\tCtrl+Alt+F4",   ID_MDI_TAB_CLOSE_ALL_DOC
         MENUITEM SEPARATOR
-        POPUP "Security..."
-        BEGIN
-            MENUITEM "Lock File With Password",     ID_SAVE_FILE_CRYPTOGRAPHY
-            MENUITEM "Unlock File With Password",   ID_READ_FILE_CRYPTOGRAPHY
-        END
-        MENUITEM "Send Email Attachment",       ID_FILE_SEND_MAIL
-        MENUITEM SEPARATOR
-        POPUP "Print..."
-        BEGIN
-            MENUITEM "Print Active File",           ID_EXPLORER_PRINT_FILE_NOW
-            MENUITEM "Printer Setup\tCtrl+P",       ID_EXPLORER_PRINT_SETUP_DLG
-            MENUITEM "Printer Page Setup",          ID_EXPLORER_PRINT_PAGE_DLG
-        END
-        POPUP "Recent Closed Files..."
-        BEGIN
-            MENUITEM "Open Most Recent Closed File\tCtrl+Shift+T", ID_FILE_OPEN_CLOSED_RECENT
-            MENUITEM "Open All Recent Closed Files", ID_FILE_OPEN_ALL_CLOSED_RECENT
-            MENUITEM "Clear List",                  ID_FILE_CLEAR_CLOSED_RECENT
-        END
-        MENUITEM SEPARATOR
-        MENUITEM "Exit\tAlt+F4",                ID_APP_EXIT
+        MENUITEM "&Exit\tAlt+F4",                   ID_APP_EXIT
     END
-    POPUP "Edit"
+    POPUP "&Edit"
     BEGIN
-        MENUITEM "Undo\tCtrl+Z",                ID_EDIT_UNDO
-        MENUITEM "Redo\tCtrl+Y",                ID_EDIT_REDO
-        MENUITEM SEPARATOR
-        MENUITEM "Undo To Last Action\tCtrl+Shift+Z", ID_EDIT_UNDO_ALL
-        MENUITEM "Redo To Last Action\tCtrl+Shift+Y", ID_EDIT_REDO_ALL
-        MENUITEM SEPARATOR
-        MENUITEM "Undo For All Opened Files",   ID_EDIT_UNDO_ALL_FILE
-        MENUITEM "Redo For All Opened Files",   ID_EDIT_REDO_ALL_FILE
-        MENUITEM SEPARATOR
-        MENUITEM "Large File Edit Mode",        ID_DOCUMENT_SET_EDIT_LARGE_FILE
-        MENUITEM SEPARATOR
-        POPUP "Folding Level"
+        MENUITEM "U&ndo\tCtrl+Z",                   ID_EDIT_UNDO
+        MENUITEM "&Redo\tCtrl+Y",                   ID_EDIT_REDO
+        POPUP "&More Undo and Redo"
         BEGIN
-            POPUP "Toggle As Level"
+            MENUITEM "U&ndo All\tCtrl+Shift+Z",     ID_EDIT_UNDO_ALL
+            MENUITEM "R&edo All\tCtrl+Shift+Y",     ID_EDIT_REDO_ALL
+            MENUITEM SEPARATOR
+            MENUITEM "&Undo in All Open Files",     ID_EDIT_UNDO_ALL_FILE
+            MENUITEM "&Redo in All Open Files",     ID_EDIT_REDO_ALL_FILE
+        END
+        MENUITEM SEPARATOR
+        MENUITEM "Cu&t\tCtrl+X",                    ID_EDIT_CUT
+        POPUP "Co&py"
+        BEGIN
+            MENUITEM "Co&py Selection or Line\tCtrl+C", ID_EDIT_COPY
+            MENUITEM "C&opy with Double Quotes",    ID_OPTIONS_COPY_WITH_QUOTE
+            MENUITEM "&Copy All Visible Lines",     ID_EDIT_COPY_VISIBLE_LINE
+        END
+        POPUP "P&aste"
+        BEGIN
+            MENUITEM "Past&e\tCtrl+V",              ID_EDIT_PASTE
+            MENUITEM "Paste as &HTML",              ID_EDIT_PASTE_HTML
+            MENUITEM "Paste as &Rich Text",         ID_EDIT_PASTE_RFT
+            MENUITEM "Pas&te with Double Quotes\tCtrl+Shift+V", ID_EDIT_PATSE_DOUBLE_QUOTE
+            MENUITEM "Pa&ste with Forward Slashes (/)", ID_EDIT_PATSE_FORWARD_SLASH
+            MENUITEM SEPARATOR
+            MENUITEM "P&aste at Start of All Files", ID_EDIT_PATSE_BEGIN_ALL_FILE
+            MENUITEM "&Paste at End of All Files",  ID_EDIT_PATSE_END_ALL_FILE
+            MENUITEM SEPARATOR
+            MENUITEM "C&lipboard History\tWindows+V", ID_EDIT_COPY_HISTORY
+            MENUITEM "&Clear Clipboard",            ID_EDIT_EMPTY_CLIPBOARD
+        END
+        MENUITEM SEPARATOR
+        POPUP "&Lines"
+        BEGIN
+            MENUITEM "D&uplicate Line or Selection\tCtrl+Shift+D", ID_EDIT_DUPLICATE_SELECTION
+            MENUITEM "&Copy Line Up\tShift+Alt+Up", ID_SELECTION_COPY_LINE_UP
+            MENUITEM "Co&py Line Down\tShift+Alt+Down", ID_SELECTION_COPY_LINE_DOWN
+            MENUITEM "M&ove Line Up\tAlt+Up",       ID_EDIT_MOVE_SELECTED_LINE_UP
+            MENUITEM "&Move Line Down\tAlt+Down",   ID_EDIT_MOVE_SELECTED_LINE_DOWN
+            MENUITEM "&Transpose Line\tCtrl+T",     ID_LINE_TRANSPOSE
+            MENUITEM SEPARATOR
+            MENUITEM "I&nsert Line Above",          ID_EDIT_INSERT_LINE_ABOVE
+            MENUITEM "&Insert Line Below",          ID_EDIT_INSERT_LINE_BELOW
+            MENUITEM SEPARATOR
+            MENUITEM "&Split Line by Delimiter...", ID_EDIT_SPLIT_LINE_WITH_DEMILITER
+            MENUITEM "&Join Lines with Delimiter...", ID_EDIT_JOIN_LINE_WITH_DEMILITER
+            MENUITEM SEPARATOR
+            MENUITEM "&Delete Line",                ID_EDIT_DELETE_LINE
+        END
+        POPUP "&Delete"
+        BEGIN
+            MENUITEM "Delete &Word Left\tCtrl+Backspace", ID_DELETE_LEFT_WORD
+            MENUITEM "Delete Wo&rd Right\tCtrl+Delete", ID_DELETE_RIGHT_WORD
+            MENUITEM "Delete to &Start of Line",    ID_DELETE_TO_BEGIN_LINE
+            MENUITEM "Delete t&o End of Line",      ID_DELETE_TO_END_LINE
+            MENUITEM SEPARATOR
+            MENUITEM "Delete &Position Range in Lines...", ID_EDIT_REMOVE_FROM_X_Y_LINE
+            MENUITEM "Delete &Character Range in Lines...", ID_EDIT_REMOVE_FROM_CHAR_X_Y_LINE
+            MENUITEM "Dele&te Before Word in Lines...", ID_EDIT_REMOVE_BEFORE_LINE
+            MENUITEM "De&lete After Word in Lines...", ID_EDIT_REMOVE_AFTER_LINE
+            MENUITEM SEPARATOR
+            MENUITEM "D&elete Lines Containing Word...", ID_EDIT_DELETE_LINE_CONTAIN
+            MENUITEM "&Delete Lines Not Containing Word...", ID_EDIT_DELETE_LINE_NOT_CONTAIN
+        END
+        POPUP "&Insert"
+        BEGIN
+            MENUITEM "Te&xt from File...",          ID_INSERT_FILE_AS_TEXT
+            MENUITEM SEPARATOR
+            MENUITEM "At &Start of Lines...",       ID_EDIT_INSERT_X_AT_BEGIN_LINE
+            MENUITEM "A&t End of Lines...",         ID_EDIT_INSERT_X_AT_END_LINE
+            MENUITEM "At &Position in Lines...",    ID_EDIT_INSERT_X_AT_POSITION_LINE
+            MENUITEM "B&efore Word in Lines...",    ID_EDIT_INSERT_X_BEFORE_WORD_LINE
+            MENUITEM "A&fter Word in Lines...",     ID_EDIT_INSERT_X_AFTER_WORD_LINE
+            MENUITEM "&Between Lines...",           ID_VIEW_INSERT_BETWEEN_LINE
+            MENUITEM SEPARATOR
+            MENUITEM "L&ine Number Prefix",         ID_EDIT_INDEXING_NUMBER_LINE
+            MENUITEM "&Alphabetic Prefix",          ID_EDIT_INDEXING_ALPHABET_LINE
+            MENUITEM "&Roman Numeral Prefix",       ID_EDIT_INDEXING_ROMAN_LINE
+            MENUITEM "&Line Number Suffix",         ID_EDIT_END_INDEXING_NUMBER_LINE
+        END
+        POPUP "&Encode Text"
+        BEGIN
+            MENUITEM "To &Base64",                  ID_TOOL_TO_BASE64
+            MENUITEM "To &Hexadecimal",             ID_TOOLS_CONVERT_TEXT_TO_HEXA
+            MENUITEM "To &Decimal",                 ID_TOOLS_CONVERT_TEXT_TO_DECIMAL
+            MENUITEM "T&o Binary",                  ID_TOOLS_CONVERT_TEXT_TO_BINARY
+            MENUITEM "&To Octal",                   ID_TOOLS_CONVERT_TEXT_TO_OCTA
+        END
+        POPUP "Decode Te&xt"
+        BEGIN
+            MENUITEM "From &Base64",                ID_TOOL_FROM_BASE64
+            MENUITEM "Fro&m Hexadecimal",           ID_TOOLS_CONVERT_TEXT_FROM_HEXA
+            MENUITEM "Fr&om Decimal",               ID_TOOLS_CONVERT_TEXT_FROM_DECIMAL
+            MENUITEM "F&rom Binary",                ID_TOOLS_CONVERT_TEXT_FROM_BINARY
+            MENUITEM "&From Octal",                 ID_TOOLS_CONVERT_TEXT_FROM_OCTA
+        END
+        POPUP "C&omment"
+        BEGIN
+            MENUITEM "&Toggle Comment\tAlt+K",      ID_EDITOR_TOGGLE_COMMENT
+            MENUITEM "A&dd Comment\tCtrl+Shift+C",  ID_EDITOR_COMMENT
+            MENUITEM "R&emove Comment\tCtrl+Shift+X", ID_EDITOR_UNCOMMENT
+            MENUITEM SEPARATOR
+            MENUITEM "&Add Block Comment\tCtrl+K",  ID_EDITOR_BLOCK_COMMENT
+            MENUITEM "&Remove Block Comment\tCtrl+Shift+K", ID_EDITOR_BLOCK_UNCOMMENT
+        END
+        POPUP "A&utocomplete"
+        BEGIN
+            MENUITEM "&Suggest While Typing\tAlt+A", ID_TOGGLE_AUTO_COMPLETE
+            MENUITEM "S&how Suggestions\tCtrl+Space", ID_SHOW_COMPLETIONS
+            MENUITEM SEPARATOR
+            MENUITEM "A&dd Word List from File...", ID_DOCUMENT_ADD_AC_DATASET_FROM_FILE
+            MENUITEM "&Add Word List from Folder...", ID_DOCUMENT_ADD_AC_DATASET_FROM_FOLDER
+            MENUITEM "&Use English Word List",      ID_DOCUMENT_ADD_AC_DATASET_ENGLISH
+            MENUITEM SEPARATOR
+            MENUITEM "&Clear All Word Lists",       ID_DOCUMENT_CLEAR_AC_DATASET
+        END
+        MENUITEM SEPARATOR
+        POPUP "Spellin&g"
+        BEGIN
+            MENUITEM "&Check Spelling",             ID_EDIT_SPELL_CHECK
+            MENUITEM "&Replace Misspelled Word...", ID_EDIT_SPELL_CHECK_REPLACE
+            MENUITEM SEPARATOR
+            MENUITEM "Spelling &Language...",       ID_EDIT_SPELL_LANGUAGE
+        END
+    END
+    POPUP "&Selection"
+    BEGIN
+        MENUITEM "S&elect All\tCtrl+A",             ID_EDIT_SELECT_ALL
+        MENUITEM "Ex&pand Selection\tShift+Alt+Right", ID_SELECTION_EXPAND
+        MENUITEM "S&hrink Selection\tShift+Alt+Left", ID_SELECTION_SHRINK
+        MENUITEM "I&nvert Selection\tCtrl+Shift+I", ID_INVERT_SELECTION
+        MENUITEM SEPARATOR
+        POPUP "E&xtend Selection To"
+        BEGIN
+            MENUITEM "&Line\tCtrl+L",               ID_SELECTION_TO_LINE
+            MENUITEM "&Quoted Text\tCtrl+Shift+A",  ID_SELECTION_TO_QUOTE
+            MENUITEM SEPARATOR
+            MENUITEM "Wor&d Left\tCtrl+Shift+Left", ID_SELECTION_TO_WORD_LEFT
+            MENUITEM "Wo&rd Right\tCtrl+Shift+Right", ID_SELECTION_TO_WORD_RIGHT
+            MENUITEM "W&ord Part Left\tCtrl+Shift+/", ID_SELECTION_TO_PART_LEFT
+            MENUITEM "&Word Part Right\tCtrl+Shift+\\", ID_SELECTION_TO_PART_RIGHT
+            MENUITEM SEPARATOR
+            MENUITEM "&Previous Paragraph\tCtrl+Shift+[", ID_SELECTION_TO_PREV_PARAGRAPH
+            MENUITEM "&Next Paragraph\tCtrl+Shift+]", ID_SELECTION_TO_NEXT_PARAGRAPH
+            MENUITEM "&Start of File\tCtrl+Shift+Home", ID_SELECTION_TO_BEGIN_FILE
+            MENUITEM "&End of File\tCtrl+Shift+End", ID_SELECTION_TO_END_FILE
+        END
+        MENUITEM SEPARATOR
+        MENUITEM "&Add Cursor Above\tCtrl+Alt+Up",  ID_ADD_PREIVOUS_LINE_SELECTION
+        MENUITEM "Add C&ursor Below\tCtrl+Alt+Down", ID_ADD_NEXT_LINE_SELECTION
+        MENUITEM "A&dd Cursors to Line Ends\tShift+Alt+I", ID_SELECTION_ADD_CURSORS_TO_LINE_ENDS
+        MENUITEM "Spl&it Selection into Lines\tAlt+L", ID_SPLIT_SELECTION_INTO_LINES
+        MENUITEM "S&wap Two Selections",            ID_EDIT_SWAP_TWO_SELECTIONS
+        MENUITEM SEPARATOR
+        MENUITEM "Selec&t Next Occurrence\tCtrl+D", ID_SELECTION_ADD_NEXT_OCCURRENCE
+        MENUITEM "Sele&ct Previous Occurrence",     ID_SELECTION_ADD_PREVIOUS_OCCURRENCE
+        POPUP "Se&lect All Occurrences"
+        BEGIN
+            MENUITEM "&Current Word or Selection\tCtrl+Shift+L", ID_SELECTION_SELECT_ALL_OCCURRENCES
+            MENUITEM "&Match Case",                 ID_EDIT_SELECT_ALL_SELECTION
+            MENUITEM "&Ignore Case\tCtrl+Shift+A",  ID_EDIT_SELECT_ALL_SELECTION_NOT_MC_MW
+        END
+        MENUITEM SEPARATOR
+        MENUITEM "C&olumn Selection Mode",          ID_SELECTION_WITH_COLUMN_MODE
+        MENUITEM "&Switch to Ctrl+Click for Multi-Cursor", ID_SELECTION_CTRL_CLICK_MULTI_CURSOR
+    END
+    POPUP "Sea&rch"
+    BEGIN
+        MENUITEM "&Find...\tCtrl+F",                ID_QUICK_SEARCH
+        MENUITEM "R&eplace...\tCtrl+H",             ID_QUICK_REPLACE
+        MENUITEM SEPARATOR
+        MENUITEM "Fi&nd in Files...\tCtrl+Shift+F", ID_EDIT_FIND
+        MENUITEM "&Replace in Files...\tCtrl+Shift+H", ID_EDIT_REPLACE
+        MENUITEM SEPARATOR
+        MENUITEM "Go to &Line...\tCtrl+G",          ID_OPTIONS_GOTOLINE
+        POPUP "&Go To"
+        BEGIN
+            MENUITEM "&Previous Paragraph\tCtrl+[", ID_OPTIONS_GOTO_PREV_PARAGRAPH
+            MENUITEM "&Next Paragraph\tCtrl+]",     ID_OPTIONS_GOTO_NEXT_PARAGRAPH
+            MENUITEM "&Cursor\tMiddle Mouse",       ID_EDIT_SCROLL_TO_CARET
+        END
+        MENUITEM SEPARATOR
+        POPUP "L&ine Bookmarks"
+        BEGIN
+            MENUITEM "&Add Bookmark\tF8",           ID_OPTIONS_ADD_BOOKMARK
+            MENUITEM "&Next Bookmark",              ID_OPTIONS_FIND_NEXT_BOOKMARK
+            MENUITEM "&Previous Bookmark",          ID_OPTIONS_FIND_PREV_BOOKMARK
+            MENUITEM SEPARATOR
+            MENUITEM "R&emove Bookmark\tF8",        ID_OPTIONS_DELETE_BOOKMARK
+            MENUITEM "&Remove All Bookmarks",       ID_OPTIONS_DELETE_ALL_BOOKMARK
+        END
+        MENUITEM "&Bookmark This File\tCtrl+B",     ID_MDI_TAB_BOOKMARK_FILE
+        MENUITEM "Boo&kmarked Paths...\tCtrl+Shift+B", ID_PATH_VINATEXT_BOOKMARK_TABLE
+    END
+    POPUP "&View"
+    BEGIN
+        POPUP "P&anels"
+        BEGIN
+            MENUITEM "F&ile Explorer",              ID_PANE_FILE_EXPLORER
+            MENUITEM "&Find and Replace",           ID_PANE_SEARCH_AND_REPLACE_WINDOW
+            MENUITEM "&Text Search Results",        ID_PANE_TEXT_RESULT_WINDOW
+            MENUITEM "&Path Search Results",        ID_PANE_FILE_RESULT_WINDOW
+            MENUITEM "&Bookmarks",                  ID_PANE_BOOKMARK_WINDOW
+            MENUITEM "&Output",                     ID_PANE_OUTPUT_WINDOW
+            MENUITEM SEPARATOR
+            MENUITEM "&Show All Panels",            ID_SHOW_ALL_DOCKWINDOW
+            MENUITEM "&Hide All Panels",            ID_HIDE_ALL_DOCKWINDOW
+            MENUITEM SEPARATOR
+            MENUITEM "&Clear All Panels",           ID_CLEAN_UP_ALL_WINDOW
+        END
+        MENUITEM "S&tatus Bar",                     ID_VIEW_STATUS_BAR
+        POPUP "Mi&nimap"
+        BEGIN
+            MENUITEM "Show &Minimap",               ID_VIEW_MINIMAP
+            MENUITEM "Minimap &Settings...",        ID_VIEW_MINIMAP_SETTINGS
+        END
+        MENUITEM SEPARATOR
+        MENUITEM "&Word Wrap\tCtrl+Alt+Z",          ID_OPTIONS_WRAPLINE
+        POPUP "&Margins"
+        BEGIN
+            MENUITEM "&Line Numbers",               ID_OPTIONS_VIEW_LINENUMBERS
+            MENUITEM "&Bookmark Margin",            ID_OPTIONS_SELECTION_MARGIN
+            MENUITEM "&Folding Margin",             ID_OPTIONS_FOLD_MARGIN
+        END
+        POPUP "S&ymbols and Guides"
+        BEGIN
+            MENUITEM "&All Hidden Characters\tCtrl+Q", ID_EDIT_SHOW_ALL_CHARACTOR
+            MENUITEM "&Spaces and Tabs",            ID_DOCUMENT_DISPLAY_WHITE_SPACE
+            MENUITEM "L&ine Endings",               ID_DOCUMENT_DISPLAY_EOL
+            MENUITEM "I&ndentation Guides",         ID_DISPLAY_TAB_INDENT
+            MENUITEM "&Long Line Marker",           ID_DISPLAY_LONG_LINE_CHECKER
+        END
+        POPUP "&Code Folding"
+        BEGIN
+            MENUITEM "Toggle &Current Fold\tCtrl+M", ID_DOCUMENT_TOGGLE_CURRENT_BRACKET
+            MENUITEM "Toggle &All Folds\tCtrl+Shift+M", ID_DOCUMENT_TOGGLE_ALL_BRACKETS
+            MENUITEM "&Fold All",                   ID_DOCUMENT_COLLAPSE_BRACKETS
+            MENUITEM "&Unfold All",                 ID_DOCUMENT_EXPAND_BRACKETS
+            MENUITEM SEPARATOR
+            MENUITEM "Toggle Level &1",             ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_1
+            MENUITEM "Toggle Level &2",             ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_2
+            MENUITEM "Toggle Level &3",             ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_3
+            MENUITEM "Toggle Le&vel 4",             ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_4
+            MENUITEM "Toggl&e Level 5",             ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_5
+            MENUITEM "Togg&le Level 6",             ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_6
+            MENUITEM "To&ggle Level 7",             ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_7
+            MENUITEM "T&oggle Level 8",             ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_8
+            MENUITEM "&Toggle Level 9",             ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_9
+        END
+        MENUITEM "&Hide Selected Lines",            ID_DOCUMENT_HIDE_LINES
+        MENUITEM "R&ight-to-Left Text\tCtrl+Shift+R", ID_CHANGE_TEXT_BIDIRECTIONAL
+        MENUITEM SEPARATOR
+        POPUP "&Zoom"
+        BEGIN
+            MENUITEM "Z&oom In\tCtrl+ScrollUp",     ID_VIEW_ZOOM_IN
+            MENUITEM "&Zoom Out\tCtrl+ScrollDown",  ID_VIEW_ZOOM_OUT
+            MENUITEM "&Reset Zoom",                 ID_VIEW_ZOOM_RESET
+        END
+        MENUITEM "S&plit View\tCtrl+F1",            ID_WINDOW_NEW
+        MENUITEM "&Synchronize Scrolling",          ID_EDIT_SYNC_SCROLL_VIEW
+        MENUITEM "&Full Screen\tAlt+F11",           ID_EDITOR_FULL_SCREEN_MODE
+    END
+    POPUP "&Document"
+    BEGIN
+        MENUITEM "&Programming Language...",        ID_LANGUAGE_MODE_SELECT
+        POPUP "&Encoding"
+        BEGIN
+            MENUITEM "Reloa&d as ANSI",             ID_ENCODING_RELOAD_ANSI
+            MENUITEM "Reload as UTF-&8",            ID_ENCODING_RELOAD_UTF8
+            MENUITEM "Reload as UT&F-16 LE",        ID_ENCODING_RELOAD_UTF16LE
+            MENUITEM "Reload as UTF-&16 BE",        ID_ENCODING_RELOAD_UTF16BE
+            MENUITEM "Relo&ad as UTF-32 LE",        ID_ENCODING_RELOAD_UTF32LE
+            MENUITEM "Re&load as UTF-32 BE",        ID_ENCODING_RELOAD_UTF32BE
+            POPUP "Reload w&ith Character Set"
             BEGIN
-                MENUITEM "Level 1",                     ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_1
-                MENUITEM "Level 2",                     ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_2
-                MENUITEM "Level 3",                     ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_3
-                MENUITEM "Level 4",                     ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_4
-                MENUITEM "Level 5",                     ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_5
-                MENUITEM "Level 6",                     ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_6
-                MENUITEM "Level 7",                     ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_7
-                MENUITEM "Level 8",                     ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_8
-                MENUITEM "Level 9",                     ID_DOCUMENT_TOGGLE_BRACKETS_LEVEL_9
+                MENUITEM "(&character sets)",       ID_ENCODING_RELOAD_CHARSET
             END
-            MENUITEM "Fold All\tCtrl+Shift+M",      ID_DOCUMENT_COLLAPSE_BRACKETS
-            MENUITEM "Unfold All\tCtrl+Shift+M",    ID_DOCUMENT_EXPAND_BRACKETS
+            MENUITEM "Reload &with Other Code Page...", ID_FILE_OPEN_AS_ENCODING
             MENUITEM SEPARATOR
-            MENUITEM "At Current Line\tCtrl+M",     ID_DOCUMENT_TOGGLE_CURRENT_BRACKET
-        END
-        MENUITEM SEPARATOR
-        POPUP "Search And Replace"
-        BEGIN
-            MENUITEM "Quick Search Dialog\tCtrl+F", ID_QUICK_SEARCH
-            MENUITEM "Quick Replace Dialog\tCtrl+H", ID_QUICK_REPLACE
-            MENUITEM SEPARATOR
-            MENUITEM "Search In Files\tCtrl+Shift+F", ID_EDIT_FIND
-            MENUITEM "Replace In Files\tCtrl+Shift+H", ID_EDIT_REPLACE
-            MENUITEM SEPARATOR
-            MENUITEM "Show Folding Map\tAlt+M",     ID_DOCUMENT_SHOW_FUNCTION_LIST
-        END
-        MENUITEM SEPARATOR
-        POPUP "Goto..."
-        BEGIN
-            MENUITEM "Goto Line\tCtrl+G",           ID_OPTIONS_GOTOLINE
-            MENUITEM "Goto Position",               ID_OPTIONS_GOTOPOS
-            MENUITEM SEPARATOR
-            MENUITEM "Goto Next Paragraph\tCtrl+]", ID_OPTIONS_GOTO_NEXT_PARAGRAPH
-            MENUITEM "Goto Previous Paragraph\tCtrl+[", ID_OPTIONS_GOTO_PREV_PARAGRAPH
-            MENUITEM SEPARATOR
-            MENUITEM "Goto To Caret\tMiddle Mouse", ID_EDIT_SCROLL_TO_CARET
-        END
-        MENUITEM SEPARATOR
-        POPUP "Auto Complete Word"
-        BEGIN
-            MENUITEM "Auto Show List Word\tAlt+A",  ID_TOGGLE_AUTO_COMPLETE
-            MENUITEM "Show List Word\tCtrl+Space",  ID_SHOW_COMPLETIONS
-            MENUITEM SEPARATOR
-            MENUITEM "Add Dataset From File",       ID_DOCUMENT_ADD_AC_DATASET_FROM_FILE
-            MENUITEM "Add Dataset From Folder",     ID_DOCUMENT_ADD_AC_DATASET_FROM_FOLDER
-            MENUITEM SEPARATOR
-            MENUITEM "Using English Dataset",       ID_DOCUMENT_ADD_AC_DATASET_ENGLISH
-            MENUITEM SEPARATOR
-            MENUITEM "Clear All Datasets",          ID_DOCUMENT_CLEAR_AC_DATASET
-        END
-        MENUITEM SEPARATOR
-        POPUP "Line Bookmark"
-        BEGIN
-            MENUITEM "Add New Bookmark\tF8",        ID_OPTIONS_ADD_BOOKMARK
-            MENUITEM "Remove Bookmark\tF8",         ID_OPTIONS_DELETE_BOOKMARK
-            MENUITEM "Remove All Bookmarks",        ID_OPTIONS_DELETE_ALL_BOOKMARK
-            MENUITEM SEPARATOR
-            MENUITEM "Goto Next Bookmark",          ID_OPTIONS_FIND_NEXT_BOOKMARK
-            MENUITEM "Goto Previous Bookmark",      ID_OPTIONS_FIND_PREV_BOOKMARK
-        END
-        MENUITEM SEPARATOR
-        POPUP "Synchronize Views"
-        BEGIN
-            MENUITEM "Zoom View In\tCtrl+ScrollUp", ID_VIEW_ZOOM_IN
-            MENUITEM "Zoom View Out\tCtrl+ScrollDown", ID_VIEW_ZOOM_OUT
-            MENUITEM SEPARATOR
-            MENUITEM "Reset Zoom",                  ID_VIEW_ZOOM_RESET
-            MENUITEM SEPARATOR
-            MENUITEM "Enable Sync. Scrolling",      ID_EDIT_SYNC_SCROLL_VIEW
-        END
-        MENUITEM SEPARATOR
-        POPUP "Margin Bar Look"
-        BEGIN
-            MENUITEM "Show Line Number Margin",     ID_OPTIONS_VIEW_LINENUMBERS
-            MENUITEM "Show Bookmark / Breakpoint Margin", ID_OPTIONS_SELECTION_MARGIN
-            MENUITEM "Show Folding Margin",         ID_OPTIONS_FOLD_MARGIN
-        END
-        MENUITEM SEPARATOR
-        POPUP "Toggle Render Mode"
-        BEGIN
-            MENUITEM "Word Wrap Mode\tCtrl+Alt+Z",  ID_OPTIONS_WRAPLINE
-            MENUITEM "Long Line Checker",           ID_DISPLAY_LONG_LINE_CHECKER
-            MENUITEM "End Of Line Character",       ID_DOCUMENT_DISPLAY_EOL
-            MENUITEM "Whitespace And Tab Hint",     ID_DOCUMENT_DISPLAY_WHITE_SPACE
-            MENUITEM "Tab Indentation Hint",        ID_DISPLAY_TAB_INDENT
-            MENUITEM "Right To Left Document\tCtrl+Shift+R", ID_CHANGE_TEXT_BIDIRECTIONAL
-            MENUITEM "Hide Selected Line(s)",       ID_DOCUMENT_HIDE_LINES
-            MENUITEM "All Hidden Characters\tCtrl+Q", ID_EDIT_SHOW_ALL_CHARACTOR
-        END
-    END
-    POPUP "Selection"
-    BEGIN
-        MENUITEM "All Text\tCtrl+A",            ID_EDIT_SELECT_ALL
-        MENUITEM "All Sensitive Matched\tCtrl+A", ID_EDIT_SELECT_ALL_SELECTION
-        MENUITEM "All Insensitive Matched\tCtrl+Shift+A", ID_EDIT_SELECT_ALL_SELECTION_NOT_MC_MW
-        MENUITEM SEPARATOR
-        MENUITEM "Invert Selection\tCtrl+Shift+I", ID_INVERT_SELECTION
-        MENUITEM "Use Column Mode\tAlt+Left Mouse Drag", ID_SELECTION_WITH_COLUMN_MODE
-        MENUITEM "Split Selection Into Lines\tAlt+L", ID_SPLIT_SELECTION_INTO_LINES
-        MENUITEM SEPARATOR
-        MENUITEM "Swap Two Selections",         ID_EDIT_SWAP_TWO_SELECTIONS
-        MENUITEM "Move Selected Line Up\tCtrl+Shift+Up", ID_EDIT_MOVE_SELECTED_LINE_UP
-        MENUITEM "Move Selected Line Down\tCtrl+Shift+Down", ID_EDIT_MOVE_SELECTED_LINE_DOWN
-        MENUITEM SEPARATOR
-        POPUP "Expand Selection..."
-        BEGIN
-            MENUITEM "To Word\tCtrl+D",             ID_SELECTION_TO_WORD
-            MENUITEM "To Line\tCtrl+L",             ID_SELECTION_TO_LINE
-            MENUITEM "To Quote\tCtrl+Shift+A",      ID_SELECTION_TO_QUOTE
-            MENUITEM "To Previous Line\tCtrl+Alt+Up", ID_ADD_PREIVOUS_LINE_SELECTION
-            MENUITEM "To Next Line\tCtrl+Alt+Down", ID_ADD_NEXT_LINE_SELECTION
-            MENUITEM "To Next Paragraph\tCtrl+Shift+]", ID_SELECTION_TO_NEXT_PARAGRAPH
-            MENUITEM "To Previous Paragraph\tCtrl+Shift+[", ID_SELECTION_TO_PREV_PARAGRAPH
-            MENUITEM "To End File\tCtrl+Shift+End", ID_SELECTION_TO_END_FILE
-            MENUITEM "To Begin File\tCtrl+Shift+Home", ID_SELECTION_TO_BEGIN_FILE
-            MENUITEM "To Word Left\tCtrl+Shift+Left", ID_SELECTION_TO_WORD_LEFT
-            MENUITEM "To Word Right\tCtrl+Shift+Right", ID_SELECTION_TO_WORD_RIGHT
-            MENUITEM "To Part Left\tCtrl+Shift+/",  ID_SELECTION_TO_PART_LEFT
-            MENUITEM "To Part Right\tCtrl+Shift+\\", ID_SELECTION_TO_PART_RIGHT
-        END
-    END
-    POPUP "Text"
-    BEGIN
-        POPUP "Color"
-        BEGIN
-            MENUITEM "Color Style C/C++",           ID_DOCUMENT_TEXT_LEXER_CPP
-            MENUITEM "Color Style Python",          ID_DOCUMENT_TEXT_LEXER_PYTHON
-            MENUITEM "Color Style HTML/XML",        ID_DOCUMENT_TEXT_LEXER_HTML_XML
-            MENUITEM "Color Style Bash/Batch",      ID_DOCUMENT_TEXT_LEXER_BASH_BATCH
-            MENUITEM "Color Style VisualBasic/Pascal", ID_DOCUMENT_TEXT_LEXER_VB_PASCAL
-            MENUITEM SEPARATOR
-            MENUITEM "Remove Current Color Style",  ID_DOCUMENT_TEXT_LEXER_NON
-            MENUITEM SEPARATOR
-            MENUITEM "Syntax Highlight For File Extension...", ID_DOCUMENT_TEXT_LEXER_EXTENSION
-        END
-        MENUITEM SEPARATOR
-        POPUP "Convert"
-        BEGIN
-            POPUP "Text Case On Selection"
+            MENUITEM "Convert to AN&SI",            ID_ENCODING_CONVERT_ANSI
+            MENUITEM "Convert to &UTF-8",           ID_ENCODING_CONVERT_UTF8
+            MENUITEM "Conver&t to UTF-8 BOM",       ID_ENCODING_CONVERT_UTF8_BOM
+            MENUITEM "Conve&rt to UTF-16 LE BOM",   ID_ENCODING_CONVERT_UTF16LE_BOM
+            MENUITEM "Conv&ert to UTF-16 BE BOM",   ID_ENCODING_CONVERT_UTF16BE_BOM
+            MENUITEM "Con&vert to UTF-32 LE BOM",   ID_ENCODING_CONVERT_UTF32LE_BOM
+            MENUITEM "Co&nvert to UTF-32 BE BOM",   ID_ENCODING_CONVERT_UTF32BE_BOM
+            POPUP "C&onvert to Character Set"
             BEGIN
-                MENUITEM "To Upper Case\tCtrl+Shift+U", ID_DOCUMENT_TO_UPPER_CASE
-                MENUITEM "To Lower Case\tCtrl+U",       ID_DOCUMENT_TO_LOWER_CASE
-                MENUITEM "To Lower Kebab - Case",       ID_DOCUMENT_TO_LOWER_KEBAB_CASE
-                MENUITEM "To Upper Kebab - Case",       ID_DOCUMENT_TO_UPPER_KEBAB_CASE
-                MENUITEM "To Lower Snake Case",         ID_DOCUMENT_TO_LOWER_CASE_SNAKE
-                MENUITEM "To Upper Snake Case",         ID_DOCUMENT_TO_UPPER_CASE_SNAKE
-                MENUITEM SEPARATOR
-                MENUITEM "To Reverse Case\tCtrl+R",     ID_DOCUMENT_TO_REVERSE_TEXT
-                MENUITEM "To Invert Case\tCtrl+I",      ID_DOCUMENT_TO_INVERT_CASE
-                MENUITEM SEPARATOR
-                MENUITEM "To Title - Snake Case",       ID_DOCUMENT_TO_PASCAL_SNAKE_CASE
-                MENUITEM "To Title - Kebab Case",       ID_DOCUMENT_TO_PASCAL_KEBAB_CASE
-                MENUITEM "To Title Upper Case",         ID_DOCUMENT_TO_TIILE_UPPER
-                MENUITEM SEPARATOR
-                MENUITEM "To Camel Case",               ID_DOCUMENT_TO_UPPER_CASE_CAMEL
-                MENUITEM "To Pascal Case",              ID_DOCUMENT_TO_PASCAL_CASE
-                MENUITEM "To Dot Case",                 ID_DOCUMENT_TO_DOT_CASE
-                MENUITEM "To Sentence Case",            ID_DOCUMENT_TO_SENTENCE_CASE
-                MENUITEM "To Random Case",              ID_DOCUMENT_TO_RANDOM_CASE
-                MENUITEM SEPARATOR
-                MENUITEM "From Pascal Case To Split Case", ID_DOCUMENT_PASCAL_CASE_TO_SPLIT_CASE
-                MENUITEM "From Snake Case To Split Case", ID_DOCUMENT_SNAKE_CASE_TO_SPLIT_CASE
+                MENUITEM "(&character sets)",       ID_ENCODING_CONVERT_CHARSET
             END
-            MENUITEM SEPARATOR
-            MENUITEM "EOL To Window Type (CR-LF)",  ID_EOL_WINDOW_CRLF
-            MENUITEM "EOL To Unix Type (LF)",       ID_EOL_LINUX_LF
-            MENUITEM "EOL To Macintosh Type (CR)",  ID_EOL_MACOS_CR
-            MENUITEM SEPARATOR
-            MENUITEM "From 4 Spaces To Tab",        ID_OPTIONS_REPLACE_SPACE_BY_TAB
-            MENUITEM "From Tab To 4 Spaces",        ID_OPTIONS_REPLACE_TAB_BY_SPACE
-            MENUITEM SEPARATOR
-            MENUITEM "From \\ To /",                ID_EDIT_CONVERT_BACKSLASH_TO_FOWARDSLASH
-            MENUITEM "From / To \\",                ID_EDIT_CONVERT_FOWARDSLASH_TO_BACKSLASH
-            MENUITEM "From \\ To \\\\",             ID_EDIT_CONVERT_BACKSLASH_TO_DOUBLESLASH
-            MENUITEM SEPARATOR
-            MENUITEM "To Double Quote",             ID_EDIT_SELECTION_TO_DOUBLE_QUOTE
+            MENUITEM "&Convert to Other Code Page...", ID_FILE_SAVE_AS_ENCODING
+        END
+        POPUP "L&ine Endings"
+        BEGIN
+            MENUITEM "&Windows (CR LF)",            ID_EOL_WINDOW_CRLF
+            MENUITEM "&Unix (LF)",                  ID_EOL_LINUX_LF
+            MENUITEM "&Macintosh (CR)",             ID_EOL_MACOS_CR
         END
         MENUITEM SEPARATOR
-        POPUP "Format"
+        POPUP "I&ndentation"
         BEGIN
-            MENUITEM "Convert Text To Base64",      ID_TOOL_TO_BASE64
-            MENUITEM "Convert Text To Hexa",        ID_TOOLS_CONVERT_TEXT_TO_HEXA
-            MENUITEM "Convert Text To Decimal",     ID_TOOLS_CONVERT_TEXT_TO_DECIMAL
-            MENUITEM "Convert Text To Binary",      ID_TOOLS_CONVERT_TEXT_TO_BINARY
-            MENUITEM "Convert Text To Octadecimal", ID_TOOLS_CONVERT_TEXT_TO_OCTA
+            MENUITEM "&Increase Indentation\tTab",  ID_INCREASE_TAB_INDENTATION
+            MENUITEM "&Decrease Indentation\tShift+Tab", ID_DECREASE_TAB_INDENTATION
             MENUITEM SEPARATOR
-            MENUITEM "Get Text From Base64",        ID_TOOL_FROM_BASE64
-            MENUITEM "Get Text From Hexa",          ID_TOOLS_CONVERT_TEXT_FROM_HEXA
-            MENUITEM "Get Text From Decimal",       ID_TOOLS_CONVERT_TEXT_FROM_DECIMAL
-            MENUITEM "Get Text From Binary",        ID_TOOLS_CONVERT_TEXT_FROM_BINARY
-            MENUITEM "Get Text From Octadecimal",   ID_TOOLS_CONVERT_TEXT_FROM_OCTA
+            MENUITEM "C&onvert 4 Spaces to Tab",    ID_OPTIONS_REPLACE_SPACE_BY_TAB
+            MENUITEM "&Convert Tab to 4 Spaces",    ID_OPTIONS_REPLACE_TAB_BY_SPACE
+        END
+        POPUP "Ali&gnment"
+        BEGIN
+            MENUITEM "Align Lin&es Left",           ID_EDIT_ALIGN_LEFT
+            MENUITEM "Alig&n Lines Right",          ID_EDIT_ALIGN_RIGHT
+            MENUITEM "Ali&gn Lines Center",         ID_EDIT_ALIGN_CENTER
+            MENUITEM "J&ustify Lines",              ID_EDIT_ALIGN_JUSTIFY
+            MENUITEM SEPARATOR
+            MENUITEM "Al&ign File Left",            ID_EDIT_ALIGN_LEFT_MOT_KEEP_LINE
+            MENUITEM "A&lign File Right",           ID_EDIT_ALIGN_RIGHT_MOT_KEEP_LINE
+            MENUITEM "&Align File Center",          ID_EDIT_ALIGN_CENTER_MOT_KEEP_LINE
+            MENUITEM "&Justify File",               ID_EDIT_ALIGN_JUSTIFY_MOT_KEEP_LINE
+        END
+        POPUP "Con&vert Case"
+        BEGIN
+            MENUITEM "&Uppercase\tCtrl+Shift+U",    ID_DOCUMENT_TO_UPPER_CASE
+            MENUITEM "L&owercase\tCtrl+U",          ID_DOCUMENT_TO_LOWER_CASE
+            MENUITEM "T&itle Case",                 ID_DOCUMENT_TO_TIILE_UPPER
+            MENUITEM "S&entence Case",              ID_DOCUMENT_TO_SENTENCE_CASE
+            MENUITEM "In&vert Case\tCtrl+I",        ID_DOCUMENT_TO_INVERT_CASE
+            MENUITEM "Ra&ndom Case",                ID_DOCUMENT_TO_RANDOM_CASE
+            MENUITEM SEPARATOR
+            MENUITEM "&Camel Case",                 ID_DOCUMENT_TO_UPPER_CASE_CAMEL
+            MENUITEM "P&ascal Case",                ID_DOCUMENT_TO_PASCAL_CASE
+            MENUITEM "&Dot Case",                   ID_DOCUMENT_TO_DOT_CASE
+            MENUITEM "Lo&wer Snake Case",           ID_DOCUMENT_TO_LOWER_CASE_SNAKE
+            MENUITEM "Upper Sna&ke Case",           ID_DOCUMENT_TO_UPPER_CASE_SNAKE
+            MENUITEM "&Title Snake Case",           ID_DOCUMENT_TO_PASCAL_SNAKE_CASE
+            MENUITEM "Lower Ke&bab Case",           ID_DOCUMENT_TO_LOWER_KEBAB_CASE
+            MENUITEM "Uppe&r Kebab Case",           ID_DOCUMENT_TO_UPPER_KEBAB_CASE
+            MENUITEM "Tit&le Kebab Case",           ID_DOCUMENT_TO_PASCAL_KEBAB_CASE
+            MENUITEM SEPARATOR
+            MENUITEM "S&plit Pascal Case Words",    ID_DOCUMENT_PASCAL_CASE_TO_SPLIT_CASE
+            MENUITEM "&Split Snake Case Words",     ID_DOCUMENT_SNAKE_CASE_TO_SPLIT_CASE
+        END
+        POPUP "Conver&t Text"
+        BEGIN
+            MENUITEM "&Reverse Text\tCtrl+R",       ID_DOCUMENT_TO_REVERSE_TEXT
+            MENUITEM "A&dd Double Quotes",          ID_EDIT_SELECTION_TO_DOUBLE_QUOTE
+            MENUITEM SEPARATOR
+            MENUITEM "B&ackslash (\\) to Slash (/)", ID_EDIT_CONVERT_BACKSLASH_TO_FOWARDSLASH
+            MENUITEM "&Slash (/) to Backslash (\\)", ID_EDIT_CONVERT_FOWARDSLASH_TO_BACKSLASH
+            MENUITEM "&Backslash (\\) to Double Backslash (\\\\)", ID_EDIT_CONVERT_BACKSLASH_TO_DOUBLESLASH
         END
         MENUITEM SEPARATOR
-        POPUP "Remove"
+        POPUP "&Sort Lines"
         BEGIN
-            MENUITEM "Remove Line\tCtrl+Shift+L",   ID_EDIT_DELETE_LINE
-            MENUITEM "Remove Spaces",               ID_EDIT_REMOVE_SPACE
-            MENUITEM "Remove Empty Lines",          ID_EDIT_REMOVE_EMPTY_LINE
-            MENUITEM "Remove Word Left\tCtrl+Backspace", ID_DELETE_LEFT_WORD
-            MENUITEM "Remove Word Right\tCtrl+Delete", ID_DELETE_RIGHT_WORD
-            MENUITEM "Remove To Begin Line",        ID_DELETE_TO_BEGIN_LINE
-            MENUITEM "Remove To End Line",          ID_DELETE_TO_END_LINE
+            MENUITEM "&A to Z",                     ID_EDIT_SORT_LINE_AZ
+            MENUITEM "&Z to A",                     ID_EDIT_SORT_LINE_ZA
             MENUITEM SEPARATOR
-            MENUITEM "Remove Duplicate Lines (Keep Line)", ID_EDIT_REMOVE_DUPLICATE_LINE
-            MENUITEM "Remove Duplicate Lines (Include Line)", ID_EDIT_REMOVE_DUPLICATE_LINE_NOT_KEEP
-            MENUITEM "Remove Duplicate Words In Each Line", ID_EDIT_REMOVE_DUPLICATE_WORD_IN_LINE
-            MENUITEM "Remove Duplicate Words (Match Case)", ID_EDIT_REMOVE_DUPLICATE_MACTCH_CASE_WORD
-            MENUITEM "Remove Duplicate Words",      ID_EDIT_REMOVE_DUPLICATE_WORD
+            MENUITEM "&Shortest First",             ID_EDIT_SORT_LINE_ASCENDING
+            MENUITEM "&Longest First",              ID_EDIT_SORT_LINE_DECENDING
+        END
+        POPUP "&Remove Duplicates"
+        BEGIN
+            MENUITEM "Dupl&icate Lines (Keep One)", ID_EDIT_REMOVE_DUPLICATE_LINE
+            MENUITEM "Dup&licate Lines (Remove All Copies)", ID_EDIT_REMOVE_DUPLICATE_LINE_NOT_KEEP
             MENUITEM SEPARATOR
-            MENUITEM "Remove From Position X To Y In Line", ID_EDIT_REMOVE_FROM_X_Y_LINE
-            MENUITEM "Remove From Character X To Y In Line", ID_EDIT_REMOVE_FROM_CHAR_X_Y_LINE
-            MENUITEM "Remove Before Word In Line",  ID_EDIT_REMOVE_BEFORE_LINE
-            MENUITEM "Remove After Word In Line",   ID_EDIT_REMOVE_AFTER_LINE
-            MENUITEM "Remove Lines Contain Word",   ID_EDIT_DELETE_LINE_CONTAIN
-            MENUITEM "Remove Lines NOT Contain Word", ID_EDIT_DELETE_LINE_NOT_CONTAIN
+            MENUITEM "Du&plicate Words in Each Line", ID_EDIT_REMOVE_DUPLICATE_WORD_IN_LINE
+            MENUITEM "D&uplicate Words (Match Case)", ID_EDIT_REMOVE_DUPLICATE_MACTCH_CASE_WORD
+            MENUITEM "&Duplicate Words (Ignore Case)", ID_EDIT_REMOVE_DUPLICATE_WORD
+        END
+        POPUP "&Clean Up Whitespace"
+        BEGIN
+            MENUITEM "Tri&m Both Ends of Lines",    ID_EDIT_TRIM_SPACE_LINE
+            MENUITEM "&Trim Leading Spaces",        ID_EDIT_REMOVE_HEADING_SPACE_LINE
+            MENUITEM "Tr&im Trailing Spaces",       ID_EDIT_REMOVE_TRAILING_SPACE_LINE
+            MENUITEM SEPARATOR
+            MENUITEM "R&emove Spaces",              ID_EDIT_REMOVE_SPACE
+            MENUITEM "&Remove Empty Lines",         ID_EDIT_REMOVE_EMPTY_LINE
+        END
+        POPUP "C&ount"
+        BEGIN
+            MENUITEM "&Words",                      ID_EDIT_COUNT_WORD
+            MENUITEM "&Unique Words",               ID_EDIT_COUNT_DUPLICATE_WORD
+            MENUITEM "&Duplicate Lines",            ID_EDIT_COUNT_DUPLICATE_LINE
         END
         MENUITEM SEPARATOR
-        POPUP "Insert"
+        MENUITEM "Re&ad-Only\tCtrl+J",              ID_DOCUMENT_SET_READ_ONLY
+        MENUITEM "&Large File Mode",                ID_DOCUMENT_SET_EDIT_LARGE_FILE
+        MENUITEM "&Monitor File Changes",           ID_START_MONITER_FILE
+        MENUITEM "&File Information...",            ID_DOCUMENT_FILE_SUMMARY
+    END
+    POPUP "&Image"
+    BEGIN
+        POPUP "&Navigate"
         BEGIN
-            MENUITEM "Duplicate Line / Selection\tCtrl+Shift+D", ID_EDIT_DUPLICATE_SELECTION
-            MENUITEM "Insert Text From File",       ID_INSERT_FILE_AS_TEXT
+            MENUITEM "&Previous Image\tLeft",       ID_IMAGE_PREVIOUS
+            MENUITEM "&Next Image\tRight",          ID_IMAGE_NEXT
+            MENUITEM "&First Image\tHome",          ID_IMAGE_FIRST
+            MENUITEM "&Last Image\tEnd",            ID_IMAGE_LAST
+        END
+        POPUP "&Zoom"
+        BEGIN
+            MENUITEM "Zoom &In\tCtrl+Plus",         ID_IMAGE_ZOOM_IN
+            MENUITEM "Zoom &Out\tCtrl+Minus",       ID_IMAGE_ZOOM_OUT
+            MENUITEM "&Actual Size\tCtrl+0",        ID_IMAGE_ZOOM_ACTUAL
             MENUITEM SEPARATOR
-            MENUITEM "Insert New Line Above",       ID_EDIT_INSERT_LINE_ABOVE
-            MENUITEM "Insert New Line Below",       ID_EDIT_INSERT_LINE_BELOW
+            MENUITEM "Fit &Window\tCtrl+9",         ID_IMAGE_ZOOM_FIT
+            MENUITEM "Fit Wi&dth",                  ID_IMAGE_ZOOM_FIT_WIDTH
+            MENUITEM "Fit &Height",                 ID_IMAGE_ZOOM_FIT_HEIGHT
+        END
+        POPUP "&Rotate and Flip"
+        BEGIN
+            MENUITEM "Rotate &Left (View)\tCtrl+L", ID_IMAGE_LEFT_ROTATE
+            MENUITEM "Rotate &Right (View)\tCtrl+R", ID_IMAGE_RIGHT_ROTATE
+            MENUITEM "Flip &Horizontal (View)",     ID_IMAGE_MIRROR
+            MENUITEM "Flip &Vertical (View)",       ID_IMAGE_FLIP
             MENUITEM SEPARATOR
-            MENUITEM "Insert Word At Begin Line",   ID_EDIT_INSERT_X_AT_BEGIN_LINE
-            MENUITEM "Insert Word At End Line",     ID_EDIT_INSERT_X_AT_END_LINE
-            MENUITEM "Insert Word At Position In Line", ID_EDIT_INSERT_X_AT_POSITION_LINE
-            MENUITEM "Insert Word Before Word In Line", ID_EDIT_INSERT_X_BEFORE_WORD_LINE
-            MENUITEM "Insert Word After Word In Line", ID_EDIT_INSERT_X_AFTER_WORD_LINE
-            MENUITEM "Insert Word Between Lines",   ID_VIEW_INSERT_BETWEEN_LINE
-            MENUITEM SEPARATOR
-            MENUITEM "Insert Prefix Line Number",   ID_EDIT_INDEXING_NUMBER_LINE
-            MENUITEM "Insert Prefix Line Alphabet", ID_EDIT_INDEXING_ALPHABET_LINE
-            MENUITEM "Insert Prefix Line Roman",    ID_EDIT_INDEXING_ROMAN_LINE
-            MENUITEM "Insert Suffix Line Number",   ID_EDIT_END_INDEXING_NUMBER_LINE
+            MENUITEM "Rese&t View",                 ID_IMAGE_RETURN_ORIGINAL
+        END
+        POPUP "&Edit"
+        BEGIN
+            MENUITEM "&Edit Image...\tCtrl+E",      ID_IMAGE_EDIT
+            MENUITEM "&Crop and Rotate...",         ID_IMAGE_CROP
+            MENUITEM "&Adjust Colors...",           ID_IMAGE_ADJUST
+            MENUITEM "&Markup...",                  ID_IMAGE_MARKUP
+            MENUITEM "&Resize...",                  ID_IMAGE_RESIZE
         END
         MENUITEM SEPARATOR
-        POPUP "Count"
-        BEGIN
-            MENUITEM "Count Total Words",           ID_EDIT_COUNT_WORD
-            MENUITEM "Count Total Unique Words",    ID_EDIT_COUNT_DUPLICATE_WORD
-            MENUITEM "Count Total Duplicate Lines", ID_EDIT_COUNT_DUPLICATE_LINE
-        END
+        MENUITEM "F&ull Screen\tF11",               ID_IMAGE_FULLSCREEN
+        MENUITEM "&Slideshow",                      ID_IMAGE_SLIDESHOW
+        MENUITEM "Pla&y or Pause Animation\tSpace", ID_IMAGE_GIF_PAUSE
+        MENUITEM "Fil&mstrip",                      ID_IMAGE_FILMSTRIP
         MENUITEM SEPARATOR
-        POPUP "Alignment"
+        MENUITEM "Image &Information\tCtrl+I",      ID_IMAGE_INFO
+        POPUP "&File"
         BEGIN
-            MENUITEM "Increase Tab Indentation\tTab", ID_INCREASE_TAB_INDENTATION
-            MENUITEM "Decrease Tab Indentation\tShift+Tab", ID_DECREASE_TAB_INDENTATION
+            MENUITEM "&Copy Image\tCtrl+C",         ID_IMAGE_EDIT_COPY
+            MENUITEM "Re&name...\tF2",              ID_IMAGE_RENAME
+            MENUITEM "&Reload\tF5",                 ID_IMAGE_RELOAD
+            MENUITEM "&Open File Location",         ID_IMAGE_OPEN_LOCATION
             MENUITEM SEPARATOR
-            MENUITEM "Line Alignment | Left",       ID_EDIT_ALIGN_LEFT
-            MENUITEM "Line Alignment | Right",      ID_EDIT_ALIGN_RIGHT
-            MENUITEM "Line Alignment | Center",     ID_EDIT_ALIGN_CENTER
-            MENUITEM "Line Alignment | Justify",    ID_EDIT_ALIGN_JUSTIFY
-            MENUITEM SEPARATOR
-            MENUITEM "File Alignment | Left",       ID_EDIT_ALIGN_LEFT_MOT_KEEP_LINE
-            MENUITEM "File Alignment | Right",      ID_EDIT_ALIGN_RIGHT_MOT_KEEP_LINE
-            MENUITEM "File Alignment | Center",     ID_EDIT_ALIGN_CENTER_MOT_KEEP_LINE
-            MENUITEM "File Alignment | Justify",    ID_EDIT_ALIGN_JUSTIFY_MOT_KEEP_LINE
-        END
-        MENUITEM SEPARATOR
-        POPUP "Miscellaneous"
-        BEGIN
-            MENUITEM "Line Transpose\tCtrl+T",      ID_LINE_TRANSPOSE
-            MENUITEM SEPARATOR
-            MENUITEM "Split Line With Delimiter",   ID_EDIT_SPLIT_LINE_WITH_DEMILITER
-            MENUITEM "Join Line With Delimiter",    ID_EDIT_JOIN_LINE_WITH_DEMILITER
-            MENUITEM SEPARATOR
-            MENUITEM "Sort Line Length Ascending",  ID_EDIT_SORT_LINE_ASCENDING
-            MENUITEM "Sort Line Length Descending", ID_EDIT_SORT_LINE_DECENDING
-            MENUITEM "Sort Line A-Z Alphabet",      ID_EDIT_SORT_LINE_AZ
-            MENUITEM "Sort Line Z-A Alphabet",      ID_EDIT_SORT_LINE_ZA
-            MENUITEM SEPARATOR
-            MENUITEM "Trim Space Line ->| |<-",     ID_EDIT_TRIM_SPACE_LINE
-            MENUITEM "Trim Trailing Space Line |<-", ID_EDIT_REMOVE_TRAILING_SPACE_LINE
-            MENUITEM "Trim Heading Space Line ->|", ID_EDIT_REMOVE_HEADING_SPACE_LINE
+            MENUITEM "&Delete\tDelete",             ID_IMAGE_DELETE
         END
     END
-    POPUP "Explorer"
+    POPUP "&PDF"
     BEGIN
-        MENUITEM "New File Explorer Tab\tCtrl+Shift+E", ID_HOST_FILE_EXPLORER
-        MENUITEM "Add New Workspace...\tCtrl+Shift+O", ID_FILE_OPEN_FOLDER_TO_WORKSPACE
-        MENUITEM "Open Path Bookmark Table\tCtrl+Shift+B", ID_PATH_VINATEXT_BOOKMARK_TABLE
-        MENUITEM SEPARATOR
-        MENUITEM "Enable Auto Refresh",         ID_TOOLS_AUTOREFRESH
-        MENUITEM "Enable Preview Mode",         ID_TOOLS_PREVIEW_MODE
-        MENUITEM SEPARATOR
-        MENUITEM "Switch Focus To Active Tab\tCtrl+Shift+Q", ID_SWITCH_EPLORER_TO_ACTIVE_TAB
-        MENUITEM SEPARATOR
-        MENUITEM "Compare Two Paths",           ID_PATH_COMPARATOR_TOOL
-        MENUITEM SEPARATOR
-        POPUP "VinaText Paths"
+        POPUP "&Find"
         BEGIN
-            MENUITEM "Installation Path",           ID_PATH_VINATEXT
-            MENUITEM "AppData Path",                ID_PATH_VINATEXT_APPDATA
-            MENUITEM "Temporary Path",              ID_PATH_VINATEXT_TEMP
+            MENUITEM "&Find...\tCtrl+F",            ID_PDF_FIND_TEXT
+            MENUITEM "Find &Next\tF3",              ID_PDF_FIND_NEXT
+            MENUITEM "Find &Previous\tShift+F3",    ID_PDF_FIND_PREVIOUS
+        END
+        POPUP "&Go To"
+        BEGIN
+            MENUITEM "&Go to Page...\tCtrl+G",      ID_PDF_GOTO_PAGE
+            MENUITEM SEPARATOR
+            MENUITEM "&Previous Page",              ID_PDF_PAGING_DECREMENT
+            MENUITEM "&Next Page",                  ID_PDF_PAGING_INCREMENT
+            MENUITEM "&First Page\tCtrl+Home",      ID_PDF_MINIMUM_DOCUMENT
+            MENUITEM "&Last Page\tCtrl+End",        ID_PDF_MAXIMUM_DOCUMENT
+        END
+        POPUP "&Zoom"
+        BEGIN
+            MENUITEM "Zoom &In\tCtrl+Plus",         ID_PDF_ZOOM_INCREMENT
+            MENUITEM "Zoom &Out\tCtrl+Minus",       ID_PDF_ZOOM_DECREMENT
+            MENUITEM "&Actual Size\tCtrl+0",        ID_PDF_ZOOM_ONE_TO_ONE
+            MENUITEM SEPARATOR
+            MENUITEM "Fit &Page",                   ID_PDF_ZOOM_FIT_PAGE
+            MENUITEM "Fit &Width",                  ID_PDF_ZOOM_FIT_WIDTH
+        END
+        POPUP "&Rotate"
+        BEGIN
+            MENUITEM "Rotate &Left",                ID_PDF_ROTATE_LEFT
+            MENUITEM "Rotate &Right",               ID_PDF_ROTATE_RIGHT
         END
         MENUITEM SEPARATOR
-        POPUP "Configuration"
+        MENUITEM "&Select Text",                    ID_PDF_TOOL_SELECT
+        MENUITEM "&Hand Tool",                      ID_PDF_TOOL_HAND
+        MENUITEM SEPARATOR
+        MENUITEM "&Thumbnails and Bookmarks",       ID_PDF_TOGGLE_SIDEBAR
+    END
+    POPUP "Mar&kdown"
+    BEGIN
+        MENUITEM "Open &Preview\tCtrl+F12",       ID_MARKDOWN_OPEN_PREVIEW
+        MENUITEM "Open &Source",                ID_MARKDOWN_OPEN_SOURCE
+        MENUITEM "&Refresh Preview\tF5",        ID_MARKDOWN_REFRESH
+        MENUITEM SEPARATOR
+        POPUP "&Find"
         BEGIN
-            POPUP "Allow"
-            BEGIN
-                MENUITEM "Allow Rename",                ID_TOOLS_ALLOWRENAME
-                MENUITEM "Allow Open",                  ID_TOOLS_ALLOWOPEN
-                MENUITEM "Allow Create Folder And File", ID_TOOLS_ALLOWCREATEFOLDER
-                MENUITEM "Allow Properties",            ID_TOOLS_ALLOWPROPERTIES
-                MENUITEM "Allow Delete",                ID_TOOLS_ALLOWDELETE
-                MENUITEM "Allow Drag/Drop",             ID_TOOLS_ALLOWDRAGDROP
-            END
+            MENUITEM "&Find...\tCtrl+F",            ID_MARKDOWN_FIND
+            MENUITEM "Find &Next\tF3",              ID_MARKDOWN_FIND_NEXT
+            MENUITEM "Find &Previous\tShift+F3",    ID_MARKDOWN_FIND_PREVIOUS
+        END
+        MENUITEM "&Outline...",                 ID_MARKDOWN_OUTLINE
+        POPUP "&Zoom"
+        BEGIN
+            MENUITEM "Zoom &In\tCtrl+Plus",         ID_MARKDOWN_ZOOM_IN
+            MENUITEM "Zoom &Out\tCtrl+Minus",       ID_MARKDOWN_ZOOM_OUT
+            MENUITEM "&Actual Size\tCtrl+0",        ID_MARKDOWN_ZOOM_RESET
+        END
+        MENUITEM "S&ynchronize Scrolling",      ID_MARKDOWN_SYNC_SCROLL
+        MENUITEM SEPARATOR
+        MENUITEM "Pr&int...\tCtrl+P",           ID_MARKDOWN_PRINT
+        MENUITEM "Export as &HTML...",          ID_MARKDOWN_EXPORT_HTML
+        MENUITEM "Export as P&DF...",           ID_MARKDOWN_EXPORT_PDF
+        MENUITEM SEPARATOR
+        MENUITEM "Markdown Se&ttings...",       ID_MARKDOWN_SETTINGS
+    END
+    POPUP "C&ompare"
+    BEGIN
+        MENUITEM "Compare &Files...",               ID_COMPARE_FILES
+        MENUITEM "Compare &Open Documents...",      ID_COMPARE_OPEN_DOCUMENTS
+        POPUP "Compare &Active File"
+        BEGIN
+            MENUITEM "With &File...",               ID_COMPARE_WITH_FILE
+            MENUITEM "With &Saved Version",         ID_COMPARE_WITH_SAVED
             MENUITEM SEPARATOR
-            POPUP "Show"
-            BEGIN
-                MENUITEM "Show Files",                  ID_TOOLS_SHOWFILES
-                MENUITEM "Show Rooted Folder",          ID_TOOLS_SHOWROOTEDFOLDER
-                MENUITEM "Show Shared Folders",         ID_TOOLS_SHOWSHAREDFOLDERS
-                MENUITEM "Show Drive Labels",           ID_TOOLS_SHOWDRIVELABELS
-                MENUITEM "Show All Network Items",      ID_TOOLS_SHOWALLNETWORKITEMS
-                MENUITEM "Show Only Network Printers",  ID_TOOLS_SHOWNETWORKPRINTERS
-                MENUITEM "Show Only Network Shares",    ID_TOOLS_SHOWNETWORKSHARES
-            END
+            MENUITEM "Se&lect for Compare",         ID_COMPARE_SELECT_FOR_COMPARE
+            MENUITEM "With Selecte&d",              ID_COMPARE_WITH_SELECTED
+        END
+        MENUITEM SEPARATOR
+        POPUP "&Navigate"
+        BEGIN
+            MENUITEM "&Next Difference\tF7",        ID_COMPARE_NEXT
+            MENUITEM "&Previous Difference\tShift+F7", ID_COMPARE_PREVIOUS
+            MENUITEM "Fi&rst Difference",           ID_COMPARE_FIRST
+            MENUITEM "L&ast Difference",            ID_COMPARE_LAST
             MENUITEM SEPARATOR
-            POPUP "Hide Drives"
-            BEGIN
-                MENUITEM "Hide Removable drives",       ID_TOOLS_HIDEREMOVABLE
-                MENUITEM "Hide Fixed drives",           ID_TOOLS_HIDEFIXED
-                MENUITEM "Hide Remote drives",          ID_TOOLS_HIDEREMOTE
-                MENUITEM "Hide CDROM drives",           ID_TOOLS_HIDECDROM
-                MENUITEM "Hide Ramdisk drives",         ID_TOOLS_HIDERAMDISKS
-            END
-            POPUP "Hide Files"
-            BEGIN
-                MENUITEM "Hide Archived files",         ID_TOOLS_HIDEARCHIVE
-                MENUITEM "Hide Compressed files",       ID_TOOLS_HIDECOMPRESSED
-                MENUITEM "Hide Hidden files",           ID_TOOLS_HIDEHIDDEN
-                MENUITEM "Hide System files",           ID_TOOLS_HIDESYSTEM
-                MENUITEM "Hide Temporary files",        ID_TOOLS_HIDETEMPORARY
-                MENUITEM "Hide Encrypted files",        ID_TOOLS_HIDEENCRYPTED
-                MENUITEM "Hide Offline files",          ID_TOOLS_HIDEOFFLINE
-                MENUITEM "Hide Read only files",        ID_TOOLS_HIDEREADONLY
-                MENUITEM "Hide Reparse Point files",    ID_TOOLS_HIDEREPARSEPOINT
-                MENUITEM "Hide Sparse Point files",     ID_TOOLS_HIDESPARSE
-            END
-            POPUP "Hide Folders"
-            BEGIN
-                MENUITEM "Hide Archived folders",       ID_TOOLS_HIDEARCHIVE2
-                MENUITEM "Hide Compressed folders",     ID_TOOLS_HIDECOMPRESSED2
-                MENUITEM "Hide Hidden folders",         ID_TOOLS_HIDEHIDDEN2
-                MENUITEM "Hide System folders",         ID_TOOLS_HIDESYSTEM2
-                MENUITEM "Hide Temporary folders",      ID_TOOLS_HIDETEMPORARY2
-                MENUITEM "Hide Encrypted folders",      ID_TOOLS_HIDEENCRYPTED2
-                MENUITEM "Hide Offline folders",        ID_TOOLS_HIDEOFFLINE2
-                MENUITEM "Hide Read only folders",      ID_TOOLS_HIDEREADONLY2
-                MENUITEM "Hide Reparse Point folders",  ID_TOOLS_HIDEREPARSEPOINT2
-                MENUITEM "Hide Sparse Point folders",   ID_TOOLS_HIDESPARSE2
-            END
-            POPUP "Hide Systems"
-            BEGIN
-                MENUITEM "Hide Desktop",                ID_TOOLS_HIDEDESKTOP
-                MENUITEM "Hide My Computer",            ID_TOOLS_HIDEMYCOMPUTER
-                MENUITEM "Hide My Documents",           ID_TOOLS_HIDEMYDOCUMENTS
-                MENUITEM "Hide Current User Folder",    ID_TOOLS_HIDECURRENTUSERFOLDER
-                MENUITEM "Hide Network",                ID_TOOLS_HIDENETWORK
-            END
+            MENUITEM "&Go to Line...\tCtrl+G",      ID_COMPARE_GOTO_LINE
+            MENUITEM "Fin&d...\tCtrl+F",            ID_COMPARE_FIND
+        END
+        POPUP "&View"
+        BEGIN
+            MENUITEM "Side &by Side",               ID_COMPARE_SIDE_BY_SIDE
+            MENUITEM "&Unified",                    ID_COMPARE_UNIFIED
+            MENUITEM SEPARATOR
+            MENUITEM "Show &All Lines",             ID_COMPARE_SHOW_ALL
+            MENUITEM "Show Changes with &Context",  ID_COMPARE_SHOW_CONTEXT
+            MENUITEM "Show Changes &Only",          ID_COMPARE_SHOW_CHANGES
+            MENUITEM SEPARATOR
+            MENUITEM "&Expand Section\tEnter",      ID_COMPARE_EXPAND_SECTION
+            MENUITEM "E&xpand All Sections",        ID_COMPARE_EXPAND_ALL
+            MENUITEM "Co&llapse All Sections",      ID_COMPARE_COLLAPSE_ALL
+            MENUITEM SEPARATOR
+            MENUITEM "Difference &Ruler",           ID_COMPARE_OVERVIEW
+        END
+        POPUP "Op&tions"
+        BEGIN
+            MENUITEM "Ignore &Leading Whitespace",  ID_COMPARE_IGNORE_LEADING
+            MENUITEM "Ignore &Trailing Whitespace", ID_COMPARE_IGNORE_TRAILING
+            MENUITEM "Ignore &Whitespace Changes",  ID_COMPARE_IGNORE_WS_CHANGES
+            MENUITEM "Ignore &All Whitespace",      ID_COMPARE_IGNORE_ALL_WS
+            MENUITEM "Ignore &Blank Lines",         ID_COMPARE_IGNORE_BLANK
+            MENUITEM "Ignore &Case",                ID_COMPARE_IGNORE_CASE
+            MENUITEM "Ignore Line &Endings",        ID_COMPARE_IGNORE_EOL
+            MENUITEM SEPARATOR
+            MENUITEM "Highlight Changed W&ords",    ID_COMPARE_INLINE_WORDS
+            MENUITEM "Highlight Changed C&haracters", ID_COMPARE_INLINE_CHARS
+            MENUITEM "Whole Lines O&nly",           ID_COMPARE_INLINE_NONE
+        END
+        POPUP "&Copy"
+        BEGIN
+            MENUITEM "Copy &Difference as Unified Diff", ID_COMPARE_COPY_DIFF
+            MENUITEM "Copy &All Differences as Unified Diff", ID_COMPARE_COPY_ALL_DIFF
+            MENUITEM SEPARATOR
+            MENUITEM "Copy &Original Path",         ID_COMPARE_COPY_PATH_ORIGINAL
+            MENUITEM "Copy &Modified Path",         ID_COMPARE_COPY_PATH_MODIFIED
+        END
+        MENUITEM SEPARATOR
+        MENUITEM "Refres&h\tF5",                    ID_COMPARE_REFRESH
+        MENUITEM "S&wap Sides",                     ID_COMPARE_SWAP
+        MENUITEM "Summar&y...",                     ID_COMPARE_SUMMARY
+        MENUITEM SEPARATOR
+        MENUITEM "Text Compare Settin&gs...",       ID_COMPARE_SETTINGS
+    END
+    POPUP "&Media"
+    BEGIN
+        MENUITEM "P&lay\tSpace",                    ID_MEDIA_PLAY
+        MENUITEM "&Pause\tSpace",                   ID_MEDIA_PAUSE
+        MENUITEM "&Stop\tCtrl+Space",               ID_MEDIA_STOP
+        MENUITEM SEPARATOR
+        MENUITEM "&Fast Forward\tRight Arrow",      ID_MEDIA_NEXT_FRAME
+        MENUITEM "&Rewind\tLeft Arrow",             ID_MEDIA_PREVIOUS_FRAME
+        MENUITEM SEPARATOR
+        POPUP "&Volume"
+        BEGIN
+            MENUITEM "Volume &Up\tMouse Wheel Up",  ID_MEDIA_VOLUME_UP
+            MENUITEM "Volume &Down\tMouse Wheel Down", ID_MEDIA_VOLUME_DOWN
         END
     END
-    POPUP "View"
+    POPUP "Termina&l"
     BEGIN
-        MENUITEM "Explorer Window\tCtrl+Shift+Q", ID_PANE_FILE_EXPLORER
-        MENUITEM "Search Text Window\tCtrl+Shift+F", ID_PANE_SEARCH_AND_REPLACE_WINDOW
+        MENUITEM "New &Command Prompt Tab",     ID_OPEN_NEW_CMD_TAB
+        MENUITEM "&New PowerShell Tab\tCtrl+Alt+T", ID_OPEN_NEW_POWERSHELL_TAB
+        MENUITEM "Ne&w WSL Tab",                ID_OPEN_NEW_WSL_TAB
         MENUITEM SEPARATOR
-        MENUITEM "Message Window",              ID_PANE_OUTPUT_WINDOW
-        MENUITEM "Debug Window",                ID_PANE_BUILD_WINDOW
-        MENUITEM SEPARATOR
-        MENUITEM "Search Result Window",        ID_PANE_TEXT_RESULT_WINDOW
-        MENUITEM "Path Result Window",          ID_PANE_FILE_RESULT_WINDOW
-        MENUITEM SEPARATOR
-        MENUITEM "Bookmark Window",             ID_PANE_BOOKMARK_WINDOW
-        MENUITEM "Breakpoint Window",           ID_PANE_BREAKPOINT_WINDOW
-        MENUITEM SEPARATOR
-        MENUITEM "Right Tracking Bar",          ID_EDITOR_SHOW_TRACKING_BAR
-        MENUITEM "Bottom Status Bar",           ID_VIEW_STATUS_BAR
-        MENUITEM SEPARATOR
-        MENUITEM "Hide All Dock Windows",       ID_HIDE_ALL_DOCKWINDOW
-        MENUITEM "Show All Dock Windows",       ID_SHOW_ALL_DOCKWINDOW
-        MENUITEM "Clear All Dock Windows",      ID_CLEAN_UP_ALL_WINDOW
+        MENUITEM "Op&en Command Prompt Window", ID_MDI_TAB_OPEN_CMD
+        MENUITEM "O&pen PowerShell Window",     ID_MDI_TAB_OPEN_POWERSHELL
+        MENUITEM "&Open WSL Window",            ID_MDI_TAB_OPEN_WSL
     END
-    POPUP "Code"
+    POPUP "&Tools"
     BEGIN
-        MENUITEM "New File Template\tCtrl+Shift+P", ID_CREATE_TEMPLATE_PROJECT
-        MENUITEM SEPARATOR
-        POPUP "Programming Language Setting(s)"
+        POPUP "&Hash and Generate"
         BEGIN
-            MENUITEM "Python",                      ID_LANGUAGE_FILE_CONFIG_PYTHON
-            MENUITEM "C++",                         ID_LANGUAGE_FILE_CONFIG_CPP
-            MENUITEM "C",                           ID_LANGUAGE_FILE_CONFIG_C
-            MENUITEM "C#",                          ID_LANGUAGE_FILE_CONFIG_CSHAPE
-            MENUITEM "JavaScript",                  ID_LANGUAGE_FILE_CONFIG_JAVASCRIPT
-            MENUITEM "Java",                        ID_LANGUAGE_FILE_CONFIG_JAVA
-            MENUITEM "Pascal",                      ID_LANGUAGE_FILE_CONFIG_PASCAL
-            MENUITEM "Assembly",                    ID_LANGUAGE_FILE_CONFIG_ASSEMBLY
-            MENUITEM "Rust",                        ID_LANGUAGE_FILE_CONFIG_RUST
-            MENUITEM "GoLang",                      ID_LANGUAGE_FILE_CONFIG_GO
-            MENUITEM "Batch",                       ID_LANGUAGE_FILE_CONFIG_BATCH
-            MENUITEM "PowerShell",                  ID_LANGUAGE_FILE_CONFIG_POWERSHELL
-            MENUITEM "HTML",                        ID_LANGUAGE_FILE_CONFIG_HTML
-            MENUITEM "PHP",                         ID_LANGUAGE_FILE_CONFIG_PHP
-            MENUITEM "Perl",                        ID_LANGUAGE_FILE_CONFIG_PERL
-            MENUITEM "SQL",                         ID_LANGUAGE_FILE_CONFIG_SQL
-            MENUITEM "Verilog",                     ID_LANGUAGE_FILE_CONFIG_VERILOG
-            MENUITEM "Ruby",                        ID_LANGUAGE_FILE_CONFIG_RUBY
-            MENUITEM "TCL",                         ID_LANGUAGE_FILE_CONFIG_TCL
-            MENUITEM "AutoIT",                      ID_LANGUAGE_FILE_CONFIG_AUTOIT
-            MENUITEM "VisualBasic",                 ID_LANGUAGE_FILE_CONFIG_VISUALBASIC
-            MENUITEM "FreeBASIC",                   ID_LANGUAGE_FILE_CONFIG_FREEBASIC
-            MENUITEM "R",                           ID_LANGUAGE_FILE_CONFIG_R
+            MENUITEM "&MD5",                        ID_TOOL_CREATE_MD5
+            MENUITEM "S&HA-1",                      ID_TOOL_CREATE_SHA1
+            MENUITEM "&SHA-256",                    ID_TOOL_CREATE_SHA256
+            MENUITEM "&CRC32",                      ID_TOOL_CREATE_CRC
+            MENUITEM SEPARATOR
+            MENUITEM "&GUID",                       ID_TOOL_CREATE_GUID
+            MENUITEM "&Date and Time",              ID_TOOL_CREATE_TIMEDATE
         END
         MENUITEM SEPARATOR
-        POPUP "Run And Debug..."
+        POPUP "&Run"
         BEGIN
-            MENUITEM "Start Debugging\tF5",         ID_DEBUGGER_START
-            MENUITEM "Stop Debugging\tShift+F5",    ID_DEBUGGER_STOP
-            MENUITEM SEPARATOR
-            MENUITEM "Step Into\tF11",              ID_DEBUGGER_STEPINTO
-            MENUITEM "Step Over\tF10",              ID_DEBUGGER_STEPOVER
-            MENUITEM "Step Out\tShift+F11",         ID_DEBUGGER_STEPOUT
-            MENUITEM SEPARATOR
-            MENUITEM "Dump Call Stack\tCtrl+Alt+C", ID_DEBUGGER_CALL_STACK
-            MENUITEM "Dump Variable Value\tF12",    ID_DEBUGGER_VARIABLE_VALUE
-            MENUITEM "Dump Variable Type\tShift+F12", ID_DEBUGGER_VARIABLE_TYPE
-            MENUITEM SEPARATOR
-            MENUITEM "Add New Breakpoint\tF9",      ID_OPTIONS_ADD_NEW_BREAKPOINT
-            MENUITEM "Remove Breakpoint\tF9",       ID_OPTIONS_DELETE_BREAKPOINT
-            MENUITEM "Remove All Breakpoints",      ID_OPTIONS_DELETE_ALL_BREAKPOINT
-            MENUITEM SEPARATOR
-            MENUITEM "Goto Next Breakpoint",        ID_OPTIONS_FIND_NEXT_BREAKPOINT
-            MENUITEM "Goto Previous Breakpoint",    ID_OPTIONS_FIND_PREV_BREAKPOINT
+            MENUITEM "Ru&n Active File",            ID_RUN_ACTIVE_FILE
+            MENUITEM "R&un Active File as Administrator", ID_RUN_ACTIVE_FILE_AS_ADMIN
+            MENUITEM "&Run Selected Text",          ID_RUN_SELECTED_TEXT
         END
-        MENUITEM SEPARATOR
-        MENUITEM "Show Error Annotation After Build", ID_OPTIONS_SHOW_ERROR
-        MENUITEM SEPARATOR
-        POPUP "Comment Code"
+        POPUP "&Extensions"
         BEGIN
-            MENUITEM "Add Comment\tCtrl+Shift+C",   ID_EDITOR_COMMENT
-            MENUITEM "Remove Comment\tCtrl+Shift+X", ID_EDITOR_UNCOMMENT
-            MENUITEM SEPARATOR
-            MENUITEM "Block Comment\tCtrl+K",       ID_EDITOR_BLOCK_COMMENT
-            MENUITEM "Block Uncomment\tCtrl+Shift+K", ID_EDITOR_BLOCK_UNCOMMENT
-            MENUITEM SEPARATOR
-            MENUITEM "Toggle Comment\tAlt+K",       ID_EDITOR_TOGGLE_COMMENT
-        END
-        MENUITEM SEPARATOR
-        MENUITEM "Format Document\tCtrl+Shift+J", ID_DOCUMENT_FORMAT_FILE
-        MENUITEM SEPARATOR
-        POPUP "Package Manager(s)"
-        BEGIN
-            MENUITEM "NodeJS Package Manager (npm)", ID_TOOL_NODEJS_NPM_WINDOW
-            MENUITEM "Python Package Manager (pip3)", ID_TOOL_PYTHON_PIP_WINDOW
+            MENUITEM "&Manage Extensions...",       ID_EXTENSION_CONFIGURATION
         END
     END
-    POPUP "Terminal"
+    POPUP "&Workspace"
     BEGIN
-        MENUITEM "New CMD Terminal Tab",        ID_OPEN_NEW_CMD_TAB
-        MENUITEM "New PowerShell Terminal Tab\tCtrl+Alt+T", ID_OPEN_NEW_POWERSHELL_TAB
-        MENUITEM "New WSL Terminal Tab",        ID_OPEN_NEW_WSL_TAB
+        MENUITEM "R&eveal Active File in Explorer\tCtrl+Shift+Q", ID_SWITCH_EPLORER_TO_ACTIVE_TAB
+        MENUITEM "Re&fresh Explorer Automatically", ID_TOOLS_AUTOREFRESH
+        MENUITEM "P&review Files on Selection",     ID_TOOLS_PREVIEW_MODE
         MENUITEM SEPARATOR
-        MENUITEM "Run Active File",             ID_RUN_ACTIVE_FILE
-        MENUITEM "Run Active File As Administrator", ID_RUN_ACTIVE_FILE_AS_ADMIN
-        MENUITEM "Run Selected Text",           ID_RUN_SELECTED_TEXT
+        MENUITEM "Ne&xt Tab\tCtrl+Tab",             ID_MDI_SWITCH_TO_NEXT_TAB
+        MENUITEM "&Previous Tab\tCtrl+Shift+Tab",   ID_MDI_SWITCH_TO_PREVIOUS_TAB
+        MENUITEM "M&anage Open Tabs...\tCtrl+Shift+W", ID_CURRENT_WINDOWS
         MENUITEM SEPARATOR
-        MENUITEM "Open CMD Terminal",           ID_MDI_TAB_OPEN_CMD
-        MENUITEM "Open CMD Terminal Paste Clipboard", ID_MDI_TAB_OPEN_CMD_PASTE_CLIPBOARD
-        MENUITEM "Open CMD Terminal Append File Name", ID_MDI_TAB_OPEN_CMD_APPEND_FILE
-        MENUITEM "Open CMD Terminal Append File Path", ID_MDI_TAB_OPEN_CMD_APPEND_PATH
-        MENUITEM SEPARATOR
-        MENUITEM "Open PowerShell Terminal",    ID_MDI_TAB_OPEN_POWERSHELL
-        MENUITEM "Open WSL Terminal",           ID_MDI_TAB_OPEN_WSL
-    END
-    POPUP "Tools"
-    BEGIN
-        POPUP "Print Message Output"
+        POPUP "&Tab Groups"
         BEGIN
-            MENUITEM "Print System Information",    ID_TOOL_GET_SYSTEM_INFO
-            MENUITEM "Print PATH Environments",     ID_TOOL_GET_PATH_ENV_VARIABLE_INFO
-            MENUITEM "Print File Information",      ID_DOCUMENT_FILE_SUMMARY
-            MENUITEM "Print Wifi Information",      ID_TOOL_GET_WIFI_INFO
+            MENUITEM "N&ew Vertical Tab Group\tCtrl+Numpad1", ID_MDI_TAB_NEW_VERTICAL_TAB
+            MENUITEM "&New Horizontal Tab Group\tCtrl+Numpad2", ID_MDI_TAB_NEW_HORIZONTAL_TAB
         END
-        MENUITEM SEPARATOR
-        POPUP "String Generator"
-        BEGIN
-            MENUITEM "Generate GUID String",        ID_TOOL_CREATE_GUID
-            MENUITEM "Generate MD5 String",         ID_TOOL_CREATE_MD5
-            MENUITEM "Generate CRC32 String",       ID_TOOL_CREATE_CRC
-            MENUITEM "Generate SHA-256 String",     ID_TOOL_CREATE_SHA256
-            MENUITEM "Generate SHA-1 String",       ID_TOOL_CREATE_SHA1
-            MENUITEM "Generate Time-Date String",   ID_TOOL_CREATE_TIMEDATE
-        END
+        MENUITEM "&Move to New Window\tCtrl+Shift+N", ID_MDI_TAB_MOVE_NEW_WINDOW
     END
-    POPUP "Extensions"
+    POPUP "Setti&ngs"
     BEGIN
-        POPUP "Manage Extensions..."
-        BEGIN
-            MENUITEM "User Extensions",             ID_EXTENSION_CONFIGURATION
-            MENUITEM "Refresh List",                ID_EXTENSION_REFESH_LIST
-        END
+        MENUITEM "&Settings Center...",             ID_VIEW_APP_SETTINGS
+        MENUITEM "&Language && Syntax Configuration...", ID_SYNTAX_CONFIGURATION
+        MENUITEM SEPARATOR
+        MENUITEM "&File Explorer Settings...",     ID_VIEW_EXPLORER_SETTINGS
     END
-    POPUP "Plugins"
+    POPUP "&Help"
     BEGIN
-        POPUP "Image Viewer"
-        BEGIN
-            MENUITEM "Copy Image To Clipboard\tCtrl+C", ID_IMAGE_EDIT_COPY
-            MENUITEM SEPARATOR
-            MENUITEM "Zoom Out\tKeyDown",           ID_IMAGE_ZOOM_OUT
-            MENUITEM "Zoom In\tKeyUp",              ID_IMAGE_ZOOM_IN
-            MENUITEM SEPARATOR
-            MENUITEM "Rotate Left 90*\tCtrl+Left",  ID_IMAGE_LEFT_ROTATE
-            MENUITEM "Rotate Right 90*\tCtrl+Right", ID_IMAGE_RIGHT_ROTATE
-            MENUITEM "Rotate Flip\tCtrl+D",         ID_IMAGE_FLIP
-            MENUITEM "Rotate Mirror\tCtrl+M",       ID_IMAGE_MIRROR
-            MENUITEM SEPARATOR
-            POPUP "Adjust Bitmap Effect(s)"
-            BEGIN
-                MENUITEM "Negative",                    ID_IMAGE_NEGATIVE
-                MENUITEM "Grayscale",                   ID_IMAGE_GRAYSCALE
-                MENUITEM "Threshold",                   ID_IMAGE_THRESHOLD
-                MENUITEM "Lighten",                     ID_IMAGE_LIGHTEN
-                MENUITEM "Darken",                      ID_IMAGE_DARKEN
-                MENUITEM "Contrast",                    ID_IMAGE_CONTRAST
-                MENUITEM "Shapern",                     ID_IMAGE_SHARPEN
-                MENUITEM "Gamma",                       ID_IMAGE_GAMMA
-            END
-            POPUP "Gif"
-            BEGIN
-                MENUITEM "Pause / Unpause\tSpace",      ID_IMAGE_GIF_PAUSE
-            END
-            MENUITEM SEPARATOR
-            MENUITEM "Return Original Image\tCtrl+R", ID_IMAGE_RETURN_ORIGINAL
-        END
+        MENUITEM "R&elease Notes",                  ID_VINATEXT_RELEASE_NOTE
         MENUITEM SEPARATOR
-        POPUP "Media Player"
-        BEGIN
-            MENUITEM "Play\tSpace",                 ID_MEDIA_PLAY
-            MENUITEM "Pause\tSpace",                ID_MEDIA_PAUSE
-            MENUITEM "Stop\tCtrl+Space",            ID_MEDIA_STOP
-            MENUITEM SEPARATOR
-            MENUITEM "Adjust Volume Up\tMouse Wheel Up", ID_MEDIA_VOLUME_UP
-            MENUITEM "Adjust Volume Down\tMouse Wheel Down", ID_MEDIA_VOLUME_DOWN
-            MENUITEM SEPARATOR
-            MENUITEM "Fast Forward\tRight Arrow",   ID_MEDIA_NEXT_FRAME
-            MENUITEM "Fast Reverse\tLeft Arrow",    ID_MEDIA_PREVIOUS_FRAME
-        END
+        MENUITEM "Report a &Bug",                   ID_VINATEXT_REPORT_ISSUE
+        MENUITEM "Report a &Crash...",              ID_HELP_REPORT_CRASH
         MENUITEM SEPARATOR
-        POPUP "PDF Viewer"
-        BEGIN
-            MENUITEM "Find...\tCtrl+F",             ID_PDF_FIND_TEXT
-            MENUITEM "Goto Page Number...\tCtrl+G", ID_PDF_GOTO_PAGE
-            MENUITEM SEPARATOR
-            MENUITEM "Page Up\tPgUp",               ID_PDF_PAGING_DECREMENT
-            MENUITEM "Page Down\tPgDn",             ID_PDF_PAGING_INCREMENT
-            MENUITEM "First Page\tHome",            ID_PDF_MINIMUM_DOCUMENT
-            MENUITEM "Last Page\tEnd",              ID_PDF_MAXIMUM_DOCUMENT
-            MENUITEM SEPARATOR
-            MENUITEM "Zoom In\tCtrl+ScrollUp",      ID_PDF_ZOOM_INCREMENT
-            MENUITEM "Zoom Out\tCtrl+ScrollDown",   ID_PDF_ZOOM_DECREMENT
-            MENUITEM "Zoom Fit Width\tCtrl+J",      ID_PDF_ZOOM_FIT_WIDTH
-            MENUITEM "Zoom Actual\tCtrl+K",         ID_PDF_ZOOM_ONE_TO_ONE
-        END
-    END
-    POPUP "Window"
-    BEGIN
-        MENUITEM "Full Screen Mode\tAlt+F11",   ID_EDITOR_FULL_SCREEN_MODE
-        MENUITEM "Split Current View\tCtrl+F1", ID_WINDOW_NEW
-        MENUITEM SEPARATOR
-        MENUITEM "Switch To Next Tab\tCtrl+Tab", ID_MDI_SWITCH_TO_NEXT_TAB
-        MENUITEM "Switch To Previous Tab\tCtrl+Shift+Tab", ID_MDI_SWITCH_TO_PREVIOUS_TAB
-        MENUITEM SEPARATOR
-        MENUITEM "Move To Vertical Tab Group\tCtrl+Numpad1", ID_MDI_TAB_NEW_VERTICAL_TAB
-        MENUITEM "Move To Horizontal Tab Group\tCtrl+Numpad2", ID_MDI_TAB_NEW_HORIZONTAL_TAB
-        MENUITEM "Move To New VinaText Instance\tCtrl+Shift+N", ID_MDI_TAB_MOVE_NEW_WINDOW
-    END
-    POPUP "Preference"
-    BEGIN
-        MENUITEM "Application Settings",        ID_VIEW_APP_SETTINGS
-    END
-    POPUP "Help"
-    BEGIN
-        MENUITEM "Documentation",               ID_VINATEXT_DOCUMENTATION
-        MENUITEM "Keyboard Shortcuts Ref.",     ID_KEYBOARD_SHORTCUTS_REFERENCE
-        MENUITEM SEPARATOR
-        MENUITEM "Report An Issue",             ID_VINATEXT_REPORT_ISSUE
-        MENUITEM "Release Notes...",            ID_VINATEXT_RELEASE_NOTE
-        MENUITEM SEPARATOR
-        MENUITEM "About VinaText",              ID_APP_ABOUT
+        MENUITEM "&About VinaText",                 ID_APP_ABOUT
     END
 END
 
@@ -971,88 +917,79 @@ IDR_TREEFILECTRL_POPUP MENU
 BEGIN
     POPUP "_POPUP_"
     BEGIN
-        MENUITEM "Refresh\tF5",                 ID_TREEFILECTRL_REFRESH
+        MENUITEM "&Open\tEnter",                   ID_TREEFILECTRL_OPEN_IN_VINATEXT
+        MENUITEM "Open w&ith Default Application\tCtrl+Enter", ID_TREEFILECTRL_OPEN
+        MENUITEM "Open All Files in Fol&der",       ID_TREEFILECTRL_OPEN_ALL_BY_VINATEXT
+        MENUITEM "Close &File\tCtrl+W",             ID_TREEFILECTRL_CLOSE
         MENUITEM SEPARATOR
-        MENUITEM "Expand Folder (All Sub)\tCtrl+Shift+N", ID_TREEFILECTRL_EXPAND_ALL
-        MENUITEM "Collapse Folder (All Sub)\tCtrl+Shift+M", ID_TREEFILECTRL_COLLAPSE_ALL
-        MENUITEM "Collapse Current Folder\tCtrl+Shift+M", ID_TREEFILECTRL_COLLAPSE_PARENT
+        POPUP "Ne&w"
+        BEGIN
+            MENUITEM "F&ile\tCtrl+N",               ID_TREEFILECTRL_CREATEFILE
+            MENUITEM "&Folder\tCtrl+M",             ID_TREEFILECTRL_CREATEFOLDER
+        END
+        MENUITEM "Sa&ve Active File Here...\tCtrl+S", ID_TREEFILECTRL_FILE_SAVE_AS
         MENUITEM SEPARATOR
-        POPUP "Create New"
+        MENUITEM "&Cut\tCtrl+X",                    ID_TREEFILECTRL_CUT
+        MENUITEM "Cop&y\tCtrl+C",                   ID_TREEFILECTRL_COPY
+        MENUITEM "&Paste\tCtrl+V",                  ID_TREEFILECTRL_PASTE
+        MENUITEM SEPARATOR
+        MENUITEM "Re&name\tF2",                     ID_TREEFILECTRL_RENAME
+        MENUITEM "&Move to Recycle Bin\tDelete",    ID_TREEFILECTRL_DELETE
+        MENUITEM "&Remove from Explorer\tCtrl+Delete", ID_TREEFILECTRL_REMOVE_FOLDER
+        MENUITEM "Open Recycle &Bin",               ID_TREEFILECTRL_SHOW_RECYCLE_BIN
+        MENUITEM SEPARATOR
+        POPUP "Copy Pat&h"
         BEGIN
-            MENUITEM "New File\tCtrl+N",            ID_TREEFILECTRL_CREATEFILE
-            MENUITEM "New Folder\tCtrl+M",          ID_TREEFILECTRL_CREATEFOLDER
+            MENUITEM "Full &Path\tCtrl+Shift+C",    ID_TREEFILECTRL_GET_FULL_FILE_PATH
+            MENUITEM "Fu&ll Path with Double Backslashes (\\\\)", ID_TREEFILECTRL_GET_FULL_FILE_PATH_DOUBLE_SLASH
+            MENUITEM "F&ull Path with Forward Slashes (/)", ID_TREEFILECTRL_GET_FULL_FILE_PATH_FORWARD_SLASH
+            MENUITEM "&Full Path with Double Quotes", ID_TREEFILECTRL_GET_FULL_FILE_PATH_DOUBLE_QUOTE
             MENUITEM SEPARATOR
-            MENUITEM "New Multiple Files...",       ID_TREEFILECTRL_CREATE_MULTIPLE
+            MENUITEM "&Containing Folder Path",     ID_TREEFILECTRL_GET_FOLDER_PATH
+            MENUITEM "&Name",                       ID_TREEFILECTRL_GET_FILE_NAME
         END
-        POPUP "Get Path String"
+        POPUP "Se&arch in Folder"
         BEGIN
-            MENUITEM "Get Full Path\tCtrl+Shift+C", ID_TREEFILECTRL_GET_FULL_FILE_PATH
-            MENUITEM "Get Full Path Double Slash (\\)", ID_TREEFILECTRL_GET_FULL_FILE_PATH_DOUBLE_SLASH
-            MENUITEM "Get Full Path Forward Slash (/)", ID_TREEFILECTRL_GET_FULL_FILE_PATH_FORWARD_SLASH
-            MENUITEM "Get Full Path Double Quote",  ID_TREEFILECTRL_GET_FULL_FILE_PATH_DOUBLE_QUOTE
+            MENUITEM "&Find Files...\tCtrl+F",      ID_TREEFILECTRL_SEARCH_FILES
+            MENUITEM "Fi&nd Text...\tCtrl+Shift+F", ID_TREEFILECTRL_SEARCH_ON_FOLDER
+            MENUITEM "&Replace Text...\tCtrl+Shift+H", ID_TREEFILECTRL_REPLACE_ON_FOLDER
             MENUITEM SEPARATOR
-            MENUITEM "Get Container Path",          ID_TREEFILECTRL_GET_FOLDER_PATH
-            MENUITEM "Get Path Name",               ID_TREEFILECTRL_GET_FILE_NAME
+            MENUITEM "L&ist All Files\tCtrl+D",     ID_TREEFILECTRL_LIST_ALL_FILE
+            MENUITEM "&List All Folders\tCtrl+Shift+D", ID_TREEFILECTRL_LIST_ALL_FOLDER
         END
-        POPUP "Open Path"
+        POPUP "Termina&l"
         BEGIN
-            MENUITEM "Open By Default Application\tCtrl+Enter", ID_TREEFILECTRL_OPEN
-            MENUITEM "Open As Raw Format\tCtrl++Shift+Enter", ID_TREEFILECTRL_OPEN_BY_AS_RAW_FORMAT
-            MENUITEM "Open By VinaText\tDoubleClick", ID_TREEFILECTRL_OPEN_BY_VINATEXT
-            MENUITEM "Open All Files In Folder",    ID_TREEFILECTRL_OPEN_ALL_BY_VINATEXT
-            MENUITEM "Open Container Folder\tCtrl+E", ID_TREEFILECTRL_OPEN_CONTAINER
-            MENUITEM "Open File Explorer Tab\tCtrl+Shift+E", ID_TREEFILECTRL_NEW_FILE_EXPLORER_TAB
+            MENUITEM "New &Command Prompt Tab",     ID_TREEFILECTRL_OPEN_NEW_CMD_TAB
+            MENUITEM "&New PowerShell Tab\tCtrl+Alt+T", ID_TREEFILECTRL_OPEN_NEW_POWERSHELL_TAB
+            MENUITEM "Ne&w WSL Tab",                ID_TREEFILECTRL_OPEN_NEW_WSL_TAB
             MENUITEM SEPARATOR
-            MENUITEM "Open File In Chrome",         ID_TREEFILECTRL_FILE_CHROME
-            MENUITEM "Open File In Edge",           ID_TREEFILECTRL_FILE_EDGE
-            MENUITEM "Open File In Firefox",        ID_TREEFILECTRL_FILE_FIREFOX
-        END
-        POPUP "Open Terminal"
-        BEGIN
-            MENUITEM "New CMD Terminal Tab",        ID_TREEFILECTRL_OPEN_NEW_CMD_TAB
-            MENUITEM "New Power Shell Terminal Tab\tCtrl+Alt+T", ID_TREEFILECTRL_OPEN_NEW_POWERSHELL_TAB
-            MENUITEM "New WSL Terminal Tab",        ID_TREEFILECTRL_OPEN_NEW_WSL_TAB
+            MENUITEM "Op&en Command Prompt Window", ID_TREEFILECTRL_OPEN_CMD
+            MENUITEM "O&pen PowerShell Window",     ID_TREEFILECTRL_OPEN_POWERSHELL
+            MENUITEM "&Open WSL Window",            ID_TREEFILECTRL_OPEN_WSL
             MENUITEM SEPARATOR
-            MENUITEM "Run Selected Path",           ID_TREEFILECTRL_RUN_ACTIVE_FILE
-            MENUITEM SEPARATOR
-            MENUITEM "Open CMD Window",             ID_TREEFILECTRL_OPEN_CMD
-            MENUITEM "Open CMD Window Append Path Name", ID_TREEFILECTRL_OPEN_CMD_APPEND_FILE
-            MENUITEM "Open CMD Window Append Full Path", ID_TREEFILECTRL_OPEN_CMD_APPEND_PATH
-            MENUITEM "Open CMD Window Paste Clipboard", ID_TREEFILECTRL_OPEN_CMD_PASTE_CLIPBOARD
-            MENUITEM SEPARATOR
-            MENUITEM "Open Power Shell Window",     ID_TREEFILECTRL_OPEN_POWERSHELL
-            MENUITEM "Open WSL Window",             ID_TREEFILECTRL_OPEN_WSL
-        END
-        POPUP "Folder Operations"
-        BEGIN
-            MENUITEM "Search/Navigate At Path\tCtrl+F", ID_TREEFILECTRL_SEARCH_FILES
-            MENUITEM "Search Text At Path\tCtrl+Shift+F", ID_TREEFILECTRL_SEARCH_ON_FOLDER
-            MENUITEM "Replace Text At Path\tCtrl+Shift+H", ID_TREEFILECTRL_REPLACE_ON_FOLDER
-            MENUITEM "Search All Files At Path\tCtrl+D", ID_TREEFILECTRL_LIST_ALL_FILE
-            MENUITEM "Search All Folders At Path\tCtrl+Shift+D", ID_TREEFILECTRL_LIST_ALL_FOLDER
+            MENUITEM "&Run Selected Path",          ID_TREEFILECTRL_RUN_ACTIVE_FILE
         END
         MENUITEM SEPARATOR
-        MENUITEM "Set File Extension Filter",   ID_TREEFILECTRL_FILENAME_FILTER
-        MENUITEM "Add Auto Complete Dataset",   ID_TREEFILECTRL_LOAD_AUTOCOMPLETE
-        MENUITEM "Bookmark Path\tCtrl+B",       ID_TREEFILECTRL_BOOKMARKPATH
-        MENUITEM "Back To Desktop\tShift+Tab",  ID_TREEFILECTRL_BACK_TO_ORIGINAL
-        MENUITEM "Display This Path Only\tTab", ID_TREEFILECTRL_SETROOTFOLDER
-        MENUITEM "Save Active File At Here\tCtrl+S", ID_TREEFILECTRL_FILE_SAVE_AS
+        POPUP "Navi&gate"
+        BEGIN
+            MENUITEM "&Go to Path...\tCtrl+G",      ID_TREEFILECTRL_SETSELECTEDPATH
+            MENUITEM "Go &to Parent Folder\tBackspace", ID_TREEFILECTRL_UPONELEVEL
+            MENUITEM "&Show This Folder Only\tTab", ID_TREEFILECTRL_SETROOTFOLDER
+            MENUITEM "&Back to Desktop\tShift+Tab", ID_TREEFILECTRL_BACK_TO_ORIGINAL
+            MENUITEM SEPARATOR
+            MENUITEM "&Expand All Subfolders\tCtrl+Shift+N", ID_TREEFILECTRL_EXPAND_ALL
+            MENUITEM "C&ollapse All Subfolders\tCtrl+Shift+M", ID_TREEFILECTRL_COLLAPSE_ALL
+            MENUITEM "&Collapse Containing Folder\tCtrl+Shift+M", ID_TREEFILECTRL_COLLAPSE_PARENT
+            MENUITEM SEPARATOR
+            MENUITEM "&Filter by Extension...",     ID_TREEFILECTRL_FILENAME_FILTER
+        END
+        MENUITEM "Boo&kmark Path\tCtrl+B",          ID_TREEFILECTRL_BOOKMARKPATH
+        MENUITEM "&Use as Autocomplete Word List",  ID_TREEFILECTRL_LOAD_AUTOCOMPLETE
+        MENUITEM "R&efresh\tF5",                    ID_TREEFILECTRL_REFRESH
         MENUITEM SEPARATOR
-        MENUITEM "Close Active File\tCtrl+W",   ID_TREEFILECTRL_CLOSE
-        MENUITEM "Goto Path\tCtrl+G",           ID_TREEFILECTRL_SETSELECTEDPATH
-        MENUITEM "Goto Parent Folder\tBackspace", ID_TREEFILECTRL_UPONELEVEL
-        MENUITEM SEPARATOR
-        MENUITEM "Rename\tF2",                  ID_TREEFILECTRL_RENAME
-        MENUITEM "Remove From Explorer\tCtrl+Delete", ID_TREEFILECTRL_REMOVE_FOLDER
-        MENUITEM "Send To Recycle Bin\tDelete", ID_TREEFILECTRL_DELETE
-        MENUITEM "Send File In Folder To Recycle Bin", ID_TREEFILECTRL_DELETE_FILE_BY_EXTENSION
-        MENUITEM SEPARATOR
-        MENUITEM "Restore From Recycle Bin",    ID_TREEFILECTRL_SHOW_RECYCLE_BIN
-        MENUITEM SEPARATOR
-        MENUITEM "Virus Scanner",               ID_TREEFILECTRL_VIRUS_SCANNER
-        MENUITEM "Show Properties\tCtrl+P",     ID_TREEFILECTRL_PROPERTIES
-        MENUITEM "Show System Menu\tShift+Rightclick", ID_TREEFILECTRL_SHOW_SYSTEM_MENU
+        MENUITEM "&Show in Windows Explorer\tCtrl+E", ID_TREEFILECTRL_OPEN_CONTAINER
+        MENUITEM "Windows Context Menu\tShift+Right-click", ID_TREEFILECTRL_SHOW_SYSTEM_MENU
+        MENUITEM "Properties\tCtrl+P",              ID_TREEFILECTRL_PROPERTIES
     END
 END
 
@@ -1060,59 +997,75 @@ IDR_MDI_TAB_POPUP MENU
 BEGIN
     POPUP "_POPUP_"
     BEGIN
-        MENUITEM "Close\tCtrl+W",               ID_MDI_TAB_CLOSE
-        POPUP "Close All"
+        MENUITEM "Sa&ve\tCtrl+S",                   ID_FILE_SAVE
+        MENUITEM "S&ave As...\tCtrl+Shift+S",       ID_FILE_SAVE_AS
+        MENUITEM "&Save All",                       ID_FILE_SAVE_ALL
+        MENUITEM "R&eload from Disk\tF4",           ID_MDI_TAB_RELOAD
+        MENUITEM SEPARATOR
+        MENUITEM "&Close\tCtrl+W",                  ID_MDI_TAB_CLOSE
+        POPUP "C&lose Multiple"
         BEGIN
-            MENUITEM "Close All\tCtrl+Alt+F4",      ID_MDI_TAB_CLOSE_ALL_DOC
-            MENUITEM "Close All Left",              ID_MDI_TAB_CLOSE_ALL_DOC_LEFT
-            MENUITEM "Close All Right",             ID_MDI_TAB_CLOSE_ALL_DOC_RIGHT
-            MENUITEM "Close All Unchanged",         ID_MDI_TAB_CLOSE_ALL_UNCHANGE_FILE
-            MENUITEM "Close All But This",          ID_MDI_TAB_CLOSE_ALL_DOC_BUT_THIS
+            MENUITEM "Clos&e Others",               ID_MDI_TAB_CLOSE_ALL_DOC_BUT_THIS
+            MENUITEM "Clo&se Tabs to the Left",     ID_MDI_TAB_CLOSE_ALL_DOC_LEFT
+            MENUITEM "Cl&ose Tabs to the Right",    ID_MDI_TAB_CLOSE_ALL_DOC_RIGHT
+            MENUITEM "C&lose Unchanged",            ID_MDI_TAB_CLOSE_ALL_UNCHANGE_FILE
+            MENUITEM SEPARATOR
+            MENUITEM "&Close All\tCtrl+Alt+F4",     ID_MDI_TAB_CLOSE_ALL_DOC
         END
         MENUITEM SEPARATOR
-        MENUITEM "New File\tCtrl+N",            ID_MDI_TAB_NEW_FILE
-        MENUITEM "New File In New Tab Group",   ID_MDI_TAB_NEW_FILE_VERTICAL_GROUP
+        MENUITEM "&New File\tCtrl+N",               ID_MDI_TAB_NEW_FILE
+        MENUITEM "Ne&w File in New Tab Group",      ID_MDI_TAB_NEW_FILE_VERTICAL_GROUP
         MENUITEM SEPARATOR
-        MENUITEM "Save\tCtrl+S",                ID_FILE_SAVE
-        MENUITEM "Save As...\tCtrl+Shift+S",    ID_FILE_SAVE_AS
-        MENUITEM "Save All",                    ID_FILE_SAVE_ALL
-        MENUITEM SEPARATOR
-        POPUP "Get Path String"
+        POPUP "Co&py Name or Path"
         BEGIN
-            MENUITEM "Get Full Path",               ID_MDI_TAB_GET_FULL_FILE_PATH
-            MENUITEM "Get Full Path Double Slash (\\)", ID_MDI_TAB_GET_FULL_FILE_PATH_DOUBLE_SLASH
-            MENUITEM "Get Full Path Forward Slash (/)", ID_MDI_TAB_GET_FULL_FILE_PATH_FORWARD_SLASH
-            MENUITEM "Get Full Path Double Quote",  ID_MDI_TAB_GET_FULL_FILE_PATH_DOUBLE_QUOTE
+            MENUITEM "Full P&ath",                  ID_MDI_TAB_GET_FULL_FILE_PATH
+            MENUITEM "Full &Path with Double Backslashes (\\\\)", ID_MDI_TAB_GET_FULL_FILE_PATH_DOUBLE_SLASH
+            MENUITEM "Fu&ll Path with Forward Slashes (/)", ID_MDI_TAB_GET_FULL_FILE_PATH_FORWARD_SLASH
+            MENUITEM "F&ull Path with Double Quotes", ID_MDI_TAB_GET_FULL_FILE_PATH_DOUBLE_QUOTE
             MENUITEM SEPARATOR
-            MENUITEM "Get Container Path",          ID_MDI_TAB_GET_FOLDER_PATH
-            MENUITEM SEPARATOR
-            MENUITEM "Get Tab Name",                ID_MDI_TAB_GET_FILE_NAME
-            MENUITEM "Get Tab Name No Extension",   ID_MDI_TAB_GET_FILE_NAME_NO_EXTENSION
+            MENUITEM "&Containing Folder Path",     ID_MDI_TAB_GET_FOLDER_PATH
+            MENUITEM "F&ile Name",                  ID_MDI_TAB_GET_FILE_NAME
+            MENUITEM "&File Name without Extension", ID_MDI_TAB_GET_FILE_NAME_NO_EXTENSION
         END
-        POPUP "File Operation"
+        POPUP "&File Operations"
         BEGIN
-            MENUITEM "Reload File\tF4",             ID_MDI_TAB_RELOAD
-            MENUITEM "Bookmark File\tCtrl+B",       ID_MDI_TAB_BOOKMARK_FILE
-            MENUITEM "Rename File\tF2",             ID_MDI_TAB_RENAME
-            MENUITEM "Clone File\tCtrl+F3",         ID_MDI_TAB_CLONE_FILE
-            MENUITEM "Send File To Recycle Bin\tDelete", ID_MDI_TAB_DELETE_FILE
+            MENUITEM "&Rename...\tF2",              ID_MDI_TAB_RENAME
+            MENUITEM "C&lone File\tCtrl+F3",        ID_MDI_TAB_CLONE_FILE
+            MENUITEM "&Copy File to Clipboard",     ID_MDI_TAB_FILE_COPY
+            MENUITEM "&Bookmark File\tCtrl+B",      ID_MDI_TAB_BOOKMARK_FILE
             MENUITEM SEPARATOR
-            MENUITEM "Copy File To Clipboard",      ID_MDI_TAB_FILE_COPY
+            MENUITEM "Op&en in Chrome",             ID_MDI_TAB_FILE_CHROME
+            MENUITEM "O&pen in Edge",               ID_MDI_TAB_FILE_EDGE
+            MENUITEM "&Open in Firefox",            ID_MDI_TAB_FILE_FIREFOX
             MENUITEM SEPARATOR
-            MENUITEM "Open File In Chrome",         ID_MDI_TAB_FILE_CHROME
-            MENUITEM "Open File In Edge",           ID_MDI_TAB_FILE_EDGE
-            MENUITEM "Open File In Firefox",        ID_MDI_TAB_FILE_FIREFOX
+            MENUITEM "&Move to Recycle Bin\tDelete", ID_MDI_TAB_DELETE_FILE
         END
-        MENUITEM "Reveal in Container Folder\tCtrl+E", ID_MDI_TAB_OPEN_CONTAINER_FOLDER
-        MENUITEM "Reveal in Explorer Window\tCtrl+Shift+Q", ID_MDI_TAB_LOCATE_IN_FILE_EXPLORER
         MENUITEM SEPARATOR
-        MENUITEM "New Vertical Tab Group\tCtrl+Numpad1", ID_MDI_TAB_NEW_VERTICAL_TAB
-        MENUITEM "New Horizontal Tab Group\tCtrl+Numpad2", ID_MDI_TAB_NEW_HORIZONTAL_TAB
-        MENUITEM "Move To New VinaText Instance\tCtrl+Shift+N", ID_MDI_TAB_MOVE_NEW_WINDOW
-        MENUITEM "Move To Next Tab Group",      ID_MDI_TAB_MOVE_NEXT_TAB
-        MENUITEM "Move To Previous Tab Group",  ID_MDI_TAB_MOVE_PREVIOUS_TAB
-        MENUITEM "Move All To Next Tab Group",  ID_MDI_TAB_MOVE_ALL_NEXT_TAB
-        MENUITEM "Move All To Previous Tab Group", ID_MDI_TAB_MOVE_ALL_PREVIOUS_TAB
+        MENUITEM "&Open Containing Folder\tCtrl+E", ID_MDI_TAB_OPEN_CONTAINER_FOLDER
+        MENUITEM "&Reveal in File Explorer Panel\tCtrl+Shift+Q", ID_MDI_TAB_LOCATE_IN_FILE_EXPLORER
+        MENUITEM "Open Mar&kdown Preview\tCtrl+F12", ID_MARKDOWN_OPEN_PREVIEW
+        MENUITEM "Open Mar&kdown Source\tCtrl+F12", ID_MARKDOWN_OPEN_SOURCE
+        POPUP "Co&mpare"
+        BEGIN
+            MENUITEM "With &Saved Version",         ID_COMPARE_WITH_SAVED
+            MENUITEM "With &File...",               ID_COMPARE_WITH_FILE
+            MENUITEM SEPARATOR
+            MENUITEM "Se&lect for Compare",         ID_COMPARE_SELECT_FOR_COMPARE
+            MENUITEM "With Selecte&d",              ID_COMPARE_WITH_SELECTED
+        END
+        MENUITEM SEPARATOR
+        POPUP "Move &Tab"
+        BEGIN
+            MENUITEM "New &Vertical Tab Group\tCtrl+Numpad1", ID_MDI_TAB_NEW_VERTICAL_TAB
+            MENUITEM "Ne&w Horizontal Tab Group\tCtrl+Numpad2", ID_MDI_TAB_NEW_HORIZONTAL_TAB
+            MENUITEM SEPARATOR
+            MENUITEM "N&ext Tab Group",             ID_MDI_TAB_MOVE_NEXT_TAB
+            MENUITEM "&Previous Tab Group",         ID_MDI_TAB_MOVE_PREVIOUS_TAB
+            MENUITEM "A&ll to Next Tab Group",      ID_MDI_TAB_MOVE_ALL_NEXT_TAB
+            MENUITEM "&All to Previous Tab Group",  ID_MDI_TAB_MOVE_ALL_PREVIOUS_TAB
+            MENUITEM SEPARATOR
+            MENUITEM "&New Window\tCtrl+Shift+N",   ID_MDI_TAB_MOVE_NEW_WINDOW
+        END
     END
 END
 
@@ -1120,89 +1073,55 @@ IDR_EDITOR_POPUP MENU
 BEGIN
     POPUP "_POPUP_"
     BEGIN
-        MENUITEM "Open Path",                   ID_EDIT_OPEN_FROM_SELECTION
-        MENUITEM "Reveal Path In Explorer",     ID_EDIT_REVEAL_PATH_FROM_SELECTION
-        MENUITEM "Select All\tCtrl+A",          ID_EDIT_SELECT_ALL
-        MENUITEM "Cut\tCtrl+X",                 ID_EDIT_CUT
-        POPUP "Copy"
+        MENUITEM "Open Pat&h",                      ID_EDIT_OPEN_FROM_SELECTION
+        MENUITEM "Re&veal Path in Explorer",        ID_EDIT_REVEAL_PATH_FROM_SELECTION
+        MENUITEM "Open Markdown Pre&view\tCtrl+F12", ID_MARKDOWN_OPEN_PREVIEW
+        MENUITEM SEPARATOR
+        MENUITEM "Un&do\tCtrl+Z",                   ID_EDIT_UNDO
+        MENUITEM "&Redo\tCtrl+Y",                   ID_EDIT_REDO
+        MENUITEM SEPARATOR
+        MENUITEM "C&ut\tCtrl+X",                    ID_EDIT_CUT
+        MENUITEM "&Copy\tCtrl+C",                   ID_EDIT_COPY
+        MENUITEM "P&aste\tCtrl+V",                  ID_EDIT_PASTE
+        POPUP "Cop&y Special"
         BEGIN
-            MENUITEM "Copy Selection/Line\tCtrl+C", ID_EDIT_COPY
-            MENUITEM "Copy With Double Quote",      ID_OPTIONS_COPY_WITH_QUOTE
-            MENUITEM "Copy All Visible Lines",      ID_EDIT_COPY_VISIBLE_LINE
+            MENUITEM "C&opy with Double Quotes",    ID_OPTIONS_COPY_WITH_QUOTE
+            MENUITEM "&Copy All Visible Lines",     ID_EDIT_COPY_VISIBLE_LINE
         END
-        POPUP "Paste"
+        POPUP "Paste Spec&ial"
         BEGIN
-            MENUITEM "Paste As Plain Text\tCtrl+V", ID_EDIT_PASTE
-            MENUITEM "Paste As HTML",               ID_EDIT_PASTE_HTML
-            MENUITEM "Paste As Rich Text Format",   ID_EDIT_PASTE_RFT
-            MENUITEM "Paste As Double Quote\tCtrl+Shift+V", ID_EDIT_PATSE_DOUBLE_QUOTE
-            MENUITEM "Paste As Forward Slash (/)",  ID_EDIT_PATSE_FORWARD_SLASH
+            MENUITEM "Paste as &HTML",              ID_EDIT_PASTE_HTML
+            MENUITEM "Past&e as Rich Text",         ID_EDIT_PASTE_RFT
+            MENUITEM "Pas&te with Double Quotes\tCtrl+Shift+V", ID_EDIT_PATSE_DOUBLE_QUOTE
+            MENUITEM "Pa&ste with Forward Slashes (/)", ID_EDIT_PATSE_FORWARD_SLASH
             MENUITEM SEPARATOR
-            MENUITEM "Paste At Beginning All Files", ID_EDIT_PATSE_BEGIN_ALL_FILE
-            MENUITEM "Paste At Ending All Files",   ID_EDIT_PATSE_END_ALL_FILE
+            MENUITEM "P&aste at Start of All Files", ID_EDIT_PATSE_BEGIN_ALL_FILE
+            MENUITEM "&Paste at End of All Files",  ID_EDIT_PATSE_END_ALL_FILE
             MENUITEM SEPARATOR
-            MENUITEM "Show Copy History\tWindows+V", ID_EDIT_COPY_HISTORY
-            MENUITEM "Clear Copy History",          ID_EDIT_EMPTY_CLIPBOARD
+            MENUITEM "C&lipboard History\tWindows+V", ID_EDIT_COPY_HISTORY
+            MENUITEM "&Clear Clipboard",            ID_EDIT_EMPTY_CLIPBOARD
         END
-        MENUITEM "Comment\tCtrl+Shift+C",       ID_EDITOR_COMMENT
-        MENUITEM "Uncomment\tCtrl+Shift+X",     ID_EDITOR_UNCOMMENT
         MENUITEM SEPARATOR
-        MENUITEM "Disable Edit Mode\tCtrl+J",   ID_DOCUMENT_SET_READ_ONLY
-        MENUITEM "Word Wrap Mode\tCtrl+Alt+Z",  ID_OPTIONS_WRAPLINE
-        MENUITEM SEPARATOR
-        POPUP "Translate"
+        MENUITEM "&Select All\tCtrl+A",             ID_EDIT_SELECT_ALL
+        POPUP "&Lines"
         BEGIN
-            MENUITEM "Translate Selected Text\tF1", ID_DOCUMENT_TRANSLATE
-            MENUITEM "Translate And Copy Result",   ID_DOCUMENT_TRANSLATE_COPY
-            MENUITEM "Insert Translate Result",     ID_DOCUMENT_TRANSLATE_GENERATE
-            MENUITEM "Open Google Translate Page",  ID_DOCUMENT_TRANSLATE_WEB
+            MENUITEM "D&uplicate Line or Selection\tCtrl+Shift+D", ID_EDIT_DUPLICATE_SELECTION
+            MENUITEM "M&ove Line Up\tAlt+Up",       ID_EDIT_MOVE_SELECTED_LINE_UP
+            MENUITEM "&Move Line Down\tAlt+Down",   ID_EDIT_MOVE_SELECTED_LINE_DOWN
+            MENUITEM SEPARATOR
+            MENUITEM "&Delete Line",                ID_EDIT_DELETE_LINE
         END
-        POPUP "Search On Internet"
-        BEGIN
-            MENUITEM "Search On Google\tF3",        ID_DOCUMENT_GOOGLE_IT
-            MENUITEM "Search On StackOverFlow",     ID_DOCUMENT_GOOGLE_STACKOVERFLOW
-            MENUITEM "Search On Wikipedia",         ID_DOCUMENT_WIKI_IT
-        END
+        MENUITEM "Co&mment\tCtrl+Shift+C",          ID_EDITOR_COMMENT
+        MENUITEM "U&ncomment\tCtrl+Shift+X",        ID_EDITOR_UNCOMMENT
         MENUITEM SEPARATOR
-        MENUITEM "Realtime Update Content",     ID_START_MONITER_FILE
-        MENUITEM "Dump File Information",       ID_DOCUMENT_FILE_SUMMARY
-        MENUITEM "Show System Menu\tShift+Rightclick", ID_DOCUMENT_SHOW_MENU_SYSTEM
-        MENUITEM "Spell Checking",              ID_EDIT_SPELL_CHECK
-    END
-END
-
-IDR_IMAGE_POPUP MENU
-BEGIN
-    POPUP "_POPUP_"
-    BEGIN
-        MENUITEM "Copy Image To Clipboard\tCtrl+C", ID_IMAGE_EDIT_COPY
+        MENUITEM "Chec&k Spelling",                 ID_EDIT_SPELL_CHECK
+        MENUITEM "Re&place Misspelled Word...",     ID_EDIT_SPELL_CHECK_REPLACE
         MENUITEM SEPARATOR
-        MENUITEM "Zoom Out\tKeyDown",           ID_IMAGE_ZOOM_OUT
-        MENUITEM "Zoom In\tKeyUp",              ID_IMAGE_ZOOM_IN
-        MENUITEM SEPARATOR
-        MENUITEM "Rotate Left 90*\tCtrl+Left",  ID_IMAGE_LEFT_ROTATE
-        MENUITEM "Rotate Right 90*\tCtrl+Right", ID_IMAGE_RIGHT_ROTATE
-        MENUITEM "Rotate Flip\tCtrl+D",         ID_IMAGE_FLIP
-        MENUITEM "Rotate Mirror\tCtrl+M",       ID_IMAGE_MIRROR
-        MENUITEM "Pause / UnPause\tSpace",      ID_IMAGE_GIF_PAUSE
-        MENUITEM SEPARATOR
-        MENUITEM "Show System Menu\tShift+RightClick", ID_IMAGE_SHOW_SYSTEM_MENU
-    END
-END
-
-IDR_BUILD_WINDOW_CONTEXT_MENU MENU
-BEGIN
-    POPUP "Popup"
-    BEGIN
-        MENUITEM "Select All\tCtrl+A",          ID_EDIT_SELECT_ALL
-        MENUITEM "Copy\tCtrl+C",                ID_EDIT_COPY
-        MENUITEM "Clear\tCtrl+Delete",          ID_EDIT_CLEAR_ALL
-        MENUITEM "Wrap Long Line\tCtrl+W",      ID_EDIT_WRAPLINE_BUILD
-        MENUITEM "Search On Internet\tF3",      ID_EDIT_GOOGLE_IT
-        MENUITEM "Translate Text\tF1",          ID_EDIT_TRANSLATE_IT
-        MENUITEM "View In Editor\tCtrl+E",      ID_EDIT_LOG_TO_EDITOR
-        MENUITEM "Open Path\tCtrl+O",           ID_EDIT_BUILD_WINDOWN_OPENPATH
-        MENUITEM "Reveal In Explorer\tCtrl+Shift+Q", ID_EDIT_BUILD_WINDOWN_REVEALPATH
+        MENUITEM "W&ord Wrap\tCtrl+Alt+Z",          ID_OPTIONS_WRAPLINE
+        MENUITEM "R&ead-Only\tCtrl+J",              ID_DOCUMENT_SET_READ_ONLY
+        MENUITEM "Monitor File Chan&ges",           ID_START_MONITER_FILE
+        MENUITEM "&File Information...",            ID_DOCUMENT_FILE_SUMMARY
+        MENUITEM "&Windows Context Menu\tShift+Right-click", ID_DOCUMENT_SHOW_MENU_SYSTEM
     END
 END
 
@@ -1210,16 +1129,20 @@ IDR_TEXT_RESULT_WINDOW_CONTEXT_MENU MENU
 BEGIN
     POPUP "Popup"
     BEGIN
-        MENUITEM "Select All\tCtrl+A",          ID_EDIT_SELECT_ALL
-        MENUITEM "Copy Full Row\tCtrl+C",       ID_EDIT_COPY
-        MENUITEM "Copy Full Path\tCtrl+Shift+C", ID_EDIT_COPY_FULL_PATH
-        MENUITEM "Count Selection\tCtrl+R",     ID_EDIT_COUNT_SELECTION
-        MENUITEM "Delete All\tCtrl+Delete",     ID_EDIT_CLEAR_ALL
-        MENUITEM "Delete Rows\tDelete",         ID_EDIT_DELETE_FROM_LIST
-        MENUITEM "Send File To Recycle Bin\tShift+Delete", ID_EDIT_SEND_RECYCLE_BIN
-        MENUITEM "View In Editor\tCtrl+E",      ID_EDIT_LOG_TO_EDITOR
-        MENUITEM "Save As File Excel\tCtrl+S",  ID_EDIT_SAVE_LOG_TO_FILE
-        MENUITEM "Reveal In Explorer\tDouble Click", ID_EDIT_SEARCH_RESULT_WINDOWN_REVEALPATH
+        MENUITEM "R&eveal in File Explorer Panel\tDouble Click", ID_EDIT_SEARCH_RESULT_WINDOWN_REVEALPATH
+        MENUITEM "&View in Editor\tCtrl+E",         ID_EDIT_LOG_TO_EDITOR
+        MENUITEM SEPARATOR
+        MENUITEM "Cop&y Rows\tCtrl+C",              ID_EDIT_COPY
+        MENUITEM "Co&py Full Path\tCtrl+Shift+C",   ID_EDIT_COPY_FULL_PATH
+        MENUITEM "&Select All\tCtrl+A",             ID_EDIT_SELECT_ALL
+        MENUITEM "C&ount Selection\tCtrl+R",        ID_EDIT_COUNT_SELECTION
+        MENUITEM SEPARATOR
+        MENUITEM "S&ave to Excel...\tCtrl+S",       ID_EDIT_SAVE_LOG_TO_FILE
+        MENUITEM SEPARATOR
+        MENUITEM "&Remove Rows\tDelete",            ID_EDIT_DELETE_FROM_LIST
+        MENUITEM "&Clear Results\tCtrl+Delete",     ID_EDIT_CLEAR_ALL
+        MENUITEM SEPARATOR
+        MENUITEM "&Move File to Recycle Bin\tShift+Delete", ID_EDIT_SEND_RECYCLE_BIN
     END
 END
 
@@ -1227,16 +1150,20 @@ IDR_PATH_RESULT_WINDOW_CONTEXT_MENU MENU
 BEGIN
     POPUP "Popup"
     BEGIN
-        MENUITEM "Select All\tCtrl+A",          ID_EDIT_SELECT_ALL
-        MENUITEM "Copy Full Row\tCtrl+C",       ID_EDIT_COPY
-        MENUITEM "Copy Full Path\tCtrl+Shift+C", ID_EDIT_COPY_FULL_PATH
-        MENUITEM "Count Selection\tCtrl+R",     ID_EDIT_COUNT_SELECTION
-        MENUITEM "Delete All\tCtrl+Delete",     ID_EDIT_CLEAR_ALL
-        MENUITEM "Delete Rows\tDelete",         ID_EDIT_DELETE_FROM_LIST
-        MENUITEM "Send Path To Recycle Bin\tShift+Delete", ID_EDIT_SEND_RECYCLE_BIN
-        MENUITEM "View In Editor\tCtrl+E",      ID_EDIT_LOG_TO_EDITOR
-        MENUITEM "Save As File Excel\tCtrl+S",  ID_EDIT_SAVE_LOG_TO_FILE
-        MENUITEM "Reveal In Explorer\tCtrl+shift+Q", ID_EDIT_PATH_RESULT_WINDOWN_REVEALPATH
+        MENUITEM "R&eveal in File Explorer Panel\tCtrl+Shift+Q", ID_EDIT_PATH_RESULT_WINDOWN_REVEALPATH
+        MENUITEM "&View in Editor\tCtrl+E",         ID_EDIT_LOG_TO_EDITOR
+        MENUITEM SEPARATOR
+        MENUITEM "Cop&y Rows\tCtrl+C",              ID_EDIT_COPY
+        MENUITEM "Co&py Full Path\tCtrl+Shift+C",   ID_EDIT_COPY_FULL_PATH
+        MENUITEM "&Select All\tCtrl+A",             ID_EDIT_SELECT_ALL
+        MENUITEM "C&ount Selection\tCtrl+R",        ID_EDIT_COUNT_SELECTION
+        MENUITEM SEPARATOR
+        MENUITEM "S&ave to Excel...\tCtrl+S",       ID_EDIT_SAVE_LOG_TO_FILE
+        MENUITEM SEPARATOR
+        MENUITEM "&Remove Rows\tDelete",            ID_EDIT_DELETE_FROM_LIST
+        MENUITEM "&Clear Results\tCtrl+Delete",     ID_EDIT_CLEAR_ALL
+        MENUITEM SEPARATOR
+        MENUITEM "&Move Path to Recycle Bin\tShift+Delete", ID_EDIT_SEND_RECYCLE_BIN
     END
 END
 
@@ -1244,65 +1171,16 @@ IDR_BOOKMARK_WINDOW_CONTEXT_MENU MENU
 BEGIN
     POPUP "Popup"
     BEGIN
-        MENUITEM "Select All\tCtrl+A",          ID_EDIT_SELECT_ALL
-        MENUITEM "Copy Full Row\tCtrl+C",       ID_EDIT_COPY
-        MENUITEM "Delete All\tCtrl+Delete",     ID_EDIT_CLEAR_ALL
-        MENUITEM "Delete Bookmark\tDelete",     ID_EDIT_CLEAR_SELECTED
-        MENUITEM "View In Editor\tCtrl+E",      ID_EDIT_LOG_TO_EDITOR
-        MENUITEM "Save As File Excel\tCtrl+S",  ID_EDIT_SAVE_LOG_TO_FILE
-        MENUITEM "Reveal In Explorer\tDouble Click", ID_EDIT_BOOKMARK_WINDOWN_REVEALPATH
-    END
-END
-
-IDR_BREAKPOINT_WINDOW_CONTEXT_MENU MENU
-BEGIN
-    POPUP "Popup"
-    BEGIN
-        MENUITEM "Select All\tCtrl+A",          ID_EDIT_SELECT_ALL
-        MENUITEM "Copy Full Row\tCtrl+C",       ID_EDIT_COPY
-        MENUITEM "Delete All\tCtrl+Delete",     ID_EDIT_CLEAR_ALL
-        MENUITEM "Delete Breakpoint\tDelete",   ID_EDIT_CLEAR_SELECTED
-        MENUITEM "View In Editor\tCtrl+E",      ID_EDIT_LOG_TO_EDITOR
-        MENUITEM "Save As File Excel\tCtrl+S",  ID_EDIT_SAVE_LOG_TO_FILE
-        MENUITEM "Reveal In Explorer\tDouble Click", ID_EDIT_BREAKPOINT_WINDOWN_REVEALPATH
-    END
-END
-
-IDR_FOLDING_LIST_CONTEXT_MENU MENU
-BEGIN
-    POPUP "Popup"
-    BEGIN
-        MENUITEM "Refresh",                     ID_EDIT_REFRESH_FOLDING_MAP
+        MENUITEM "Re&veal in File Explorer Panel\tDouble Click", ID_EDIT_BOOKMARK_WINDOWN_REVEALPATH
+        MENUITEM "V&iew in Editor\tCtrl+E",         ID_EDIT_LOG_TO_EDITOR
         MENUITEM SEPARATOR
-        MENUITEM "Level 1",                     ID_EDIT_FOLDING_MAP_LEVEL_1
-        MENUITEM "Level 2",                     ID_EDIT_FOLDING_MAP_LEVEL_2
-        MENUITEM "Level 3",                     ID_EDIT_FOLDING_MAP_LEVEL_3
-        MENUITEM "Level 4",                     ID_EDIT_FOLDING_MAP_LEVEL_4
-        MENUITEM "Level 5",                     ID_EDIT_FOLDING_MAP_LEVEL_5
-        MENUITEM "Level 6",                     ID_EDIT_FOLDING_MAP_LEVEL_6
-        MENUITEM "Level 7",                     ID_EDIT_FOLDING_MAP_LEVEL_7
-        MENUITEM "Level 8",                     ID_EDIT_FOLDING_MAP_LEVEL_8
-        MENUITEM "Level 9",                     ID_EDIT_FOLDING_MAP_LEVEL_9
+        MENUITEM "&Copy Rows\tCtrl+C",              ID_EDIT_COPY
+        MENUITEM "&Select All\tCtrl+A",             ID_EDIT_SELECT_ALL
         MENUITEM SEPARATOR
-        MENUITEM "Clear",                       ID_EDIT_CLEAR_ALL
-        MENUITEM "View In Editor",              ID_EDIT_FOLDING_MAP_TO_EDITOR
-    END
-END
-
-IDR_OUTPUT_WINDOW_CONTEXT_MENU MENU
-BEGIN
-    POPUP "Popup"
-    BEGIN
-        MENUITEM "Select All\tCtrl+A",          ID_EDIT_SELECT_ALL
-        MENUITEM "Copy\tCtrl+C",                ID_EDIT_COPY
-        MENUITEM "Clear\tCtrl+Delete",          ID_EDIT_CLEAR_ALL
-        MENUITEM "Wrap Long Line\tCtrl+W",      ID_EDIT_WRAPLINE_OUTPUT
-        MENUITEM "Line Count\tCtrl+L",          ID_EDIT_COUNT_MESSAGE_LINE
-        MENUITEM "Search On Internet\tF3",      ID_EDIT_GOOGLE_IT
-        MENUITEM "Translate Text\tF1",          ID_EDIT_TRANSLATE_IT
-        MENUITEM "View In Editor\tCtrl+E",      ID_EDIT_LOG_TO_EDITOR
-        MENUITEM "Open Path\tCtrl+O",           ID_EDIT_MESSAGE_WINDOWN_OPENPATH
-        MENUITEM "Reveal In Explorer\tCtrl+Shift+Q", ID_EDIT_MESSAGE_WINDOWN_REVEALPATH
+        MENUITEM "S&ave to Excel...\tCtrl+S",       ID_EDIT_SAVE_LOG_TO_FILE
+        MENUITEM SEPARATOR
+        MENUITEM "R&emove Bookmark\tDelete",        ID_EDIT_CLEAR_SELECTED
+        MENUITEM "&Remove All Bookmarks\tCtrl+Delete", ID_EDIT_CLEAR_ALL
     END
 END
 
@@ -1327,17 +1205,14 @@ BEGIN
     "Y",            ID_EDIT_REDO_ALL,       VIRTKEY, SHIFT, CONTROL
     "W",            ID_MDI_TAB_CLOSE,       VIRTKEY, CONTROL
     "Z",            ID_OPTIONS_WRAPLINE,    VIRTKEY, CONTROL, ALT
-    "M",            ID_DOCUMENT_SHOW_FUNCTION_LIST, VIRTKEY, ALT
     "R",            ID_CHANGE_TEXT_BIDIRECTIONAL, VIRTKEY, SHIFT, CONTROL
     "G",            ID_OPTIONS_GOTOLINE,    VIRTKEY, CONTROL
     "E",            ID_MDI_TAB_OPEN_CONTAINER_FOLDER, VIRTKEY, CONTROL
-    "E",            ID_HOST_FILE_EXPLORER,  VIRTKEY, SHIFT, CONTROL
     "Q",            ID_EDIT_SHOW_ALL_CHARACTOR, VIRTKEY, CONTROL
     "Q",            ID_SWITCH_EPLORER_TO_ACTIVE_TAB, VIRTKEY, SHIFT, CONTROL
     "B",            ID_MDI_TAB_BOOKMARK_FILE, VIRTKEY, CONTROL
     "B",            ID_PATH_VINATEXT_BOOKMARK_TABLE, VIRTKEY, SHIFT, CONTROL
     "N",            ID_MDI_TAB_MOVE_NEW_WINDOW, VIRTKEY, SHIFT, CONTROL
-    "P",            ID_CREATE_TEMPLATE_PROJECT, VIRTKEY, SHIFT, CONTROL
     "S",            ID_FILE_SAVE_AS,        VIRTKEY, SHIFT, CONTROL
     "F",            ID_EDIT_FIND,           VIRTKEY, SHIFT, CONTROL
     "F",            ID_QUICK_SEARCH,        VIRTKEY, CONTROL
@@ -1353,20 +1228,11 @@ BEGIN
     "K",            ID_EDITOR_BLOCK_COMMENT, VIRTKEY, CONTROL
     "K",            ID_EDITOR_BLOCK_UNCOMMENT, VIRTKEY, SHIFT, CONTROL
     VK_F8,          ID_OPTIONS_ADD_BOOKMARK, VIRTKEY 
-    VK_F5,          ID_DEBUGGER_START,      VIRTKEY 
+    VK_F12,         ID_MARKDOWN_OPEN_PREVIEW, VIRTKEY, CONTROL
     VK_F4,          ID_MDI_TAB_RELOAD,      VIRTKEY 
     VK_F4,          ID_MDI_TAB_CLOSE_ALL_DOC, VIRTKEY, CONTROL, ALT
-    VK_F5,          ID_DEBUGGER_STOP,       VIRTKEY, SHIFT
-    VK_F11,         ID_DEBUGGER_STEPINTO,   VIRTKEY 
-    VK_F10,         ID_DEBUGGER_STEPOVER,   VIRTKEY 
-    VK_F11,         ID_DEBUGGER_STEPOUT,    VIRTKEY, SHIFT
-    VK_F12,         ID_DEBUGGER_VARIABLE_VALUE, VIRTKEY 
-    VK_F12,         ID_DEBUGGER_VARIABLE_TYPE, VIRTKEY, SHIFT
-    "C",            ID_DEBUGGER_CALL_STACK, VIRTKEY, CONTROL, ALT
-    VK_F9,          ID_OPTIONS_ADD_NEW_BREAKPOINT, VIRTKEY 
     VK_NUMPAD1,     ID_MDI_TAB_NEW_VERTICAL_TAB, VIRTKEY, CONTROL
     VK_NUMPAD2,     ID_MDI_TAB_NEW_HORIZONTAL_TAB, VIRTKEY, CONTROL
-    VK_F1,          ID_DOCUMENT_TRANSLATE,  VIRTKEY 
     VK_F1,          ID_WINDOW_NEW,          VIRTKEY, CONTROL
     VK_F2,          ID_MDI_TAB_RENAME,      VIRTKEY 
     VK_TAB,         ID_MDI_SWITCH_TO_NEXT_TAB, VIRTKEY, CONTROL
@@ -1381,51 +1247,48 @@ END
 // Dialog
 //
 
-IDD_ABOUTBOX DIALOGEX 0, 0, 261, 151
-STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 0, 0, 0x1
+IDD_LANGUAGE_MODE DIALOGEX 0, 0, 300, 280
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+CAPTION "Select Language Mode"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    ICON            IDR_MAINFRAME,IDC_STATIC,23,28,21,20
-    LTEXT           "An opensource text editor and file viewer software",IDC_STATIC,64,14,180,22,SS_NOPREFIX
-    DEFPUSHBUTTON   "Close",IDOK,102,123,55,19,WS_GROUP
-    CONTROL         "https://www.vinatext.dev",IDC_MFCLINK_VINATEXT,"MfcLink",WS_TABSTOP,112,102,105,12
-    LTEXT           "Home Page:",IDC_STATIC,64,103,40,8
-    LTEXT           "Release Version: 1.16",IDC_STATIC,64,32,125,8
-    LTEXT           "License Note: Freeware (MIT)",IDC_STATIC,64,50,100,8
-    LTEXT           "Commit Hash: 448291a255115e7",IDC_STATIC,63,67,180,8
-    LTEXT           "Release Date: 28/12/2024",IDC_STATIC,64,84,139,8
 END
 
-IDD_BRACKET_OUTLINE DIALOGEX 0, 0, 227, 216
-STYLE DS_SETFONT | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Sans Serif", 0, 0, 0x0
+IDD_SYNTAX_CONFIG DIALOGEX 0, 0, 700, 440
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX
+CAPTION "Language & Syntax Configuration"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    CONTROL         "",IDC_BRACKETS_OUTLINE_TREE,"SysTreeView32",TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT | TVS_SHOWSELALWAYS | TVS_FULLROWSELECT | WS_CLIPCHILDREN | WS_VSCROLL | WS_HSCROLL,0,0,227,215
 END
 
-IDD_POS DIALOGEX 0, 0, 227, 185
-STYLE DS_SETFONT | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Sans Serif", 0, 0, 0x0
+IDD_ABOUTBOX DIALOGEX 0, 0, 340, 260
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "About VinaText"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    LTEXT           "Goto Position:",ID_EDITOR_GOTO_POSITION_STATIC,12,42,50,8
-    EDITTEXT        IDC_POSITION,85,40,71,14,ES_AUTOHSCROLL | ES_NUMBER
-    LTEXT           "Goto Line:",ID_EDITOR_GOTO_LINE_STATIC,12,67,74,21
-    EDITTEXT        IDC_LINE,85,65,71,14,ES_AUTOHSCROLL | ES_NUMBER
-    DEFPUSHBUTTON   "GO",ID_EDITOR_POSITION_GO,169,38,50,18
-    DEFPUSHBUTTON   "GO",ID_EDITOR_LINE_GO,169,63,50,18
-    LTEXT           "Goto Point          - X:",ID_EDITOR_GOTO_POINT_X_STATIC,12,17,68,8
-    EDITTEXT        ID_EDITOR_GOTO_POINT_X,85,14,24,14,ES_AUTOHSCROLL | ES_NUMBER
-    DEFPUSHBUTTON   "GO",ID_EDITOR_POINT_GO,169,12,50,18
-    EDITTEXT        ID_EDITOR_GOTO_POINT_Y,132,14,24,14,ES_AUTOHSCROLL | ES_NUMBER
-    LTEXT           "- Y:",ID_EDITOR_GOTO_POINT_Y_STATIC,116,17,12,8
-    DEFPUSHBUTTON   "[<< Goto Previous Paragraph",ID_EDITOR_LINE_GO_PREVIOUS_PARAH,12,95,205,20
-    DEFPUSHBUTTON   "Goto Next Paragraph >>]",ID_EDITOR_LINE_GO_NEXT_PARAH,12,122,205,20
-    DEFPUSHBUTTON   "Goto Caret >> |",ID_EDITOR_LINE_GO_TO_CARET,12,148,205,20
+    LTEXT           "VinaText",IDC_ABOUT_TITLE,0,0,10,10,SS_NOPREFIX
+    LTEXT           "",IDC_ABOUT_TAGLINE,0,0,10,10,SS_NOPREFIX
+    LTEXT           "",IDC_ABOUT_SUMMARY,0,0,10,10,SS_NOPREFIX
+    LTEXT           "Version",IDC_ABOUT_LABEL1,0,0,10,10,SS_NOPREFIX
+    LTEXT           "",IDC_ABOUT_VALUE1,0,0,10,10,SS_NOPREFIX | SS_ENDELLIPSIS
+    LTEXT           "Build",IDC_ABOUT_LABEL2,0,0,10,10,SS_NOPREFIX
+    LTEXT           "",IDC_ABOUT_VALUE2,0,0,10,10,SS_NOPREFIX | SS_ENDELLIPSIS
+    LTEXT           "Windows",IDC_ABOUT_LABEL3,0,0,10,10,SS_NOPREFIX
+    LTEXT           "",IDC_ABOUT_VALUE3,0,0,10,10,SS_NOPREFIX | SS_ENDELLIPSIS
+    LTEXT           "License",IDC_ABOUT_LABEL4,0,0,10,10,SS_NOPREFIX
+    LTEXT           "",IDC_ABOUT_VALUE4,0,0,10,10,SS_NOPREFIX | SS_ENDELLIPSIS
+    PUSHBUTTON      "&Website",IDC_ABOUT_WEBSITE,0,0,10,10
+    PUSHBUTTON      "&Source Code",IDC_ABOUT_SOURCE,0,0,10,10
+    PUSHBUTTON      "&Release Notes",IDC_ABOUT_RELEASES,0,0,10,10
+    PUSHBUTTON      "Report an &Issue",IDC_ABOUT_ISSUE,0,0,10,10
+    LTEXT           "",IDC_ABOUT_COPYRIGHT,0,0,10,10,SS_NOPREFIX
+    PUSHBUTTON      "&Copy Details",IDC_ABOUT_COPY,0,0,10,10
+    DEFPUSHBUTTON   "Close",IDOK,0,0,10,10
 END
 
 IDD_FIND DIALOGEX 0, 0, 234, 502
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     PUSHBUTTON      "Search Previous",ID_EDITOR_SEARCH_PREVIOUS,84,279,62,19
     LTEXT           "Search What:",ID_EDITOR_SEARCH_STATIC,16,11,56,8
@@ -1456,7 +1319,7 @@ END
 
 IDD_REPLACE DIALOGEX 0, 0, 234, 507
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     DEFPUSHBUTTON   "Search Next",ID_EDITOR_REPLACE_DLG_FINDNEXT_BTN,17,311,62,19
     PUSHBUTTON      "Replace",ID_EDITOR_REPLACE_DLG_REPLACE_BTN,84,311,62,19
@@ -1490,283 +1353,352 @@ END
 
 IDD_SEARCH_AND_REPLACE_DIALOG_PANE DIALOGEX 0, 0, 675, 75
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     CONTROL         "",ID_PANE_SEARCH_AND_REPLACE_TAB,"SysTabControl32",0x0,9,5,290,145
 END
 
 IDD_DIALOG_FILE_EXPLORER DIALOGEX 0, 0, 675, 75
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     CONTROL         "Tree1",IDC_FILE_EXPLODER_CTRL,"SysTreeView32",TVS_HASBUTTONS | TVS_EDITLABELS | TVS_SHOWSELALWAYS | TVS_FULLROWSELECT | WS_BORDER | WS_HSCROLL | WS_TABSTOP,7,7,253,187
 END
 
-IDD_FILENAME_MASK DIALOGEX 0, 0, 187, 53
+IDD_FILENAME_MASK DIALOGEX 0, 0, 250, 73
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Display file extensions only"
-FONT 8, "MS Shell Dlg", 0, 0, 0x0
+CAPTION "Filter Files by Extension"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    LTEXT           "File Extension:",IDC_STATIC,11,12,50,8
-    EDITTEXT        IDC_MASK,66,10,110,14,ES_AUTOHSCROLL
-    DEFPUSHBUTTON   "OK",IDOK,66,32,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,126,32,50,14
+    LTEXT           "&Extensions (for example *.cpp;*.h):",IDC_STATIC,10,10,230,8
+    EDITTEXT        IDC_MASK,10,21,230,14,ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "OK",IDOK,126,47,54,16
+    PUSHBUTTON      "Cancel",IDCANCEL,186,47,54,16
 END
 
-IDD_ROOTFOLDER DIALOGEX 0, 0, 293, 51
+IDD_ROOTFOLDER DIALOGEX 0, 0, 320, 73
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Please enter the display folder"
-FONT 8, "MS Shell Dlg", 0, 0, 0x0
+CAPTION "Bookmark Path"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    LTEXT           "Path:",IDC_STATIC,13,13,25,8
-    EDITTEXT        IDC_FOLDER,42,11,236,14,ES_AUTOHSCROLL
-    DEFPUSHBUTTON   "OK",IDOK,172,32,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,229,32,50,14
+    LTEXT           "&Path:",IDC_STATIC,10,10,300,8
+    EDITTEXT        IDC_FOLDER,10,21,300,14,ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "OK",IDOK,196,47,54,16
+    PUSHBUTTON      "Cancel",IDCANCEL,256,47,54,16
 END
 
-IDD_SELECTEDPATH DIALOGEX 0, 0, 375, 61
+IDD_SELECTEDPATH DIALOGEX 0, 0, 320, 89
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Please enter the path to go"
-FONT 8, "MS Shell Dlg", 0, 0, 0x0
+CAPTION "Go to Path"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    LTEXT           "Path:",IDC_STATIC,15,15,20,8
-    CONTROL         "Expand All Child Paths",IDC_EXPANDED,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,15,40,111,10
-    DEFPUSHBUTTON   "GO",IDOK,251,36,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,307,36,50,14
-    COMBOBOX        IDC_COMBO_GOTO_PATH,43,12,313,30,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "&Path:",IDC_STATIC,10,10,300,8
+    COMBOBOX        IDC_COMBO_GOTO_PATH,10,21,300,120,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "&Expand all subfolders",IDC_EXPANDED,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,43,300,10
+    DEFPUSHBUTTON   "Go",IDOK,196,63,54,16
+    PUSHBUTTON      "Cancel",IDCANCEL,256,63,54,16
 END
 
-ID_DIALOG_BUILD_PANE DIALOGEX 0, 0, 309, 176
-STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
-BEGIN
-END
-
-ID_DIALOG_MESSAGE_PANE DIALOGEX 0, 0, 309, 176
-STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
-BEGIN
-END
-
-IDD_EDIT_WITH_X DIALOGEX 0, 0, 205, 55
+IDD_EDIT_WITH_X DIALOGEX 0, 0, 250, 73
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Please enter word to process..."
-FONT 8, "MS Shell Dlg", 0, 0, 0x0
+CAPTION "Enter a Value"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    LTEXT           "Value:",IDC_STATIC,15,11,25,8
-    EDITTEXT        IDC_X_INPUT,46,8,144,14,ES_AUTOHSCROLL
-    DEFPUSHBUTTON   "OK",IDOK,80,30,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,140,30,50,14
+    LTEXT           "&Value:",IDC_STATIC,10,10,230,8
+    EDITTEXT        IDC_X_INPUT,10,21,230,14,ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "OK",IDOK,126,47,54,16
+    PUSHBUTTON      "Cancel",IDCANCEL,186,47,54,16
 END
 
-IDD_REMOVE_FILE_WITH_EXTENSION DIALOGEX 0, 0, 293, 74
+IDD_USER_EXTENSIONS DIALOGEX 0, 0, 440, 290
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Remove File By Extension..."
-FONT 8, "MS Shell Dlg", 0, 0, 0x0
+CAPTION "Manage Extensions"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    LTEXT           "Folder:",IDC_STATIC,26,13,22,8
-    EDITTEXT        IDC_PATH,56,11,229,14,ES_AUTOHSCROLL
-    DEFPUSHBUTTON   "OK",IDOK,175,54,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,235,54,50,14
-    LTEXT           "Extension:",IDC_STATIC,13,36,34,8
-    EDITTEXT        IDC_EXTENSION_INPUT,56,34,229,14,ES_AUTOHSCROLL
+    CONTROL         "",IDC_EXT_LIST,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,10,10,340,110
+    PUSHBUTTON      "&Add",IDC_EXT_ADD,358,10,72,16
+    PUSHBUTTON      "&Duplicate",IDC_EXT_DUPLICATE,358,30,72,16
+    PUSHBUTTON      "&Remove",IDC_EXT_REMOVE,358,50,72,16
+    PUSHBUTTON      "Move &Up",IDC_EXT_UP,358,78,72,16
+    PUSHBUTTON      "Move Do&wn",IDC_EXT_DOWN,358,98,72,16
+    LTEXT           "&Name:",IDC_EXT_NAME_LABEL,10,133,60,8
+    EDITTEXT        IDC_EXT_NAME,74,131,356,14,ES_AUTOHSCROLL
+    LTEXT           "&Command:",IDC_EXT_COMMAND_LABEL,10,153,60,8
+    EDITTEXT        IDC_EXT_COMMAND,74,151,232,14,ES_AUTOHSCROLL
+    PUSHBUTTON      "&Browse...",IDC_EXT_BROWSE,310,150,58,16
+    PUSHBUTTON      "&Variables...",IDC_EXT_VARIABLES,372,150,58,16
+    LTEXT           "&Start in:",IDC_EXT_FOLDER_LABEL,10,173,60,8
+    EDITTEXT        IDC_EXT_FOLDER,74,171,356,14,ES_AUTOHSCROLL
+    CONTROL         "&Keep the console window open after the command ends",IDC_EXT_KEEP_CONSOLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,74,192,356,10
+    CONTROL         "Save the active &file before running",IDC_EXT_SAVE_FIRST,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,74,206,356,10
+    LTEXT           "Runs as:",IDC_EXT_PREVIEW_LABEL,10,226,60,8
+    EDITTEXT        IDC_EXT_PREVIEW,74,224,356,14,ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON      "&Test Run",IDC_EXT_TEST,10,264,64,16
+    DEFPUSHBUTTON   "Save",IDOK,314,264,56,16
+    PUSHBUTTON      "Cancel",IDCANCEL,374,264,56,16
 END
 
-IDD_BOOKMARK_PATH_DLG DIALOGEX 0, 0, 595, 224
+IDD_BOOKMARK_PATH_DLG DIALOGEX 0, 0, 520, 250
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Path Bookmarks Table"
-FONT 8, "MS Shell Dlg", 0, 0, 0x0
+CAPTION "Path Bookmarks"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "Add To Explorer Window",ID_BOOKMARK_TO_EXPLORER,487,84,96,14
-    PUSHBUTTON      "Cancel",IDCANCEL,487,197,96,14
-    CONTROL         "",IDC_LIST_BOOKMARK_PATH,"SysListView32",LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | WS_BORDER | WS_TABSTOP,8,7,468,209,WS_EX_CLIENTEDGE | WS_EX_STATICEDGE
-    DEFPUSHBUTTON   "Add New Bookmark",ID_ADD_BOOKBARK_PATH,487,9,96,14
-    PUSHBUTTON      "Remove Path",ID_REMOVE_BOOKBARK_PATH,487,159,96,14
-    DEFPUSHBUTTON   "Open Path",ID_BOOKMARK_OPEN,487,28,96,14
-    DEFPUSHBUTTON   "Copy Full Path",ID_BOOKMARK_COPY_PATH,487,103,96,14
-    DEFPUSHBUTTON   "Open CMD",ID_BOOKMARK_OPEN_CMD,487,140,96,14
-    DEFPUSHBUTTON   "Reveal In Explorer",ID_BOOKMARK_REVEAL_IN_EXPLORER,487,65,96,14
-    PUSHBUTTON      "Remove All",ID_BOOKMARK_CLEAR_ALL,487,178,96,14
-    DEFPUSHBUTTON   "Open Container Folder",ID_BOOKMARK_OPEN_CONTAINER,487,47,96,14
-    DEFPUSHBUTTON   "Copy To Clipboard",ID_BOOKMARK_COPY_CLIPBOARD,487,122,96,14
+    CONTROL         "",IDC_LIST_BOOKMARK_PATH,"SysListView32",LVS_REPORT | LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP,10,10,382,230
+    DEFPUSHBUTTON   "&Open",ID_BOOKMARK_OPEN,400,10,110,16
+    PUSHBUTTON      "Open Containing &Folder",ID_BOOKMARK_OPEN_CONTAINER,400,30,110,16
+    PUSHBUTTON      "&Reveal in Explorer",ID_BOOKMARK_REVEAL_IN_EXPLORER,400,50,110,16
+    PUSHBUTTON      "Open Command &Prompt",ID_BOOKMARK_OPEN_CMD,400,70,110,16
+    PUSHBUTTON      "Show in File &Explorer Pane",ID_BOOKMARK_TO_EXPLORER,400,90,110,16
+    PUSHBUTTON      "&Copy Path",ID_BOOKMARK_COPY_PATH,400,116,110,16
+    PUSHBUTTON      "Copy F&ile",ID_BOOKMARK_COPY_CLIPBOARD,400,136,110,16
+    PUSHBUTTON      "&Add...",ID_ADD_BOOKBARK_PATH,400,162,110,16
+    PUSHBUTTON      "Re&move",ID_REMOVE_BOOKBARK_PATH,400,182,110,16
+    PUSHBUTTON      "Remove A&ll...",ID_BOOKMARK_CLEAR_ALL,400,202,110,16
+    PUSHBUTTON      "Close",IDCANCEL,400,224,110,16
 END
 
-IDD_EDIT_REMOVE_FROM_X_TO_Y DIALOGEX 0, 0, 215, 110
+IDD_EDIT_REMOVE_FROM_X_TO_Y DIALOGEX 0, 0, 250, 122
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Remove From Position X To Y In Line"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+CAPTION "Delete Position Range in Lines"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,87,89,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,145,89,50,14
-    LTEXT           "From X:",IDC_STATIC,23,18,26,8
-    LTEXT           "To Y:",IDC_STATIC,24,43,18,8
-    EDITTEXT        IDC_EDIT_REMOVE_FROM_X,64,15,129,14,ES_AUTOHSCROLL | ES_NUMBER
-    EDITTEXT        IDC_EDIT_REMOVE_TO_Y,64,40,129,14,ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "Remove From Line End",IDC_CHECK_REMOVE_FROM_END_LINE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,24,69,132,10
+    LTEXT           "&From position:",IDC_STATIC_REMOVE_FROM_X,10,10,230,8
+    EDITTEXT        IDC_EDIT_REMOVE_FROM_X,10,21,230,14,ES_AUTOHSCROLL | ES_NUMBER
+    LTEXT           "&To position:",IDC_STATIC_REMOVE_TO_Y,10,43,230,8
+    EDITTEXT        IDC_EDIT_REMOVE_TO_Y,10,54,230,14,ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "&Count from the end of the line",IDC_CHECK_REMOVE_FROM_END_LINE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,76,230,10
+    DEFPUSHBUTTON   "OK",IDOK,126,96,54,16
+    PUSHBUTTON      "Cancel",IDCANCEL,186,96,54,16
 END
 
-IDD_DIALOG_REMOVE_AFTER_BEFORE_WORD DIALOGEX 0, 0, 217, 60
+IDD_DIALOG_REMOVE_AFTER_BEFORE_WORD DIALOGEX 0, 0, 250, 73
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Remove After Word In Line"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+CAPTION "Delete After Word in Lines"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,92,39,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,150,39,50,14
-    CTEXT           "After Word:",IDC_STATIC_TARGET_WORD,10,18,59,8
-    EDITTEXT        IDC_EDIT_TARGET_WORD,74,15,124,14,ES_AUTOHSCROLL
+    LTEXT           "&Word:",IDC_STATIC_TARGET_WORD,10,10,230,8
+    EDITTEXT        IDC_EDIT_TARGET_WORD,10,21,230,14,ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "OK",IDOK,126,47,54,16
+    PUSHBUTTON      "Cancel",IDCANCEL,186,47,54,16
 END
 
-IDD_EDIT_INSERT_AT_POSITION_X DIALOGEX 0, 0, 215, 110
+IDD_EDIT_INSERT_AT_POSITION_X DIALOGEX 0, 0, 250, 122
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Insert At Position In Line"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+CAPTION "Insert at Position in Lines"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,87,89,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,145,89,50,14
-    LTEXT           "Position:",IDC_STATIC,16,18,34,8
-    LTEXT           "Insert What:",IDC_STATIC,16,43,42,8
-    EDITTEXT        IDC_EDIT_INSERT_POSITION_X,64,15,129,14,ES_AUTOHSCROLL | ES_NUMBER
-    EDITTEXT        IDC_EDIT_INSERT_WHAT,64,40,129,14,ES_AUTOHSCROLL
-    CONTROL         "Insert From Line End",IDC_CHECK_INSERT_FROM_END_LINE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,24,69,132,10
+    LTEXT           "&Position (0 is the start of the line):",IDC_STATIC,10,10,230,8
+    EDITTEXT        IDC_EDIT_INSERT_POSITION_X,10,21,230,14,ES_AUTOHSCROLL | ES_NUMBER
+    LTEXT           "&Text to insert:",IDC_STATIC,10,43,230,8
+    EDITTEXT        IDC_EDIT_INSERT_WHAT,10,54,230,14,ES_AUTOHSCROLL
+    CONTROL         "&Count from the end of the line",IDC_CHECK_INSERT_FROM_END_LINE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,76,230,10
+    DEFPUSHBUTTON   "OK",IDOK,126,96,54,16
+    PUSHBUTTON      "Cancel",IDCANCEL,186,96,54,16
 END
 
-IDD_EDIT_INSERT_AFTER_WORD_IN_LINE DIALOGEX 0, 0, 215, 86
+IDD_EDIT_INSERT_AFTER_WORD_IN_LINE DIALOGEX 0, 0, 250, 106
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Insert After Word In Line"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+CAPTION "Insert After Word in Lines"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,88,65,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,146,65,50,14
-    LTEXT           "After Word:",IDC_STATIC_TARGET_WORD,16,18,45,8
-    LTEXT           "Insert What:",IDC_STATIC,16,43,46,8
-    EDITTEXT        IDC_EDIT_INSERT_AFTER_WORD,66,15,129,14,ES_AUTOHSCROLL
-    EDITTEXT        IDC_EDIT_INSERT_WHAT,66,40,129,14,ES_AUTOHSCROLL
+    LTEXT           "&Word:",IDC_STATIC_TARGET_WORD,10,10,230,8
+    EDITTEXT        IDC_EDIT_INSERT_AFTER_WORD,10,21,230,14,ES_AUTOHSCROLL
+    LTEXT           "&Text to insert:",IDC_STATIC,10,43,230,8
+    EDITTEXT        IDC_EDIT_INSERT_WHAT,10,54,230,14,ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "OK",IDOK,126,80,54,16
+    PUSHBUTTON      "Cancel",IDCANCEL,186,80,54,16
 END
 
-IDD_DIALOG_PROJECT_TEMPLATE DIALOGEX 0, 0, 401, 119
+IDD_DIALOG_SEARCH_FILE DIALOGEX 0, 0, 340, 308
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Programming File Template Creator"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+CAPTION "Search Files and Folders"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "Create",IDOK,250,96,63,17
-    PUSHBUTTON      "Cancel",IDCANCEL,321,96,63,17
-    EDITTEXT        IDC_EDIT_PROJECT_TEMPLATE_LOCATION,57,76,327,12,ES_AUTOHSCROLL
-    LTEXT           "Location:",IDC_STATIC,20,79,30,8
-    COMBOBOX        IDC_COMBO_PROJECT_TEMPLATE_TYPE,57,30,327,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "Template:",IDC_STATIC,18,32,32,8
-    LTEXT           "File Name:",IDC_STATIC,16,55,34,8
-    EDITTEXT        IDC_EDIT_PROJECT_TEMPLATE_PROJECT_NAME,57,53,327,12,ES_AUTOHSCROLL
-    LTEXT           "Language:",IDC_STATIC,15,9,35,8
-    COMBOBOX        IDC_COMBO_PROJECT_TEMPLATE_LANGUAGE,57,7,327,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    GROUPBOX        "Search",IDC_STATIC,7,6,326,98
+    LTEXT           "&Folder:",IDC_STATIC,16,22,52,8
+    EDITTEXT        IDC_EDIT_SEARCH_ON_PATH,72,20,252,14,ES_AUTOHSCROLL
+    LTEXT           "&Name:",IDC_STATIC,16,42,52,8
+    EDITTEXT        IDC_EDIT_FILE_NAME,72,40,252,14,ES_AUTOHSCROLL
+    LTEXT           "F&ilter:",IDC_STATIC,16,62,52,8
+    EDITTEXT        IDC_EDIT_PATH_FILTER,72,60,252,14,ES_AUTOHSCROLL
+    CONTROL         "&List every path in the folder (ignore the name)",IDC_CHECK_SEARCH_WITHOUT_MATCH_NAME,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,84,200,10
+    PUSHBUTTON      "&Reveal Folder",IDC_BUTTON_REVEAL_SEARCH_FOLDER,256,81,68,16
+    GROUPBOX        "Options",IDC_STATIC,7,110,326,98
+    CONTROL         "Match &case",IDC_CHECK_SERACH_FILE_MATCH_CASE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,126,90,10
+    CONTROL         "Files onl&y",IDC_CHECK_SERACH_FILE_ONLY,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,116,126,96,10
+    CONTROL         "Include &subfolders",IDC_CHECK_SERACH_IN_SUBDIRECTORY,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,222,126,102,10
+    CONTROL         "Si&ze (MB) between:",IDC_CHECK_SERACH_FILE_SIZE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,146,96,10
+    EDITTEXT        IDC_EDIT_MIN_FILE_SIZE,116,144,100,14,ES_AUTOHSCROLL
+    EDITTEXT        IDC_EDIT_MAX_FILE_SIZE,224,144,100,14,ES_AUTOHSCROLL
+    CONTROL         "Cr&eated between:",IDC_CHECK_DATE_CREATED_BETWEEN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,166,96,10
+    CONTROL         "",IDC_DATETIMEPICKER_START_CREATED,"SysDateTimePick32",DTS_RIGHTALIGN | WS_TABSTOP,116,164,100,14
+    CONTROL         "",IDC_DATETIMEPICKER_END_CREATED,"SysDateTimePick32",DTS_RIGHTALIGN | WS_TABSTOP,224,164,100,14
+    CONTROL         "&Modified between:",IDC_CHECK_DATE_MODIFIED_BETWEEN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,186,96,10
+    CONTROL         "",IDC_DATETIMEPICKER_START,"SysDateTimePick32",DTS_RIGHTALIGN | WS_TABSTOP,116,184,100,14
+    CONTROL         "",IDC_DATETIMEPICKER_END,"SysDateTimePick32",DTS_RIGHTALIGN | WS_TABSTOP,224,184,100,14
+    GROUPBOX        "Results",IDC_STATIC,7,214,326,58
+    CONTROL         "Show in the &Path Result window",IDC_CHECK_ADD_TO_SEARCH_FILE_RESULT_WINDOW,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,16,230,150,10
+    CONTROL         "Open in a ne&w editor",IDC_CHECK_ADD_TO_EDITOR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,176,230,148,10
+    CONTROL         "Replace the curren&t results",IDC_RADIO_SEARCH_RESULT_REPLACE,
+                    "Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,16,250,150,10
+    CONTROL         "&Append to the current results",IDC_RADIO_SEARCH_RESULT_APPEND,
+                    "Button",BS_AUTORADIOBUTTON,176,250,148,10
+    DEFPUSHBUTTON   "Ne&xt Match",IDC_BUTTON_SEARCH_PATH_NEXT_MATCH,126,282,64,16,WS_GROUP
+    PUSHBUTTON      "Searc&h All",IDOK,196,282,64,16
+    PUSHBUTTON      "Cancel",IDCANCEL,266,282,64,16
 END
 
-IDD_DIALOG_SEARCH_FILE DIALOGEX 0, 0, 369, 327
+IDD_PDF_PASSWORD DIALOGEX 0, 0, 260, 96
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Password"
+FONT 9, "Segoe UI", 400, 0, 0x0
+BEGIN
+    LTEXT           "",IDC_PDF_PASSWORD_LABEL,10,8,240,28
+    EDITTEXT        IDC_PDF_PASSWORD_EDIT,10,42,240,14,ES_PASSWORD | ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "Open",IDOK,146,70,50,16
+    PUSHBUTTON      "Cancel",IDCANCEL,200,70,50,16
+END
+
+IDD_IMAGE_SAVE_OPTIONS DIALOGEX 0, 0, 250, 100
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Save Options"
+FONT 9, "Segoe UI", 400, 0, 0x0
+BEGIN
+    LTEXT           "",IDC_IMAGE_SAVE_NOTE,10,8,230,10
+    CONTROL         "",IDC_IMAGE_QUALITY_SLIDER,"msctls_trackbar32",TBS_AUTOTICKS | TBS_BOTH | WS_TABSTOP,8,22,204,20
+    LTEXT           "90",IDC_IMAGE_QUALITY_VALUE,216,27,26,10
+    CONTROL         "Keep camera information (EXIF, GPS)",IDC_IMAGE_KEEP_METADATA,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,50,230,10
+    DEFPUSHBUTTON   "Save",IDOK,136,76,50,16
+    PUSHBUTTON      "Cancel",IDCANCEL,190,76,50,16
+END
+
+IDD_IMAGE_RESIZE DIALOGEX 0, 0, 270, 172
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Resize Image"
+FONT 9, "Segoe UI", 400, 0, 0x0
+BEGIN
+    LTEXT           "",IDC_IMAGE_RESIZE_ORIGINAL,10,8,250,10
+    CONTROL         "By pixels",IDC_IMAGE_RESIZE_PIXELS,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,10,26,100,10
+    CONTROL         "By percentage",IDC_IMAGE_RESIZE_PERCENT,"Button",BS_AUTORADIOBUTTON,120,26,100,10
+    RTEXT           "Width:",IDC_STATIC,10,46,50,8
+    EDITTEXT        IDC_IMAGE_RESIZE_WIDTH,64,44,60,13,ES_NUMBER | ES_AUTOHSCROLL | WS_GROUP
+    RTEXT           "Height:",IDC_STATIC,130,46,40,8
+    EDITTEXT        IDC_IMAGE_RESIZE_HEIGHT,174,44,60,13,ES_NUMBER | ES_AUTOHSCROLL
+    CONTROL         "Keep aspect ratio",IDC_IMAGE_RESIZE_KEEP_RATIO,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,64,62,150,10
+    RTEXT           "Percentage:",IDC_STATIC,10,82,50,8
+    COMBOBOX        IDC_IMAGE_RESIZE_PERCENT_COMBO,64,80,60,100,CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "%",IDC_STATIC,128,82,10,8
+    RTEXT           "Resampling:",IDC_STATIC,10,102,50,8
+    COMBOBOX        IDC_IMAGE_RESIZE_QUALITY,64,100,150,100,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "",IDC_IMAGE_RESIZE_RESULT,10,124,250,18
+    DEFPUSHBUTTON   "Resize",IDOK,156,150,50,15
+    PUSHBUTTON      "Cancel",IDCANCEL,210,150,50,15
+END
+
+IDD_IMAGE_INPUT DIALOGEX 0, 0, 260, 72
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Image"
+FONT 9, "Segoe UI", 400, 0, 0x0
+BEGIN
+    LTEXT           "",IDC_IMAGE_INPUT_LABEL,10,8,240,10
+    EDITTEXT        IDC_IMAGE_INPUT_EDIT,10,22,240,14,ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "OK",IDOK,146,48,50,16
+    PUSHBUTTON      "Cancel",IDCANCEL,200,48,50,16
+END
+
+IDD_CODEPAGEMFC_DIALOG DIALOGEX 0, 0, 300, 260
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION " Search/Navigate Path"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+CAPTION "Open File with Encoding"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "Search All",IDOK,147,301,75,21
-    PUSHBUTTON      "Cancel",IDCANCEL,243,301,75,21
-    LTEXT           "Search Folder:",IDC_STATIC,10,22,56,8,0,WS_EX_RIGHT
-    EDITTEXT        IDC_EDIT_SEARCH_ON_PATH,73,20,277,14,ES_AUTOHSCROLL
-    LTEXT           "Search Name:",IDC_STATIC,10,47,56,8,0,WS_EX_RIGHT
-    EDITTEXT        IDC_EDIT_FILE_NAME,73,45,277,14,ES_AUTOHSCROLL
-    CONTROL         "Match Case",IDC_CHECK_SERACH_FILE_MATCH_CASE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,22,136,81,10
-    CONTROL         "Search File Only",IDC_CHECK_SERACH_FILE_ONLY,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,139,135,81,10
-    CONTROL         "Add Result To New Editor",IDC_CHECK_ADD_TO_EDITOR,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,209,255,128,10
-    DEFPUSHBUTTON   "Next Match",IDC_BUTTON_SEARCH_PATH_NEXT_MATCH,51,301,75,21
-    GROUPBOX        "Search Definition:",IDC_STATIC,0,5,369,102
-    GROUPBOX        "Search Options:",IDC_STATIC,0,115,369,114
-    GROUPBOX        "Search Result:",IDC_STATIC,0,236,369,60
-    CONTROL         "Add Result To Path Result Window",IDC_CHECK_ADD_TO_SEARCH_FILE_RESULT_WINDOW,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,48,255,138,10
-    CONTROL         "Replace Current Result",IDC_RADIO_SEARCH_RESULT_REPLACE,
-                    "Button",BS_AUTORADIOBUTTON | WS_GROUP,48,276,130,10
-    CONTROL         "Append To Current Result",IDC_RADIO_SEARCH_RESULT_APPEND,
-                    "Button",BS_AUTORADIOBUTTON,209,276,128,10
-    CONTROL         "Search In Subdirectory",IDC_CHECK_SERACH_IN_SUBDIRECTORY,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,253,135,87,10
-    CONTROL         "Size file between (Byte):",IDC_CHECK_SERACH_FILE_SIZE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,22,157,96,10
-    EDITTEXT        IDC_EDIT_MIN_FILE_SIZE,139,155,94,15,ES_AUTOHSCROLL | ES_NUMBER
-    EDITTEXT        IDC_EDIT_MAX_FILE_SIZE,253,154,94,15,ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "Date modified between:",IDC_CHECK_DATE_MODIFIED_BETWEEN,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,22,202,87,10
-    CONTROL         "",IDC_DATETIMEPICKER_START,"SysDateTimePick32",DTS_RIGHTALIGN | WS_TABSTOP,139,200,94,15
-    CONTROL         "",IDC_DATETIMEPICKER_END,"SysDateTimePick32",DTS_RIGHTALIGN | WS_TABSTOP,253,199,94,15
-    CONTROL         "Date created between:",IDC_CHECK_DATE_CREATED_BETWEEN,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,22,179,91,10
-    CONTROL         "",IDC_DATETIMEPICKER_START_CREATED,"SysDateTimePick32",DTS_RIGHTALIGN | WS_TABSTOP,139,177,94,15
-    CONTROL         "",IDC_DATETIMEPICKER_END_CREATED,"SysDateTimePick32",DTS_RIGHTALIGN | WS_TABSTOP,253,176,94,15
-    CONTROL         "Search Without Name (List all paths at search folder)",IDC_CHECK_SEARCH_WITHOUT_MATCH_NAME,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,22,92,200,10
-    LTEXT           "Search Filter:",IDC_STATIC,10,70,56,8,0,WS_EX_RIGHT
-    EDITTEXT        IDC_EDIT_PATH_FILTER,73,69,277,14,ES_AUTOHSCROLL
-    PUSHBUTTON      "Reveal Search Folder",IDC_BUTTON_REVEAL_SEARCH_FOLDER,272,88,78,14
-END
-
-IDD_CODEPAGEMFC_DIALOG DIALOGEX 0, 0, 343, 335
-STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
-EXSTYLE WS_EX_APPWINDOW
-CAPTION "VinaText System Code Page"
-FONT 9, "MS Shell Dlg", 0, 0, 0x1
-BEGIN
-    LTEXT           "Supported Code Pages (Use for Reopen/Save)",IDC_STATIC,12,6,251,8
-    CONTROL         "List1",IDC_INSTALLED,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,13,16,314,290
-    DEFPUSHBUTTON   "Reopen File",IDOK,203,312,57,17
-    DEFPUSHBUTTON   "Cancel",IDCANCEL,266,312,57,17
+    LTEXT           "&Code page:",IDC_STATIC,10,10,280,8
+    CONTROL         "",IDC_INSTALLED,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,10,21,280,203
+    DEFPUSHBUTTON   "Reopen",IDOK,176,234,54,16
+    PUSHBUTTON      "Cancel",IDCANCEL,236,234,54,16
 END
 
 IDD_SEARCH_RESULT_DLG DIALOGEX 0, 0, 234, 115
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_LIST_SEARCH_RESULT,"SysListView32",LVS_REPORT | LVS_SHOWSELALWAYS | LVS_OWNERDATA | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,0,22,233,93
 END
 
-IDD_EDIT_INSERT_BETWEEN_LINES DIALOGEX 0, 0, 233, 97
+IDD_EDIT_INSERT_BETWEEN_LINES DIALOGEX 0, 0, 250, 105
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Insert Word Between Lines"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+CAPTION "Insert Text Between Lines"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    PUSHBUTTON      "Cancel",IDCANCEL,165,76,50,14
-    LTEXT           "Insert What:",IDC_STATIC,15,17,42,8
-    EDITTEXT        IDC_EDIT_INSERT_WHAT,63,14,153,14,ES_AUTOHSCROLL
-    CONTROL         "Insert At Top Also",IDC_CHECK_INSERT_MOST_TOP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,17,40,132,10
-    DEFPUSHBUTTON   "OK",IDOK,107,76,50,14
-    CONTROL         "Insert At Bottom Also",IDC_CHECK_INSERT_MOST_BOTTOM,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,17,58,132,10
+    LTEXT           "&Text to insert:",IDC_STATIC,10,10,230,8
+    EDITTEXT        IDC_EDIT_INSERT_WHAT,10,21,230,14,ES_AUTOHSCROLL
+    CONTROL         "Also insert before the &first line",IDC_CHECK_INSERT_MOST_TOP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,43,230,10
+    CONTROL         "Also insert after the &last line",IDC_CHECK_INSERT_MOST_BOTTOM,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,59,230,10
+    DEFPUSHBUTTON   "OK",IDOK,126,79,54,16
+    PUSHBUTTON      "Cancel",IDCANCEL,186,79,54,16
 END
 
-IDD_DIALOG_GAMMA DIALOGEX 0, 0, 129, 50
-STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Change Image Gamma"
-FONT 8, "MS Sans Serif", 0, 0, 0x1
+IDD_THEME_MANAGER DIALOGEX 0, 0, 520, 336
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX
+CAPTION "Themes"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,71,7,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,71,24,50,14
-    EDITTEXT        IDC_EDIT_GAMMA,7,20,50,12,ES_AUTOHSCROLL
-    LTEXT           "Gamma Factor",IDC_STATIC,7,7,60,10
+    LTEXT           "&Themes:",IDC_STATIC,10,10,150,8
+    CONTROL         "",IDC_THEME_LIST,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,10,21,150,246
+    PUSHBUTTON      "&Duplicate",IDC_THEME_DUPLICATE,10,273,72,16
+    PUSHBUTTON      "De&lete",IDC_THEME_DELETE,88,273,72,16
+    PUSHBUTTON      "&Import...",IDC_THEME_IMPORT,10,293,72,16
+    PUSHBUTTON      "E&xport...",IDC_THEME_EXPORT,88,293,72,16
+    CONTROL         "",IDC_THEME_PREVIEW,"Static",SS_OWNERDRAW,170,10,340,110
+    LTEXT           "&Name:",IDC_STATIC,170,129,38,8
+    EDITTEXT        IDC_THEME_NAME,210,126,300,14,ES_AUTOHSCROLL
+    LTEXT           "&Colors:",IDC_STATIC,170,149,38,8
+    EDITTEXT        IDC_THEME_SEARCH,210,146,300,14,ES_AUTOHSCROLL
+    CONTROL         "",IDC_THEME_COLORS,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,170,164,340,96
+    LTEXT           "Valu&e:",IDC_THEME_HEX_LABEL,170,269,38,8
+    EDITTEXT        IDC_THEME_HEX,210,266,60,14,ES_AUTOHSCROLL
+    PUSHBUTTON      "&Set",IDC_THEME_SET,274,265,44,16
+    PUSHBUTTON      "Pic&k...",IDC_THEME_PICK,322,265,52,16
+    PUSHBUTTON      "&Reset",IDC_THEME_RESET,378,265,52,16
+    LTEXT           "",IDC_THEME_NOTE,170,285,340,24
+    CONTROL         "&Preview in VinaText while choosing",IDC_THEME_LIVE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,317,180,10
+    PUSHBUTTON      "&Use This Theme",IDC_THEME_USE,322,314,72,16
+    PUSHBUTTON      "Sa&ve",IDC_THEME_SAVE,398,314,54,16
+    PUSHBUTTON      "Close",IDCANCEL,456,314,54,16
 END
 
-IDD_DIALOG_MISSPELLED_REPLACE DIALOGEX 0, 0, 143, 137
+IDD_FILE_INFO DIALOGEX 0, 0, 360, 300
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX
+CAPTION "File Information"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    CONTROL         "",IDC_FILE_INFO_LIST,"SysListView32",LVS_REPORT | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,7,7,346,265
+    PUSHBUTTON      "&Copy All",IDC_FILE_INFO_COPY,7,279,56,14
+    PUSHBUTTON      "Show in &Folder",IDC_FILE_INFO_FOLDER,67,279,64,14
+    PUSHBUTTON      "&Properties",IDC_FILE_INFO_PROPERTIES,135,279,56,14
+    PUSHBUTTON      "C&hecksums",IDC_FILE_INFO_HASH,195,279,56,14
+    DEFPUSHBUTTON   "Close",IDCANCEL,303,279,50,14
+END
+
+IDD_DIALOG_MISSPELLED_REPLACE DIALOGEX 0, 0, 220, 170
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Misspelled Replace With..."
+CAPTION "Replace Misspelled Word"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "Replace",IDOK,19,117,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,73,117,50,14
-    LISTBOX         IDC_LIST_MISSPELLED_REPLACE,6,31,130,81,LBS_SORT | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "Target Word:",IDC_STATIC,6,15,46,8
-    EDITTEXT        IDC_EDIT_MISSPELLED_REPLACE,59,12,77,14,ES_AUTOHSCROLL | ES_READONLY
+    LTEXT           "&Misspelled word:",IDC_STATIC,8,10,60,8
+    EDITTEXT        IDC_EDIT_MISSPELLED_REPLACE,72,8,140,14,ES_AUTOHSCROLL | ES_READONLY
+    LTEXT           "&Suggestions:",IDC_STATIC,8,28,60,8
+    LISTBOX         IDC_LIST_MISSPELLED_REPLACE,8,40,204,82,LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Replace &with:",IDC_STATIC,8,130,60,8
+    EDITTEXT        IDC_EDIT_MISSPELLED_WITH,72,128,140,14,ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "&Replace",IDOK,108,150,50,14
+    PUSHBUTTON      "Cancel",IDCANCEL,162,150,50,14
 END
 
 IDD_DIALOG_QUICK_SEARCH_AND_REPLACE DIALOGEX 0, 0, 182, 86
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     CONTROL         "",IDC_TAB_QUICK_SEARCH,"SysTabControl32",0x0,0,0,180,87
     PUSHBUTTON      "X",IDCANCEL,163,0,17,12
@@ -1774,77 +1706,26 @@ END
 
 IDD_DIALOG_QUICK_REPLACE DIALOGEX 0, 0, 186, 79
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     COMBOBOX        ID_EDITOR_QUICK_REPLACE_SEARCH_COMBO,5,3,167,30,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
-    DEFPUSHBUTTON   "Replace",ID_EDITOR_QUICK_REPLACE_NEXT,66,53,47,19
-    PUSHBUTTON      "Replace All",ID_EDITOR_QUICK_REPLACE_ALL,119,53,47,19
+    PUSHBUTTON      "&Replace",ID_EDITOR_QUICK_REPLACE_NEXT,66,53,47,19
+    PUSHBUTTON      "Replace &All",ID_EDITOR_QUICK_REPLACE_ALL,119,53,47,19
     COMBOBOX        ID_EDITOR_QUICK_REPLACE_OPTION_COMBO,5,37,167,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     COMBOBOX        ID_EDITOR_QUICK_REPLACE_COMBO,5,20,167,30,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
-    DEFPUSHBUTTON   "S. Next",ID_EDITOR_QUICK_SEARCH_REPLACE_NEXT,14,53,47,19
+    DEFPUSHBUTTON   "Find &Next",ID_EDITOR_QUICK_SEARCH_REPLACE_NEXT,14,53,47,19
 END
 
 IDD_DLG_QUICK_SEARCH DIALOGEX 0, 0, 189, 82
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     COMBOBOX        ID_EDITOR_QUICK_SEARCH_COMBO,5,3,167,30,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
-    PUSHBUTTON      "S. Previous",ID_EDITOR_QUICK_SEARCH_PREVIOUS,67,53,47,19
-    DEFPUSHBUTTON   "S. Next",ID_EDITOR_QUICK_SEARCH_NEXT,15,53,47,19
-    PUSHBUTTON      "Search All",ID_EDITOR_QUICK_SEARCH_ALL,119,53,47,19
+    PUSHBUTTON      "&Previous",ID_EDITOR_QUICK_SEARCH_PREVIOUS,67,53,47,19
+    DEFPUSHBUTTON   "&Next",ID_EDITOR_QUICK_SEARCH_NEXT,15,53,47,19
+    PUSHBUTTON      "Find &All",ID_EDITOR_QUICK_SEARCH_ALL,119,53,47,19
     COMBOBOX        ID_EDITOR_QUICK_SEARCH_OPTION_COMBO,5,20,167,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     COMBOBOX        ID_EDITOR_QUICK_SEARCH_RESULT_COMBO,5,37,167,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-END
-
-IDD_OPEN_FILE_WITH_PASSWORD_DIALOG DIALOGEX 0, 0, 315, 59
-STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-EXSTYLE WS_EX_APPWINDOW
-CAPTION "Unlock File With Password..."
-FONT 8, "MS Shell Dlg", 0, 0, 0x1
-BEGIN
-    DEFPUSHBUTTON   "Cancel",IDCANCEL,251,35,50,16
-    LTEXT           "Password:",IDC_STATIC,15,14,39,8
-    EDITTEXT        IDC_EDIT_KEY,58,12,243,14,ES_PASSWORD | ES_AUTOHSCROLL
-    PUSHBUTTON      "Unlock",IDOK,193,35,50,16
-    CONTROL         "Show Password",IDC_CHECK_SHOW_PASSWORD,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,58,38,66,10
-END
-
-IDD_SAVE_FILE_WITH_PASSWORD_DIALOG DIALOGEX 0, 0, 315, 59
-STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-EXSTYLE WS_EX_APPWINDOW
-CAPTION "Lock File With Password..."
-FONT 8, "MS Shell Dlg", 0, 0, 0x1
-BEGIN
-    DEFPUSHBUTTON   "Cancel",IDCANCEL,251,35,50,16
-    LTEXT           "Password:",IDC_STATIC,15,14,39,8
-    EDITTEXT        IDC_EDIT_KEY,58,12,243,14,ES_PASSWORD | ES_AUTOHSCROLL
-    PUSHBUTTON      "Lock",IDOK,193,35,50,16
-    CONTROL         "Show Password",IDC_CHECK_SHOW_PASSWORD,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,58,38,66,10
-END
-
-IDD_DIALOG_APP_SETTINGS DIALOGEX 0, 0, 573, 365
-STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "VinaText Preference"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
-BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,253,342,58,18
-    PUSHBUTTON      "Cancel",IDCANCEL,323,342,58,18
-    DEFPUSHBUTTON   "Apply",IDC_APPLY,181,342,58,18
-    CONTROL         "",IDC_TAB_DIALOG_SETTINGS,"SysTabControl32",WS_BORDER,7,5,555,332,WS_EX_DLGMODALFRAME | WS_EX_CLIENTEDGE
-    PUSHBUTTON      "Reset",IDC_BUTTON_RESET_SETTINGS,512,344,50,14
-END
-
-IDD_CREATE_NEW_MULTIPLE DIALOGEX 0, 0, 293, 51
-STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Create Paths From Data File [full_path, path_type]"
-FONT 8, "MS Shell Dlg", 0, 0, 0x0
-BEGIN
-    LTEXT           "Data Path:",IDC_STATIC,13,13,38,8
-    EDITTEXT        IDC_FILE_DATA_PATH,55,11,223,14,ES_AUTOHSCROLL
-    DEFPUSHBUTTON   "Create",IDOK,172,32,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,229,32,50,14
-    CONTROL         "Overwrite File If Existed",IDC_CHECK_OVERWRITE_FILE_EXIST,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,13,34,93,10
 END
 
 IDD_OPTIONSPAGE1 DIALOG 0, 0, 235, 182
@@ -1889,227 +1770,73 @@ FONT 8, "MS Sans Serif"
 BEGIN
 END
 
-IDD_DIALOG_GOTO_LINE DIALOGEX 0, 0, 169, 62
+IDD_SETTINGS_CENTER DIALOGEX 0, 0, 560, 400
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_CLIPCHILDREN
+CAPTION "Settings Center"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+END
+
+IDD_COMPARE_FILES DIALOGEX 0, 0, 380, 214
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+CAPTION "Compare Files"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    LTEXT           "&Original (left):",IDC_COMPARE_LABEL_ORIGINAL,10,10,296,8
+    COMBOBOX        IDC_COMPARE_ORIGINAL,10,21,296,140,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "&Browse...",IDC_COMPARE_ORIGINAL_BROWSE,312,20,58,15
+    LTEXT           "&Modified (right):",IDC_COMPARE_LABEL_MODIFIED,10,42,296,8
+    COMBOBOX        IDC_COMPARE_MODIFIED,10,53,296,140,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "B&rowse...",IDC_COMPARE_MODIFIED_BROWSE,312,52,58,15
+    PUSHBUTTON      "&Swap",IDC_COMPARE_SWAP,312,72,58,15
+    GROUPBOX        "Ignore",IDC_COMPARE_OPTIONS_GROUP,10,92,360,62
+    CONTROL         "&Leading whitespace",IDC_COMPARE_IGNORE_LEADING,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,105,110,10
+    CONTROL         "&Trailing whitespace",IDC_COMPARE_IGNORE_TRAILING,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,119,110,10
+    CONTROL         "&Whitespace changes",IDC_COMPARE_IGNORE_WS_CHANGES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,133,110,10
+    CONTROL         "&All whitespace",IDC_COMPARE_IGNORE_ALL_WS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,134,105,110,10
+    CONTROL         "Bla&nk lines",IDC_COMPARE_IGNORE_BLANK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,134,119,110,10
+    CONTROL         "&Case",IDC_COMPARE_IGNORE_CASE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,134,133,110,10
+    CONTROL         "Line &endings",IDC_COMPARE_IGNORE_EOL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,250,105,110,10
+    LTEXT           "Choose a file, or an open document to compare its current text (unsaved changes included). Nothing is changed or saved.",IDC_COMPARE_HINT,10,160,360,18
+    LTEXT           "",IDC_COMPARE_ERROR,10,179,360,10
+    DEFPUSHBUTTON   "Com&pare",IDOK,256,192,54,16
+    PUSHBUTTON      "Cancel",IDCANCEL,316,192,54,16
+END
+
+IDD_SEARCH_PROGRESS DIALOGEX 0, 0, 300, 90
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Goto Line"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+CAPTION "Search All"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "GO",IDOK,32,41,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,86,41,50,14
-    EDITTEXT        IDC_EDIT_GOTO_LINE_NUMBER,7,21,155,14,ES_AUTOHSCROLL | ES_NUMBER
-    LTEXT           "Line Number:",IDC_STATIC_GOTO_LINE,7,8,155,8
+    LTEXT           "",IDC_SEARCH_PROGRESS_HEADING,10,10,280,10,SS_NOPREFIX | SS_ENDELLIPSIS
+    LTEXT           "",IDC_SEARCH_PROGRESS_BAR,10,27,280,5
+    LTEXT           "",IDC_SEARCH_PROGRESS_PATH,10,39,280,9,SS_NOPREFIX | SS_PATHELLIPSIS
+    LTEXT           "",IDC_SEARCH_PROGRESS_STATUS,10,51,210,9,SS_NOPREFIX
+    PUSHBUTTON      "Stop",IDCANCEL,236,66,54,16
 END
 
-IDD_DIALOG_SETTING_GENERAL DIALOGEX 0, 0, 551, 426
-STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
-BEGIN
-    COMBOBOX        ID_ACTIVE_TAB_COLOR_COMBO,146,26,138,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    RTEXT           "Active Document Tab Color:",IDC_STATIC,17,28,111,8
-    RTEXT           "Application Theme Color:",IDC_STATIC,17,51,111,8
-    COMBOBOX        ID_THEME_COLOR_COMBO,146,49,138,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    RTEXT           "Application Theme GUI:",IDC_STATIC,17,74,111,8
-    COMBOBOX        ID_THEME_LOOK_COMBO,146,72,138,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    RTEXT           "Initial File Browser Path:",IDC_STATIC,17,121,111,8
-    EDITTEXT        ID_INITIAL_FILE_PICKER_PATH_EDIT,146,119,138,12,ES_AUTOHSCROLL,WS_EX_ACCEPTFILES
-    CONTROL         "Show Warning Dialog For Files Not Exist",ID_WARNING_FOR_FILE_NOT_EXIST,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,340,52,143,10
-    CONTROL         "Show Right Side Tracking Bar",ID_SHOW_TRACKING_BAR,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,340,28,109,10
-    CONTROL         "Use Initial File Browser Path",ID_ALLOW_USE_INITIAL_FILE_PICKER_PATH,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,340,76,105,10
-    CONTROL         "Save Data From Bookmark Window",ID_SAVE_DATA_BOOKMARK_WINDOW,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,340,100,127,10
-    CONTROL         "Detect File Change Events From Out Side",ID_DETECT_FILE_CHANGE_FROM_OUT_SIDE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,340,124,148,10
-    CONTROL         "Check Large File Size Before Open",ID_CHECK_FILE_SIZE_BEFORE_OPEN,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,340,148,125,10
-    CONTROL         "Display Warning Dialog For File Change Events",ID_DISPLAY_MESSAGE_BOX_FOR_FILE_CHANGE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,340,172,165,10
-    RTEXT           "Dialog Combobox Limit Save:",IDC_STATIC,17,97,111,8
-    COMBOBOX        ID_DIALOG_COMBOBOX_LIMIT_SAVE_COMBO,146,95,138,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    RTEXT           "Saved Recent Files Limitation:",IDC_STATIC,17,144,111,8
-    EDITTEXT        ID_RECENT_FILE_LIMIT_EDIT,146,142,138,12,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Binary File Extension List:",IDC_STATIC,17,167,111,8
-    EDITTEXT        ID_BINARY_FILE_EXTENSION_LIST,146,165,138,12,ES_AUTOHSCROLL
-    GROUPBOX        "Customize Settings",IDC_STATIC,14,10,289,187
-    GROUPBOX        "Toggle Settings",IDC_STATIC,317,10,201,207
-    GROUPBOX        "Plug-in Settings",IDC_STATIC,14,206,289,47
-    RTEXT           "PDF Page Scroll Speed (1-10):",IDC_STATIC,17,227,111,8
-    EDITTEXT        ID_SETTING_PDF_WHEEL_SCROLL_SPEED,146,225,138,12,ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "Use Install Path As App Data Path",ID_USE_INSTALL_PATH_AS_APPDATA_PATH,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,340,194,125,10
-END
-
-IDD_DIALOG_SETTING_EXPLORER DIALOGEX 0, 0, 536, 428
-STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
-BEGIN
-    CONTROL         "Enable Path Navigation (Search Path Dialog)",ID_ENABLE_PATH_NAVIGATION,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,40,111,157,10
-    CONTROL         "Enable Preview File Mode",ID_ENABLE_PREVIEW_FILE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,40,135,97,10
-    CONTROL         "Hide All File Systems",ID_HIDE_ALL_TARGET_FILE_SYSTEM,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,40,39,81,10
-    CONTROL         "Reveal Explorer When Double Click On Tab",ID_REVEAL_EXPLORER_WHEN_DLB_CLK_FILE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,40,159,153,10
-    CONTROL         "Reveal Path On Explorer When Switch Tab",ID_REVEAL_EXPLORER_WHEN_SWITCH_FILE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,40,87,152,10
-    CONTROL         "Use Win10 Explorer Tree Style",ID_USE_WIN10_EXPLORER_STYLE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,40,63,113,10
-    RTEXT           "Explorer Expand File Limitation:",IDC_STATIC,243,87,119,8
-    RTEXT           "Explorer Expand Level Limitation:",IDC_STATIC,243,111,119,8
-    RTEXT           "File Preview Size Limitation:",IDC_STATIC,243,136,119,8
-    EDITTEXT        ID_EXPLORER_EXPAND_LIMIT_FILE_OPEN_EDIT,376,85,126,14,ES_AUTOHSCROLL | ES_NUMBER
-    EDITTEXT        ID_EXPLORER_EXPAND_LIMIT_LEVEL_EDIT,376,109,126,14,ES_AUTOHSCROLL | ES_NUMBER
-    EDITTEXT        ID_FILE_PREVIEW_SIZE_LIMIT_EDIT,376,134,126,14,ES_AUTOHSCROLL | ES_NUMBER
-    EDITTEXT        ID_ANTI_VIRUS_ARGUMENT_EDIT,376,59,126,14,ES_AUTOHSCROLL
-    RTEXT           "Anti Virus Program Argument:",IDC_STATIC,243,61,119,8
-    RTEXT           "Anti Virus Program Path:",IDC_STATIC,243,37,119,8
-    EDITTEXT        ID_ANTI_VIRUS_PROGRAM_EDIT,376,35,126,14,ES_AUTOHSCROLL,WS_EX_ACCEPTFILES
-    GROUPBOX        "Explorer Toggle Settings",IDC_STATIC,20,11,197,183
-    GROUPBOX        "Other Settings",IDC_STATIC,238,11,278,182
-END
-
-IDD_DIALOG_SETTING_PROGRAMMING DIALOGEX 0, 0, 533, 338
-STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
-BEGIN
-    CONTROL         "Allow Open Files Have Build Error",ID_ALLOW_OPEN_FILE_HAS_ERROR_BUILD,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,42,40,121,10
-    CONTROL         "Ask User Before Terminate Running Program",ID_ASK_BEFORE_TERMINATE_PROGRAM,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,42,63,158,10
-    CONTROL         "Auto Save Current File When Build Code",ID_AUTO_SAVE_DOCUMENT_WHENBUILD,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,42,109,142,10
-    CONTROL         "Display Build Error Annotations On Editor",ID_ENABLE_DISPLAY_BUILD_ERROR_ON_EDITOR,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,42,86,146,10
-    CONTROL         "Enable Compiler W-Flag (C/C++ Settings)",ID_ENABLE_WFLAG_CPP11,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,42,132,147,10
-    CONTROL         "Enable Warning Flag (C/C++ Settings)",ID_ENABLE_WARNING_FLAG_FOR_C_AND_CPP,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,42,155,139,10
-    CONTROL         "Enable Window Subsystem Flag (C/C++ Settings)",ID_ENABLE_WINDOW_SUBSYTEM_FLAG_FOR_C_AND_CPP,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,42,178,172,10
-    CONTROL         "Open New CMD Window When Launching Program",ID_OPEN_WINDOW_CMD_WHEN_RUN_PROGRAM,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,42,201,177,10
-    RTEXT           "Node JS Interpreter Folder Path:",IDC_STATIC,250,37,121,8
-    RTEXT           "Python Interpreter Folder Path:",IDC_STATIC,250,62,121,8
-    EDITTEXT        ID_NODE_JS_FOLDER_PATH_EDIT,381,36,126,14,ES_AUTOHSCROLL,WS_EX_ACCEPTFILES
-    EDITTEXT        ID_PYTHON_FOLDER_PATH_EDIT,381,60,126,14,ES_AUTOHSCROLL,WS_EX_ACCEPTFILES
-    GROUPBOX        "Package Management Settings",IDC_STATIC,247,12,269,79
-    GROUPBOX        "Programming Settings",IDC_STATIC,19,12,216,226
-    GROUPBOX        "Terminal Settings",IDC_STATIC,247,99,269,53
-    RTEXT           "Default Toolbar Terminal Windows:",IDC_STATIC,250,123,121,8
-    COMBOBOX        IDC_COMBO_DEFAULT_TERMINAL_WINDOWS,381,121,126,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-END
-
-IDD_DIALOG_SETTING_EDITOR DIALOGEX 0, 0, 543, 486
-STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
-BEGIN
-    CONTROL         "Auto Complete Word Ignore Case",ID_AUTO_COMPLETE_IGNORE_CASE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,117,124,10
-    CONTROL         "Auto Complete Word Ignore Numbers",ID_AUTO_COMPLETE_IGNORE_NUMBERS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,139,136,10
-    CONTROL         "Use Caret Line Frame Style",ID_DRAW_CARET_LINE_FRAME,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,355,103,10
-    CONTROL         "Draw Folding Line With Under Line Style",ID_DRAW_FOLDING_LINE_UNDER_LINE_STYLE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,29,148,10
-    CONTROL         "Enable Auto Complete Word When Typing",ID_ENABLE_AUTO_COMPLETE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,51,150,10
-    CONTROL         "Enable Auto Search Word When Typing (Ctrl+F)",ID_ENABLE_AUTO_SEARCH_WHEN_TYPING,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,73,189,10
-    CONTROL         "Enable Blink Mode For Cursor",ID_ENABLE_CARET_BLINK,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,95,109,10
-    CONTROL         "Highlight Folder On Margin Bar",ID_ENABLE_HIGHT_LIGHT_FOLDER,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,205,113,10
-    CONTROL         "Enable Multiple Cursors Edit Mode",ID_ENABLE_MULTIPLE_CURSOR,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,227,128,10
-    CONTROL         "Auto Process Indentation Tab",ID_ENABLE_PROCESS_INDENTATION_TAB,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,161,111,10
-    CONTROL         "Turn ON Synchronize Scrolling Views",ID_ENABLE_SYNCHRONIZE_SCROLLING,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,335,131,10
-    CONTROL         "Allow Url Web Link Highlight",ID_ENABLE_URL_HIGHLIGHT,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,293,103,10
-    CONTROL         "Keep Previous Editor State When Reopen App",ID_RETURN_PREVIOUS_EDITOR_STATE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,314,163,10
-    CONTROL         "Use Folder Margin With Classic Style",ID_USE_FOLDER_MARGIN_CLASSIC,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,249,140,10
-    CONTROL         "Ask User Before Replace In Files",ID_ASK_BEFORE_REPLACE_IN_FILES,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,271,119,10
-    CONTROL         "Auto Detect Code Page When Open File",ID_ENABLE_AUTO_DETECT_CODE_PAGE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,183,144,10
-    RTEXT           "Language Spell Check:",IDC_STATIC,245,285,118,8
-    RTEXT           "Selected Text Translate To:",IDC_STATIC,245,333,118,8
-    RTEXT           "Selected Text Translate From:",IDC_STATIC,245,309,118,8
-    COMBOBOX        ID_LANGUAGE_TRANSLATE_TO_COMBO,380,331,126,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    COMBOBOX        ID_LANGUAGE_TRANSLATE_FROM_COMBO,380,308,126,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    COMBOBOX        ID_LANGUAGE_SPELL_CHECK_COMBO,380,284,126,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    RTEXT           "Line Space Above:",IDC_STATIC,245,26,118,8
-    RTEXT           "Line Space Below:",IDC_STATIC,245,50,118,8
-    EDITTEXT        ID_LINE_SPACE_ABOVE_EDIT,380,24,126,12,ES_AUTOHSCROLL | ES_NUMBER
-    EDITTEXT        ID_LINE_SPACE_BELOW_EDIT,380,47,126,12,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Long Line Maximum:",IDC_STATIC,245,74,118,8
-    EDITTEXT        ID_LONG_LINE_MAXIMUM_EDIT,380,71,126,12,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Auto Save Interval Minutes:",IDC_STATIC,245,262,118,8
-    EDITTEXT        ID_INTERVAL_MINUTES_EDIT,380,260,126,12,ES_AUTOHSCROLL | ES_NUMBER
-    RTEXT           "Editor Text Font Settings:",IDC_STATIC,245,95,118,8
-    PUSHBUTTON      "Text Font Dialog",ID_EDITOR_FONT_NAME_BUTTON,380,94,126,12
-    RTEXT           "Editor Folder Margin Bar Style:",IDC_STATIC,245,119,118,8
-    RTEXT           "Duplicate Word Indicator Color:",IDC_STATIC,245,143,118,8
-    RTEXT           "Duplicate Word Indicator Style:",IDC_STATIC,245,167,118,8
-    COMBOBOX        ID_INDICATOR_COLOR_COMBO,380,140,126,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    COMBOBOX        ID_INDICATOR_STYLE_COMBO,380,164,126,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    COMBOBOX        ID_FOLDER_MARGIN_STYLE_COMBO,380,116,126,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    RTEXT           "Maximum Page Alignment Width:",IDC_STATIC,245,214,118,8
-    RTEXT           "Render Word Indicator Event:",IDC_STATIC,245,238,118,8
-    EDITTEXT        ID_PAGE_ALIGNMENT_WIDTH_EDIT,380,212,126,12,ES_AUTOHSCROLL | ES_NUMBER
-    COMBOBOX        ID_RENDER_INDICATOR_ACTION_COMBO,380,236,126,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    RTEXT           "Caret Editor (Cursor) Color:",IDC_STATIC,245,191,118,8
-    COMBOBOX        ID_CARET_BLINK_COLOR_COMBO,380,188,126,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    GROUPBOX        "Toggle Editor Settings",IDC_STATIC,14,11,209,457
-    GROUPBOX        "Customize Settings",IDC_STATIC,238,11,284,457
-    CONTROL         "Auto Save File When Close Application",ID_AUTO_SAVE_FILE_WHEN_CLOSE_APP,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,376,146,10
-    RTEXT           "Default End Of Line For New File:",IDC_STATIC,245,357,118,8
-    COMBOBOX        ID_DEFAULT_EOL_NEW_FILE_COMBO,380,355,126,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    CONTROL         "Auto Add New Line At End Of File",ID_AUTO_ADD_NEW_LINE_AT_EOF,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,397,146,10
-    GROUPBOX        "Indentation Tab And Spaces",IDC_STATIC,256,381,249,72
-    CONTROL         "Use customize indentation settings",IDC_CHECK_USE_USER_CUSTOM_TAB_SETTINGS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,271,398,224,10
-    COMBOBOX        IDC_COMBO_INDENTATION_TYPE,370,415,126,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "Indentation Type:",IDC_STATIC,271,418,84,8
-    LTEXT           "Indentation Width:",IDC_STATIC,271,435,84,8
-    EDITTEXT        IDC_EDIT_INDENTATION_WIDTH,370,434,126,12,ES_AUTOHSCROLL | ES_NUMBER
-END
-
-IDD_DIALOG_PATH_COMPARATOR DIALOGEX 0, 0, 347, 157
+IDD_DIALOG_GOTO_LINE DIALOGEX 0, 0, 200, 73
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Path Compare Tool (File/Directory)"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+CAPTION "Go to Line"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "Compare",IDOK,221,132,57,18
-    PUSHBUTTON      "Cancel",IDCANCEL,283,132,57,18
-    EDITTEXT        IDC_LEFT_SIDE_PATH_COMPARATOR,71,26,258,14,ES_AUTOHSCROLL
-    EDITTEXT        IDC_RIGHT_SIDE_PATH_COMPARATOR,71,53,258,14,ES_AUTOHSCROLL
-    LTEXT           "Left Side:",IDC_STATIC,23,29,36,8
-    LTEXT           "Right Side:",IDC_STATIC,23,56,39,8
-    GROUPBOX        "Path Settings",IDC_STATIC,7,9,333,69
-    GROUPBOX        "Compare Options",IDC_STATIC,7,85,333,41
-    CONTROL         "Match Case",IDC_CHECK_DIFF_MATCH_CASE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,24,104,60,10
-    CONTROL         "Indentation",IDC_CHECK_DIFF_MATCH_INDENTATION,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,103,104,72,10
+    LTEXT           "&Line number:",IDC_STATIC_GOTO_LINE,10,10,180,8
+    EDITTEXT        IDC_EDIT_GOTO_LINE_NUMBER,10,21,180,14,ES_AUTOHSCROLL | ES_NUMBER
+    DEFPUSHBUTTON   "Go",IDOK,76,47,54,16
+    PUSHBUTTON      "Cancel",IDCANCEL,136,47,54,16
 END
 
-IDD_DIALOG_OPEN_DOCUMENTS DIALOGEX 0, 0, 493, 234
+IDD_DIALOG_OPEN_DOCUMENTS DIALOGEX 0, 0, 480, 230
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Current Windows"
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
+CAPTION "Open Documents"
+FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    CONTROL         "",IDC_LIST_OPEN_TAB,"SysListView32",LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | WS_TABSTOP,6,7,411,220,WS_EX_CLIENTEDGE
-    PUSHBUTTON      "Active Tab",IDC_BUTTON_ACTIVE_TAB,423,6,65,14
-    PUSHBUTTON      "Close Tab(s)",IDC_BUTTON_CLOSE_TAB,423,66,65,14
-    PUSHBUTTON      "Save Tab",IDC_BUTTON_SAVE_TAB,423,26,65,14
-    DEFPUSHBUTTON   "OK",IDOK,423,213,65,14
-    PUSHBUTTON      "Get Path Tab",IDC_BUTTON_COPY_PATH_TAB,423,46,65,14
+    CONTROL         "",IDC_LIST_OPEN_TAB,"SysListView32",LVS_REPORT | LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP,10,10,372,210
+    DEFPUSHBUTTON   "&Activate",IDC_BUTTON_ACTIVE_TAB,390,10,80,16
+    PUSHBUTTON      "&Save",IDC_BUTTON_SAVE_TAB,390,30,80,16
+    PUSHBUTTON      "&Copy Path",IDC_BUTTON_COPY_PATH_TAB,390,50,80,16
+    PUSHBUTTON      "C&lose Document",IDC_BUTTON_CLOSE_TAB,390,76,80,16
+    PUSHBUTTON      "Close",IDOK,390,204,80,16
 END
 
 
@@ -2119,8 +1846,8 @@ END
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,0,0,1
- PRODUCTVERSION 1,0,0,1
+ FILEVERSION 2,0,0,0
+ PRODUCTVERSION 2,0,0,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -2137,12 +1864,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Vinadevs"
             VALUE "FileDescription", "VinaText"
-            VALUE "FileVersion", "1.16"
+            VALUE "FileVersion", "2.0.0.0"
             VALUE "InternalName", "VinaText.exe"
-            VALUE "LegalCopyright", "Vinadevs.  All rights reserved."
+            VALUE "LegalCopyright", "Copyright (C) 2023-2026 Vinadevs. MIT License."
             VALUE "OriginalFilename", "VinaText.exe"
             VALUE "ProductName", "VinaText"
-            VALUE "ProductVersion", "1.16"
+            VALUE "ProductVersion", "2.0"
         END
     END
     BLOCK "VarFileInfo"
@@ -2162,19 +1889,6 @@ GUIDELINES DESIGNINFO
 BEGIN
     IDD_ABOUTBOX, DIALOG
     BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 254
-        TOPMARGIN, 7
-    END
-
-    IDD_BRACKET_OUTLINE, DIALOG
-    BEGIN
-        BOTTOMMARGIN, 111
-    END
-
-    IDD_POS, DIALOG
-    BEGIN
-        BOTTOMMARGIN, 165
     END
 
     IDD_FIND, DIALOG
@@ -2209,22 +1923,9 @@ BEGIN
         RIGHTMARGIN, 293
     END
 
-    ID_DIALOG_BUILD_PANE, DIALOG
-    BEGIN
-    END
-
-    ID_DIALOG_MESSAGE_PANE, DIALOG
-    BEGIN
-    END
-
     IDD_EDIT_WITH_X, DIALOG
     BEGIN
         RIGHTMARGIN, 163
-    END
-
-    IDD_REMOVE_FILE_WITH_EXTENSION, DIALOG
-    BEGIN
-        BOTTOMMARGIN, 69
     END
 
     IDD_BOOKMARK_PATH_DLG, DIALOG
@@ -2265,14 +1966,6 @@ BEGIN
         BOTTOMMARGIN, 79
     END
 
-    IDD_DIALOG_PROJECT_TEMPLATE, DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 398
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 118
-    END
-
     IDD_DIALOG_SEARCH_FILE, DIALOG
     BEGIN
         TOPMARGIN, 7
@@ -2294,22 +1987,6 @@ BEGIN
         RIGHTMARGIN, 226
         TOPMARGIN, 7
         BOTTOMMARGIN, 90
-    END
-
-    IDD_DIALOG_GAMMA, DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 121
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 39
-    END
-
-    IDD_DIALOG_MISSPELLED_REPLACE, DIALOG
-    BEGIN
-        LEFTMARGIN, 6
-        RIGHTMARGIN, 136
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 130
     END
 
     IDD_DIALOG_QUICK_SEARCH_AND_REPLACE, DIALOG
@@ -2334,26 +2011,6 @@ BEGIN
         BOTTOMMARGIN, 81
     END
 
-    IDD_OPEN_FILE_WITH_PASSWORD_DIALOG, DIALOG
-    BEGIN
-    END
-
-    IDD_SAVE_FILE_WITH_PASSWORD_DIALOG, DIALOG
-    BEGIN
-    END
-
-    IDD_DIALOG_APP_SETTINGS, DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 562
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 359
-    END
-
-    IDD_CREATE_NEW_MULTIPLE, DIALOG
-    BEGIN
-    END
-
     "IDD_OPTIONSPAGE1", DIALOG
     BEGIN
     END
@@ -2372,39 +2029,6 @@ BEGIN
         RIGHTMARGIN, 162
         TOPMARGIN, 7
         BOTTOMMARGIN, 55
-    END
-
-    IDD_DIALOG_SETTING_GENERAL, DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 544
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 419
-    END
-
-    IDD_DIALOG_SETTING_EXPLORER, DIALOG
-    BEGIN
-        RIGHTMARGIN, 516
-        BOTTOMMARGIN, 418
-    END
-
-    IDD_DIALOG_SETTING_PROGRAMMING, DIALOG
-    BEGIN
-        BOTTOMMARGIN, 315
-    END
-
-    IDD_DIALOG_SETTING_EDITOR, DIALOG
-    BEGIN
-        RIGHTMARGIN, 532
-        BOTTOMMARGIN, 484
-    END
-
-    IDD_DIALOG_PATH_COMPARATOR, DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 340
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 149
     END
 
     IDD_DIALOG_OPEN_DOCUMENTS, DIALOG
@@ -2438,17 +2062,7 @@ BEGIN
     0
 END
 
-IDD_POS AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
 IDD_EDIT_WITH_X AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
-IDD_REMOVE_FILE_WITH_EXTENSION AFX_DIALOG_LAYOUT
 BEGIN
     0
 END
@@ -2489,21 +2103,6 @@ BEGIN
 END
 
 IDD_EDIT_INSERT_AFTER_WORD_IN_LINE AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
-IDD_BRACKET_OUTLINE AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
-IDD_DIALOG_PROJECT_TEMPLATE AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
-IDD_SAVE_FILE_WITH_PASSWORD_DIALOG AFX_DIALOG_LAYOUT
 BEGIN
     0
 END
@@ -2550,47 +2149,7 @@ BEGIN
     0
 END
 
-IDD_OPEN_FILE_WITH_PASSWORD_DIALOG AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
-IDD_DIALOG_APP_SETTINGS AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
-IDD_CREATE_NEW_MULTIPLE AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
 IDD_DIALOG_GOTO_LINE AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
-IDD_DIALOG_SETTING_GENERAL AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
-IDD_DIALOG_SETTING_EXPLORER AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
-IDD_DIALOG_SETTING_PROGRAMMING AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
-IDD_DIALOG_SETTING_EDITOR AFX_DIALOG_LAYOUT
-BEGIN
-    0
-END
-
-IDD_DIALOG_PATH_COMPARATOR AFX_DIALOG_LAYOUT
 BEGIN
     0
 END
@@ -2606,39 +2165,10 @@ END
 // Dialog Info
 //
 
-IDD_ABOUTBOX DLGINIT
-BEGIN
-    IDC_MFCLINK_VINATEXT, 0x37c, 157, 0
-0x4d3c, 0x4346, 0x694c, 0x6b6e, 0x555f, 0x6c72, 0x3c3e, 0x4d2f, 0x4346, 
-0x694c, 0x6b6e, 0x555f, 0x6c72, 0x3c3e, 0x464d, 0x4c43, 0x6e69, 0x5f6b, 
-0x7255, 0x506c, 0x6572, 0x6966, 0x3e78, 0x2f3c, 0x464d, 0x4c43, 0x6e69, 
-0x5f6b, 0x7255, 0x506c, 0x6572, 0x6966, 0x3e78, 0x4d3c, 0x4346, 0x694c, 
-0x6b6e, 0x545f, 0x6f6f, 0x746c, 0x7069, 0x3c3e, 0x4d2f, 0x4346, 0x694c, 
-0x6b6e, 0x545f, 0x6f6f, 0x746c, 0x7069, 0x3c3e, 0x464d, 0x4c43, 0x6e69, 
-0x5f6b, 0x7546, 0x6c6c, 0x6554, 0x7478, 0x6f54, 0x6c6f, 0x6974, 0x3e70, 
-0x4146, 0x534c, 0x3c45, 0x4d2f, 0x4346, 0x694c, 0x6b6e, 0x465f, 0x6c75, 
-0x546c, 0x7865, 0x5474, 0x6f6f, 0x746c, 0x7069, "\076" 
-    0
-END
-
-
-/////////////////////////////////////////////////////////////////////////////
-//
-// REGISTRY
-//
-
-IDR_VINATEXT            REGISTRY                "VinaText.rgs"
-
-
 /////////////////////////////////////////////////////////////////////////////
 //
 // String Table
 //
-
-STRINGTABLE
-BEGIN
-    IDP_OLE_INIT_FAILED     "OLE initialization failed.  Make sure that the OLE libraries are the correct version."
-END
 
 STRINGTABLE
 BEGIN
@@ -2658,27 +2188,14 @@ END
 
 STRINGTABLE
 BEGIN
-    ID_INDICATOR_EXT        "EXT"
-    ID_INDICATOR_CAPS       "  CAPLOCK  "
-    ID_INDICATOR_NUM        "  NUMBER  "
-    ID_INDICATOR_SCRL       "SCRL"
-    ID_INDICATOR_OVR        "  OVERTYPE  "
-    ID_INDICATOR_REC        "REC"
-END
-
-STRINGTABLE
-BEGIN
     IDS_CURRENT_LANGUAGE_INDICATOR "%s"
     ID_INDICATOR_ENCODING   "UTF-8"
     IDS_ENCODING_INDICATOR  "%s"
-    ID_OPTIONS_DELETE_ALL_BREAKPOINT 
-                            "Remove All Breakpoints\\Remove All Breakpoints"
-    ID_INDICATOR_INS        "  INSERT  "
 END
 
 STRINGTABLE
 BEGIN
-    ID_INDICATOR_EDITOR_EOL "                                                                                                                                                                                                 "
+    ID_INDICATOR_EDITOR_EOL "Windows (CR LF)"
     ID_PANE_FILE_RESULT_WINDOW 
                             "Shows or hides the Path Result Window\\Path Result Window"
 END
@@ -2687,30 +2204,16 @@ STRINGTABLE
 BEGIN
     ID_FILE_NEW             "Create a new document\nNew"
     ID_FILE_OPEN            "Open an existing document\nOpen"
-    ID_FILE_CLOSE           "Close the active document\nClose"
     ID_FILE_SAVE            "Save the active document\nSave"
     ID_FILE_SAVE_AS         "Save the active document with a new name\nSave As"
-    ID_FILE_PAGE_SETUP      "Change the printing options\nPage Setup"
     ID_FILE_PRINT_SETUP     "Change the printer and printing options\nPrint Setup"
     ID_FILE_PRINT           "Print the active document\nPrint"
-    ID_FILE_PRINT_DIRECT    "Print the active document using current options\nQuick Print"
     ID_FILE_PRINT_PREVIEW   "Display full pages\nPrint Preview"
 END
 
 STRINGTABLE
 BEGIN
     ID_FILE_SAVE_ALL        "Saves all open documents\nSave All Files"
-END
-
-STRINGTABLE
-BEGIN
-    ID_DEBUGGER_START       "Local Window Debugger\nRun Active File"
-END
-
-STRINGTABLE
-BEGIN
-    ID_PANE_BUILD_WINDOW    "Shows or hides the Build Window\nBuild Window"
-    ID_OPTIONS_SHOW_ERROR   "Show build error lines\nShow Build Error"
 END
 
 STRINGTABLE
@@ -2722,23 +2225,16 @@ STRINGTABLE
 BEGIN
     ID_MDI_TAB_RELOAD       "Reload Active File\nReload File"
     ID_EDIT_SHOW_ALL_CHARACTOR 
-                            "Show All Hiden Characters\nShow All Hiden Characters"
+                            "Show all hidden characters\nShow All Hidden Characters"
 END
 
 STRINGTABLE
 BEGIN
     ID_EDIT_SPELL_CHECK     "Enable Spell Checker\nEnable Spell Checker"
-    ID_LAUNCH_CMD_WINDOW    "Enable CMD Window Mode\nOpen CMD Window When Run Program"
 END
 
 STRINGTABLE
 BEGIN
-    ID_DOCUMENT_TRANSLATE   "Translate selected text and display right below\nTranslate Selected Text"
-END
-
-STRINGTABLE
-BEGIN
-    ID_EDIT_STOP_PROGRAM    "Stop Window Debugger\nStop Window Debugger"
     ID_EDITOR_UNCOMMENT     "Uncomment Line or Block\nUnComment"
 END
 
@@ -2746,9 +2242,8 @@ STRINGTABLE
 BEGIN
     ID_EDITOR_COMMENT       "Comment Line or Block\nComment"
     ID_PANE_FILE_EXPLORER   "Shows or hides the File Explorer\nExplorer Tree Window"
-    ID_PANE_OUTPUT_WINDOW   "Shows or hides the Message Log\nMessage Ouput Log"
-    ID_INDICATOR_CARET_INFO "Ln: 1 | Col: 1 | Pos: 1"
-    IDS_INDICATOR_CARET_INFO_CURRENT "Ln: %d | Col: %d | Pos: %d"
+    ID_PANE_OUTPUT_WINDOW   "Show or hide the Output panel\nOutput"
+    ID_INDICATOR_CARET_INFO "Ln 1, Col 1"
     ID_INDICATOR_MATCHEDS   "Matches: 0"
     IDS_LENGTH_INDICATOR    "Matches: %d"
 END
@@ -2758,9 +2253,8 @@ BEGIN
     ID_QUICK_SEARCH         "Quick Search Dialog\nQuick Search Popup Dialog"
     ID_PANE_TEXT_RESULT_WINDOW 
                             "Shows or hides the Search Result Window\nSearch Result Window"
-    ID_VINATEXT_DOCUMENTATION "VinaText Help\nHelp"
     ID_MDI_TAB_LOCATE_IN_FILE_EXPLORER 
-                            "Reveal Active File In Explorer Window\nReveal In Explorer"
+                            "Reveal the active file in File Explorer\nReveal in File Explorer"
     ID_MDI_TAB_MOVE_PREVIOUS_TAB 
                             "Move Current Tab To Previous Group\nMove Current Tab To Previous Group"
     ID_INDICATOR_CURRENT_LANGUAGE "Text"
@@ -2780,18 +2274,13 @@ END
 STRINGTABLE
 BEGIN
     ID_DOCUMENT_FILE_SUMMARY 
-                            "Dump File Information\nDump File Information Message"
+                            "Show everything about the file of this tab: size, dates, attributes, encoding, counts and checksums\nFile Information"
 END
 
 STRINGTABLE
 BEGIN
-    IDS_INDICATOR_CARET_INFO_SELECTED "%d Lines, %d Characters (Selected)"
-END
-
-STRINGTABLE
-BEGIN
-    ID_INDICATOR_SELECTIONS "Selections: 1"
-    IDS_SELECTIONS_INDICATOR "Selections: %d"
+    ID_INDICATOR_EDITOR_MODE "Overtype"
+    ID_INDICATOR_INDENTATION "Spaces: 4"
 END
 
 STRINGTABLE
@@ -2804,35 +2293,26 @@ END
 STRINGTABLE
 BEGIN
     ID_TREEFILECTRL_CREATEFOLDER "Creates a new folder"
-    ID_OPTIONS_ADD_NEW_BREAKPOINT 
-                            "Add New Breakpoint At Current Line\nAdd New Breakpoint"
 END
 
 STRINGTABLE
 BEGIN
-    ID_TOGGLE_AUTO_COMPLETE "Enable Auto Complete Feature\nEnable Auto Complete"
+    ID_TOGGLE_AUTO_COMPLETE "Turn autocomplete on or off\nAutocomplete"
 END
 
 STRINGTABLE
 BEGIN
-    ID_OPTIONS_DELETE_BREAKPOINT 
-                            "Delete Breakpoint At Current Line\nDelete Breakpoint"
-    ID_OPTIONS_FIND_NEXT_BREAKPOINT "Jump to Next Breakpoint\nNext Breakpoint"
-    ID_OPTIONS_FIND_PREV_BREAKPOINT 
-                            "Jump to Previous Breakpoint\nPrevious Breakpoint"
-END
-
-STRINGTABLE
-BEGIN
-    ID_DOCUMENT_FORMAT_FILE "Format File\nFormat File"
     ID_DOCUMENT_SET_READ_ONLY "Enable/Disable Edit Mode\nDisable Edit Mode"
 END
 
 STRINGTABLE
 BEGIN
-    IDS_EDIT_MENU           "Edit"
-    ID_EDITOR_SHOW_TRACKING_BAR 
-                            "Show Editor Tracking Bar\nShow Vertical Tracking Bar"
+    ID_VIEW_MINIMAP         "Shows or hides the minimap next to the text\nMinimap"
+    ID_VIEW_MINIMAP_SETTINGS "Opens the minimap settings\nMinimap Settings"
+    ID_MINIMAP_CHARACTERS   "Draws the text in the minimap as tiny characters\nCharacters"
+    ID_MINIMAP_BLOCKS       "Draws the text in the minimap as blocks\nBlocks"
+    ID_MINIMAP_MOVE_LEFT    "Puts the minimap on the left of the text\nMove to Left"
+    ID_MINIMAP_MOVE_RIGHT   "Puts the minimap on the right of the text\nMove to Right"
 END
 
 STRINGTABLE
@@ -2849,18 +2329,7 @@ END
 
 STRINGTABLE
 BEGIN
-    ID_NEXT_PANE            "Switch to the next window pane\nNext Pane"
-    ID_PREV_PANE            "Switch back to the previous window pane\nPrevious Pane"
-END
-
-STRINGTABLE
-BEGIN
     ID_WINDOW_NEW           "Open another window for the active document\nNew Window"
-    ID_WINDOW_ARRANGE       "Arrange icons at the bottom of the window\nArrange Icons"
-    ID_WINDOW_CASCADE       "Arrange windows so they overlap\nCascade Windows"
-    ID_WINDOW_TILE_HORZ     "Arrange windows as non-overlapping tiles\nTile Windows"
-    ID_WINDOW_TILE_VERT     "Arrange windows as non-overlapping tiles\nTile Windows"
-    ID_WINDOW_SPLIT         "Split the active window into panes\nSplit"
 END
 
 STRINGTABLE
@@ -2871,7 +2340,6 @@ BEGIN
     ID_EDIT_CUT             "Cut the selection and put it on the Clipboard\nCut"
     ID_EDIT_FIND            "Search the specified text\nFind"
     ID_EDIT_PASTE           "Insert Clipboard contents\nPaste"
-    ID_EDIT_REPEAT          "Repeat the last action\nRepeat"
     ID_EDIT_REPLACE         "Replace specific text with different text\nReplace"
     ID_EDIT_SELECT_ALL      "Select the entire document\nSelect All"
     ID_EDIT_UNDO            "Undo the last action\nUndo"
@@ -2930,7 +2398,6 @@ LANGUAGE 9, 1
 #endif
 #endif
 
-1 TYPELIB "VinaText.tlb"
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
 

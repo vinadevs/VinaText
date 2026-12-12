@@ -20,6 +20,7 @@ public:
 	virtual void UpdateUIVisual();
 
 	CFileExplorerCtrl& GetFileExplorerCtrl() { return m_CFileExplorerDlg.GetFileExplorerCtrl(); }
+	void RefreshIcons() { m_CFileExplorerDlg.RefreshIcons(); }
 
 protected:
 	// DockWnd Update Message

@@ -2,13 +2,15 @@
 # COPYRIGHT NOTES
 # ---------------
 # This is a part of VinaText Project
-# Copyright(C) - free open source - vinadevs
-# This source code can be used, distributed or modified under MIT license
+# Based on CTreeFileCtrl by PJ Naughter (https://www.naughter.com), changed extensively for VinaText
+# Original code: Copyright (c) PJ Naughter, see license/License-FileTreeCtrl.txt
+# VinaText's changes: Copyright(C) - free open source - vinadevs, MIT license
 #*******************************************************************************/
 
 ////////////////////////////////// Macros / Defines  //////////////////////////
 
 #pragma once
+#include "ExplorerHoverCard.h"
 
 #ifndef __FILETREECTRL_H__
 #define __FILETREECTRL_H__
@@ -177,9 +179,25 @@ public:
   void SetRootFolder(_In_ const CString& sPath);
   CString GetRootFolder() const { return m_sRootFolder; };
   CString GetSelectedPath();
+  // multiple selection (Ctrl + click to toggle, Shift + click for a range)
+  std::vector<HTREEITEM> GetSelectedItems() const; // the focused item when there is no multiple selection
+  std::vector<CString> GetSelectedPaths() const;
+  bool IsMultiSelected(_In_ HTREEITEM hItem) const;
+  void ClearMultiSelection();
   HTREEITEM SetSelectedPath(_In_ const CString& sPath, _In_ BOOL bExpanded = false);
   void SetShowFiles(_In_ bool bFiles);
   bool GetShowFiles() const noexcept { return m_bShowFiles; };
+  // Takes the File Explorer settings (Settings Center > Workspace). The tree is refreshed once, and only when
+  // what it shows changed and bRefresh is true.
+  void ApplySettings(bool bRefresh);
+  // the card with the details of the item under the mouse (ExplorerHoverCard)
+  void UpdateHoverCard(CPoint point);
+  void HideHoverCard(bool bForget);
+  void OnHoverTimer();
+#ifdef _DEBUG
+  void TestHoverCard(const CString& strPath); // a test: the card of strPath at the top of the tree (empty: hide)
+#endif
+  afx_msg void OnMouseLeave();
   void SetShowNetwork(_In_ bool bShowNetwork);
   bool GetShowNetwork() const noexcept { return m_bShowNetwork; };
   void SetUsingDifferentIconForSharedFolders(_In_ bool bShowSharedUsingDifferentIcon);
@@ -259,7 +277,10 @@ public:
   virtual HTREEITEM CreateFolder(_In_ HTREEITEM hItem, _In_ const CString& sNewFolderName = _T(""));
   virtual HTREEITEM CreateFileWin32(_In_ HTREEITEM hItem, _In_ const CString& sNewFileName = _T(""));
   virtual HTREEITEM MoveFileWin32(_In_ HTREEITEM hItem, _In_ BOOL bIsCopy = FALSE);
-  virtual void PopulateTree(); 
+  virtual void PopulateTree();
+  void RefreshIcons();
+  bool UseThemedIcons() const;
+  int ThemedIconIndex(_In_ const CString& sFilename, bool bOpen);
   virtual void UpOneLevel();
   virtual void Refresh();
   virtual bool GoBack();
@@ -303,7 +324,7 @@ public:
   afx_msg BOOL OnBeginDrag(NMHDR* pNMHDR, LRESULT* pResult);
 #endif //#ifndef FILETREECTRL_NO_RESOURCES
 
-  afx_msg void OnVirusScanner();
+  afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
   afx_msg void OnProperties();
   afx_msg void OnUpdateProperties(CCmdUI* pCmdUI);
   afx_msg void OnRename();
@@ -318,13 +339,10 @@ public:
   afx_msg void OnUpdateBack(CCmdUI* pCmdUI);
   afx_msg void OnForward();
   afx_msg void OnUpdateForward(CCmdUI* pCmdUI);
-  afx_msg void OnCreateDocumentFromFile();
-  afx_msg void OnOpenAsRawFormat();
+  void OpenAsRawFormat(); // Ctrl+Shift+Enter: the file as raw text in VinaText
   afx_msg void OnOpenAllFileByVinaText();
-  afx_msg void OnHostFileExplorer();
   afx_msg void OnOpenFileContainer();
   afx_msg void OnLoadAutoCompleteDataset();
-  afx_msg void OnDeleteFileByExtension();
   afx_msg void OnUpOneLevel();
   afx_msg void OnRefresh();
   afx_msg void OnExpandAll();
@@ -348,16 +366,18 @@ public:
   afx_msg void OnGetFullPathForwardSlash();
   afx_msg void OnGetContainerPath();
   afx_msg void OnGetName();
+  afx_msg void OnOpenInVinaText();
+  afx_msg void OnCompareSelectedFiles();
+  afx_msg void OnSelectForCompare();
+  afx_msg void OnCompareWithSelected();
   afx_msg void OnTerminalRunActiveFile();
   afx_msg void OnUpdateTerminalRunActiveFile(CCmdUI* pCmdUI);
+  void TypeFileNameInTerminal(CDocument* pHostDoc, const CString& strPath);
   afx_msg void OnTerminalOpenNewCMDTab();
   afx_msg void OnTerminalOpenNewPowerShellTab();
   afx_msg void OnTerminalOpenNewWSLTab();
   afx_msg void OnOpenCMDHere();
   afx_msg void OnOpenWSLHere();
-  afx_msg void OnOpenCMDAppendFileHere();
-  afx_msg void OnOpenCMDAppendPathHere();
-  afx_msg void OnOpenCMDPatseClipboardHere();
   afx_msg void OnOpenPowerShellHere();
   afx_msg void OnOpenGitWslHere();
   afx_msg void OnOptionsEditListAllFile();
@@ -373,10 +393,6 @@ public:
   afx_msg void OnInitMenuPopup(CMenu* pPopupMenu, UINT nIndex, BOOL bSysMenu);
   afx_msg void OnDestroy();
   afx_msg void OnCreateFolder();
-  afx_msg void OnCreateNewMutiple();
-  afx_msg void OnOpenInChrome();
-  afx_msg void OnOpenInEdge();
-  afx_msg void OnOpenInFireFox();
   afx_msg BOOL OnDblclk(NMHDR* pNMHDR, LRESULT* pResult);
   afx_msg BOOL OnItemExpanding(NMHDR* pNMHDR, LRESULT* pResult);
   afx_msg BOOL OnBeginLabelEdit(NMHDR* pNMHDR, LRESULT* pResult);
@@ -386,13 +402,11 @@ public:
   afx_msg BOOL OnSelChanged(NMHDR* pNMHDR, LRESULT* pResult);
   afx_msg BOOL OnDeleteItem(NMHDR* pNMHDR, LRESULT* pResult);
   afx_msg LRESULT OnChange(WPARAM wParam, LPARAM lParam);
-  afx_msg BOOL OnToolTipTextNotify(UINT id, NMHDR * pNMHDR, LRESULT * pResult);
 
   DECLARE_MESSAGE_MAP()
   DECLARE_DYNCREATE(CFileExplorerCtrl)
 
 //Methods
-  virtual INT_PTR OnToolHitTest(CPoint point, TOOLINFO * pTI) const;
   BOOL PreTranslateMessage(MSG* pMsg) override;
   void PreSubclassWindow() override;
   virtual void DisplayPath(_In_ const CString& sPath, _In_ HTREEITEM hParent, _In_ bool bUseSetRedraw = true, _In_ bool bDeleteExistingSiblings = true);
@@ -490,6 +504,10 @@ public:
 #endif //#ifndef FILETREECTRL_NO_RESOURCES
 
   UINT m_TimerTicks;
+  CExplorerHoverCard m_HoverCard;
+  HTREEITEM m_hHoverItem = nullptr;     // the item the mouse rests on
+  bool m_bTrackingLeave = false;
+  HWND m_hSavedTreeTips = nullptr;      // the tree's own tooltip, put aside while the hover card is on
   bool m_bAllowDragDrop;
   bool m_bAllowRename;
   bool m_bAllowOpen;
@@ -524,7 +542,16 @@ public:
   CSystemImageList m_SystemImageList; //The one and only system image list instance
   CShareEnumerator m_SharedEnumerator; //The one and only share enumerator
   CString m_sSourceCopyPath;
+  std::vector<CString> m_vecSourceCopyPaths; // all files of a multiple selection copy/cut
   BOOL	m_bIsCopyItemAction = FALSE;
+  bool m_bRenameAfterPaste = true;
+  std::vector<HTREEITEM> m_vecMultiSelectedItems; // empty or >= 2 items, includes the focused item
+  HTREEITEM m_hSelectionAnchor = NULL; // start item of a Shift + click range
+  bool m_bUpdatingMultiSelection = false; // caret moved by multiple selection code
+  void SetCaretKeepMultiSelection(_In_ HTREEITEM hItem);
+  void CopySelectedPathsToClipboard(_In_ const std::function<CString(HTREEITEM)>& fnFormat);
+  void OpenSelectedItems(_In_ BOOL bOpenByDefaultApp);
+  void DeleteMultipleSelectedItems();
   BOOL m_bEditLabelFlag = FALSE;
   CString m_sDestinationCopyPath;
   int m_nExpandCounterLevel = 0;

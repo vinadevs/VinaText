@@ -2,13 +2,18 @@
 # COPYRIGHT NOTES
 # ---------------
 # This is a part of VinaText Project
-# Copyright(C) - free open source - vinadevs
-# This source code can be used, distributed or modified under MIT license
+# Based on CTreeFileCtrl by PJ Naughter (https://www.naughter.com), changed extensively for VinaText
+# Original code: Copyright (c) PJ Naughter, see license/License-FileTreeCtrl.txt
+# VinaText's changes: Copyright(C) - free open source - vinadevs, MIT license
 #*******************************************************************************/
 
 /////////////////////////////////  Includes  //////////////////////////////////
 
 #include "stdafx.h"
+#include "MenuUtils.h"
+#include "Messages.h"
+#include "Log.h"
+#include "IconManager.h"
 
 #ifndef FILETREECTRL_NO_RESOURCES
 #include "VinaTextApp.h"
@@ -24,6 +29,7 @@
 #endif //#ifndef FILETREECTRL_NO_RESOURCES
 
 #include "FileExplorerCtrl.h"
+#include "TreeHelper.h"
 #include "AppUtil.h"
 #include "ShellContextMenu.h"
 #include "RAIIUtils.h"
@@ -32,17 +38,17 @@
 #include "SearchNavigatePathDlg.h"
 #include "SetBookmarkPathDlg.h"
 #include "BookMarkPathDlg.h"
-#include "SetDeleteFileByExtDlg.h"
 #include "SelectedPathDlg.h"
 #include "FilenameFilterDlg.h"
-#include "CreateNewMultiplePath.h"
 
 #include "AppSettings.h"
 #include "TemporarySettings.h"
 #include "HostManager.h"
+#include "HostDoc.h"
+#include "HostView.h"
 #include "FindPathWorker.h"
+#include "TextCompare.h"
 
-#include "LocalizationHandler.h"
 
 //////////////////////////////// Defines / Locals /////////////////////////////
 
@@ -55,6 +61,7 @@
 #pragma warning(suppress: 26426)
 const UINT WM_TREEUPDATE_CHANGE = ::RegisterWindowMessage(_T("FileExplorerCtrlUpdateChange"));
 constexpr int FILETREECTRL_TIMERID = 1;
+constexpr int FILETREECTRL_HOVER_TIMERID = 2; // the hover card: its delay, then a watch while it is shown
 constexpr int FILETREECTRL_TIMERTICK_FOR_EXPANSION = 3;
 
 //Pull in the libs automatically
@@ -151,7 +158,6 @@ IMPLEMENT_DYNCREATE(CFileExplorerCtrl, FILETREECTRL_BASE_CLASS)
 #pragma warning(suppress: 26433 26440)
 BEGIN_MESSAGE_MAP(CFileExplorerCtrl, FILETREECTRL_BASE_CLASS) //NOLINT(modernize-avoid-c-arrays)
 #ifndef FILETREECTRL_NO_RESOURCES
-	ON_COMMAND(ID_TREEFILECTRL_VIRUS_SCANNER, &CFileExplorerCtrl::OnVirusScanner)
 	ON_COMMAND(ID_TREEFILECTRL_PROPERTIES, &CFileExplorerCtrl::OnProperties)
 	ON_UPDATE_COMMAND_UI(ID_TREEFILECTRL_PROPERTIES, &CFileExplorerCtrl::OnUpdateProperties)
 	ON_COMMAND(ID_TREEFILECTRL_RENAME, &CFileExplorerCtrl::OnRename)
@@ -162,7 +168,6 @@ BEGIN_MESSAGE_MAP(CFileExplorerCtrl, FILETREECTRL_BASE_CLASS) //NOLINT(modernize
 	ON_COMMAND(ID_TREEFILECTRL_DELETE, &CFileExplorerCtrl::OnDelete)
 	ON_UPDATE_COMMAND_UI(ID_TREEFILECTRL_DELETE, &CFileExplorerCtrl::OnUpdateDelete)
 	ON_COMMAND(ID_TREEFILECTRL_CREATEFOLDER, &CFileExplorerCtrl::OnCreateFolder)
-	ON_COMMAND(ID_TREEFILECTRL_CREATE_MULTIPLE, &CFileExplorerCtrl::OnCreateNewMutiple)
 	ON_COMMAND(ID_TREEFILECTRL_EXPAND_ALL, &CFileExplorerCtrl::OnExpandAll)
 	ON_COMMAND(ID_TREEFILECTRL_COLLAPSE_ALL, &CFileExplorerCtrl::OnCollapseAll)
 	ON_COMMAND(ID_TREEFILECTRL_COLLAPSE_PARENT, &CFileExplorerCtrl::OnCollapseParent)
@@ -181,15 +186,16 @@ BEGIN_MESSAGE_MAP(CFileExplorerCtrl, FILETREECTRL_BASE_CLASS) //NOLINT(modernize
 	ON_COMMAND(ID_TREEFILECTRL_GET_FULL_FILE_PATH_FORWARD_SLASH, &CFileExplorerCtrl::OnGetFullPathForwardSlash)
 	ON_COMMAND(ID_TREEFILECTRL_GET_FOLDER_PATH, &CFileExplorerCtrl::OnGetContainerPath)
 	ON_COMMAND(ID_TREEFILECTRL_GET_FILE_NAME, &CFileExplorerCtrl::OnGetName)
+	ON_COMMAND(ID_TREEFILECTRL_OPEN_IN_VINATEXT, &CFileExplorerCtrl::OnOpenInVinaText)
+	ON_COMMAND(ID_COMPARE_FILES, &CFileExplorerCtrl::OnCompareSelectedFiles)
+	ON_COMMAND(ID_COMPARE_SELECT_FOR_COMPARE, &CFileExplorerCtrl::OnSelectForCompare)
+	ON_COMMAND(ID_COMPARE_WITH_SELECTED, &CFileExplorerCtrl::OnCompareWithSelected)
 	ON_COMMAND(ID_TREEFILECTRL_OPEN_NEW_CMD_TAB, &CFileExplorerCtrl::OnTerminalOpenNewCMDTab)
 	ON_COMMAND(ID_TREEFILECTRL_OPEN_NEW_POWERSHELL_TAB, &CFileExplorerCtrl::OnTerminalOpenNewPowerShellTab)
 	ON_COMMAND(ID_TREEFILECTRL_OPEN_NEW_WSL_TAB, &CFileExplorerCtrl::OnTerminalOpenNewWSLTab)
 	ON_COMMAND(ID_TREEFILECTRL_RUN_ACTIVE_FILE, &CFileExplorerCtrl::OnTerminalRunActiveFile)
 	ON_UPDATE_COMMAND_UI(ID_TREEFILECTRL_RUN_ACTIVE_FILE, &CFileExplorerCtrl::OnUpdateTerminalRunActiveFile)
 	ON_COMMAND(ID_TREEFILECTRL_OPEN_CMD, &CFileExplorerCtrl::OnOpenCMDHere)
-	ON_COMMAND(ID_TREEFILECTRL_OPEN_CMD_APPEND_FILE, &CFileExplorerCtrl::OnOpenCMDAppendFileHere)
-	ON_COMMAND(ID_TREEFILECTRL_OPEN_CMD_APPEND_PATH, &CFileExplorerCtrl::OnOpenCMDAppendPathHere)
-	ON_COMMAND(ID_TREEFILECTRL_OPEN_CMD_PASTE_CLIPBOARD, &CFileExplorerCtrl::OnOpenCMDPatseClipboardHere)
 	ON_COMMAND(ID_TREEFILECTRL_OPEN_POWERSHELL, &CFileExplorerCtrl::OnOpenPowerShellHere)
 	ON_COMMAND(ID_TREEFILECTRL_OPEN_WSL, &CFileExplorerCtrl::OnOpenGitWslHere)
 	ON_COMMAND(ID_TREEFILECTRL_LIST_ALL_FILE, &CFileExplorerCtrl::OnOptionsEditListAllFile)
@@ -210,23 +216,18 @@ BEGIN_MESSAGE_MAP(CFileExplorerCtrl, FILETREECTRL_BASE_CLASS) //NOLINT(modernize
 	ON_COMMAND(ID_TREEFILECTRL_FORWARD, &CFileExplorerCtrl::OnForward)
 	ON_COMMAND(ID_TREEFILECTRL_SHOW_SYSTEM_MENU, &CFileExplorerCtrl::OnShowSystemMenu)
 	ON_UPDATE_COMMAND_UI(ID_TREEFILECTRL_FORWARD, &CFileExplorerCtrl::OnUpdateForward)
-	ON_COMMAND(ID_TREEFILECTRL_OPEN_BY_VINATEXT, &CFileExplorerCtrl::OnCreateDocumentFromFile)
-	ON_COMMAND(ID_TREEFILECTRL_OPEN_BY_AS_RAW_FORMAT, &CFileExplorerCtrl::OnOpenAsRawFormat)
 	ON_COMMAND(ID_TREEFILECTRL_OPEN_ALL_BY_VINATEXT, &CFileExplorerCtrl::OnOpenAllFileByVinaText)
 	ON_COMMAND(ID_TREEFILECTRL_OPEN_CONTAINER, &CFileExplorerCtrl::OnOpenFileContainer)
-	ON_COMMAND(ID_TREEFILECTRL_NEW_FILE_EXPLORER_TAB, &CFileExplorerCtrl::OnHostFileExplorer)
 	ON_COMMAND(ID_TREEFILECTRL_LOAD_AUTOCOMPLETE, &CFileExplorerCtrl::OnLoadAutoCompleteDataset)
-	ON_COMMAND(ID_TREEFILECTRL_DELETE_FILE_BY_EXTENSION, &CFileExplorerCtrl::OnDeleteFileByExtension)
-	ON_COMMAND(ID_TREEFILECTRL_FILE_CHROME, &CFileExplorerCtrl::OnOpenInChrome)
-	ON_COMMAND(ID_TREEFILECTRL_FILE_EDGE, &CFileExplorerCtrl::OnOpenInEdge)
-	ON_COMMAND(ID_TREEFILECTRL_FILE_FIREFOX, &CFileExplorerCtrl::OnOpenInFireFox)
 #endif //#ifndef FILETREECTRL_NO_RESOURCES
 	ON_WM_INITMENUPOPUP()
 	ON_WM_DESTROY()
 	ON_WM_CONTEXTMENU()
+	ON_WM_LBUTTONDOWN()
 	ON_WM_MOUSEMOVE()
 	ON_WM_LBUTTONUP()
 	ON_WM_TIMER()
+	ON_WM_MOUSELEAVE()
 #pragma warning(suppress: 26454)
 	ON_NOTIFY_REFLECT_EX(NM_DBLCLK, &CFileExplorerCtrl::OnDblclk)
 #pragma warning(suppress: 26454)
@@ -248,8 +249,6 @@ BEGIN_MESSAGE_MAP(CFileExplorerCtrl, FILETREECTRL_BASE_CLASS) //NOLINT(modernize
 #pragma warning(suppress: 26454)
 	ON_NOTIFY_REFLECT_EX(TVN_DELETEITEM, &CFileExplorerCtrl::OnDeleteItem)
 	ON_REGISTERED_MESSAGE(WM_TREEUPDATE_CHANGE, &CFileExplorerCtrl::OnChange)
-	ON_NOTIFY_EX_RANGE(TTN_NEEDTEXTW, 0, 0xFFFF, &CFileExplorerCtrl::OnToolTipTextNotify)
-	ON_NOTIFY_EX_RANGE(TTN_NEEDTEXTA, 0, 0xFFFF, &CFileExplorerCtrl::OnToolTipTextNotify)
 END_MESSAGE_MAP()
 
 #pragma warning(suppress: 26455 26495)
@@ -287,7 +286,7 @@ CFileExplorerCtrl::CFileExplorerCtrl() : FILETREECTRL_BASE_CLASS(),
 	m_bAllowProperties(true),
 	m_bAllowDelete(true),
 	m_bAllowCreateFileAndFolder(true),
-	m_dwDriveHideFlags(m_dwDriveHideFlags | CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_CDROM), // Hide CDROM Drive
+	m_dwDriveHideFlags(CFileExplorerCtrl::DriveType::DRIVE_ATTRIBUTE_CDROM), // ApplySettings sets the choices
 	m_rgbCompressed(RGB(0, 0, 255)),
 	m_bShowCompressedUsingDifferentColor(true),
 	m_rgbEncrypted(RGB(98, 146, 13)),
@@ -307,16 +306,8 @@ CFileExplorerCtrl::CFileExplorerCtrl() : FILETREECTRL_BASE_CLASS(),
 	#endif
 	m_pMonitoringThread(NULL)
 {
-	if (AppSettingMgr.m_bHideAllTargetFileSystem)
-	{
-		m_dwFileHideFlags = (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_TEMPORARY);
-		m_dwFolderHideFlags = (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_TEMPORARY);
-	}
-	else
-	{
-		m_dwFileHideFlags = (FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_OFFLINE);
-		m_dwFolderHideFlags = (FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_OFFLINE);
-	}
+	m_dwFileHideFlags = (FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_OFFLINE);   // ApplySettings sets the choices
+	m_dwFolderHideFlags = (FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_OFFLINE);
 
 	m_FileNameMasks.emplace_back(_T("*.*"));
 
@@ -403,6 +394,88 @@ void CFileExplorerCtrl::Dump(CDumpContext& dc) const
 }
 #endif //#ifdef _DEBUG
 
+void CFileExplorerCtrl::ApplySettings(bool bRefresh)
+{
+	const CAppSettings& s = AppSettingMgr;
+	// the hover card shows the whole name: the tree's own tooltip (the name of a cut item) would cover it
+	if (GetSafeHwnd())
+	{
+		if (s.m_bExplorerHoverDetails && !m_hSavedTreeTips)
+		{
+			m_hSavedTreeTips = reinterpret_cast<HWND>(SendMessage(TVM_GETTOOLTIPS));
+			if (m_hSavedTreeTips) SendMessage(TVM_SETTOOLTIPS, 0);
+		}
+		else if (!s.m_bExplorerHoverDetails && m_hSavedTreeTips)
+		{
+			SendMessage(TVM_SETTOOLTIPS, reinterpret_cast<WPARAM>(m_hSavedTreeTips));
+			m_hSavedTreeTips = nullptr;
+		}
+		if (!s.m_bExplorerHoverDetails) HideHoverCard(true);
+	}
+	// what can be done: no refresh needed
+	m_bAllowOpen = s.m_bExplorerAllowOpen != FALSE;
+	m_bAllowRename = s.m_bExplorerAllowRename != FALSE;
+	m_bAllowCreateFileAndFolder = s.m_bExplorerAllowCreate != FALSE;
+	m_bAllowDelete = s.m_bExplorerAllowDelete != FALSE;
+	m_bAllowDragDrop = s.m_bExplorerAllowDragDrop != FALSE;
+	m_bAllowProperties = s.m_bExplorerAllowProperties != FALSE;
+
+	// what the tree shows
+	DWORD dwDrives = 0;
+	if (s.m_bExplorerHideRemovableDrives) dwDrives |= DriveType::DRIVE_ATTRIBUTE_REMOVABLE;
+	if (s.m_bExplorerHideFixedDrives) dwDrives |= DriveType::DRIVE_ATTRIBUTE_FIXED;
+	if (s.m_bExplorerHideNetworkDrives) dwDrives |= DriveType::DRIVE_ATTRIBUTE_REMOTE;
+	if (s.m_bExplorerHideCDDrives) dwDrives |= DriveType::DRIVE_ATTRIBUTE_CDROM;
+	if (s.m_bExplorerHideRAMDisks) dwDrives |= DriveType::DRIVE_ATTRIBUTE_RAMDISK;
+	DWORD dwFile = 0, dwFolder = 0;
+	if (s.m_bExplorerHideFileHidden) dwFile |= FILE_ATTRIBUTE_HIDDEN;
+	if (s.m_bExplorerHideFileSystem) dwFile |= FILE_ATTRIBUTE_SYSTEM;
+	if (s.m_bExplorerHideFileTemporary) dwFile |= FILE_ATTRIBUTE_TEMPORARY;
+	if (s.m_bExplorerHideFileOffline) dwFile |= FILE_ATTRIBUTE_OFFLINE;
+	if (s.m_bExplorerHideFileReadOnly) dwFile |= FILE_ATTRIBUTE_READONLY;
+	if (s.m_bExplorerHideFileArchive) dwFile |= FILE_ATTRIBUTE_ARCHIVE;
+	if (s.m_bExplorerHideFileCompressed) dwFile |= FILE_ATTRIBUTE_COMPRESSED;
+	if (s.m_bExplorerHideFileEncrypted) dwFile |= FILE_ATTRIBUTE_ENCRYPTED;
+	if (s.m_bExplorerHideFileReparsePoint) dwFile |= FILE_ATTRIBUTE_REPARSE_POINT;
+	if (s.m_bExplorerHideFileSparse) dwFile |= FILE_ATTRIBUTE_SPARSE_FILE;
+	if (s.m_bExplorerHideFolderHidden) dwFolder |= FILE_ATTRIBUTE_HIDDEN;
+	if (s.m_bExplorerHideFolderSystem) dwFolder |= FILE_ATTRIBUTE_SYSTEM;
+	if (s.m_bExplorerHideFolderTemporary) dwFolder |= FILE_ATTRIBUTE_TEMPORARY;
+	if (s.m_bExplorerHideFolderOffline) dwFolder |= FILE_ATTRIBUTE_OFFLINE;
+	if (s.m_bExplorerHideFolderReadOnly) dwFolder |= FILE_ATTRIBUTE_READONLY;
+	if (s.m_bExplorerHideFolderArchive) dwFolder |= FILE_ATTRIBUTE_ARCHIVE;
+	if (s.m_bExplorerHideFolderCompressed) dwFolder |= FILE_ATTRIBUTE_COMPRESSED;
+	if (s.m_bExplorerHideFolderEncrypted) dwFolder |= FILE_ATTRIBUTE_ENCRYPTED;
+	if (s.m_bExplorerHideFolderReparsePoint) dwFolder |= FILE_ATTRIBUTE_REPARSE_POINT;
+	if (s.m_bExplorerHideFolderSparse) dwFolder |= FILE_ATTRIBUTE_SPARSE_FILE;
+	static const DWORD networkTypes[] = { RESOURCETYPE_ANY, RESOURCETYPE_DISK, RESOURCETYPE_PRINT };
+	const DWORD dwNetwork = networkTypes[(s.m_nExplorerNetworkItems >= 0 && s.m_nExplorerNetworkItems <= 2) ? s.m_nExplorerNetworkItems : 0];
+	const bool bFiles = s.m_bExplorerShowFiles != FALSE, bRooted = s.m_bExplorerShowRootFolder != FALSE;
+	const bool bShared = s.m_bExplorerMarkSharedFolders != FALSE, bLabels = s.m_bExplorerShowDriveLabels != FALSE;
+	const bool bDesktop = s.m_bExplorerShowDesktop != FALSE, bComputer = s.m_bExplorerShowMyComputer != FALSE;
+	const bool bDocuments = s.m_bExplorerShowMyDocuments != FALSE, bUser = s.m_bExplorerShowUserFolder != FALSE;
+	const bool bNetwork = s.m_bExplorerShowNetwork != FALSE;
+	const bool bChanged = m_bShowFiles != bFiles || m_bShowRootedFolder != bRooted || m_bShowSharedUsingDifferentIcon != bShared
+		|| m_bShowDriveLabels != bLabels || m_bShowDesktop != bDesktop || m_bShowMyComputer != bComputer
+		|| m_bShowMyDocuments != bDocuments || m_bShowCurrentUserFolder != bUser || m_bShowNetwork != bNetwork
+		|| m_dwDriveHideFlags != dwDrives || m_dwFileHideFlags != dwFile || m_dwFolderHideFlags != dwFolder
+		|| m_dwNetworkItemTypes != dwNetwork;
+	m_bShowFiles = bFiles;
+	m_bShowRootedFolder = bRooted;
+	m_bShowSharedUsingDifferentIcon = bShared;
+	m_bShowDriveLabels = bLabels;
+	m_bShowDesktop = bDesktop;
+	m_bShowMyComputer = bComputer;
+	m_bShowMyDocuments = bDocuments;
+	m_bShowCurrentUserFolder = bUser;
+	m_bShowNetwork = bNetwork;
+	m_dwDriveHideFlags = dwDrives;
+	m_dwFileHideFlags = dwFile;
+	m_dwFolderHideFlags = dwFolder;
+	m_dwNetworkItemTypes = dwNetwork;
+	if (bChanged && bRefresh && GetSafeHwnd()) Refresh();
+}
+
 void CFileExplorerCtrl::SetShowFiles(_In_ bool bFiles)
 {
 	//Since it can be touched by more than one thead
@@ -438,9 +511,34 @@ int CFileExplorerCtrl::GetIconIndex(_In_ HTREEITEM hItem)
 		return -1;
 }
 
+// themed file icons (IconManager) when enabled; drives, network items and special folders keep their
+// Windows icon, copied once into the themed image list
+bool CFileExplorerCtrl::UseThemedIcons() const
+{
+	return IconMgr.FileIcons() != Icons::FileIconMode::System && IconMgr.IsSvgRenderingAvailable();
+}
+
+int CFileExplorerCtrl::ThemedIconIndex(_In_ const CString& sFilename, bool bOpen)
+{
+	SHFILEINFO sfi{};
+	const bool bSpecial = sFilename.GetLength() <= 3 || PathIsRoot(sFilename) || PathIsUNCServer(sFilename) || PathIsUNCServerShare(sFilename)
+		|| sFilename.Find(_T('\\')) < 0;
+	if (!bSpecial)
+	{
+		const DWORD dwAttributes = GetFileAttributes(sFilename);
+		const BOOL bFolder = dwAttributes != INVALID_FILE_ATTRIBUTES && (dwAttributes & FILE_ATTRIBUTE_DIRECTORY);
+		const BOOL bRoot = bFolder && !m_sRootFolder.IsEmpty() && sFilename.CompareNoCase(m_sRootFolder) == 0;
+		const int nIndex = IconMgr.FileIconIndex(sFilename, bFolder, bRoot);
+		if (nIndex >= 0) return nIndex;
+	}
+	SHGetFileInfo(sFilename, 0, &sfi, sizeof(SHFILEINFO), SHGFI_SYSICONINDEX | SHGFI_SMALLICON | (bOpen ? SHGFI_OPENICON : 0));
+	return IconMgr.FileImageListIndexForSystemIcon(sfi.iIcon, m_SystemImageList.GetSafeHandle());
+}
+
 #pragma warning(suppress: 26440)
 int CFileExplorerCtrl::GetIconIndex(_In_ const CString& sFilename)
 {
+	if (UseThemedIcons()) return ThemedIconIndex(sFilename, false);
 	SHFILEINFO sfi{};
 	SHGetFileInfo(sFilename, 0, &sfi, sizeof(SHFILEINFO), SHGFI_SYSICONINDEX | SHGFI_SMALLICON);
 	return sfi.iIcon;
@@ -449,6 +547,7 @@ int CFileExplorerCtrl::GetIconIndex(_In_ const CString& sFilename)
 #pragma warning(suppress: 26440)
 int CFileExplorerCtrl::GetSelIconIndex(_In_ const CString& sFilename)
 {
+	if (UseThemedIcons()) return ThemedIconIndex(sFilename, true);
 	SHFILEINFO sfi{};
 	SHGetFileInfo(sFilename, 0, &sfi, sizeof(SHFILEINFO), SHGFI_SYSICONINDEX | SHGFI_OPENICON | SHGFI_SMALLICON);
 	return sfi.iIcon;
@@ -460,6 +559,7 @@ int CFileExplorerCtrl::GetIconIndex(_In_ LPITEMIDLIST lpPIDL)
 	SHFILEINFO sfi{};
 #pragma warning(suppress: 26490)
 	SHGetFileInfo(reinterpret_cast<LPCTSTR>(lpPIDL), 0, &sfi, sizeof(sfi), SHGFI_PIDL | SHGFI_SYSICONINDEX | SHGFI_SMALLICON);
+	if (UseThemedIcons()) return IconMgr.FileImageListIndexForSystemIcon(sfi.iIcon, m_SystemImageList.GetSafeHandle());
 	return sfi.iIcon;
 }
 
@@ -469,7 +569,15 @@ int CFileExplorerCtrl::GetSelIconIndex(_In_ LPITEMIDLIST lpPIDL)
 	SHFILEINFO sfi{};
 #pragma warning(suppress: 26490)
 	SHGetFileInfo(reinterpret_cast<LPCTSTR>(lpPIDL), 0, &sfi, sizeof(sfi), SHGFI_PIDL | SHGFI_SYSICONINDEX | SHGFI_SMALLICON | SHGFI_OPENICON);
+	if (UseThemedIcons()) return IconMgr.FileImageListIndexForSystemIcon(sfi.iIcon, m_SystemImageList.GetSafeHandle());
 	return sfi.iIcon;
+}
+
+// icon settings changed: attach the matching image list and rebuild the items
+void CFileExplorerCtrl::RefreshIcons()
+{
+	if (!GetSafeHwnd()) return;
+	PopulateTree();
 }
 
 int CFileExplorerCtrl::GetSelIconIndex(_In_ HTREEITEM hItem)
@@ -1162,15 +1270,16 @@ HTREEITEM CFileExplorerCtrl::MoveFileWin32(HTREEITEM hItem, BOOL bIsCopy)
 					SelectItem(hNewFolder);
 
 					//Attempt in place editing of the new folder
-					Rename(hNewFolder);
+					if (m_bRenameAfterPaste)
+						Rename(hNewFolder);
 				}
 				if (bIsCopy)
 				{
-					LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Explorer Window] Copied file from \"%s\" to \"%s\"..."), m_sSourceCopyPath, strDestFile);
+					Log::Writef(Log::Level::Info, Log::Component::Explorer, _T("Copied file from \"%s\" to \"%s\""), m_sSourceCopyPath, strDestFile);
 				}
 				else
 				{
-					LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Explorer Window] Cut file from \"%s\" to \"%s\"..."), m_sSourceCopyPath, strDestFile);
+					Log::Writef(Log::Level::Info, Log::Component::Explorer, _T("Cut file from \"%s\" to \"%s\""), m_sSourceCopyPath, strDestFile);
 				}
 			}
 
@@ -1624,21 +1733,6 @@ void CFileExplorerCtrl::OnUpdateRename(CCmdUI* pCmdUI)
 		pCmdUI->Enable(FALSE);
 }
 
-void CFileExplorerCtrl::OnVirusScanner()
-{
-	HTREEITEM hItem = GetSelectedItem();
-	if (hItem)
-	{
-		CString sPath(ItemToPath(hItem));
-		if (PathFileExists(sPath))
-		{
-			CString strFullCmd = _T("start \"\" \"CMD \" /c \"\"") + AppSettingMgr.m_strAntiVirusProgram + _T("\" ")
-				+ AppSettingMgr.m_strAntiVirusArgument + _T(" \"") + sPath + _T("\"\" ^& pause");
-			OSUtils::RunSystemCMD(strFullCmd);
-		}
-	}
-}
-
 void CFileExplorerCtrl::OnProperties()
 {
 	ShowProperties(GetSelectedItem());
@@ -1677,7 +1771,22 @@ void CFileExplorerCtrl::OnUpdateProperties(CCmdUI* pCmdUI)
 
 void CFileExplorerCtrl::OnOpen()
 {
-	Open(GetSelectedItem());
+	for (HTREEITEM hItem : GetSelectedItems())
+	{
+		Open(hItem);
+	}
+}
+
+void CFileExplorerCtrl::OpenSelectedItems(_In_ BOOL bOpenByDefaultApp)
+{
+	const std::vector<HTREEITEM> vecItems = GetSelectedItems();
+	for (HTREEITEM hItem : vecItems)
+	{
+		// with a multiple selection, open the files only (do not launch a window per folder)
+		if (vecItems.size() > 1 && !bOpenByDefaultApp && IsFolder(hItem))
+			continue;
+		Open(hItem, bOpenByDefaultApp);
+	}
 }
 
 #pragma warning(suppress: 26429)
@@ -1713,34 +1822,42 @@ void CFileExplorerCtrl::OnUpdateOpen(CCmdUI* pCmdUI)
 
 void CFileExplorerCtrl::OnClose()
 {
-	CloseCurrentMDITab(GetSelectedItem());
+	for (HTREEITEM hItem : GetSelectedItems())
+	{
+		CloseCurrentMDITab(hItem);
+	}
 }
 
 void CFileExplorerCtrl::OnDelete()
 {
+	if (m_vecMultiSelectedItems.size() > 1)
+	{
+		DeleteMultipleSelectedItems();
+		return;
+	}
 	HTREEITEM hSelItem = GetSelectedItem();
 	if (hSelItem)
 	{
 		CString strFileToDelete = ItemToPath(hSelItem);
 		if (PathFileExists(strFileToDelete))
 		{
-			if (IDYES == AfxMessageBoxFormat(MB_YESNO | MB_ICONWARNING, _T("Send path \"%s\" to Recycle Bin?"), strFileToDelete))
+			if (IDYES == Msg::Show("File.Delete.Confirm", { { L"path", strFileToDelete } }))
 			{
 				AppUtils::CloseDocumentByFilePath(strFileToDelete); // close document before delete file in system...
 				Sleep(500);
 				if (Delete(hSelItem))
 				{
-					LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Explorer Window] Deleted path \"%s\", you can restore it from recycle bin..."), strFileToDelete);
+					Msg::Show("File.Delete.Done", { { L"path", strFileToDelete } });
 				}
 				else
 				{
-					AfxMessageBoxFormat(MB_ICONWARNING, _T("[Error] Path \"%s\" does not allow to delete!"), strFileToDelete);
+					Msg::Show("File.Delete.Failed", { { L"path", strFileToDelete } });
 				}
 			}
 		}
 		else
 		{
-			AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] Path \"%s\" does not exist!"), strFileToDelete);
+			Msg::Show("File.Path.NotFound", { { L"path", strFileToDelete } });
 		}
 	}
 }
@@ -1784,45 +1901,9 @@ void CFileExplorerCtrl::OnCreateFolder()
 	}
 	if (hNewFolder == NULL)
 	{
-		AfxMessageBox(_T("[Error] Can not create new folder at this path!"));
+		Msg::Show("Explorer.Folder.CreateFailed");
 	}
 
-}
-
-void CFileExplorerCtrl::OnCreateNewMutiple()
-{
-	CCreateNewMultiplePathDlg dlg;
-	dlg.DoModal();
-}
-
-void CFileExplorerCtrl::OnOpenInChrome()
-{
-	HTREEITEM hSelItem = GetSelectedItem();
-	if (hSelItem)
-	{
-		CString strFilePath(ItemToPath(hSelItem));
-		OSUtils::OpenFileInWebBrowser(_T("chrome.exe"), strFilePath);
-	}
-}
-
-void CFileExplorerCtrl::OnOpenInEdge()
-{
-	HTREEITEM hSelItem = GetSelectedItem();
-	if (hSelItem)
-	{
-		CString strFilePath(ItemToPath(hSelItem));
-		OSUtils::OpenFileInWebBrowser(_T("shell:Appsfolder\\Microsoft.MicrosoftEdge_8wekyb3d8bbwe!MicrosoftEdge"), strFilePath);
-	}
-}
-
-void CFileExplorerCtrl::OnOpenInFireFox()
-{
-	HTREEITEM hSelItem = GetSelectedItem();
-	if (hSelItem)
-	{
-		CString strFilePath(ItemToPath(hSelItem));
-		OSUtils::OpenFileInWebBrowser(_T("firefox.exe"), strFilePath);
-	}
 }
 
 #ifndef FILETREECTRL_NO_RESOURCES
@@ -1830,6 +1911,21 @@ void CFileExplorerCtrl::OnOpenInFireFox()
 void CFileExplorerCtrl::OnContextMenu(CWnd*, CPoint point)
 {
 	HTREEITEM hSelItem = GetSelectedItem();
+	if (!hSelItem) // empty area
+	{
+		CMenu menu;
+		if (!menu.LoadMenu(IDR_TREEFILECTRL_POPUP)) return;
+		CMenu* pPopup = menu.GetSubMenu(0);
+		if (!pPopup) return;
+		MenuUtils::KeepOnly(pPopup, { ID_TREEFILECTRL_REFRESH, ID_TREEFILECTRL_SETSELECTEDPATH, ID_TREEFILECTRL_BACK_TO_ORIGINAL,
+			ID_TREEFILECTRL_FILENAME_FILTER, ID_TREEFILECTRL_SHOW_RECYCLE_BIN });
+		if (m_sRootFolder.IsEmpty()) MenuUtils::Remove(pPopup, { ID_TREEFILECTRL_BACK_TO_ORIGINAL });
+		MenuUtils::Tidy(pPopup);
+		IconMgr.ApplyToMenu(pPopup->GetSafeHmenu());
+		point = MenuUtils::ScreenPoint(this, point);
+		pPopup->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point.x, point.y, this);
+		return;
+	}
 	if (hSelItem)
 	{
 		CString strFile(ItemToPath(hSelItem));
@@ -1841,7 +1937,6 @@ void CFileExplorerCtrl::OnContextMenu(CWnd*, CPoint point)
 #pragma warning(suppress: 26496)
 			AFXASSUME(pPopup != NULL);
 			if (!pPopup) return;
-			VinaTextLocalization.TranslateContextMenu(pPopup);
 
 			if (m_sRootFolder.IsEmpty())
 			{
@@ -1889,30 +1984,19 @@ void CFileExplorerCtrl::OnContextMenu(CWnd*, CPoint point)
 					pPopup->DeleteMenu(ID_TREEFILECTRL_EXPAND_ALL, MF_BYCOMMAND);
 					pPopup->DeleteMenu(ID_TREEFILECTRL_COLLAPSE_ALL, MF_BYCOMMAND);
 					pPopup->DeleteMenu(ID_TREEFILECTRL_SEARCH_FILES, MF_BYCOMMAND);
-					if (PathUtils::IsImageFile(strFile))
-						pPopup->RemoveMenu(9, MF_BYPOSITION);
-					else pPopup->RemoveMenu(8, MF_BYPOSITION);
-
 				}
 				else // NOT FOR FOLDER...
 				{
+					pPopup->DeleteMenu(ID_TREEFILECTRL_OPEN_IN_VINATEXT, MF_BYCOMMAND);
 					pPopup->DeleteMenu(ID_TREEFILECTRL_CLOSE, MF_BYCOMMAND);
-					pPopup->DeleteMenu(ID_TREEFILECTRL_OPEN_BY_VINATEXT, MF_BYCOMMAND);	
-					pPopup->DeleteMenu(ID_TREEFILECTRL_OPEN_BY_AS_RAW_FORMAT, MF_BYCOMMAND);
 					pPopup->DeleteMenu(ID_TREEFILECTRL_OPEN_CONTAINER, MF_BYCOMMAND);
 					pPopup->DeleteMenu(ID_TREEFILECTRL_COLLAPSE_PARENT, MF_BYCOMMAND);
-					pPopup->DeleteMenu(ID_TREEFILECTRL_FILE_CHROME, MF_BYCOMMAND);
-					pPopup->DeleteMenu(ID_TREEFILECTRL_FILE_EDGE, MF_BYCOMMAND);
-					pPopup->DeleteMenu(ID_TREEFILECTRL_FILE_FIREFOX, MF_BYCOMMAND);
-					CMenu* pSubMenu = pPopup->GetSubMenu(7);
-					if (pSubMenu)
-					{
-						pSubMenu->RemoveMenu(3, MF_BYPOSITION);
-					}
+					MenuUtils::Remove(pPopup, { ID_TREEFILECTRL_CUT, ID_TREEFILECTRL_COPY }); // files only (folders: Windows context menu)
 				}
 			}
 			else // NOT FOR FILE...
 			{
+				pPopup->DeleteMenu(ID_TREEFILECTRL_OPEN_IN_VINATEXT, MF_BYCOMMAND);
 				pPopup->DeleteMenu(ID_TREEFILECTRL_CREATEFILE, MF_BYCOMMAND);
 				pPopup->DeleteMenu(ID_TREEFILECTRL_CREATEFOLDER, MF_BYCOMMAND);
 				pPopup->DeleteMenu(ID_TREEFILECTRL_SETROOTFOLDER, MF_BYCOMMAND);
@@ -1950,6 +2034,42 @@ void CFileExplorerCtrl::OnContextMenu(CWnd*, CPoint point)
 				pPopup->DeleteMenu(ID_TREEFILECTRL_CLOSE, MF_BYCOMMAND);
 			}
 
+			if (GetSelectedPaths().size() > 1) // commands of a single item
+			{
+				MenuUtils::Remove(pPopup, { ID_TREEFILECTRL_RENAME, ID_TREEFILECTRL_SETROOTFOLDER, ID_TREEFILECTRL_CREATEFILE,
+					ID_TREEFILECTRL_CREATEFOLDER, ID_TREEFILECTRL_FILE_SAVE_AS,
+					ID_TREEFILECTRL_PASTE });
+			}
+
+			// Text Compare: files only
+			{
+				const std::vector<CString> selected = GetSelectedPaths();
+				bool bFiles = !selected.empty() && selected.size() <= 2;
+				for (const CString& path : selected)
+				{
+					const DWORD attributes = ::GetFileAttributes(path);
+					if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY)) bFiles = false;
+				}
+				if (bFiles)
+				{
+					int nAt = 0;   // after the first group of the menu
+					for (int i = 0; i < pPopup->GetMenuItemCount(); ++i) if (pPopup->GetMenuItemID(i) == 0) { nAt = i + 1; break; }
+					std::vector<std::pair<UINT, CString>> items;
+					if (selected.size() == 2) items.push_back({ ID_COMPARE_FILES, _T("Compare Selected Fi&les") });
+					else
+					{
+						const TextCompare::Source source = TextCompare::FromFile(selected[0]);
+						if (TextCompare::HasSelection() && !TextCompare::IsSelected(source))
+							{ CString name = TextCompare::SelectionName(); name.Replace(_T("&"), _T("&&")); items.push_back({ ID_COMPARE_WITH_SELECTED, _T("Compare with Selected (") + name + _T(")") }); }
+						items.push_back({ ID_COMPARE_SELECT_FOR_COMPARE, _T("Select for Compare") });
+					}
+					for (const auto& item : items) pPopup->InsertMenu(nAt++, MF_BYPOSITION | MF_STRING, item.first, item.second);
+					pPopup->InsertMenu(nAt, MF_BYPOSITION | MF_SEPARATOR);
+				}
+			}
+
+			MenuUtils::Tidy(pPopup);
+			IconMgr.ApplyToMenu(pPopup->GetSafeHmenu()); // icons of the active icon theme
 			pPopup->TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, point.x, point.y, this);
 		}
 	}
@@ -2029,8 +2149,8 @@ void CFileExplorerCtrl::DoNavigateSearchFiles(CString strFolderPath)
 	}
 	else
 	{
-		CString strMessage = _T("> [Explorer Window] [Search Path Error] selected path does not exist or is a special path.");
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMessage, BasicColors::orange);
+		CString strMessage = _T("The selected path does not exist or is a special folder.");
+		Log::Write(Log::Level::Info, Log::Component::Explorer, strMessage);
 	}
 }
 
@@ -2242,18 +2362,18 @@ void CFileExplorerCtrl::OnBookMarkPath()
 	}
 	CString strPathToBookmark = GetSelectedPath();
 	CSetPathDlg dlg;
-	dlg.m_strDlgCaption = _T("Bookmark this path...");
+	dlg.m_strDlgCaption = _T("Bookmark Path");
 	dlg.m_sPath = strPathToBookmark;
 	if (dlg.DoModal() == IDOK)
 	{
 		CString strPathBookmarkSave = PathUtils::GetVinaTextBookmarkPath();
 		if (PathUtils::SaveFileAppendNoDuplicateLine(strPathBookmarkSave, dlg.m_sPath + EDITOR_NEW_LINE_LF))
 		{
-			LOG_OUTPUT_MESSAGE_FORMAT(_T("> Added new bookmark path: %s"), dlg.m_sPath);
+			Log::Writef(Log::Level::Info, Log::Component::Explorer, _T("Added new bookmark path: %s"), dlg.m_sPath);
 		}
 		else
 		{
-			AfxMessageBox(_T("This path was already existed in bookmark table."), MB_ICONINFORMATION);
+			Msg::Show("Bookmark.Path.Exists");
 		}
 		OnOpenBookMarkTable();
 	}
@@ -2371,7 +2491,7 @@ void CFileExplorerCtrl::OnCreateFile()
 	}
 	if (hNewFile == NULL)
 	{
-		AfxMessageBox(_T("[Error] Can not create new file at this path!"));
+		Msg::Show("Explorer.File.CreateFailed");
 	}
 }
 
@@ -2403,47 +2523,57 @@ void CFileExplorerCtrl::OnSetFocusActiveMDITab()
 	}
 }
 
+void CFileExplorerCtrl::CopySelectedPathsToClipboard(_In_ const std::function<CString(HTREEITEM)>& fnFormat)
+{
+	// one line per selected item
+	CString strText;
+	for (HTREEITEM hItem : GetSelectedItems())
+	{
+		if (!strText.IsEmpty()) strText += _T("\r\n");
+		strText += fnFormat(hItem);
+	}
+	if (!strText.IsEmpty())
+	{
+		OpenClipBoard(strText);
+	}
+}
+
 void CFileExplorerCtrl::OnGetFullPath()
 {
-	HTREEITEM hItem = GetSelectedItem();
-	if (hItem)
+	CopySelectedPathsToClipboard([this](HTREEITEM hItem)
 	{
 		CString sPath(ItemToPath(hItem));
-		OpenClipBoard(sPath);
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Explorer Window] Copied full file path \"%s\"..."), sPath);
-	}
+		Log::Writef(Log::Level::Info, Log::Component::Explorer, _T("Copied the full path \"%s\"."), sPath);
+		return sPath;
+	});
 }
 
 void CFileExplorerCtrl::OnGetFullPathDoubleQuote()
 {
-	HTREEITEM hItem = GetSelectedItem();
-	if (hItem)
+	CopySelectedPathsToClipboard([this](HTREEITEM hItem)
 	{
-		CString sPath(_T("\"") + ItemToPath(hItem) + _T("\""));
-		OpenClipBoard(sPath);
-	}
+		return CString(_T("\"") + ItemToPath(hItem) + _T("\""));
+	});
 }
 
 void CFileExplorerCtrl::OnGetFullPathDoubleSlash()
 {
-	HTREEITEM hItem = GetSelectedItem();
-	if (hItem)
+	CopySelectedPathsToClipboard([this](HTREEITEM hItem)
 	{
 		CString strPath = ItemToPath(hItem);
 		strPath.Replace(_T("\\"), _T("\\\\"));
-		OpenClipBoard(strPath);
-	}
+		return strPath;
+	});
 }
 
 void CFileExplorerCtrl::OnGetFullPathForwardSlash()
 {
-	HTREEITEM hItem = GetSelectedItem();
-	if (hItem)
+	CopySelectedPathsToClipboard([this](HTREEITEM hItem)
 	{
 		CString strPath = ItemToPath(hItem);
 		strPath.Replace(_T("\\"), _T("/"));
-		OpenClipBoard(strPath);
-	}
+		return strPath;
+	});
 }
 
 void CFileExplorerCtrl::OpenClipBoard(const CString& str)
@@ -2499,12 +2629,10 @@ void CFileExplorerCtrl::OnGetContainerPath()
 
 void CFileExplorerCtrl::OnGetName()
 {
-	HTREEITEM hItem = GetSelectedItem();
-	if (hItem)
+	CopySelectedPathsToClipboard([this](HTREEITEM hItem)
 	{
-		CString strName = GetItemText(hItem);
-		OpenClipBoard(strName);
-	}
+		return GetItemText(hItem);
+	});
 }
 
 void CFileExplorerCtrl::OnTerminalRunActiveFile()
@@ -2534,6 +2662,22 @@ void CFileExplorerCtrl::OnUpdateTerminalRunActiveFile(CCmdUI * pCmdUI)
 	}
 }
 
+// the file name on the command line of a new terminal tab (the user completes the command)
+void CFileExplorerCtrl::TypeFileNameInTerminal(CDocument* pHostDoc, const CString& strPath)
+{
+	CString strName = PathUtils::GetLastLevelPath(strPath);
+	if (strName.FindOneOf(_T(" &()[]{}^=;!'+,`~")) >= 0) strName = _T("\"") + strName + _T("\"");
+	CHostDoc* pDoc = DYNAMIC_DOWNCAST(CHostDoc, pHostDoc);
+	CHostView* pView = pDoc ? pDoc->GetHostView() : nullptr;
+	if (pView && pView->TypeText(strName + _T(" "))) return;
+	// legacy embedded console: through the clipboard (restored afterwards)
+	Sleep(500);
+	CString strClipBoardText = GetClipboardPlainText();
+	OpenClipBoard(PathUtils::GetLastLevelPath(strPath));
+	OSUtils::PatseClipboardToCMD(TemporarySettings.m_hLatestHostWND);
+	OpenClipBoard(strClipBoardText);
+}
+
 void CFileExplorerCtrl::OnTerminalOpenNewCMDTab()
 {
 	HTREEITEM hItem = GetSelectedItem();
@@ -2550,15 +2694,10 @@ void CFileExplorerCtrl::OnTerminalOpenNewCMDTab()
 		{
 			SetCurrentDirectoryW(sPath);
 		}
-		HostApplicaton(HOST_APP_TYPE::TERMINAL_CMD, L"cmd.exe");
+		CDocument* pHostDoc = HostApplicaton(HOST_APP_TYPE::TERMINAL_CMD, L"cmd.exe");
 		if (!PathUtils::IsDirectory(sPath))
 		{
-			Sleep(500);
-			// clipboard process...
-			CString strClipBoardText = GetClipboardPlainText();
-			OpenClipBoard(PathUtils::GetLastLevelPath(sPath));
-			OSUtils::PatseClipboardToCMD(TemporarySettings.m_hLatestHostWND);
-			OpenClipBoard(strClipBoardText);
+			TypeFileNameInTerminal(pHostDoc, sPath);
 		}
 	}
 }
@@ -2579,15 +2718,10 @@ void CFileExplorerCtrl::OnTerminalOpenNewPowerShellTab()
 		{
 			SetCurrentDirectoryW(sPath);
 		}
-		HostApplicaton(HOST_APP_TYPE::TERMINAL_POWERSHELL, L"powershell.exe");
+		CDocument* pHostDoc = HostApplicaton(HOST_APP_TYPE::TERMINAL_POWERSHELL, L"powershell.exe");
 		if (!PathUtils::IsDirectory(sPath))
 		{
-			Sleep(500);
-			// clipboard process...
-			CString strClipBoardText = GetClipboardPlainText();
-			OpenClipBoard(PathUtils::GetLastLevelPath(sPath));
-			OSUtils::PatseClipboardToCMD(TemporarySettings.m_hLatestHostWND);
-			OpenClipBoard(strClipBoardText);
+			TypeFileNameInTerminal(pHostDoc, sPath);
 		}
 	}
 }
@@ -2608,15 +2742,10 @@ void CFileExplorerCtrl::OnTerminalOpenNewWSLTab()
 		{
 			SetCurrentDirectoryW(sPath);
 		}
-		HostApplicaton(HOST_APP_TYPE::TERMINAL_WSL, L"wsl.exe");
+		CDocument* pHostDoc = HostApplicaton(HOST_APP_TYPE::TERMINAL_WSL, L"wsl.exe");
 		if (!PathUtils::IsDirectory(sPath))
 		{
-			Sleep(500);
-			// clipboard process...
-			CString strClipBoardText = GetClipboardPlainText();
-			OpenClipBoard(PathUtils::GetLastLevelPath(sPath));
-			OSUtils::PatseClipboardToCMD(TemporarySettings.m_hLatestHostWND);
-			OpenClipBoard(strClipBoardText);
+			TypeFileNameInTerminal(pHostDoc, sPath);
 		}
 	}
 }
@@ -2632,12 +2761,12 @@ void CFileExplorerCtrl::OnOpenCMDHere()
 			CString strContainerPath = PathUtils::GetContainerPath(sPath);
 			if (!PathFileExists(strContainerPath)) return;
 			SetCurrentDirectoryW(strContainerPath);
-			OSUtils::CreateWin32Process(_T("cmd.exe"));
+			OSUtils::CreateWin32Process(OSUtils::SystemProgramCommand(_T("cmd.exe")));
 		}
 		else
 		{
 			SetCurrentDirectoryW(sPath);
-			OSUtils::CreateWin32Process(_T("cmd.exe"));
+			OSUtils::CreateWin32Process(OSUtils::SystemProgramCommand(_T("cmd.exe")));
 		}
 	}
 }
@@ -2653,92 +2782,14 @@ void CFileExplorerCtrl::OnOpenWSLHere()
 			CString strContainerPath = PathUtils::GetContainerPath(sPath);
 			if (!PathFileExists(strContainerPath)) return;
 			SetCurrentDirectoryW(strContainerPath);
-			OSUtils::CreateWin32Process(_T("wsl.exe"));
+			OSUtils::CreateWin32Process(OSUtils::SystemProgramCommand(_T("wsl.exe")));
 		}
 		else
 		{
 			SetCurrentDirectoryW(sPath);
-			OSUtils::CreateWin32Process(_T("wsl.exe"));
+			OSUtils::CreateWin32Process(OSUtils::SystemProgramCommand(_T("wsl.exe")));
 		}
 	}
-}
-
-void CFileExplorerCtrl::OnOpenCMDAppendFileHere()
-{
-	HTREEITEM hItem = GetSelectedItem();
-	if (hItem)
-	{
-		CString sPath(ItemToPath(hItem));
-		if (!PathUtils::IsDirectory(sPath))
-		{
-			CString strContainerPath = PathUtils::GetContainerPath(sPath);
-			if (!PathFileExists(strContainerPath)) return;
-			SetCurrentDirectoryW(strContainerPath);
-			OSUtils::CreateWin32Process(_T("cmd.exe"));
-		}
-		else
-		{
-			SetCurrentDirectoryW(sPath);
-			OSUtils::CreateWin32Process(_T("cmd.exe"));
-		}
-		Sleep(500);
-		CString strClipBoardText = GetClipboardPlainText();
-		OpenClipBoard(PathUtils::GetFilenameFromPath(sPath));
-		HWND hCMD = OSUtils::GetHWNDFromClassNameAndProgramPath(L"ConsoleWindowClass", L"C:\\WINDOWS\\system32\\cmd.exe");
-		OSUtils::PatseClipboardToCMD(hCMD);
-		OpenClipBoard(strClipBoardText);
-	}
-}
-
-void CFileExplorerCtrl::OnOpenCMDAppendPathHere()
-{
-	HTREEITEM hItem = GetSelectedItem();
-	if (hItem)
-	{
-		CString sPath(ItemToPath(hItem));
-		if (!PathUtils::IsDirectory(sPath))
-		{
-			CString strContainerPath = PathUtils::GetContainerPath(sPath);
-			if (!PathFileExists(strContainerPath)) return;
-			SetCurrentDirectoryW(strContainerPath);
-			OSUtils::CreateWin32Process(_T("cmd.exe"));
-		}
-		else
-		{
-			SetCurrentDirectoryW(sPath);
-			OSUtils::CreateWin32Process(_T("cmd.exe"));
-		}
-		Sleep(500);
-		CString strClipBoardText = GetClipboardPlainText();
-		OpenClipBoard(_T("\"") + sPath + _T("\""));
-		HWND hCMD = OSUtils::GetHWNDFromClassNameAndProgramPath(L"ConsoleWindowClass", L"C:\\WINDOWS\\system32\\cmd.exe");
-		OSUtils::PatseClipboardToCMD(hCMD);
-		OpenClipBoard(strClipBoardText);
-	}
-}
-
-void CFileExplorerCtrl::OnOpenCMDPatseClipboardHere()
-{
-	HTREEITEM hItem = GetSelectedItem();
-	if (hItem)
-	{
-		CString sPath(ItemToPath(hItem));
-		if (!PathUtils::IsDirectory(sPath))
-		{
-			CString strContainerPath = PathUtils::GetContainerPath(sPath);
-			if (!PathFileExists(strContainerPath)) return;
-			SetCurrentDirectoryW(strContainerPath);
-			OSUtils::CreateWin32Process(_T("cmd.exe"));
-		}
-		else
-		{
-			SetCurrentDirectoryW(sPath);
-			OSUtils::CreateWin32Process(_T("cmd.exe"));
-		}
-	}
-	Sleep(500);
-	HWND hCMD = OSUtils::GetHWNDFromClassNameAndProgramPath(L"ConsoleWindowClass", L"C:\\WINDOWS\\system32\\cmd.exe");
-	OSUtils::PatseClipboardToCMD(hCMD);
 }
 
 void CFileExplorerCtrl::OnOpenPowerShellHere()
@@ -2752,12 +2803,12 @@ void CFileExplorerCtrl::OnOpenPowerShellHere()
 			CString strContainerPath = PathUtils::GetContainerPath(sPath);
 			if (!PathFileExists(strContainerPath)) return;
 			SetCurrentDirectoryW(strContainerPath);
-			OSUtils::CreateWin32Process(_T("powershell.exe"));
+			OSUtils::CreateWin32Process(OSUtils::SystemProgramCommand(_T("powershell.exe")));
 		}
 		else
 		{
 			SetCurrentDirectoryW(sPath);
-			OSUtils::CreateWin32Process(_T("powershell.exe"));
+			OSUtils::CreateWin32Process(OSUtils::SystemProgramCommand(_T("powershell.exe")));
 		}
 	}
 }
@@ -2773,12 +2824,12 @@ void CFileExplorerCtrl::OnOpenGitWslHere()
 			CString strContainerPath = PathUtils::GetContainerPath(sPath);
 			if (!PathFileExists(strContainerPath)) return;
 			SetCurrentDirectoryW(strContainerPath);
-			OSUtils::CreateWin32Process(_T("wsl.exe"));
+			OSUtils::CreateWin32Process(OSUtils::SystemProgramCommand(_T("wsl.exe")));
 		}
 		else
 		{
 			SetCurrentDirectoryW(sPath);
-			OSUtils::CreateWin32Process(_T("wsl.exe"));
+			OSUtils::CreateWin32Process(OSUtils::SystemProgramCommand(_T("wsl.exe")));
 		}
 	}
 }
@@ -2804,9 +2855,9 @@ void CFileExplorerCtrl::OnOptionsEditListAllFile()
 	}
 	else
 	{
-		CString strMessage = _T("> [Explorer Window] [Path Error] \"%s\" does not exist.");
+		CString strMessage = _T("\"%s\" does not exist.");
 		strMessage.Format(strMessage, strPath);
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMessage, BasicColors::orange);
+		Log::Write(Log::Level::Info, Log::Component::Explorer, strMessage);
 	}
 }
 
@@ -2832,9 +2883,9 @@ void CFileExplorerCtrl::OnOptionsEditListAllFolder()
 	}
 	else
 	{
-		CString strMessage = _T("> [Explorer Window] [Path Error] \"%s\" does not exist.");
+		CString strMessage = _T("\"%s\" does not exist.");
 		strMessage.Format(strMessage, strPath);
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMessage, BasicColors::orange);
+		Log::Write(Log::Level::Info, Log::Component::Explorer, strMessage);
 	}
 }
 
@@ -2849,8 +2900,8 @@ void CFileExplorerCtrl::OnOptionsEditSearchText()
 	}
 	else
 	{
-		CString strMessage = _T("> [Explorer Window] [Search Path Error] selected path does not exist or is a special path.");
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMessage, BasicColors::orange);
+		CString strMessage = _T("The selected path does not exist or is a special folder.");
+		Log::Write(Log::Level::Info, Log::Component::Explorer, strMessage);
 	}
 }
 
@@ -2865,8 +2916,8 @@ void CFileExplorerCtrl::OnOptionsEditReplaceOnfolder()
 	}
 	else
 	{
-		CString strMessage = _T("> [Explorer Window] [Search Path Error] selected path does not exist or is a special path.");
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMessage, BasicColors::orange);
+		CString strMessage = _T("The selected path does not exist or is a special folder.");
+		Log::Write(Log::Level::Info, Log::Component::Explorer, strMessage);
 	}
 }
 
@@ -2921,25 +2972,33 @@ void CFileExplorerCtrl::OnOptionsEditFileSaveAs()
 	}
 	else
 	{
-		CString strMessage = _T("> [Explorer Window] [Search Path Error] selected path does not exist or is a special path.");
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMessage, BasicColors::orange);
+		CString strMessage = _T("The selected path does not exist or is a special folder.");
+		Log::Write(Log::Level::Info, Log::Component::Explorer, strMessage);
 	}
 }
 
 void CFileExplorerCtrl::OnCut()
 {
 	m_sSourceCopyPath.Empty();
-	HTREEITEM hItem = GetSelectedItem();
-	if (hItem)
+	m_vecSourceCopyPaths.clear();
+	for (HTREEITEM hItem : GetSelectedItems())
 	{
 		if (IsFolder(hItem))
 		{
-			LOG_OUTPUT_MESSAGE_ACTIVE_PANE(_T("> [Explorer Window] Please use system menu for cutting folder [Shift + Right click]..."), BasicColors::orange);
+			Log::Write(Log::Level::Info, Log::Component::Explorer, _T("To cut a folder, use the system menu (Shift+right-click)."));
 		}
 		else
 		{
-			m_bIsCopyItemAction = FALSE;
-			m_sSourceCopyPath = ItemToPath(hItem);
+			m_vecSourceCopyPaths.push_back(ItemToPath(hItem));
+		}
+	}
+	if (!m_vecSourceCopyPaths.empty())
+	{
+		m_bIsCopyItemAction = FALSE;
+		m_sSourceCopyPath = m_vecSourceCopyPaths.front();
+		if (m_vecSourceCopyPaths.size() > 1)
+		{
+			Log::Writef(Log::Level::Info, Log::Component::Explorer, _T("Cut %d files. Select a folder, then paste."), (int)m_vecSourceCopyPaths.size());
 		}
 	}
 }
@@ -2947,35 +3006,64 @@ void CFileExplorerCtrl::OnCut()
 void CFileExplorerCtrl::OnCopy()
 {
 	m_sSourceCopyPath.Empty();
-	HTREEITEM hItem = GetSelectedItem();
-	if (hItem)
+	m_vecSourceCopyPaths.clear();
+	for (HTREEITEM hItem : GetSelectedItems())
 	{
 		if (IsFolder(hItem))
 		{
-			LOG_OUTPUT_MESSAGE_ACTIVE_PANE(_T("> [Explorer Window] Please use system menu for copying folder [Shift + Right click]..."), BasicColors::orange);
+			Log::Write(Log::Level::Info, Log::Component::Explorer, _T("To copy a folder, use the system menu (Shift+right-click)."));
 		}
 		else
 		{
-			m_bIsCopyItemAction = TRUE;
-			m_sSourceCopyPath = ItemToPath(hItem);
+			m_vecSourceCopyPaths.push_back(ItemToPath(hItem));
+		}
+	}
+	if (!m_vecSourceCopyPaths.empty())
+	{
+		m_bIsCopyItemAction = TRUE;
+		m_sSourceCopyPath = m_vecSourceCopyPaths.front();
+		if (m_vecSourceCopyPaths.size() == 1)
+		{
 			if (PathFileExists(m_sSourceCopyPath))
 			{
 				GuiUtils::PushFileObjectToClipboard(m_sSourceCopyPath);
 			}
+		}
+		else
+		{
+			Log::Writef(Log::Level::Info, Log::Component::Explorer, _T("Copied %d files. Select a folder, then paste."), (int)m_vecSourceCopyPaths.size());
 		}
 	}
 }
 
 void CFileExplorerCtrl::OnPaste()
 {
-	if (PathFileExists(m_sSourceCopyPath))
+	std::vector<CString> vecSources(m_vecSourceCopyPaths);
+	if (vecSources.empty() && !m_sSourceCopyPath.IsEmpty())
 	{
-		HTREEITEM hNewFolder = MoveFileWin32(GetSelectedItem(), m_bIsCopyItemAction);
-		m_sSourceCopyPath.Empty();
-		if (hNewFolder)
+		vecSources.push_back(m_sSourceCopyPath);
+	}
+	HTREEITEM hDestination = GetSelectedItem();
+	bool bPasted = false;
+	// only start in-place renaming when a single file is pasted
+	m_bRenameAfterPaste = (vecSources.size() == 1);
+	for (const auto& strSource : vecSources)
+	{
+		if (PathFileExists(strSource))
 		{
-			OnRefresh();
+			m_sSourceCopyPath = strSource;
+			if (MoveFileWin32(hDestination, m_bIsCopyItemAction))
+			{
+				bPasted = true;
+			}
 		}
+	}
+	m_bRenameAfterPaste = true;
+	m_sSourceCopyPath.Empty();
+	m_vecSourceCopyPaths.clear();
+	if (bPasted)
+	{
+		OnRefresh();
 	}
 }
 
@@ -3364,7 +3452,7 @@ BOOL CFileExplorerCtrl::OnCustomDraw(NMHDR* pNMHDR, LRESULT* pResult)
 			else if (m_bShowEncryptedUsingDifferentColor && ((pCustomDraw->nmcd.uItemState & CDIS_SELECTED) == 0) && IsEncrypted(hItem)) //also check for encrypted files
 				pCustomDraw->clrText = m_rgbEncrypted;
 	#pragma warning(suppress: 26490)
-			if (hItem == GetSelectedItem())
+			if (hItem == GetSelectedItem() || IsMultiSelected(hItem))
 			{
 				pCustomDraw->clrText = GetSysColor(COLOR_HIGHLIGHTTEXT);
 				pCustomDraw->clrTextBk = GetSysColor(COLOR_HIGHLIGHT);
@@ -3387,6 +3475,13 @@ BOOL CFileExplorerCtrl::OnSelChanged(NMHDR* pNMHDR, LRESULT* pResult)
 	auto pNMTreeView = reinterpret_cast<NMTREEVIEW*>(pNMHDR);
 #pragma warning(suppress: 26496)
 	AFXASSUME(pNMTreeView != NULL);
+
+	//Selection moved by keyboard, plain click, navigation... : back to a single selection
+	if (!m_bUpdatingMultiSelection)
+	{
+		ClearMultiSelection();
+		m_hSelectionAnchor = pNMTreeView->itemNew.hItem;
+	}
 
 	//Nothing selected
 	if (pNMTreeView->itemNew.hItem == NULL)
@@ -3472,7 +3567,7 @@ void CFileExplorerCtrl::OnPreviewFile(_In_ NMTREEVIEW* /*pNMTreeView*/, _In_ con
 		if (llFileSize > AppSettingMgr.m_nFilePreviewSizeLimit)
 		{
 			CString strFileSize = CString(std::unique_ptr<char>(PathUtils::SizeMemoryToString(llFileSize)).get());
-			LOG_OUTPUT_MESSAGE_ACTIVE_PANE(AfxCStringFormat(_T("> [Explorer Window] [Preview Waring] File size \"%s\" is %s, exceeded preview limitation. Please change limitation value in setting..."), sPath, strFileSize), BasicColors::orange);
+			Log::Write(Log::Level::Warning, Log::Component::Explorer, AfxCStringFormat(_T("\"%s\" (%s) is larger than the preview size limit. You can change the limit in Settings."), (LPCTSTR)sPath, (LPCTSTR)strFileSize));
 			return;
 		}
 		CBaseDoc* pActiveDoc = dynamic_cast<CBaseDoc*>(AppUtils::GetMDIActiveDocument());
@@ -3601,8 +3696,8 @@ void CFileExplorerCtrl::OnPreviewFile(_In_ NMTREEVIEW* /*pNMTreeView*/, _In_ con
 	else
 	{
 		CString strMsg;
-		strMsg.Format(_T("> [Explorer Window] Can not preview binary file \"%s\"..."), sPath);
-		LOG_OUTPUT_MESSAGE_COLOR(strMsg, BasicColors::orange);
+		strMsg.Format(_T("Cannot preview the binary file \"%s\"."), (LPCTSTR)sPath);
+		Log::Write(Log::Level::Info, Log::Component::Explorer, strMsg);
 	}
 }
 
@@ -3702,31 +3797,25 @@ BOOL CFileExplorerCtrl::OnEndLabelEdit(NMHDR* pNMHDR, LRESULT* pResult)
 		if (bMonitoringThread)
 			CreateMonitoringThread(m_sMonitoringPath);
 
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Explorer Window] Renamed \"%s\" to \"%s\"..."), sFrom, sTo);
+		Log::Writef(Log::Level::Info, Log::Component::Explorer, _T("Renamed \"%s\" to \"%s\""), sFrom, sTo);
 	}
 	*pResult = 0;
 	return FALSE; //Allow the message to be reflected again
 }
 
-INT_PTR CFileExplorerCtrl::OnToolHitTest(CPoint point, TOOLINFO * pTI) const
-{
-	RECT rect;
-	UINT nFlags;
-	HTREEITEM hitem = HitTest(point, &nFlags);
-	if (nFlags & TVHT_ONITEMLABEL)
-	{
-		GetItemRect(hitem, &rect, TRUE);
-		pTI->hwnd = m_hWnd;
-		pTI->uId = (UINT_PTR)hitem;
-		pTI->lpszText = LPSTR_TEXTCALLBACK;
-		pTI->rect = rect;
-		return pTI->uId;
-	}
-	return -1;
-}
-
 BOOL CFileExplorerCtrl::PreTranslateMessage(MSG* pMsg)
 {
+	// a click, a key, the wheel or the scroll bar: the hover card goes (it comes back on another item)
+	if (pMsg->hwnd == m_hWnd)
+	{
+		switch (pMsg->message)
+		{
+		case WM_LBUTTONDOWN: case WM_RBUTTONDOWN: case WM_MBUTTONDOWN: case WM_LBUTTONDBLCLK:
+		case WM_MOUSEWHEEL: case WM_MOUSEHWHEEL: case WM_KEYDOWN: case WM_SYSKEYDOWN: case WM_NCLBUTTONDOWN:
+			HideHoverCard(false);
+			break;
+		}
+	}
 	//When an item is being edited make sure the edit control
 	//receives certain important key strokes
 	if (GetEditControl())
@@ -3783,7 +3872,7 @@ BOOL CFileExplorerCtrl::PreTranslateMessage(MSG* pMsg)
 	{
 		if ((GetKeyState(VK_CONTROL) & 0x8000))
 		{
-			CloseCurrentMDITab(GetSelectedItem());
+			OnClose();
 		}
 		return TRUE;
 	}
@@ -3792,15 +3881,15 @@ BOOL CFileExplorerCtrl::PreTranslateMessage(MSG* pMsg)
 	{
 		if (GetKeyState(VK_SHIFT) & 0x8000 && GetKeyState(VK_CONTROL) & 0x8000)
 		{
-			OnOpenAsRawFormat();
+			OpenAsRawFormat();
 		}
 		else if ((GetKeyState(VK_CONTROL) & 0x8000))
 		{
-			Open(GetSelectedItem(), TRUE);
+			OpenSelectedItems(TRUE);
 		}
 		else
 		{
-			Open(GetSelectedItem(), FALSE);
+			OpenSelectedItems(FALSE);
 		}
 		return TRUE;
 	}
@@ -3998,11 +4087,7 @@ BOOL CFileExplorerCtrl::PreTranslateMessage(MSG* pMsg)
 	}
 	else if (pMsg->message == WM_KEYDOWN && pMsg->wParam == 'E')
 	{
-		if (GetKeyState(VK_CONTROL) & 0x8000 && (GetKeyState(VK_SHIFT) & 0x8000))
-		{
-			OnHostFileExplorer();
-		}
-		else if (GetKeyState(VK_CONTROL) & 0x8000)
+		if ((GetKeyState(VK_CONTROL) & 0x8000) && !(GetKeyState(VK_SHIFT) & 0x8000))
 		{
 			OnOpenFileContainer();
 		}
@@ -4225,8 +4310,17 @@ void CFileExplorerCtrl::PopulateTree()
 	//Validate our parameters
 	ASSERT(GetSafeHwnd()); //Should only call this function after the creation of it on screen
 
-	//Attach the image list to the tree control
-	SetImageList(&m_SystemImageList, TVSIL_NORMAL);
+	//Attach the image list to the tree control (themed file icons or the system image list)
+	if (UseThemedIcons())
+	{
+		COLORREF clrBack = GetBkColor();
+		IconMgr.SetFileTreeBackground(clrBack == static_cast<COLORREF>(-1) ? ::GetSysColor(COLOR_WINDOW) : clrBack);
+		SetImageList(IconMgr.FileImageList(), TVSIL_NORMAL);
+	}
+	else
+	{
+		SetImageList(&m_SystemImageList, TVSIL_NORMAL);
+	}
 
 	//Force a refresh
 	Refresh();
@@ -5137,7 +5231,17 @@ BOOL CFileExplorerCtrl::OnRclick(NMHDR* /*pNMHDR*/, LRESULT* pResult)
 #pragma warning(suppress: 26496)
 	CPoint pt(p);
 	ScreenToClient(&pt);
-	Select(HitTest(pt), TVGN_CARET);
+	HTREEITEM hHit = HitTest(pt);
+	if (hHit && IsMultiSelected(hHit))
+	{
+		//Keep the multiple selection, the context menu applies to all selected items
+		if (hHit != GetSelectedItem())
+			SetCaretKeepMultiSelection(hHit);
+	}
+	else
+	{
+		Select(hHit, TVGN_CARET);
+	}
 	OnContextMenu(NULL, p);
 
 	*pResult = 0;
@@ -5302,6 +5406,7 @@ BOOL CFileExplorerCtrl::OnBeginDrag(NMHDR* pNMHDR, LRESULT* pResult)
 #pragma warning(suppress: 26434)
 void CFileExplorerCtrl::OnMouseMove(UINT nFlags, CPoint point)
 {
+	UpdateHoverCard(point);
 	if (IsDragging())
 	{
 		CRect clientRect;
@@ -5393,6 +5498,222 @@ void CFileExplorerCtrl::OnLButtonUp(UINT nFlags, CPoint point)
 	else
 		EndDragging(true);
 	__super::OnLButtonUp(nFlags, point);
+}
+
+//////////////////////////////////////////////////////////////////////////////
+// Multiple selection: Ctrl + click toggles an item, Shift + click selects a range
+
+bool CFileExplorerCtrl::IsMultiSelected(_In_ HTREEITEM hItem) const
+{
+	return hItem != NULL && std::find(m_vecMultiSelectedItems.begin(), m_vecMultiSelectedItems.end(), hItem) != m_vecMultiSelectedItems.end();
+}
+
+void CFileExplorerCtrl::ClearMultiSelection()
+{
+	if (m_vecMultiSelectedItems.empty()) return;
+	m_vecMultiSelectedItems.clear();
+	if (GetSafeHwnd()) Invalidate(FALSE);
+}
+
+std::vector<HTREEITEM> CFileExplorerCtrl::GetSelectedItems() const
+{
+	if (m_vecMultiSelectedItems.size() > 1)
+		return m_vecMultiSelectedItems;
+	std::vector<HTREEITEM> vecItems;
+	HTREEITEM hItem = GetSelectedItem();
+	if (hItem) vecItems.push_back(hItem);
+	return vecItems;
+}
+
+std::vector<CString> CFileExplorerCtrl::GetSelectedPaths() const
+{
+	std::vector<CString> vecPaths;
+	for (HTREEITEM hItem : GetSelectedItems())
+	{
+		CString strPath(ItemToPath(hItem));
+		if (!strPath.IsEmpty()) vecPaths.push_back(strPath);
+	}
+	return vecPaths;
+}
+
+void CFileExplorerCtrl::SetCaretKeepMultiSelection(_In_ HTREEITEM hItem)
+{
+	m_bUpdatingMultiSelection = true;
+	SelectItem(hItem);
+	m_bUpdatingMultiSelection = false;
+}
+
+void CFileExplorerCtrl::OnLButtonDown(UINT nFlags, CPoint point)
+{
+	UINT uHitFlags = 0;
+	HTREEITEM hHit = HitTest(point, &uHitFlags);
+	const bool bOnItem = (hHit != NULL) && (uHitFlags & TVHT_ONITEM) != 0;
+	const bool bCtrl = (nFlags & MK_CONTROL) != 0;
+	const bool bShift = (nFlags & MK_SHIFT) != 0;
+
+	if (!bOnItem || (!bCtrl && !bShift))
+	{
+		// plain click on an item: back to a single selection
+		if (bOnItem)
+		{
+			ClearMultiSelection();
+			m_hSelectionAnchor = hHit;
+		}
+		__super::OnLButtonDown(nFlags, point);
+		return;
+	}
+
+	SetFocus();
+	std::vector<HTREEITEM> vecSelection;
+	if (bShift)
+	{
+		HTREEITEM hAnchor = m_hSelectionAnchor ? m_hSelectionAnchor : GetSelectedItem();
+		if (hAnchor == NULL) hAnchor = hHit;
+
+		// visible items between the anchor and the clicked item (either direction)
+		std::vector<HTREEITEM> vecRange;
+		bool bInRange = false, bRangeComplete = false;
+		for (HTREEITEM h = GetRootItem(); h != NULL; h = GetNextVisibleItem(h))
+		{
+			const bool bEndPoint = (h == hAnchor || h == hHit);
+			if (bInRange || bEndPoint) vecRange.push_back(h);
+			if (bEndPoint)
+			{
+				if (bInRange || hAnchor == hHit) { bRangeComplete = true; break; }
+				bInRange = true;
+			}
+		}
+		if (!bRangeComplete) // anchor is hidden in a collapsed folder
+		{
+			vecRange.assign(1, hHit);
+			hAnchor = hHit;
+		}
+
+		if (bCtrl) vecSelection = GetSelectedItems(); // Ctrl + Shift adds the range
+		for (HTREEITEM h : vecRange)
+		{
+			if (std::find(vecSelection.begin(), vecSelection.end(), h) == vecSelection.end())
+				vecSelection.push_back(h);
+		}
+		m_hSelectionAnchor = hAnchor;
+	}
+	else // Ctrl only: toggle the clicked item
+	{
+		vecSelection = GetSelectedItems();
+		auto it = std::find(vecSelection.begin(), vecSelection.end(), hHit);
+		if (it == vecSelection.end())
+			vecSelection.push_back(hHit);
+		else if (vecSelection.size() > 1) // keep at least one selected item
+			vecSelection.erase(it);
+		m_hSelectionAnchor = hHit;
+	}
+
+	if (vecSelection.size() > 1)
+		m_vecMultiSelectedItems = vecSelection;
+	else
+		m_vecMultiSelectedItems.clear();
+
+	// the focused (caret) item is always part of the selection
+	HTREEITEM hCaret = (std::find(vecSelection.begin(), vecSelection.end(), hHit) != vecSelection.end()) ? hHit : vecSelection.back();
+	if (hCaret != GetSelectedItem())
+		SetCaretKeepMultiSelection(hCaret);
+	Invalidate(FALSE);
+}
+
+void CFileExplorerCtrl::DeleteMultipleSelectedItems()
+{
+	if (!m_bAllowDelete) return;
+
+	// collect deletable items, skipping items inside another selected folder (deleted with it)
+	const std::vector<HTREEITEM> vecSelected = GetSelectedItems();
+	std::vector<std::pair<HTREEITEM, CString>> vecToDelete;
+	for (HTREEITEM hItem : vecSelected)
+	{
+#pragma warning(suppress: 26490)
+		const CFileExplorerCtrlItemInfo* pItem = reinterpret_cast<CFileExplorerCtrlItemInfo*>(GetItemData(hItem));
+		if (pItem == NULL) continue;
+		if (pItem->m_NodeType != CFileExplorerCtrlItemInfo::NodeType::FileNode && pItem->m_NodeType != CFileExplorerCtrlItemInfo::NodeType::FolderNode)
+			continue;
+		bool bInsideSelectedFolder = false;
+		for (HTREEITEM hParent = GetParentItem(hItem); hParent != NULL && !bInsideSelectedFolder; hParent = GetParentItem(hParent))
+		{
+			bInsideSelectedFolder = std::find(vecSelected.begin(), vecSelected.end(), hParent) != vecSelected.end();
+		}
+		if (bInsideSelectedFolder) continue;
+		CString strPath(ItemToPath(hItem));
+		if (PathFileExists(strPath))
+			vecToDelete.emplace_back(hItem, strPath);
+	}
+	if (vecToDelete.empty()) return;
+
+	const size_t MAX_LISTED_PATH = 10;
+	CString strList;
+	for (size_t i = 0; i < vecToDelete.size() && i < MAX_LISTED_PATH; ++i)
+	{
+		strList += vecToDelete[i].second + _T("\n");
+	}
+	if (vecToDelete.size() > MAX_LISTED_PATH)
+	{
+		strList.AppendFormat(_T("... and %d more"), (int)(vecToDelete.size() - MAX_LISTED_PATH));
+	}
+	if (IDYES != Msg::Show("File.Delete.ConfirmMany", { { L"count", static_cast<int>(vecToDelete.size()) }, { L"list", strList } }))
+	{
+		return;
+	}
+
+	// close documents before deleting files in system...
+	for (const auto& item : vecToDelete)
+	{
+		AppUtils::CloseDocumentByFilePath(item.second);
+	}
+	Sleep(500);
+
+	// one shell operation for all paths (a single undo in the Recycle Bin), Multi SZ string
+	std::vector<TCHAR> vecFrom;
+	for (const auto& item : vecToDelete)
+	{
+		LPCTSTR szPath = item.second;
+		vecFrom.insert(vecFrom.end(), szPath, szPath + item.second.GetLength());
+		vecFrom.push_back(_T('\0'));
+	}
+	vecFrom.push_back(_T('\0'));
+
+	SHFILEOPSTRUCT shfo{};
+	shfo.hwnd = GetParent()->GetSafeHwnd();
+	shfo.wFunc = FO_DELETE;
+	shfo.pFrom = vecFrom.data();
+	shfo.fFlags = FOF_NOCONFIRMATION; // already confirmed above
+	//Undo is not allowed if the SHIFT key is held down
+	if (!(GetKeyState(VK_SHIFT) & 0x8000))
+		shfo.fFlags |= FOF_ALLOWUNDO;
+
+	//Kill the monitoring thread if necessary
+	const bool bMonitoringThread = (m_pMonitoringThread != NULL);
+	if (bMonitoringThread)
+		KillMonitoringThread();
+
+	ClearMultiSelection();
+#pragma warning(suppress: 26486)
+	SHFileOperation(&shfo);
+
+	// remove deleted paths from the view (selected items are never nested, handles stay valid)
+	for (const auto& item : vecToDelete)
+	{
+		if (PathFileExists(item.second))
+		{
+			Log::Writef(Log::Level::Warning, Log::Component::Explorer, _T("\"%s\" was not deleted."), item.second);
+			continue;
+		}
+		HTREEITEM hParent = GetParentItem(item.first);
+		DeleteItem(item.first);
+		if (hParent && GetChildItem(hParent) == NULL)
+			SetHasPlusButton(hParent, false);
+		Msg::Show("File.Delete.Done", { { L"path", item.second } });
+	}
+
+	//Recreate the monitoring thread if necessary
+	if (bMonitoringThread)
+		CreateMonitoringThread(m_sMonitoringPath);
 }
 
 void CFileExplorerCtrl::EndDragging(_In_ bool bCancel)
@@ -5509,8 +5830,89 @@ void CFileExplorerCtrl::EndDragging(_In_ bool bCancel)
 }
 
 #pragma warning(suppress: 26434)
+// the mouse moved: a new item under it starts the delay of the hover card
+void CFileExplorerCtrl::UpdateHoverCard(CPoint point)
+{
+	if (!AppSettingMgr.m_bExplorerHoverDetails || IsDragging() || GetEditControl())
+	{
+		HideHoverCard(true);
+		return;
+	}
+	if (!m_bTrackingLeave)
+	{
+		TRACKMOUSEEVENT tme = { sizeof(tme), TME_LEAVE, m_hWnd, 0 };
+		m_bTrackingLeave = ::TrackMouseEvent(&tme) != FALSE;
+	}
+	UINT flags = 0;
+	HTREEITEM hItem = HitTest(point, &flags);
+	if (!(flags & (TVHT_ONITEMLABEL | TVHT_ONITEMICON))) hItem = nullptr;
+	if (hItem == m_hHoverItem) return;
+	HideHoverCard(true);
+	m_hHoverItem = hItem;
+	if (hItem) SetTimer(FILETREECTRL_HOVER_TIMERID, ::GetDoubleClickTime(), nullptr); // the delay of Windows tooltips
+}
+
+// bForget: the item is forgotten too, so resting on it again shows the card again
+void CFileExplorerCtrl::HideHoverCard(bool bForget)
+{
+	if (GetSafeHwnd()) KillTimer(FILETREECTRL_HOVER_TIMERID);
+	m_HoverCard.Hide();
+	if (bForget) m_hHoverItem = nullptr;
+}
+
+#ifdef _DEBUG
+void CFileExplorerCtrl::TestHoverCard(const CString& strPath)
+{
+	if (strPath.IsEmpty()) { m_HoverCard.Hide(); return; }
+	CRect rc;
+	GetItemRect(GetFirstVisibleItem(), &rc, TRUE);
+	ClientToScreen(&rc);
+	m_HoverCard.ShowFor(this, strPath, rc);
+}
+#endif
+
+void CFileExplorerCtrl::OnMouseLeave()
+{
+	m_bTrackingLeave = false;
+	HideHoverCard(true);
+	__super::OnMouseLeave();
+}
+
+// the delay passed (show the card), or the card is shown (hide it when the mouse left the item or the
+// application is no longer in front)
+void CFileExplorerCtrl::OnHoverTimer()
+{
+	CPoint pt;
+	::GetCursorPos(&pt);
+	ScreenToClient(&pt);
+	UINT flags = 0;
+	const HTREEITEM hItem = HitTest(pt, &flags);
+	DWORD pid = 0;
+	::GetWindowThreadProcessId(::GetForegroundWindow(), &pid);
+	const bool stillThere = hItem && hItem == m_hHoverItem && (flags & (TVHT_ONITEMLABEL | TVHT_ONITEMICON));
+	const bool buttons = (::GetKeyState(VK_LBUTTON) | ::GetKeyState(VK_RBUTTON) | ::GetKeyState(VK_MBUTTON)) & 0x8000;
+	if (!stillThere || pid != ::GetCurrentProcessId() || buttons || IsDragging() || GetEditControl())
+	{
+		HideHoverCard(!stillThere);
+		return;
+	}
+	if (m_HoverCard.IsShown()) return; // still on the item: the card stays
+	const CString strPath = ItemToPath(hItem);
+	if (strPath.IsEmpty()) { KillTimer(FILETREECTRL_HOVER_TIMERID); return; } // Desktop, This PC, Network: no card
+	CRect rc;
+	GetItemRect(hItem, &rc, TRUE);
+	ClientToScreen(&rc);
+	m_HoverCard.ShowFor(this, strPath, rc);
+	SetTimer(FILETREECTRL_HOVER_TIMERID, 250, nullptr); // watch while it is shown
+}
+
 void CFileExplorerCtrl::OnTimer(UINT_PTR nIDEvent)
 {
+	if (nIDEvent == FILETREECTRL_HOVER_TIMERID)
+	{
+		OnHoverTimer();
+		return;
+	}
 	if (nIDEvent != m_nTimerID)
 	{
 		//Let the base class do its thing
@@ -5690,12 +6092,7 @@ void CFileExplorerCtrl::OnUpdateForward(CCmdUI* pCmdUI)
 	pCmdUI->Enable(CanGoForward());
 }
 
-void CFileExplorerCtrl::OnCreateDocumentFromFile()
-{
-	Open(GetSelectedItem(), FALSE);
-}
-
-void CFileExplorerCtrl::OnOpenAsRawFormat()
+void CFileExplorerCtrl::OpenAsRawFormat()
 {
 	bool bSuccess = false;
 	HTREEITEM hItem = GetSelectedItem();
@@ -5725,16 +6122,14 @@ void CFileExplorerCtrl::OnOpenAllFileByVinaText()
 		int nCount = 0;
 		if (vecFileName.size() > AppSettingMgr.m_nExplorerExpandLimitFileOpen)
 		{
-			if (IDYES != AfxMessageBoxFormat(MB_YESNO | MB_ICONWARNING, 
-				_T("[Warning] This folder contains more than %d files, do you still want to open all?"), int(vecFileName.size())))
+			if (IDYES != Msg::Show("Explorer.OpenAll.Many", { { L"count", static_cast<int>(vecFileName.size()) }, { L"limit", static_cast<int>(AppSettingMgr.m_nExplorerExpandLimitFileOpen) } }))
 			{
 				return;
 			}
 			int nMaxAllowFile = AppSettingMgr.m_nExplorerExpandLimitFileOpen + 10;
 			if (vecFileName.size() > nMaxAllowFile)
 			{
-				AfxMessageBoxFormat(MB_OK | MB_ICONWARNING,
-					_T("[Error] Can not open more than %d files, please increase limited number in setting!"), nMaxAllowFile);
+				Msg::Show("Explorer.OpenAll.TooMany", { { L"max", static_cast<int>(nMaxAllowFile) } });
 				return;
 			}
 		}
@@ -5749,21 +6144,8 @@ void CFileExplorerCtrl::OnOpenAllFileByVinaText()
 		}
 		if (nCount == 0)
 		{
-			AfxMessageBox(_T("[Error] This folder contains binary file only!"));
+			Msg::Show("Explorer.OpenAll.NoText");
 		}
-	}
-}
-
-void CFileExplorerCtrl::OnHostFileExplorer()
-{
-	CString strFolderPath = GetSelectedPath();
-	if (PathFileExists(strFolderPath))
-	{
-		if (!PathUtils::IsDirectory(strFolderPath))
-		{
-			strFolderPath = PathUtils::GetContainerPath(strFolderPath);
-		}
-		HostApplicaton(HOST_APP_TYPE::FILE_EXPLORER, NULL, strFolderPath);
 	}
 }
 
@@ -5784,8 +6166,8 @@ void CFileExplorerCtrl::OnOpenFileContainer()
 	}
 	else
 	{
-		CString strMessage = _T("> [Explorer Window] [Search Path Error] selected path does not exist or is a special path.");
-		LOG_OUTPUT_MESSAGE_ACTIVE_PANE(strMessage, BasicColors::orange);
+		CString strMessage = _T("The selected path does not exist or is a special folder.");
+		Log::Write(Log::Level::Info, Log::Component::Explorer, strMessage);
 	}
 }
 
@@ -5814,29 +6196,6 @@ void CFileExplorerCtrl::OnLoadAutoCompleteDataset()
 			}
 		}
 	}
-}
-
-void CFileExplorerCtrl::OnDeleteFileByExtension()
-{
-	CDeleteFileExtensionDlg dlg;
-	dlg.m_sPath = GetSelectedPath();
-	if (!PathUtils::IsDirectory(dlg.m_sPath))
-	{
-		dlg.m_sPath = PathUtils::GetContainerPath(dlg.m_sPath);
-	}
-	dlg.m_sExt = _T("*.*");
-	if (dlg.DoModal() == IDOK)
-	{
-		int nCurPos = 0;
-		CString sToken(dlg.m_sExt.Tokenize(_T(",;"), nCurPos));
-		while (sToken != _T(""))
-		{
-			sToken.Trim();
-			PathUtils::DeleteFilesInFolder(this->GetSafeHwnd(), dlg.m_sPath, sToken);
-			sToken = dlg.m_sExt.Tokenize(_T(",;"), nCurPos);
-		}
-	}
-	SetFocus();
 }
 
 void CFileExplorerCtrl::SetMaxHistory(_In_ size_t nMaxHistory)
@@ -5902,6 +6261,10 @@ void CFileExplorerCtrl::KillMonitoringThread()
 #pragma warning(suppress: 26434)
 void CFileExplorerCtrl::OnDestroy()
 {
+	HideHoverCard(true);
+	if (m_HoverCard.GetSafeHwnd()) m_HoverCard.DestroyWindow();
+	if (m_hSavedTreeTips) ::DestroyWindow(m_hSavedTreeTips);
+	m_hSavedTreeTips = nullptr;
 	//Kill the monitoring thread
 	KillMonitoringThread();
 
@@ -5920,47 +6283,6 @@ LRESULT CFileExplorerCtrl::OnChange(WPARAM /*wParam*/, LPARAM /*lParam*/)
 		TRACE(_T("CFileExplorerCtrl::OnChange, Refreshing %s due to change\n"), m_sMonitoringPath.GetString()), Refresh();
 	}
 	return 0L;
-}
-
-BOOL CFileExplorerCtrl::OnToolTipTextNotify(UINT id, NMHDR * pNMHDR, LRESULT * pResult)
-{
-	// need to handle both ANSI and UNICODE versions of the message
-	TOOLTIPTEXTA* pTTTA = (TOOLTIPTEXTA*)pNMHDR;
-	TOOLTIPTEXTW* pTTTW = (TOOLTIPTEXTW*)pNMHDR;
-
-	// do not process the message from built in tooltip 
-	if (pNMHDR->idFrom == (UINT_PTR)m_hWnd &&
-		((pNMHDR->code == TTN_NEEDTEXTA && pTTTA->uFlags & TTF_IDISHWND) ||
-		(pNMHDR->code == TTN_NEEDTEXTW && pTTTW->uFlags & TTF_IDISHWND)))
-	{
-		return FALSE;
-	}
-	// get the mouse position
-	const MSG* pMessage;
-	CPoint pt;
-	pMessage = GetCurrentMessage(); // get mouse pos 
-	ASSERT(pMessage);
-	pt = pMessage->pt;
-	ScreenToClient(&pt);
-	UINT nFlags;
-	HTREEITEM hitem = HitTest(pt, &nFlags); // get item pointed by mouse
-	if (hitem)
-	{
-		CString strTipText = PathUtils::GetFileSystemInformation(ItemToPath(hitem));
-		// force multi-line tool tips
-		::SendMessage(pNMHDR->hwndFrom, TTM_SETMAXTIPWIDTH, 0, SHRT_MAX);
-
-		NMTTDISPINFO* pToolTipInfo = (NMTTDISPINFO*)pNMHDR;
-		if (pToolTipInfo->hdr.code == TTN_GETDISPINFO)
-		{
-			pToolTipInfo->lpszText = new TCHAR[strTipText.GetLength() + 1];
-			memset(pToolTipInfo->lpszText, 0, (strTipText.GetLength() + 1) * sizeof(TCHAR));
-			_tcscpy_s(pToolTipInfo->lpszText, strTipText.GetLength() + 1, strTipText.GetString());
-			pToolTipInfo->hinst = 0;
-		}
-	}
-	*pResult = 0;
-	return TRUE;  // message was handled
 }
 
 void CFileExplorerCtrl::SetAutoRefresh(_In_ bool bAutoRefresh)
@@ -6028,7 +6350,7 @@ void CFileExplorerCtrl::OnExpandAll()
 	HTREEITEM hItem = GetSelectedItem();
 	m_nExpandCounterLevel = 0;
 	CollapseExpandBranch(hItem, TVE_EXPAND);
-	LOG_OUTPUT_MESSAGE_FORMAT(_T("> [Explorer Window] Expand all childs with limited level %d..."), AppSettingMgr.m_nExplorerExpandLimitLevel);
+	Log::Writef(Log::Level::Info, Log::Component::Explorer, _T("Expanded all subfolders up to level %d."), AppSettingMgr.m_nExplorerExpandLimitLevel);
 	EnsureVisibleCenter(hItem);
 	SetRedraw(TRUE);
 }
@@ -6122,6 +6444,19 @@ BOOL CFileExplorerCtrl::OnDeleteItem(NMHDR* pNMHDR, LRESULT* pResult)
 	auto pNMTreeView = reinterpret_cast<NMTREEVIEW*>(pNMHDR);
 #pragma warning(suppress: 26496)
 	AFXASSUME(pNMTreeView != NULL);
+	if (pNMTreeView->itemOld.hItem == m_hHoverItem) HideHoverCard(true); // a refresh removed it
+
+	//Forget the deleted item in the multiple selection
+	HTREEITEM hDeleted = pNMTreeView->itemOld.hItem;
+	if (hDeleted == m_hSelectionAnchor)
+		m_hSelectionAnchor = NULL;
+	auto itSelected = std::find(m_vecMultiSelectedItems.begin(), m_vecMultiSelectedItems.end(), hDeleted);
+	if (itSelected != m_vecMultiSelectedItems.end())
+	{
+		m_vecMultiSelectedItems.erase(itSelected);
+		if (m_vecMultiSelectedItems.size() < 2)
+			m_vecMultiSelectedItems.clear();
+	}
 
 	if (pNMTreeView->itemOld.hItem != TVI_ROOT)
 	{
@@ -6214,4 +6549,35 @@ CString CFileExplorerCtrl::GetPathNavigationIgnore(const CString & strSubPath, c
 		}
 	}
 	return CString();
+}
+
+// ------------------------------------------------------------------------------------------- Open in VinaText
+
+void CFileExplorerCtrl::OnOpenInVinaText()
+{
+	// the selected files in VinaText tabs, as a double-click or Enter does (folders are skipped)
+	for (HTREEITEM hItem : GetSelectedItems())
+	{
+		if (!IsFolder(hItem)) Open(hItem, FALSE);
+	}
+}
+
+// ------------------------------------------------------------------------------------------- Text Compare
+
+void CFileExplorerCtrl::OnCompareSelectedFiles()
+{
+	const std::vector<CString> selected = GetSelectedPaths();
+	if (selected.size() == 2) TextCompare::CompareFiles(selected[0], selected[1]);
+}
+
+void CFileExplorerCtrl::OnSelectForCompare()
+{
+	const std::vector<CString> selected = GetSelectedPaths();
+	if (selected.size() == 1) TextCompare::SelectForCompare(TextCompare::FromFile(selected[0]));
+}
+
+void CFileExplorerCtrl::OnCompareWithSelected()
+{
+	const std::vector<CString> selected = GetSelectedPaths();
+	if (selected.size() == 1) TextCompare::CompareWithSelected(TextCompare::FromFile(selected[0]));
 }

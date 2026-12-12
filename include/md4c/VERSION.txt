@@ -1,0 +1,5 @@
+MD4C 0.5.2 (tag release-0.5.2), https://github.com/mity/md4c
+Archive: https://github.com/mity/md4c/archive/refs/tags/release-0.5.2.tar.gz
+SHA-256 of the archive: 55d0111d48fb11883aaee91465e642b8b640775a4d6993c2d0e7a8092758ef21
+Files taken unchanged: src/md4c.c, src/md4c.h, src/entity.c, src/entity.h, LICENSE.md (MIT)
+md4c-html.c is not used: VinaText has its own HTML generator (src/MarkdownRenderer.cpp).

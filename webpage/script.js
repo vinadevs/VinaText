@@ -1,184 +1,70 @@
-//   script.js file  ---------------------------------------------//
-//   Copyright nagakura1998 4-5-2023.
-//   Distributed under Vinatext.
-//   Software License, Version 1.0. 
-// ----------------------------------------------------------------
-
+﻿/* Original website copyright (c) 2023 nagakura1998. */
 'use strict';
-const btnScrollTo = document.querySelector('.btn--scroll-to');
-const section1 = document.querySelector('#section--1');
-const nav = document.querySelector('.nav');
-const tabs = document.querySelectorAll('.operations__tab');
-const tabsContainer = document.querySelector('.operations__tab-container');
-const tabsContent = document.querySelectorAll('.operations__content');
 
-
-///////////////////////////////////////
-// Slider
-const slider = function () {
-  const slides = document.querySelectorAll('.slide');
-  const btnLeft = document.querySelector('.slider__btn--left');
-  const btnRight = document.querySelector('.slider__btn--right');
-  const dotContainer = document.querySelector('.dots');
-
-  let curSlide = 0;
-  const maxSlide = slides.length;
-
-  // Functions
-  const createDots = function () {
-    slides.forEach(function (_, i) {
-      dotContainer.insertAdjacentHTML(
-        'beforeend',
-        `<button class="dots__dot" data-slide="${i}"></button>`
-      );
-    });
-  };
-
-  const activateDot = function (slide) {
-    document
-      .querySelectorAll('.dots__dot')
-      .forEach(dot => dot.classList.remove('dots__dot--active'));
-
-    document
-      .querySelector(`.dots__dot[data-slide="${slide}"]`)
-      .classList.add('dots__dot--active');
-  };
-
-  const goToSlide = function (slide) {
-    slides.forEach(
-      (s, i) => (s.style.transform = `translateX(${100 * (i - slide)}%)`)
-    );
-  };
-
-  // Next slide
-  const nextSlide = function () {
-    if (curSlide === maxSlide - 1) {
-      curSlide = 0;
-    } else {
-      curSlide++;
-    }
-
-    goToSlide(curSlide);
-    activateDot(curSlide);
-  };
-
-  const prevSlide = function () {
-    if (curSlide === 0) {
-      curSlide = maxSlide - 1;
-    } else {
-      curSlide--;
-    }
-    goToSlide(curSlide);
-    activateDot(curSlide);
-  };
-
-  const init = function () {
-    goToSlide(0);
-    createDots();
-
-    activateDot(0);
-  };
-  init();
-
-  // Event handlers
-  btnRight.addEventListener('click', nextSlide);
-  btnLeft.addEventListener('click', prevSlide);
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowLeft') prevSlide();
-    e.key === 'ArrowRight' && nextSlide();
-  });
-
-  dotContainer.addEventListener('click', function (e) {
-    if (e.target.classList.contains('dots__dot')) {
-      const { slide } = e.target.dataset;
-      goToSlide(slide);
-      activateDot(slide);
-    }
-  });
-};
-slider();
-
-///////////////////////////////////////
-
-///////////////////////////////////////
-// Button scrolling
-btnScrollTo.addEventListener('click', function (e) {
-  const s1coords = section1.getBoundingClientRect();
-  console.log(s1coords);
-
-  console.log(e.target.getBoundingClientRect());
-
-  console.log('Current scroll (X/Y)', window.pageXOffset, window.pageYOffset);
-
-  console.log(
-    'height/width viewport',
-    document.documentElement.clientHeight,
-    document.documentElement.clientWidth
-  );
-
-  section1.scrollIntoView({ behavior: 'smooth' });
+const appearance = document.querySelector('#appearance');
+appearance.value = document.documentElement.dataset.appearance || 'system';
+appearance.parentElement.hidden = false;
+appearance.addEventListener('change', () => {
+  const preference = appearance.value;
+  if (preference === 'system') delete document.documentElement.dataset.appearance;
+  else document.documentElement.dataset.appearance = preference;
+  try { localStorage.setItem('vinatext-appearance', preference); } catch {}
 });
 
-///////////////////////////////////////
-// Tabbed component
+const menu = document.querySelector('.menu-toggle');
+const navigation = document.querySelector('#navigation');
+const compact = matchMedia('(max-width: 65rem)');
 
-tabsContainer.addEventListener('click', function (e) {
-  const clicked = e.target.closest('.operations__tab');
+function syncMenu(open = false) {
+  menu.hidden = !compact.matches;
+  menu.setAttribute('aria-expanded', String(open));
+  navigation.hidden = compact.matches && !open;
+}
 
-  // Guard clause
-  if (!clicked) return;
-
-  // Remove active classes
-  tabs.forEach(t => t.classList.remove('operations__tab--active'));
-  tabsContent.forEach(c => c.classList.remove('operations__content--active'));
-
-  // Activate tab
-  clicked.classList.add('operations__tab--active');
-
-  // Activate content area
-  document
-    .querySelector(`.operations__content--${clicked.dataset.tab}`)
-    .classList.add('operations__content--active');
-});
-
-///////////////////////////////////////
-// Menu fade animation
-const handleHover = function (e) {
-  if (e.target.classList.contains('nav__link')) {
-    const link = e.target;
-    const siblings = link.closest('.nav').querySelectorAll('.nav__link');
-    const logo = link.closest('.nav').querySelector('img');
-
-    siblings.forEach(el => {
-      if (el !== link) el.style.opacity = this;
-    });
-    logo.style.opacity = this;
+syncMenu();
+compact.addEventListener('change', () => syncMenu());
+menu.addEventListener('click', () => syncMenu(navigation.hidden));
+navigation.addEventListener('click', (event) => {
+  if (!compact.matches || !event.target.closest('a')) return;
+  if (event.target.hash) {
+    const destination = document.getElementById(event.target.hash.slice(1));
+    if (destination) {
+      destination.tabIndex = -1;
+      destination.focus({ preventScroll: true });
+    }
   }
-};
-
-// Passing "argument" into handler
-nav.addEventListener('mouseover', handleHover.bind(0.5));
-nav.addEventListener('mouseout', handleHover.bind(1));
-
-///////////////////////////////////////
-// Sticky navigation: Intersection Observer API
-
-const header = document.querySelector('.header');
-const navHeight = nav.getBoundingClientRect().height;
-
-const stickyNav = function (entries) {
-  const [entry] = entries;
-  // console.log(entry);
-
-  if (!entry.isIntersecting) nav.classList.add('sticky');
-  else nav.classList.remove('sticky');
-};
-
-const headerObserver = new IntersectionObserver(stickyNav, {
-  root: null,
-  threshold: 0,
-  rootMargin: `-${navHeight}px`,
+  syncMenu();
+});
+document.querySelector('.header-inner').addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && compact.matches && !navigation.hidden) {
+    syncMenu();
+    menu.focus();
+  }
 });
 
-headerObserver.observe(header);
+const palettePicker = document.querySelector('#palette-picker');
+const paletteList = document.querySelector('#palette-list');
+const swatches = [...paletteList.querySelectorAll('.swatch')];
+swatches.forEach((swatch, index) => {
+  palettePicker.add(new Option(swatch.querySelector('strong').textContent, String(index)));
+});
+function showPalette() {
+  swatches.forEach((swatch, index) => { swatch.hidden = index !== palettePicker.selectedIndex; });
+}
+palettePicker.addEventListener('change', showPalette);
+showPalette();
+paletteList.dataset.enhanced = '';
+palettePicker.parentElement.hidden = false;
+
+
+const formatFilter = document.querySelector('#format-filter');
+const formatRows = [...document.querySelectorAll('tr[data-category]')];
+for (const category of new Set(formatRows.map(row => row.dataset.category))) {
+  formatFilter.add(new Option(category, category));
+}
+formatFilter.addEventListener('change', () => {
+  for (const row of formatRows) {
+    row.hidden = !!formatFilter.value && row.dataset.category !== formatFilter.value;
+  }
+});
+formatFilter.parentElement.hidden = false;

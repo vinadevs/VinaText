@@ -7,18 +7,6 @@
 // This file can be used, distributed or modified under MIT license
 //////////////////////////////////////////////////////////////////////////
 
-@@ configuration guide:
-- Please go to below Verilog website to install Verilog Compiler for windows:
-- After installion, please change below path settings to your installed Verilog paths.
-- You can also add more key words to auto complete word list.
-- After editing this file, please reload (F4) your code file to active settings.
-
-@@ compiler path:
-..\Compilers\compiler.exe
-
-@@ debugger path:
-..\Compilers\debugger.exe
-
 @@ auto complete:
 accept_on alias always always_comb always_ff always_latch and assert assign 
 assume attribute automatic before begin bind bins binsof bit break buf bufif0 
@@ -79,5 +67,3 @@ $test$plusargs $time $timeformat $timescale $timeskew $typename $typeof
 $uandom $ungetc $unit $unpacked_dimensions $unsigned $upscope $urandom_range 
 $value$plusargs $var $vcdclose $version $warning $width $write $writeb $writeh 
 $writememb $writememh $writeo ; 
-
- 

@@ -7,6 +7,8 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Messages.h"
+#include "Log.h"
 #include "Resource.h"
 #include "BookMarkPathDlg.h"
 #include "AppUtil.h"
@@ -35,9 +37,13 @@ void CBookMarkPathDlg::DoDataExchange(CDataExchange* pDX)
 
 BOOL CBookMarkPathDlg::OnInitDialog()
 {
-	m_strDlgCaption = _T("Path Bookmark Table");
 	CDlgBase::OnInitDialog();
 	InitListBookmarkPath();
+	UINT buttons[] = { ID_BOOKMARK_OPEN, ID_BOOKMARK_OPEN_CONTAINER, ID_BOOKMARK_REVEAL_IN_EXPLORER, ID_BOOKMARK_OPEN_CMD, ID_BOOKMARK_TO_EXPLORER,
+		ID_BOOKMARK_COPY_PATH, ID_BOOKMARK_COPY_CLIPBOARD, ID_ADD_BOOKBARK_PATH, ID_REMOVE_BOOKBARK_PATH, ID_BOOKMARK_CLEAR_ALL };
+	EnableResize({ { IDC_LIST_BOOKMARK_PATH, 0, 0, 100, 100 }, { IDCANCEL, 100, 100, 0, 0 } }, _T("PathBookmarks"));
+	for (UINT id : buttons) GetDynamicLayout()->AddItem(GetDlgItem(id)->GetSafeHwnd(), CMFCDynamicLayout::MoveHorizontal(100), CMFCDynamicLayout::SizeNone());
+	SetFillColumn(IDC_LIST_BOOKMARK_PATH, 0);
 	UpdateData(FALSE);
 	return TRUE;
 }
@@ -121,7 +127,7 @@ BOOL CBookMarkPathDlg::PreTranslateMessage(MSG * pMsg)
 
 void CBookMarkPathDlg::InitListBookmarkPath(BOOL bIsAddBookMark)
 {
-	m_listPath.SetExtendedStyle(m_listPath.GetExtendedStyle() | LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES);
+	m_listPath.SetExtendedStyle(m_listPath.GetExtendedStyle() | LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
 
 	if (!PathFileExists(m_strBookmarkFile))
 	{
@@ -135,12 +141,12 @@ void CBookMarkPathDlg::InitListBookmarkPath(BOOL bIsAddBookMark)
 			0);
 		if (!hCreateFile)
 		{
-			LOG_OUTPUT_MESSAGE_ACTIVE_PANE(_T("> [Bookmark Path] Failed to create file: ") + m_strBookmarkFile, BasicColors::orange);
+			Log::Write(Log::Level::Error, Log::Component::Bookmarks, _T("Failed to create the file ") + m_strBookmarkFile);
 		}
 		else
 		{
 			DELETE_WIN32_HANDLE(hCreateFile)
-			LOG_OUTPUT_MESSAGE_ACTIVE_PANE(_T("> [Bookmark Path] Created file: ") + m_strBookmarkFile);
+			Log::Write(Log::Level::Info, Log::Component::Bookmarks, _T("Created the file ") + m_strBookmarkFile);
 		}
 	}
 	CStringArray arrPath;
@@ -152,14 +158,14 @@ void CBookMarkPathDlg::InitListBookmarkPath(BOOL bIsAddBookMark)
 
 	if (!bIsAddBookMark)
 	{
-		m_listPath.InsertColumn(0, AfxCStringFormat(_T("Saved Paths (%d)"), nCountPath - 1), LVCFMT_LEFT, 500);
-		m_listPath.InsertColumn(1, L"Description", LVCFMT_CENTER, 70);
-		m_listPath.InsertColumn(2, L"Status", LVCFMT_CENTER, 100);
+		m_listPath.InsertColumn(0, AfxCStringFormat(_T("Saved Paths (%d)"), nCountPath - 1), LVCFMT_LEFT, Scale(400));
+		m_listPath.InsertColumn(1, L"Description", LVCFMT_LEFT, Scale(120));
+		m_listPath.InsertColumn(2, L"Status", LVCFMT_LEFT, Scale(80));
 	}
 	else
 	{
 		m_listPath.DeleteColumn(0);
-		m_listPath.InsertColumn(0, AfxCStringFormat(_T("Saved Paths (%d)"), nCountPath - 1), LVCFMT_LEFT, 500);
+		m_listPath.InsertColumn(0, AfxCStringFormat(_T("Saved Paths (%d)"), nCountPath - 1), LVCFMT_LEFT, Scale(400));
 	}
 
 	m_listPath.DeleteAllItems();
@@ -208,19 +214,20 @@ void CBookMarkPathDlg::OnBnClickedAddBookbarkPath()
 	CString strFolderPath = PathUtils::GetVinaTextAppDataPath();
 	if (!PathFileExists(strFolderPath))
 	{
-		AfxMessageBox(_T("[Error] VinaText database path does not exist!"));
+		Msg::Show("Bookmark.DataFolder.NotFound", { { L"path", strFolderPath } });
 		return;
 	}
 	CSetPathDlg dlg;
-	dlg.m_strDlgCaption = _T("Please enter path to add into bookmark table...");
+	dlg.m_strDlgCaption = _T("Add Bookmark");
 	dlg.m_sPath = _T("C:\\");
 	if (dlg.DoModal() == IDOK)
 	{
 		CString strPathBookmarkSave = strFolderPath + _T("path-book-mark.dat");
 		PathUtils::SaveFileAppendNoDuplicateLine(strPathBookmarkSave, dlg.m_sPath + EDITOR_NEW_LINE_LF);
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> Added new bookmark path: %s"), dlg.m_sPath);
+		Log::Writef(Log::Level::Info, Log::Component::Bookmarks, _T("Added new bookmark path: %s"), dlg.m_sPath);
 	}
 	InitListBookmarkPath(TRUE);
+	FitFillColumns();
 	UpdateData(FALSE);
 }
 
@@ -251,7 +258,7 @@ void CBookMarkPathDlg::OnBnClickedRemoveBookbarkPath()
 	}
 	else
 	{
-		AfxMessageBox(_T("Please select one bookmark to proceed command!"));
+		Msg::Show("Bookmark.Select.Required");
 	}
 	UpdateData(FALSE);
 }
@@ -265,7 +272,7 @@ void CBookMarkPathDlg::OnBnClickedBookmarkOpen()
 		CString strSelectedPath = m_listPath.GetItemText(selectedRow, 0);
 		if (!PathFileExists(strSelectedPath))
 		{
-			AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] \"%s\" does not exist!\n"), strSelectedPath);
+			Msg::Show("File.Path.NotFound", { { L"path", strSelectedPath } });
 			return;
 		}
 		if (PathUtils::IsDirectory(strSelectedPath))
@@ -282,7 +289,7 @@ void CBookMarkPathDlg::OnBnClickedBookmarkOpen()
 	}
 	else
 	{
-		AfxMessageBox(_T("Please select one bookmark to proceed command!"));
+		Msg::Show("Bookmark.Select.Required");
 	}
 }
 
@@ -317,7 +324,7 @@ void CBookMarkPathDlg::OnBnClickedBookmarkToExplorer()
 	}
 	else
 	{
-		AfxMessageBox(_T("Please select one bookmark to proceed command!"));
+		Msg::Show("Bookmark.Select.Required");
 	}
 }
 
@@ -330,7 +337,7 @@ void CBookMarkPathDlg::OnBnClickedBookmarkRevealInExplorer()
 		CString strSelectedPath = m_listPath.GetItemText(selectedRow, 0);
 		if (!PathFileExists(strSelectedPath))
 		{
-			AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] \"%s\" does not exist!\n"), strSelectedPath);
+			Msg::Show("File.Path.NotFound", { { L"path", strSelectedPath } });
 			return;
 		}
 		CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
@@ -340,7 +347,7 @@ void CBookMarkPathDlg::OnBnClickedBookmarkRevealInExplorer()
 	}
 	else
 	{
-		AfxMessageBox(_T("Please select one bookmark to proceed command!"));
+		Msg::Show("Bookmark.Select.Required");
 	}
 }
 
@@ -353,7 +360,7 @@ void CBookMarkPathDlg::OnBnClickedBookmarkCopyPath()
 		CString strSelectedPath = m_listPath.GetItemText(selectedRow, 0);
 		if (!PathFileExists(strSelectedPath))
 		{
-			AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] \"%s\" does not exist!\n"), strSelectedPath);
+			Msg::Show("File.Path.NotFound", { { L"path", strSelectedPath } });
 			return;
 		}
 		if (OpenClipboard())
@@ -371,7 +378,7 @@ void CBookMarkPathDlg::OnBnClickedBookmarkCopyPath()
 	}
 	else
 	{
-		AfxMessageBox(_T("Please select one bookmark to proceed command!"));
+		Msg::Show("Bookmark.Select.Required");
 	}
 }
 
@@ -384,7 +391,7 @@ void CBookMarkPathDlg::OnBnClickedBookmarkOpenCmd()
 		CString strSelectedPath = m_listPath.GetItemText(selectedRow, 0);
 		if (!PathFileExists(strSelectedPath))
 		{
-			AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] \"%s\" does not exist!\n"), strSelectedPath);
+			Msg::Show("File.Path.NotFound", { { L"path", strSelectedPath } });
 			return;
 		}
 		if (PathUtils::IsDirectory(strSelectedPath))
@@ -399,19 +406,22 @@ void CBookMarkPathDlg::OnBnClickedBookmarkOpenCmd()
 				SetCurrentDirectoryW(strFolderParent);
 			}
 		}
-		OSUtils::CreateWin32Process(_T("cmd.exe"));
+		OSUtils::CreateWin32Process(OSUtils::SystemProgramCommand(_T("cmd.exe")));
 	}
 	else
 	{
-		AfxMessageBox(_T("Please select one bookmark to proceed command!"));
+		Msg::Show("Bookmark.Select.Required");
 	}
 }
 
 void CBookMarkPathDlg::OnBnClickedBookmarkClearAll()
 {
+	if (m_listPath.GetItemCount() == 0) return;
+	if (Msg::Show("Bookmark.RemoveAll.Confirm") != IDYES) return;
 	m_listPath.DeleteAllItems();
 	m_listPath.DeleteColumn(0);
-	m_listPath.InsertColumn(0, AfxCStringFormat(_T("Saved Paths (%d)"), 0), LVCFMT_LEFT, 500);
+	m_listPath.InsertColumn(0, AfxCStringFormat(_T("Saved Paths (%d)"), 0), LVCFMT_LEFT, Scale(400));
+	FitFillColumns();
 	::DeleteFile(m_strBookmarkFile);
 }
 
@@ -424,7 +434,7 @@ void CBookMarkPathDlg::OnBnClickedBookmarkOpenContainer()
 		CString strSelectedPath = m_listPath.GetItemText(selectedRow, 0);
 		if (!PathFileExists(strSelectedPath))
 		{
-			AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] \"%s\" does not exist!\n"), strSelectedPath);
+			Msg::Show("File.Path.NotFound", { { L"path", strSelectedPath } });
 			return;
 		}
 		CString strFolderParent = PathUtils::GetContainerPath(strSelectedPath);
@@ -435,7 +445,7 @@ void CBookMarkPathDlg::OnBnClickedBookmarkOpenContainer()
 	}
 	else
 	{
-		AfxMessageBox(_T("Please select one bookmark to proceed command!"));
+		Msg::Show("Bookmark.Select.Required");
 	}
 }
 
@@ -456,13 +466,13 @@ void CBookMarkPathDlg::OnBnClickedBookmarkCopyClipboard()
 		CString strSelectedPath = m_listPath.GetItemText(selectedRow, 0);
 		if (!PathFileExists(strSelectedPath))
 		{
-			AfxMessageBoxFormat(MB_ICONWARNING, _T("[Path Error] \"%s\" does not exist!\n"), strSelectedPath);
+			Msg::Show("File.Path.NotFound", { { L"path", strSelectedPath } });
 			return;
 		}
 		GuiUtils::PushFileObjectToClipboard(strSelectedPath);
 	}
 	else
 	{
-		AfxMessageBox(_T("Please select one bookmark to proceed command!"));
+		Msg::Show("Bookmark.Select.Required");
 	}
 }

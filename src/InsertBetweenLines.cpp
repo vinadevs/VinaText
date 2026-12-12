@@ -38,7 +38,6 @@ void CInsertBetweenLines::DoDataExchange(CDataExchange* pDX)
 
 BOOL CInsertBetweenLines::OnInitDialog()
 {
-	m_strDlgCaption = _T("Insert Word Between Lines");
 
 	CDlgBase::OnInitDialog();
 
@@ -46,7 +45,7 @@ BOOL CInsertBetweenLines::OnInitDialog()
 	return FALSE;
 }
 
-BEGIN_MESSAGE_MAP(CInsertBetweenLines, CDialogEx)
+BEGIN_MESSAGE_MAP(CInsertBetweenLines, CDlgBase)
 END_MESSAGE_MAP()
 
 // CInsertBetweenLines message handlers

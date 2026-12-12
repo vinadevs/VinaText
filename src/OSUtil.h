@@ -24,16 +24,17 @@ namespace OSUtils
 	CString     DateToCStringABDHMSY(tm * time, BOOL bDisableSpecialChar = FALSE);
 	LONGLONG    StartBenchmark();
 	double	    StopBenchmark(LONGLONG counterBegin);
-	void	    LogStopBenchmark(LOG_TARGET target, LONGLONG counterBegin, const CString& strMessage, COLORREF color = IS_LIGHT_THEME ? RGB(0, 0, 0) : RGB(255, 255, 255));
+	void	    LogStopBenchmark(const wchar_t* component, LONGLONG counterBegin, const CString& strMessage); // "message (N ms)" in the log
 	void	    CreateProcessAsynchronous(const CString& lpVerb, const CString& cmd, const CString& args, const CString& cDir, BOOL show = FALSE);
 	unsigned long CreateProcessSynchronous(const CString& lpVerb, const CString& cmd, const CString& args, const CString& cDir, BOOL show = FALSE);
 	BOOL		CreateWin32Process(CString strCmdLine);
+	// "cmd.exe", "powershell.exe", "wsl.exe"...: the quoted full path in the system folder (not searched elsewhere)
+	CString		SystemProgramCommand(const CString& strFileName);
 	int		    RunSystemCMD(const CString& strCmdLine);
 	int			GetProcessID(const CString& processName, std::vector<DWORD>& vecProcessID);
 	DWORD		GetProcessCount(const std::wstring& processName);
 	DWORD		GetProcIdFromHWND(HWND hwnd);
 	HWND		GetHWNDFromProcessID(DWORD uiPId);
-	HWND        GetHWNDFromClassNameAndProgramPath(const CString& strClassName, const CString& strExecName);
 	void		KillProcessByID(std::vector<DWORD>& vecProcessID);
 	int		    KillProcessByName(const CString& strProcessName);
 	CString		GetLastErrorAsString();

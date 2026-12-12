@@ -20,85 +20,40 @@
 #include "ImageView.h"
 #include "PdfDoc.h"
 #include "PdfView.h"
+#include "MarkdownDoc.h"
+#include "MarkdownView.h"
+#include "MarkdownPreview.h"
+#include "TextCompareDoc.h"
+#include "TextCompareView.h"
 #include "MediaDoc.h"
 #include "MediaView.h"
 #include "HostDoc.h"
 #include "HostView.h"
-#include "FileExplorerDoc.h"
-#include "FileExplorerView.h"
-#include "WebDoc.h"
-#include "WebView.h"
 
 #include "HostManager.h"
-#include "LocalizationHandler.h"
 #include "CommandLine.h"
 #include "AppSettings.h"
 #include "TemporarySettings.h"
 #include "SingleInstanceApp.h"
-#include "ProjectTempateCreatorDlg.h"
+#include "SyntaxEngine.h"
+#include "AppTheme.h"
 #include "CodePageMFCDlg.h"
 #include "RecentCloseFileManager.h"
-#include "SaveFileWithPassWordDlg.h"
-#include "ReopenFileWithPasswordDlg.h"
 #include "AppAboutDlg.h"
 
-#include "pdf/UXReader/UXReaderLibrary.h"
+#include "PdfEngine.h"
+#include "ImageEngine.h"
+#include "Messages.h"
+#include "Log.h"
 
 #include "UserCustomizeData.h"
+#include "IconManager.h"
+#include "SessionSnapshot.h"
+#include "CrashReporting.h"
 
-// COM/ATL
-#include <initguid.h>
-#include "VinaText_i.c"
-
-namespace
-{
-	void ReloadDocumentWithNewEncoding(int newEncoding, const CString& strCodePageName)
-	{
-		CEditorDoc* pEditorDoc = dynamic_cast<CEditorDoc*>(AppUtils::GetMDIActiveDocument());
-		if (pEditorDoc)
-		{
-			CEditorView* pEditorView = pEditorDoc->GetEditorView();
-			if (pEditorView)
-			{
-				pEditorView->SetEncodingFromUser(newEncoding);
-				LOG_OUTPUT_MESSAGE_COLOR(AfxCStringFormat(_T("> [Changed Code Page] %s..."), strCodePageName), BasicColors::orange);
-				AppUtils::GetMainFrame()->OnReLoadDocument();
-			}
-		}
-	}
-
-	BOOL IsCurrentEditorDocumentCanReload()
-	{
-		CEditorDoc* pEditorDoc = dynamic_cast<CEditorDoc*>(AppUtils::GetMDIActiveDocument());
-		if (pEditorDoc)
-		{
-			return PathFileExists(pEditorDoc->GetPathName());
-		}
-		return FALSE;
-	}
-
-	BOOL IsCurrentDocumentExist()
-	{
-		CDocument* pDoc = AppUtils::GetMDIActiveDocument();
-		BOOL bRet = FALSE;
-		if (pDoc)
-		{
-			bRet = PathFileExists(pDoc->GetPathName());
-		}
-		return bRet;
-	}
-}
-
-// register ALT/COM/ActiveX components
-class CVinaTextModule : public ATL::CAtlMfcModule
-{
-public:
-	DECLARE_LIBID(LIBID_VinaTextLib);
-	DECLARE_REGISTRY_APPID_RESOURCEID(IDR_VINATEXT, "{0714DBFF-5EE0-40C0-BE7C-074DA6AD26FC}");
-};
-
-static CVinaTextModule _AtlModule;
-static CSingleInstanceApp g_SingleInstanceVinaText(_T("VinaText-{05CA3573-B449-4e0b-83F5-7FD612E378E9}"));
+// ATL module: CComObject (the media player event sink) locks it
+static ATL::CAtlMfcModule _AtlModule;
+static CSingleInstanceApp g_SingleInstanceVinaText;
 static ULONG_PTR g_GdiplusToken;
 
 // CVinaTextApp message handlers
@@ -106,36 +61,16 @@ static ULONG_PTR g_GdiplusToken;
 BEGIN_MESSAGE_MAP(CVinaTextApp, CWinAppEx)
 	ON_COMMAND(ID_FILE_NEW, &CVinaTextApp::OnFileNewEditor)
 	ON_COMMAND(ID_FILE_OPEN, &CVinaTextApp::OnFileOpen)
-	ON_COMMAND(ID_OPEN_ENCODING_ANSI, &CVinaTextApp::OnFileOpenASCII)
-	ON_COMMAND(ID_OPEN_ENCODING_UTF8, &CVinaTextApp::OnFileOpenUTF8)
-	ON_COMMAND(ID_OPEN_ENCODING_UTF16LE, &CVinaTextApp::OnFileOpenUTF16LE)
-	ON_COMMAND(ID_OPEN_ENCODING_UTF16BE, &CVinaTextApp::OnFileOpenUTF16BE)
-	ON_COMMAND(ID_OPEN_ENCODING_UTF32LE, &CVinaTextApp::OnFileOpenUTF32LE)
-	ON_COMMAND(ID_OPEN_ENCODING_UTF32BE, &CVinaTextApp::OnFileOpenUTF32BE)
-	ON_COMMAND(ID_FILE_OPEN_AS_ENCODING, &CVinaTextApp::OnFileOpenAsEncoding)
-	ON_UPDATE_COMMAND_UI(ID_OPEN_ENCODING_ANSI, &CVinaTextApp::OnUpdateFileOpenASCII)
-	ON_UPDATE_COMMAND_UI(ID_OPEN_ENCODING_UTF8, &CVinaTextApp::OnUpdateFileOpenUTF8)
-	ON_UPDATE_COMMAND_UI(ID_OPEN_ENCODING_UTF16LE, &CVinaTextApp::OnUpdateFileOpenUTF16LE)
-	ON_UPDATE_COMMAND_UI(ID_OPEN_ENCODING_UTF16BE, &CVinaTextApp::OnUpdateFileOpenUTF16BE)
-	ON_UPDATE_COMMAND_UI(ID_OPEN_ENCODING_UTF32LE, &CVinaTextApp::OnUpdateFileOpenUTF32LE)
-	ON_UPDATE_COMMAND_UI(ID_OPEN_ENCODING_UTF32BE, &CVinaTextApp::OnUpdateFileOpenUTF32BE)
-	ON_UPDATE_COMMAND_UI(ID_FILE_OPEN_AS_ENCODING, &CVinaTextApp::OnUpdateFileOpenAsEncoding)
-	ON_COMMAND(ID_CREATE_TEMPLATE_PROJECT, &CVinaTextApp::OnNewProjectTemplate)
 	ON_COMMAND(ID_FILE_OPEN_FOLDER_TO_WORKSPACE, &CVinaTextApp::OnAddFolderToWorkSpace)
 	ON_COMMAND(ID_FILE_OPEN_CLOSED_RECENT, &CVinaTextApp::OnOpenRecentClosedFile)
 	ON_COMMAND(ID_FILE_OPEN_ALL_CLOSED_RECENT, &CVinaTextApp::OnOpenAllRecentClosedFile)
 	ON_COMMAND(ID_FILE_CLEAR_CLOSED_RECENT, &CVinaTextApp::OnClearRecentClosedFile)
 	ON_UPDATE_COMMAND_UI(ID_FILE_OPEN_CLOSED_RECENT, &CVinaTextApp::OnUpdateOpenRecentClosedFile)
-	ON_COMMAND(ID_READ_FILE_CRYPTOGRAPHY, &CVinaTextApp::OnReadFileCryptography)
-	ON_COMMAND(ID_SAVE_FILE_CRYPTOGRAPHY, &CVinaTextApp::OnSaveFileCryptography)
-	ON_UPDATE_COMMAND_UI(ID_READ_FILE_CRYPTOGRAPHY, &CVinaTextApp::OnUpdateReadFileCryptography)
-	ON_UPDATE_COMMAND_UI(ID_SAVE_FILE_CRYPTOGRAPHY, &CVinaTextApp::OnUpdateSaveFileCryptography)
 
 	// help menu
-	ON_COMMAND(ID_VINATEXT_DOCUMENTATION, &CVinaTextApp::OnHelpDocumentation)
 	ON_COMMAND(ID_VINATEXT_REPORT_ISSUE, &CVinaTextApp::OnHelpReportIssue)
 	ON_COMMAND(ID_VINATEXT_RELEASE_NOTE, &CVinaTextApp::OnHelpReleaseNotes)
-	ON_COMMAND(ID_KEYBOARD_SHORTCUTS_REFERENCE, &CVinaTextApp::OnHelpKeyboardShortcutsReference)
+	ON_COMMAND(ID_HELP_REPORT_CRASH, &CVinaTextApp::OnHelpReportCrash)
 	ON_COMMAND(ID_APP_ABOUT, &CVinaTextApp::OnHelpAppAbout)
 
 END_MESSAGE_MAP()
@@ -144,8 +79,10 @@ END_MESSAGE_MAP()
 
 CVinaTextApp::CVinaTextApp() : m_userCustomizeData{ std::make_unique<CUserCustomizeData>() }
 {
-	// support Restart Manager
-	m_dwRestartManagerSupportFlags = AFX_RESTART_MANAGER_SUPPORT_ALL_ASPECTS;
+	// Restart Manager: VinaText is restarted after a Windows update or a crash. Unsaved changes are kept by
+	// SessionSnapshot, not by MFC autosave: MFC's final autosave marks every document as saved before the
+	// windows close, and it would reopen the same documents a second time.
+	m_dwRestartManagerSupportFlags = AFX_RESTART_MANAGER_SUPPORT_RESTART;
 
 #ifdef _MANAGED
 	// If the application is built using Common Language Runtime support (/clr):
@@ -154,12 +91,10 @@ CVinaTextApp::CVinaTextApp() : m_userCustomizeData{ std::make_unique<CUserCustom
 	System::Windows::Forms::Application::SetUnhandledExceptionMode(System::Windows::Forms::UnhandledExceptionMode::ThrowException);
 #endif
 
-	// TODO: replace application ID string below with unique ID string; recommended
-	// format for string is CompanyName.ProductName.SubProduct.VersionInformation
+	// the taskbar and jump list identity (kept unchanged across versions so pinned items keep working)
 	SetAppID(_T("Vinadevs.VinaText.1.0"));
 
-	// TODO: add construction code here,
-	// Place all significant initialization in InitInstance
+	// all significant initialization is in InitInstance
 }
 
 // The one and only CVinaTextApp object
@@ -171,47 +106,26 @@ CVinaTextApp theApp;
 BOOL CVinaTextApp::InitInstance()
 {
 	TemporarySettings.m_bIsStartAppInstance = TRUE;
+	// DLLs are not searched in the current folder, which can be the folder of an opened (downloaded) document
+	::SetDllDirectoryW(L"");
 
 	// Parse command line for standard shell commands, DDE, file open
 	CCommandLineInfoEx cmdInfo;
 	ParseCommandLine(cmdInfo);
-	#if !defined(_WIN32_WCE) || defined(_CE_DCOM)
-	// Register class factories via CoRegisterClassObject().
-	if (FAILED(_AtlModule.RegisterClassObjects(CLSCTX_LOCAL_SERVER, REGCLS_MULTIPLEUSE)))
-		return FALSE;
-	#endif // !defined(_WIN32_WCE) || defined(_CE_DCOM)
-	// App was launched with /Embedding or /Automation switch.
-	// Run app as automation server.
-	if (cmdInfo.m_bRunEmbedded || cmdInfo.m_bRunAutomated)
-	{
-		// Don't show the main window
-		return TRUE;
-	}
-	// App was launched with /Unregserver or /Unregister switch.
-	if (cmdInfo.m_nShellCommand == CCommandLineInfo::AppUnregister)
-	{
-		_AtlModule.UpdateRegistryAppId(FALSE);
-		_AtlModule.UnregisterServer(TRUE);
-		return FALSE;
-	}
-	// App was launched with /Register or /Regserver switch.
-	if (cmdInfo.m_nShellCommand == CCommandLineInfo::AppRegister)
-	{
-		_AtlModule.UpdateRegistryAppId(TRUE);
-		_AtlModule.RegisterServer(TRUE);
-		return FALSE;
-	}
 
 	if (g_SingleInstanceVinaText.IsAppAlreadyRunning() 
 		&& cmdInfo.m_cmdOption != VINATEXT_CMD_OPTION::VINATEXT_CMD_MOVE_TO_NEW_WINDOW
 		&& cmdInfo.m_cmdOption != VINATEXT_CMD_OPTION::VINATEXT_CMD_REOPEN_WITH_ADMIN_RIGHT
-		&& cmdInfo.m_cmdOption != VINATEXT_CMD_OPTION::VINATEXT_CMD_RESTART_APP)
+		&& cmdInfo.m_cmdOption != VINATEXT_CMD_OPTION::VINATEXT_CMD_RESTART_APP
+		&& cmdInfo.m_cmdOption != VINATEXT_CMD_OPTION::VINATEXT_CMD_SAFE_MODE)   // asked for after a crash: its own window
 	{
-		if (cmdInfo.m_nShellCommand == CCommandLineInfo::FileOpen)
+		// forward file(s) to the running instance (also used when Explorer opens
+		// a multiple file selection: it starts one process per selected file)
+		if (g_SingleInstanceVinaText.SendFilesToExistedInstance(cmdInfo.m_vecFileNames))
 		{
-			g_SingleInstanceVinaText.SendMessageToExistedInstance(cmdInfo.m_strFileName);
+			return FALSE;
 		}
-		return FALSE;
+		// running instance is unreachable (closing or hung), continue as a new instance
 	}
 
 	// Remove previous data in temp path...
@@ -229,7 +143,17 @@ BOOL CVinaTextApp::InitInstance()
 
 	// VinaText Application Settings
 	AppSettingMgr.LoadSettingData();
-	//VinaTextLocalization.InitFromSetting();
+	// the application theme, before any window is created
+	ThemeMgr.Initialize(PathUtils::GetVinaTextPackagePath(), PathUtils::GetVinaTextAppDataPath(), AppTheme::ChoiceFromSettings());
+	for (const std::wstring& problem : ThemeMgr.LoadProblems())
+		Log::Writef(Log::Level::Warning, Log::Component::Settings, _T("A theme file was skipped: %s"), problem.c_str());
+	Msg::ApplyLogSettings(true);   // diagnostic log (Output panel, log file) from the start
+	// crash capture as early as practical (it needs the settings): Crashpad's handler and the crash monitor run
+	// outside VinaText, a failure only turns crash capture off (doc/crash_reporting.md)
+	CrashReporting::Start();
+	CrashReporting::RunCrashTest("startup");
+	// safe mode (offered by the crash reporter): the previous documents are not reopened and are kept for later
+	TemporarySettings.m_bSafeMode = cmdInfo.m_cmdOption == VINATEXT_CMD_OPTION::VINATEXT_CMD_SAFE_MODE;
 	// VinaText Application Settings
 
 	CWinAppEx::InitInstance();
@@ -237,13 +161,13 @@ BOOL CVinaTextApp::InitInstance()
 	// Initialize OLE libraries
 	if (!AfxOleInit())
 	{
-		AfxMessageBox(IDP_OLE_INIT_FAILED);
+		Msg::Show("Application.Startup.OleFailed");
 		return FALSE;
 	}
 
 	// begin: initialize GDI+  
-	GdiplusStartupInput gdiplusStartupInput;
-	VERIFY(GdiplusStartup(&g_GdiplusToken, &gdiplusStartupInput, NULL) == Ok);
+	Gdiplus::GdiplusStartupInput gdiplusStartupInput;
+	VERIFY(Gdiplus::GdiplusStartup(&g_GdiplusToken, &gdiplusStartupInput, NULL) == Gdiplus::Ok);
 
 	AfxEnableControlContainer();
 	EnableTaskbarInteraction();
@@ -252,9 +176,7 @@ BOOL CVinaTextApp::InitInstance()
 	// If you are not using these features and wish to reduce the size
 	// of your final executable, you should remove from the following
 	// the specific initialization routines you do not need
-	// Change the registry key under which our settings are stored
-	// TODO: You should modify this string to be something appropriate
-	// such as the name of your company or organization
+	// the registry key of the window layout (kept unchanged across versions)
 	SetRegistryKey(_T("VinaText-Vinadevs\\Settings"));
 
 	// Set customize dialog
@@ -281,31 +203,45 @@ BOOL CVinaTextApp::InitInstance()
 	if (m_hDllRichEdit == NULL)
 	{
 		// RichEd20.dll does not exist or an error occurred loading it, display msg and exit
-		MessageBox(NULL, _T("[Missing Dll] This program requires file RichEd20.dll"), _T("Error"), MB_OK | MB_ICONERROR);
+		Msg::Show("Application.Startup.LibraryMissing", { { L"library", L"RichEd20.dll" } });
 		return 0;
 	}
 	// Load custom editor library
 	m_hDllEdtior = PathUtils::LoadEditorDll();
 	if (m_hDllEdtior == NULL)
 	{
-		AfxMessageBox(_T("[Error] VinaTextEditor.dll not loaded. Please try to re-install VinaText!"));
+		Msg::Show("Application.Startup.LibraryMissing", { { L"library", L"VinaTextEditor.dll" } });
 		return FALSE;
 	}
 	// Load custom lexer library
 	m_hDllLexer = PathUtils::LoadLexerDll();
 	if (m_hDllLexer == NULL)
 	{
-		AfxMessageBox(_T("[Error] VinaTextLexer.dll not loaded. Please try to re-install VinaText!"));
+		Msg::Show("Application.Startup.LibraryMissing", { { L"library", L"VinaTextLexer.dll" } });
 		return FALSE;
 	}
 	// Load pdf library
-	UXReader::UXReaderLibrary::Module(m_hInstance);
+	// configuration-driven syntax engine (falls back to the legacy tables when it cannot start)
+	if (!SyntaxEngineMgr.Initialize(m_hDllLexer, PathUtils::GetVinaTextPackagePath() + _T("syntax"), PathUtils::GetVinaTextAppDataPath() + _T("syntax\\user")))
+	{
+		Log::Write(Log::Level::Info, Log::Component::Syntax, _T("The syntax configuration was not found; the built-in syntax tables are used."));
+	}
+	AppTheme::ApplySyntaxTheme();
+	// application, toolbar, menu and file icons (Packages\icons, custom themes in AppData\icons)
+	IconMgr.Initialize(PathUtils::GetVinaTextPackagePath() + _T("icons"), PathUtils::GetVinaTextAppDataPath() + _T("icons"));
+	IconMgr.SetSettings(Icons::CIconManager::SettingsFromApp());
 	//######## DLL Loading End, Must be unloaded in ExitInstance() ###############################//
 
 	EnableLoadWindowPlacement(FALSE);
 
 	// load user customized data
 	m_userCustomizeData->LoadSyntaxHighlightUserData();
+
+	// the unsaved changes of the previous session belong to this process unless another VinaText keeps them
+	if (cmdInfo.m_cmdOption != VINATEXT_CMD_OPTION::VINATEXT_CMD_MOVE_TO_NEW_WINDOW && !TemporarySettings.m_bSafeMode)
+	{
+		SessionSnapshot::Startup();
+	}
 
 	// create main MDI Frame window
 	CMainFrame* pMainFrame = new CMainFrame;
@@ -318,7 +254,7 @@ BOOL CVinaTextApp::InitInstance()
 
 	if (!AppSettingMgr.LoadRecentEditorCaretData())
 	{
-		LOG_OUTPUT_MESSAGE_COLOR(_T("> [Warning] Load previous recent editor data failed..."));
+		Log::Write(Log::Level::Warning, Log::Component::Application, _T("Failed to load the recent editor data."));
 	}
 
 	if (cmdInfo.m_cmdOption == VINATEXT_CMD_OPTION::VINATEXT_CMD_REOPEN_WITH_ADMIN_RIGHT)
@@ -329,7 +265,22 @@ BOOL CVinaTextApp::InitInstance()
 			m_pEditorDocTemplate->OpenNewDocument(NULL, FALSE, TRUE);
 		}
 	}
-	else if (cmdInfo.m_nShellCommand == CCommandLineInfo::FileNew
+	else if (TemporarySettings.m_bSafeMode)
+	{
+		// the files of the command line, but not the previous documents
+		for (const auto& strPath : cmdInfo.m_vecFileNames)
+		{
+			if (PathFileExists(strPath))
+			{
+				OnOpenDocument(strPath);
+			}
+		}
+		if (AppUtils::GetDocumentTypeCount(DOCUMENT_TYPE::DOC_ALL) == 0)
+		{
+			m_pEditorDocTemplate->OpenNewDocument(NULL, FALSE, TRUE);
+		}
+	}
+	else if ((cmdInfo.m_nShellCommand == CCommandLineInfo::FileNew || cmdInfo.m_nShellCommand == CCommandLineInfo::RestartByRestartManager)
 		&& cmdInfo.m_cmdOption != VINATEXT_CMD_OPTION::VINATEXT_CMD_MOVE_TO_NEW_WINDOW
 		&& cmdInfo.m_cmdOption != VINATEXT_CMD_OPTION::VINATEXT_CMD_RESTART_APP)
 	{
@@ -356,8 +307,29 @@ BOOL CVinaTextApp::InitInstance()
 	{
 		// Dispatch commands specified on the command line.  Will return FALSE if
 		// app was launched with /RegServer, /Register, /Unregserver or /Unregister.
-		if (!ProcessShellCommand(cmdInfo))
+		if (cmdInfo.m_nShellCommand == CCommandLineInfo::FileOpen)
+		{
+			// every file of the command line; a folder goes to the Explorer pane
+			for (const auto& strPath : cmdInfo.m_vecFileNames)
+			{
+				if (PathFileExists(strPath))
+				{
+					OnOpenDocument(strPath);
+				}
+			}
+			if (AppUtils::GetDocumentTypeCount(DOCUMENT_TYPE::DOC_ALL) == 0)
+			{
+				OnFileNewEditor(); // only folders were given
+			}
+		}
+		else if (!ProcessShellCommand(cmdInfo))
 			return FALSE;
+	}
+
+	// documents with unsaved changes from the last session (also after a crash): reopened, still unsaved
+	if (!TemporarySettings.m_bSafeMode)
+	{
+		SessionSnapshot::Restore();
 	}
 
 	m_pMainWnd->DragAcceptFiles();
@@ -373,15 +345,27 @@ BOOL CVinaTextApp::InitInstance()
 
 	TemporarySettings.m_bIsStartAppInstance = FALSE;
 
+	// from now on, files opened from other instances will be routed to this main window
+	g_SingleInstanceVinaText.NotifyInstanceReady(pMainFrame->GetSafeHwnd());
+
+	CrashReporting::StartupFinished();
+	if (TemporarySettings.m_bSafeMode)
+	{
+		Msg::Notify("Application.SafeMode");
+	}
+
 	return TRUE;
 }
 
 int CVinaTextApp::ExitInstance()
 {
-#if !defined(_WIN32_WCE) || defined(_CE_DCOM)
-	_AtlModule.RevokeClassObjects();
-#endif
+	CrashReporting::Shutdown();          // a crash from now on is reported as a crash during shutdown
+	CrashReporting::RunCrashTest("shutdown");
+	Pdf::Engine::ShutdownIfStarted();   // the PDFium thread ends before the DLLs are unloaded
+	Img::Workers::ShutdownIfStarted();   // image decoding threads (WIC) end before COM is uninitialized
+	Msg::Shutdown();                     // notifications closed
 	//TODO: handle additional resources you may have added
+	IconMgr.Shutdown(); // releases the Direct2D/WIC factories and every cached GDI handle while COM is still alive
 	AfxOleTerm(FALSE);
 
 	// unload dlls
@@ -399,11 +383,17 @@ int CVinaTextApp::ExitInstance()
 	}
 
 	// end: shutdown GDI+
-	GdiplusShutdown(g_GdiplusToken);
+	Gdiplus::GdiplusShutdown(g_GdiplusToken);
 
-	// save all aplication settings for next openning session
-	AppSettingMgr.SaveSettingData();
-	AppSettingMgr.SaveRecentEditorCaretData();
+	// save all aplication settings for next openning session. A process that stopped before reading them
+	// (/RegServer during the build, a second VinaText that gave its files to the running one) keeps them as they are.
+	if (AppSettingMgr.SettingsLoadStarted())
+	{
+		AppSettingMgr.SaveSettingData();
+		AppSettingMgr.SaveRecentEditorCaretData();
+	}
+	MarkdownPreview::Shutdown();         // render thread and WebView2 environment
+	Log::Shutdown();                     // the log file is flushed and closed last
 
 	return CWinAppEx::ExitInstance();
 }
@@ -455,23 +445,23 @@ BOOL CVinaTextApp::RegisterDocTemplates()
 		return FALSE;
 	AddDocTemplate(m_pHostDocTemplate);
 
-	// type file explorer
-	m_pFileExplorerDocTemplate = new CMultiDocTemplateEx(IDR_FILE_EXPLORER_DOC,
-		RUNTIME_CLASS(CFileExplorerDoc),
+	// type Markdown preview (made from an editor document, never from a file)
+	m_pMarkdownDocTemplate = new CMultiDocTemplateEx(IDR_MARKDOWN_DOC,
+		RUNTIME_CLASS(CMarkdownDoc),
 		RUNTIME_CLASS(CChildFrame),
-		RUNTIME_CLASS(CFileExplorerView));
-	if (!m_pFileExplorerDocTemplate)
+		RUNTIME_CLASS(CMarkdownView));
+	if (!m_pMarkdownDocTemplate)
 		return FALSE;
-	AddDocTemplate(m_pFileExplorerDocTemplate);
+	AddDocTemplate(m_pMarkdownDocTemplate);
 
-	// type web html
-	m_pWebDocTemplate = new CMultiDocTemplateEx(IDR_WEB_DOC,
-		RUNTIME_CLASS(CWebDoc),
+	// type text comparison (made from two sources, never from a file)
+	m_pTextCompareDocTemplate = new CMultiDocTemplateEx(IDR_TEXTCOMPARE_DOC,
+		RUNTIME_CLASS(CTextCompareDoc),
 		RUNTIME_CLASS(CChildFrame),
-		RUNTIME_CLASS(CWebView));
-	if (!m_pWebDocTemplate)
+		RUNTIME_CLASS(CTextCompareView));
+	if (!m_pTextCompareDocTemplate)
 		return FALSE;
-	AddDocTemplate(m_pWebDocTemplate);
+	AddDocTemplate(m_pTextCompareDocTemplate);
 
 	return TRUE;
 }
@@ -511,48 +501,6 @@ void CVinaTextApp::OnClearRecentClosedFile()
 	RecentCloseMDITabManager.ResetData();
 }
 
-void CVinaTextApp::OnSaveFileCryptography()
-{
-	CDocument* pDoc = AppUtils::GetMDIActiveDocument();
-	if (pDoc)
-	{
-		if (pDoc->IsKindOf(RUNTIME_CLASS(CEditorDoc)))
-		{
-			CEditorDoc* pEditorDoc = dynamic_cast<CEditorDoc*>(pDoc);
-			if (pEditorDoc)
-			{
-				pEditorDoc->OnFileSave();
-			}
-		}
-		else if (pDoc->IsKindOf(RUNTIME_CLASS(CImageDoc)))
-		{
-			CImageDoc* pImageDoc = dynamic_cast<CImageDoc*>(pDoc);
-			if (pImageDoc)
-			{
-				pImageDoc->OnFileSave();
-			}
-		}
-		if (PathFileExists(pDoc->GetPathName()))
-		{
-			CSaveFileWithPassWordDlg dlg(pDoc->GetPathName());
-			dlg.DoModal();
-		}
-	}
-}
-
-void CVinaTextApp::OnReadFileCryptography()
-{
-	CDocument* pDoc = AppUtils::GetMDIActiveDocument();
-	if (pDoc)
-	{
-		if (PathFileExists(pDoc->GetPathName()))
-		{
-			CReopenFileWithPasswordDlg dlg(pDoc->GetPathName());
-			dlg.DoModal();
-		}
-	}
-}
-
 void CVinaTextApp::OnUpdateOpenRecentClosedFile(CCmdUI * pCmdUI)
 {
 	if (RecentCloseMDITabManager.HasRecentClosedTab())
@@ -571,19 +519,14 @@ void CVinaTextApp::OnHelpAppAbout()
 	aboutDlg.DoModal();
 }
 
-void CVinaTextApp::OnHelpKeyboardShortcutsReference()
-{
-	OSUtils::CreateProcessAsynchronous(TEXT("open"), _T("https://vinatext.dev/#section--3"), _T(""), _T(""), SW_MAXIMIZE);
-}
-
-void CVinaTextApp::OnHelpDocumentation()
-{
-	OSUtils::CreateProcessAsynchronous(TEXT("open"), _T("https://vinatext.dev/#section--2"), _T(""), _T(""), SW_MAXIMIZE);
-}
-
 void CVinaTextApp::OnHelpReportIssue()
 {
-	OSUtils::CreateProcessAsynchronous(TEXT("open"), _T("https://github.com/vinadevs/VinaText/issues/new"), _T(""), _T(""), SW_MAXIMIZE);
+	CrashReporting::OpenBugReportPage();
+}
+
+void CVinaTextApp::OnHelpReportCrash()
+{
+	CrashReporting::OpenManager(true);
 }
 
 void CVinaTextApp::OnHelpReleaseNotes()
@@ -591,105 +534,21 @@ void CVinaTextApp::OnHelpReleaseNotes()
 	OSUtils::CreateProcessAsynchronous(TEXT("open"), _T("https://github.com/vinadevs/VinaText/releases"), _T(""), _T(""), SW_MAXIMIZE);
 }
 
-void CVinaTextApp::OnUpdateSaveFileCryptography(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(IsCurrentDocumentExist());
-}
-
-void CVinaTextApp::OnUpdateReadFileCryptography(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(IsCurrentDocumentExist());
-}
-
-void CVinaTextApp::OnFileOpenASCII()
-{
-	ReloadDocumentWithNewEncoding(TF_ANSI, _T("ANSI"));
-}
-
-void CVinaTextApp::OnFileOpenUTF8()
-{
-	ReloadDocumentWithNewEncoding(TF_UTF8, _T("UTF8"));
-}
-
-void CVinaTextApp::OnFileOpenUTF16LE()
-{
-	ReloadDocumentWithNewEncoding(TF_UTF16LE, _T("UTF16LE"));
-}
-
-void CVinaTextApp::OnFileOpenUTF16BE()
-{
-	ReloadDocumentWithNewEncoding(TF_UTF16BE, _T("UTF16BE"));
-}
-
-void CVinaTextApp::OnFileOpenUTF32LE()
-{
-	ReloadDocumentWithNewEncoding(TF_UTF32LE, _T("UTF32LE"));
-}
-
-void CVinaTextApp::OnFileOpenUTF32BE()
-{
-	ReloadDocumentWithNewEncoding(TF_UTF32BE, _T("UTF32BE"));
-}
-
-void CVinaTextApp::OnFileOpenAsEncoding()
-{
-	CCodePageMFCDlg dlg;
-	dlg.SetDlgModeReopen(TRUE);
-	if (IDOK == dlg.DoModal())
-	{
-		// reload file...
-		AppUtils::GetMainFrame()->OnReLoadDocument();
-	}
-}
-
-void CVinaTextApp::OnUpdateFileOpenASCII(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(IsCurrentEditorDocumentCanReload());
-}
-
-void CVinaTextApp::OnUpdateFileOpenUTF8(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(IsCurrentEditorDocumentCanReload());
-}
-
-void CVinaTextApp::OnUpdateFileOpenUTF16LE(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(IsCurrentEditorDocumentCanReload());
-}
-
-void CVinaTextApp::OnUpdateFileOpenUTF16BE(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(IsCurrentEditorDocumentCanReload());
-}
-
-void CVinaTextApp::OnUpdateFileOpenUTF32LE(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(IsCurrentEditorDocumentCanReload());
-}
-
-void CVinaTextApp::OnUpdateFileOpenUTF32BE(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(IsCurrentEditorDocumentCanReload());
-}
-
-void CVinaTextApp::OnUpdateFileOpenAsEncoding(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(IsCurrentEditorDocumentCanReload());
-}
-
 // CVinaTextApp customization load/save methods
-
-BOOL CVinaTextApp::PreTranslateMessage(LPMSG pMsg)
-{
-	if (pMsg->message == g_SingleInstanceVinaText.GetMsgCheckInst())
-	{
-		return OnAnotherInstanceMessage(pMsg);
-	}
-	return CWinAppEx::PreTranslateMessage(pMsg);
-}
 
 CDocument* CVinaTextApp::OnOpenDocument(LPCTSTR lpszPathName)
 {
+	if (lpszPathName && PathUtils::IsDevicePath(lpszPathName))
+	{
+		Msg::Show("File.Open.Device", { { L"file", lpszPathName } });
+		return NULL;
+	}
+	if (lpszPathName && _tcslen(lpszPathName) >= MAX_PATH && _tcsncmp(lpszPathName, _T("\\\\?\\"), 4) != 0)
+	{
+		// documents are limited to MAX_PATH (the framework); say so instead of doing nothing
+		Msg::Show("File.Open.PathTooLong", { { L"file", lpszPathName }, { L"length", static_cast<int>(_tcslen(lpszPathName)) } });
+		return NULL;
+	}
 	CDocument* pDoc = AppUtils::GetExistedDocument(lpszPathName);
 	if (pDoc)
 	{ 
@@ -697,8 +556,9 @@ CDocument* CVinaTextApp::OnOpenDocument(LPCTSTR lpszPathName)
 	}
 	if (PathUtils::IsDirectory(lpszPathName))
 	{
-		// Open file explorer window
-		return HostManager::HostApplicaton(HostManager::HOST_APP_TYPE::FILE_EXPLORER, NULL, lpszPathName);
+		// a folder is shown in the Explorer pane (no tab)
+		ShowFolderInExplorerPane(lpszPathName);
+		return NULL;
 	}
 	if (PathUtils::IsImageFile(lpszPathName))
 	{
@@ -722,21 +582,22 @@ CDocument* CVinaTextApp::OnOpenDocument(LPCTSTR lpszPathName)
 	}
 }
 
-CDocument* CVinaTextApp::CreateWebDocument()
+CDocument* CVinaTextApp::OpenDocumentFile(LPCTSTR lpszFileName)
 {
-	CWebDoc* pExistedDoc = dynamic_cast<CWebDoc*>(AppUtils::GetExistedWebDocument(_T("Path Compare Result")));
-	if (pExistedDoc)
-	{
-		AppUtils::SetActiveDocument(pExistedDoc);
-		return pExistedDoc;
-	}
-	return m_pWebDocTemplate->OpenNewDocument(NULL, FALSE, TRUE);
+	return OnOpenDocument(lpszFileName);
 }
 
-CDocument * CVinaTextApp::CreateNewFileExplorerDocument(const CString& strNavigatePath)
+CDocument* CVinaTextApp::OpenDocumentFile(LPCTSTR lpszFileName, BOOL /*bAddToMRU*/)
 {
-	TemporarySettings.m_strFileExplorerNavigatePath = strNavigatePath;
-	return m_pFileExplorerDocTemplate->OpenNewDocument(NULL, FALSE, TRUE);
+	return OnOpenDocument(lpszFileName);
+}
+
+void CVinaTextApp::ShowFolderInExplorerPane(const CString& strFolder)
+{
+	CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
+	if (!pFrame || !PathUtils::IsDirectory(strFolder)) return;
+	pFrame->GetFileExplorerCtrl().AddMoreFolderToWorkSpace(strFolder);
+	pFrame->ActiveDockPane(DOCKABLE_PANE_TYPE::FILE_EXPLORER_PANE);
 }
 
 CDocument* CVinaTextApp::CreateNewHostDocument(const CString& strAppName,
@@ -755,6 +616,10 @@ CDocument* CVinaTextApp::CreateNewHostDocument(const CString& strAppName,
 	m_STHostAppInfo.m_nWaitTime = nWaitTime;
 	m_STHostAppInfo.m_HostMethod = HostMethod;
 	m_STHostAppInfo.m_strClassAppName = strClassAppName;
+	// the callers chose the folder of the document (or of the File Explorer item) as the current folder
+	TCHAR szFolder[MAX_PATH] = {};
+	const DWORD nFolder = ::GetCurrentDirectory(MAX_PATH, szFolder);
+	m_STHostAppInfo.m_strWorkingDir = (nFolder > 0 && nFolder < MAX_PATH) ? CString(szFolder) : CString();
 	CDocument* pHostDoc = m_pHostDocTemplate->OpenNewDocument(NULL, FALSE, TRUE);
 	if (pHostDoc && PathFileExists(m_STHostAppInfo.m_strAppArguments))
 	{
@@ -763,84 +628,88 @@ CDocument* CVinaTextApp::CreateNewHostDocument(const CString& strAppName,
 	return pHostDoc;
 }
 
-BOOL CVinaTextApp::OnAnotherInstanceMessage(LPMSG pMsg)
+void CVinaTextApp::ActivateMainWindow()
 {
-	// Get command line arguments (if any) from new instance.
+	if (!::IsWindow(m_pMainWnd->GetSafeHwnd())) return;
 
-	BOOL bShellOpen = FALSE;
+	// Does the main window have any popups ? If has, 
+	// bring the main window or its popup to the top
+	// before showing:
+	CWnd* pPopupWnd = m_pMainWnd->GetLastActivePopup();
+	pPopupWnd->BringWindowToTop();
 
-	if (pMsg->wParam != NULL)
-	{
-		::GlobalGetAtomName((ATOM)pMsg->wParam, m_lpCmdLine, _MAX_FNAME);
-		::GlobalDeleteAtom((ATOM)pMsg->wParam);
-		bShellOpen = TRUE;
-	}
+	// If window is not visible then show it, else if
+	// it is iconic, restore it:
+	if (!m_pMainWnd->IsWindowVisible())
+		m_pMainWnd->ShowWindow(SW_SHOWNORMAL);
+	else if (m_pMainWnd->IsIconic())
+		m_pMainWnd->ShowWindow(SW_RESTORE);
 
-	// If got valid command line then try to open the document -
-	// CDocManager will popup main window itself. Otherwise, we
-	// have to popup the window 'manually' :
-
-	CDocument* pDoc = AppUtils::GetExistedDocument(m_lpCmdLine);
-
-	if (pDoc == NULL && m_pDocManager != NULL && bShellOpen && PathFileExists(m_lpCmdLine))
-	{
-		CWaitCursor wait;
-		OnOpenDocument(m_lpCmdLine);
-	}
-	else if (::IsWindow(m_pMainWnd->GetSafeHwnd()))
-	{
-		// Does the main window have any popups ? If has, 
-		// bring the main window or its popup to the top
-		// before showing:
-
-		CWnd* pPopupWnd = m_pMainWnd->GetLastActivePopup();
-		pPopupWnd->BringWindowToTop();
-
-		// If window is not visible then show it, else if
-		// it is iconic, restore it:
-
-		if (!m_pMainWnd->IsWindowVisible())
-			m_pMainWnd->ShowWindow(SW_SHOWNORMAL);
-		else if (m_pMainWnd->IsIconic())
-			m_pMainWnd->ShowWindow(SW_RESTORE);
-
-		// And finally, bring to top after showing again:
-
-		pPopupWnd->BringWindowToTop();
-		pPopupWnd->SetForegroundWindow();
-	}
-
-	return TRUE;
+	// And finally, bring to top after showing again:
+	pPopupWnd->BringWindowToTop();
+	pPopupWnd->SetForegroundWindow();
 }
 
 BOOL CVinaTextApp::SaveAllModified()
 {
-	// backup modified documents
-	if (AppUtils::GetModifiedDocumentCount() > 0)
+	const bool bKeepUnsaved = AppSettingMgr.m_bAutoSaveFileWhenCloseApp && SessionSnapshot::IsOwner();
+	if (bKeepUnsaved)
 	{
-		if (AppSettingMgr.m_bAutoSaveFileWhenCloseApp)
+		// like Notepad++: unsaved changes of text documents are kept, without asking, and come back at the next
+		// start; the files themselves are not written
+		const std::vector<CString> notKept = SessionSnapshot::SaveForExit();
+		if (!notKept.empty()
+			&& IDYES != Msg::Show("Application.Exit.BackupFailed", { { L"count", static_cast<int>(notKept.size()) } }))
 		{
-			AppUtils::BackupAllModifiedDocuments(TRUE);
+			SessionSnapshot::CancelExit();
+			return FALSE;
 		}
-		else
+		// other modified documents (images) can not be kept: the usual question for each of them
+		POSITION posTemplate = GetFirstDocTemplatePosition();
+		while (posTemplate)
 		{
-			if (AppUtils::GetModifiedDocumentCount() > 1)
+			CDocTemplate* pTemplate = GetNextDocTemplate(posTemplate);
+			POSITION posDoc = pTemplate ? pTemplate->GetFirstDocPosition() : nullptr;
+			while (posDoc)
 			{
-				int nAnwser = AfxMessageBox(_T("Do you want to save all modified files?"), MB_YESNOCANCEL | MB_ICONINFORMATION);
-				if (IDYES == nAnwser)
+				CDocument* pDoc = pTemplate->GetNextDoc(posDoc);
+				if (pDoc && !pDoc->IsKindOf(RUNTIME_CLASS(CEditorDoc)) && pDoc->IsModified() && !pDoc->SaveModified())
 				{
-					AppUtils::SaveAllModifiedDocuments(TRUE);
+					SessionSnapshot::CancelExit();
+					return FALSE;
 				}
-				else if (IDCANCEL == nAnwser)
+			}
+		}
+	}
+	else if (AppUtils::GetModifiedDocumentCount() > 0)
+	{
+		if (AppUtils::GetModifiedDocumentCount() > 1)
+		{
+			int nAnwser = Msg::Show("Application.Exit.SaveAll", { { L"count", AppUtils::GetModifiedDocumentCount() } });
+			if (IDYES == nAnwser)
+			{
+				if (!AppUtils::SaveAllModifiedDocuments(TRUE)
+					&& IDYES != Msg::Show("Application.Exit.SomeNotSaved"))
 				{
 					return FALSE;
 				}
 			}
-			else if (!CWinAppEx::SaveAllModified())
+			else if (IDCANCEL == nAnwser)
 			{
 				return FALSE;
 			}
 		}
+		else if (!CWinAppEx::SaveAllModified())
+		{
+			return FALSE;
+		}
+	}
+	// the user answered the save questions: nothing is kept for the next start
+	if (!bKeepUnsaved) SessionSnapshot::Clear();
+	// safe mode: the documents of the normal session stay as they were for the next normal start
+	if (TemporarySettings.m_bSafeMode)
+	{
+		return TRUE;
 	}
 	// backup app state
 	CMDIFrameWndEx* pMainFrame = DYNAMIC_DOWNCAST(CMDIFrameWndEx, m_pMainWnd);
@@ -885,31 +754,8 @@ void CVinaTextApp::OnFileOpen()
 
 void CVinaTextApp::OnFileNewEditor()
 {
+	// the new document's editor takes the keyboard by itself (CEditorView::OnInitialUpdate, RequestEditorFocus)
 	CWinAppEx::OnFileNew();
-}
-
-void CVinaTextApp::OnNewProjectTemplate()
-{
-	CEditorDoc* pEditorDoc = dynamic_cast<CEditorDoc*>(AppUtils::GetMDIActiveDocument());
-	if (pEditorDoc)
-	{
-		CString strFilePath = pEditorDoc->GetPathName();
-		if (PathFileExists(strFilePath))
-		{
-			CString strFolderPath = strFilePath;
-			if (!PathUtils::IsDirectory(strFilePath))
-			{
-				strFolderPath = PathUtils::GetContainerPath(strFilePath);
-			}
-			CProjectTempateCreator dlg(strFolderPath);
-			dlg.DoModal();
-		}
-		else
-		{
-			CProjectTempateCreator dlg(PathUtils::GetVinaTextAppDataPath());
-			dlg.DoModal();
-		}
-	}
 }
 
 BOOL CVinaTextApp::SaveRecentFilesData()
@@ -946,4 +792,11 @@ BOOL CVinaTextApp::LoadRecentFilesData()
 		RecentCloseMDITabManager.PushTab(arrPath[i], FALSE);
 	}
 	return TRUE;
+}
+int CVinaTextApp::DoMessageBox(LPCTSTR lpszPrompt, UINT nType, UINT nIDPrompt)
+{
+	// before the main window exists (start-up failures) the standard message box is used
+	CWnd* pMain = AfxGetMainWnd();
+	if (!pMain || !::IsWindow(pMain->GetSafeHwnd())) return CWinAppEx::DoMessageBox(lpszPrompt, nType, nIDPrompt);
+	return Msg::ShowFrameworkMessage(lpszPrompt, nType, nIDPrompt);
 }

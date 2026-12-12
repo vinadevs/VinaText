@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "Log.h"
 #include "GuiUtils.h"
 #include "AppUtil.h"
 
@@ -78,9 +79,15 @@ std::unique_ptr<UINT[]> GuiUtils::HIconToImageByte(HICON hIcon)
 	ICONINFO iconInfo;
 	if (!GetIconInfo(hIcon, &iconInfo))
 		return NULL;
+	// GetIconInfo makes copies of the icon's bitmaps: they are deleted on every way out
+	struct IconBitmaps
+	{
+		ICONINFO& info;
+		~IconBitmaps() { if (info.hbmColor) DeleteObject(info.hbmColor); if (info.hbmMask) DeleteObject(info.hbmMask); }
+	} iconBitmaps{ iconInfo };
 
 	BITMAP bm;
-	if (!GetObject(iconInfo.hbmColor, sizeof(BITMAP), &bm))
+	if (!iconInfo.hbmColor || !GetObject(iconInfo.hbmColor, sizeof(BITMAP), &bm))
 		return NULL;
 
 	int        width = bm.bmWidth;
@@ -100,9 +107,15 @@ std::unique_ptr<UINT[]> GuiUtils::HIconToImageByte(HICON hIcon)
 	LPBYTE pixelsIconRGB = ptrb.get();
 	LPBYTE alphaPixels = pixelsIconRGB + size;
 	HDC hDC = CreateCompatibleDC(NULL);
+	if (!hDC)
+		return NULL;
+	struct MemoryDC { HDC h; ~MemoryDC() { DeleteDC(h); } } memoryDC{ hDC };
 	HBITMAP hBmpOld = static_cast<HBITMAP>(SelectObject(hDC, static_cast<HGDIOBJ>(iconInfo.hbmColor)));
 	if (!GetDIBits(hDC, iconInfo.hbmColor, 0, height, static_cast<LPVOID>(pixelsIconRGB), &infoHeader, DIB_RGB_COLORS))
+	{
+		SelectObject(hDC, hBmpOld);
 		return NULL;
+	}
 
 	SelectObject(hDC, hBmpOld);
 	if (!GetDIBits(hDC, iconInfo.hbmMask, 0, height, static_cast<LPVOID>(alphaPixels), &infoHeader, DIB_RGB_COLORS))
@@ -203,10 +216,82 @@ BOOL GuiUtils::PushFileObjectToClipboard(const CString & strFilePath)
 		SUCCEEDED(OleSetClipboard(spdto)) &&
 		SUCCEEDED(OleFlushClipboard()))
 	{
-		LOG_OUTPUT_MESSAGE_FORMAT(_T("> Copied to clipboard file %s..."), strFilePath);
+		Log::Writef(Log::Level::Info, Log::Component::Editor, _T("Copied the file %s to the clipboard."), strFilePath);
 		return TRUE;
 	}
 	return FALSE;
+}
+
+int GuiUtils::LayoutButtonRows(CWnd* parent, const std::vector<int>& buttonIDs, int left, int right)
+{
+	if (!parent || buttonIDs.empty() || right <= left) return 0;
+	const int dpi = static_cast<int>(::GetDpiForWindow(parent->m_hWnd));
+	auto S = [dpi](int n) { return ::MulDiv(n, dpi ? dpi : 96, 96); };
+	const int spacing = S(6);
+	// what each button needs: its label and some room around it
+	std::vector<CWnd*> buttons;
+	std::vector<int> needed;
+	CClientDC dc(parent);
+	for (int id : buttonIDs)
+	{
+		CWnd* pButton = parent->GetDlgItem(id);
+		if (!pButton) continue;
+		CString text;
+		pButton->GetWindowText(text);
+		text.Remove(_T('&'));
+		CFont* pOld = dc.SelectObject(pButton->GetFont());
+		needed.push_back(dc.GetTextExtent(text).cx + S(24));
+		dc.SelectObject(pOld);
+		buttons.push_back(pButton);
+	}
+	if (buttons.empty()) return 0;
+	CRect first;
+	buttons[0]->GetWindowRect(&first);
+	parent->ScreenToClient(&first);
+	const int count = static_cast<int>(buttons.size());
+	const int width = right - left;
+	// the most buttons per row that still fit their labels
+	int perRow = count;
+	for (; perRow > 1; --perRow)
+	{
+		const int w = (width - (perRow - 1) * spacing) / perRow;
+		bool fits = true;
+		for (int need : needed) fits = fits && need <= w;
+		if (fits) break;
+	}
+	const int w = (width - (perRow - 1) * spacing) / perRow;
+	const int h = first.Height();
+	int bottom = first.top;
+	for (int i = 0; i < count; ++i)
+	{
+		const int row = i / perRow, col = i % perRow;
+		const int x = left + col * (w + spacing), y = first.top + row * (h + spacing);
+		buttons[static_cast<size_t>(i)]->SetWindowPos(nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+		bottom = y + h;
+	}
+	return bottom;
+}
+
+void GuiUtils::FitControlsInGroupBox(CWnd* parent, int groupBoxID)
+{
+	CWnd* pGroup = parent ? parent->GetDlgItem(groupBoxID) : nullptr;
+	if (!pGroup) return;
+	const int dpi = static_cast<int>(::GetDpiForWindow(parent->m_hWnd));
+	CRect group;
+	pGroup->GetWindowRect(&group);
+	parent->ScreenToClient(&group);
+	const int innerRight = group.right - ::MulDiv(8, dpi ? dpi : 96, 96);
+	for (CWnd* pChild = parent->GetWindow(GW_CHILD); pChild; pChild = pChild->GetWindow(GW_HWNDNEXT))
+	{
+		if (pChild == pGroup) continue;
+		CRect rc;
+		pChild->GetWindowRect(&rc);
+		parent->ScreenToClient(&rc);
+		// a control inside the group box (by its top-left corner) reaches its inner right edge, no further:
+		// it grows back when the pane widens again
+		if (rc.left > group.left && rc.left < innerRight && rc.top > group.top && rc.top < group.bottom && rc.right != innerRight)
+			pChild->SetWindowPos(nullptr, 0, 0, innerRight - rc.left, rc.Height(), SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+	}
 }
 
 void GuiUtils::ResizeControlsHorizontally(CWnd* parentDialog, const std::vector<int>& controlIDs,

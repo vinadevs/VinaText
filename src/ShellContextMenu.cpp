@@ -104,7 +104,7 @@ LRESULT CALLBACK CFileExlorerContextMenu::HookWndProc(HWND hWnd, UINT message, W
 UINT CFileExlorerContextMenu::ShowContextMenu(CWnd *pWnd, CPoint pt)
 {
 	int iMenuType = 0;	// to know which version of IContextMenu is supported
-	LPCONTEXTMENU pContextMenu;	// common pointer to IContextMenu and higher version interface
+	LPCONTEXTMENU pContextMenu = nullptr;	// common pointer to IContextMenu and higher version interface
 
 	if (!GetContextMenu((void**)&pContextMenu, iMenuType))
 		return (0);	// something went wrong
@@ -154,7 +154,7 @@ UINT CFileExlorerContextMenu::ShowContextMenu(CWnd *pWnd, CPoint pt)
 BOOL CFileExlorerContextMenu::DoContextMenuCommand(CWnd * pWnd, const CString& strCommand)
 {
 	int iMenuType = 0;	// to know which version of IContextMenu is supported
-	LPCONTEXTMENU pContextMenu;	// common pointer to IContextMenu and higher version interface
+	LPCONTEXTMENU pContextMenu = nullptr;	// common pointer to IContextMenu and higher version interface
 
 	if (!GetContextMenu((void**)&pContextMenu, iMenuType))
 		return (0);	// something went wrong
