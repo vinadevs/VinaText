@@ -719,7 +719,7 @@ void CUndoRedoEditControl::UpdateContextMenuItems(CWnd* pWnd)
 	if (pos == -1)
 		return;
 
-	static TCHAR* strRedo = _T("&Redo");
+	LPTSTR strRedo = const_cast<LPTSTR>(Loc::T("editor.redo_menu", L"&Redo"));
 	MENUITEMINFO mii;
 	mii.cbSize = sizeof(MENUITEMINFO);
 	mii.fMask = MIIM_ID | MIIM_STATE | MIIM_STRING;

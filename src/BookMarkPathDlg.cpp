@@ -158,36 +158,36 @@ void CBookMarkPathDlg::InitListBookmarkPath(BOOL bIsAddBookMark)
 
 	if (!bIsAddBookMark)
 	{
-		m_listPath.InsertColumn(0, AfxCStringFormat(_T("Saved Paths (%d)"), nCountPath - 1), LVCFMT_LEFT, Scale(400));
-		m_listPath.InsertColumn(1, L"Description", LVCFMT_LEFT, Scale(120));
-		m_listPath.InsertColumn(2, L"Status", LVCFMT_LEFT, Scale(80));
+		m_listPath.InsertColumn(0, Loc::F("bookmark.saved_paths", L"Saved Paths ({1})", nCountPath - 1), LVCFMT_LEFT, Scale(400));
+		m_listPath.InsertColumn(1, Loc::T("common.description", L"Description"), LVCFMT_LEFT, Scale(120));
+		m_listPath.InsertColumn(2, Loc::T("bookmark.status", L"Status"), LVCFMT_LEFT, Scale(80));
 	}
 	else
 	{
 		m_listPath.DeleteColumn(0);
-		m_listPath.InsertColumn(0, AfxCStringFormat(_T("Saved Paths (%d)"), nCountPath - 1), LVCFMT_LEFT, Scale(400));
+		m_listPath.InsertColumn(0, Loc::F("bookmark.saved_paths", L"Saved Paths ({1})", nCountPath - 1), LVCFMT_LEFT, Scale(400));
 	}
 
 	m_listPath.DeleteAllItems();
 
 	for (int i = 0; i < arrPath.GetSize(); ++i)
 	{
-		CString strStatusFile = _T("OK");
+		CString strStatusFile = Loc::T("bookmark.status_ok", L"OK");
 		CString strPath = arrPath[i].Trim();
 		if (strPath.IsEmpty()) continue;
 		if (!PathFileExists(strPath))
 		{
-			strStatusFile = _T("Not Existed");
+			strStatusFile = Loc::T("bookmark.not_existed", L"Not Existed");
 		}
 		int nItem = 0;
 		nItem = m_listPath.InsertItem(0, strPath);
 		if (PathUtils::IsDirectory(strPath))
 		{
-			m_listPath.SetItemText(nItem, 1, _T("Folder"));
+			m_listPath.SetItemText(nItem, 1, Loc::T("common.folder", L"Folder"));
 		}
 		else
 		{
-			m_listPath.SetItemText(nItem, 1, _T("File"));
+			m_listPath.SetItemText(nItem, 1, Loc::T("common.file", L"File"));
 		}
 		m_listPath.SetItemText(nItem, 2, strStatusFile);
 	}
@@ -218,7 +218,7 @@ void CBookMarkPathDlg::OnBnClickedAddBookbarkPath()
 		return;
 	}
 	CSetPathDlg dlg;
-	dlg.m_strDlgCaption = _T("Add Bookmark");
+	dlg.m_strDlgCaption = Loc::T("bookmark.add_bookmark", L"Add Bookmark");
 	dlg.m_sPath = _T("C:\\");
 	if (dlg.DoModal() == IDOK)
 	{
@@ -420,7 +420,7 @@ void CBookMarkPathDlg::OnBnClickedBookmarkClearAll()
 	if (Msg::Show("Bookmark.RemoveAll.Confirm") != IDYES) return;
 	m_listPath.DeleteAllItems();
 	m_listPath.DeleteColumn(0);
-	m_listPath.InsertColumn(0, AfxCStringFormat(_T("Saved Paths (%d)"), 0), LVCFMT_LEFT, Scale(400));
+	m_listPath.InsertColumn(0, Loc::F("bookmark.saved_paths", L"Saved Paths ({1})", 0), LVCFMT_LEFT, Scale(400));
 	FitFillColumns();
 	::DeleteFile(m_strBookmarkFile);
 }

@@ -46,6 +46,7 @@ protected:
 	void AddRow(int tab, std::initializer_list<Cell> cells, int height = 24);
 	void BuildTabs();
 	void Layout();
+	int CellWidth(const Cell& c);
 	void LayoutRows(std::vector<Row>& rows, const CRect& rc);
 	int Scale(int px) const { return MulDiv(px, m_nDpi, 96); }
 	void ShowTab(int tab);

@@ -56,8 +56,6 @@ public:
 	// every minimap of the application: the settings changed (relays out their views)
 	static void ApplySettingsToAll();
 
-	// test hook (registered message "VinaText.Test.Minimap", sent to this window); see OnTestMessage
-	static UINT TestMessage();
 
 protected:
 	struct Dib

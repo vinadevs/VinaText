@@ -33,31 +33,21 @@ public:
 	void GetTextRange(CString & strText, size_t start, size_t end);
 	void GetTextRange(char* strText, int lStart, int lEnd);
 	void GetTextFromLine(int nline, CString& strText);
-	CString GetTextFromCurrentLine();
 	CString GetRecentAddedText();
-	CString GetCurrentWord();
 	void AddText(const CString& strText);
 	void InsertText(const CString& strText, int pos);
-	void InsertTextAtCurrentPos(const CString& strText);
 	void InsertTextAtSelectionNumber(const CString& strText, int lSelectionCaretPosN);
 	int GetSelectionNumberCaret(int nSelectionNumber);
 	int GetSelectionNumberAnchor(int nSelectionNumber);
-	void InsertTextInMultiSelectionMode(const CString& strText, int nSelections, BOOL bIsBracket = FALSE);
 	void AppendText(const CString& strText, int pos);
 	void ReplaceSelectionWithText(const CString& strText);
-	void ReplaceSelectionNWithText(const CString& strText, int nSel);
-	void ReplaceCurrentWord(const CString& strNewWord);
-	void ReplaceLine(int lLine, const CString& strText);
-	void RemoveLine(int lLine);
 	void RemoveTextRange(int lStart, int lLengthDelete);
-	void RemoveSelectionText();
 
 	void Cut();
 	void CutLine();
 	void Copy();
 	void CopyLine();
 	void CopyText(const CString& strText, int length);
-	void CopyRange(int posStart, int posEnd);
 	void Paste();
 	void Clear();	
 	BOOL CanPaste();
@@ -67,6 +57,7 @@ public:
 	int GetSelectionStartPosition();
 	int GetSelectionEndPosition();
 	CString GetSelectedText();	
+	std::string GetSelectedBytes();   // UTF-8, every selection, NUL bytes included
 	CString GetSelectedTextAtSelection(int nSel);
 	void SetLexer(const char* czLexerName);
 	CString GetLexerNameFromExtension(const CString& szExtension);
@@ -77,11 +68,9 @@ public:
 	CString GetLanguageId() const { return m_strLanguageId; }
 	BOOL IsUserLanguageMode() const { return m_bUseUserLexer; }
 	void SetKeywords(const char* keywords, int nKeyWordSet = 0);
-	int GetLineIndentPos(int nLine);
 	int GetCurrentLine();
 	int GetLineFromPosition(int position);
 	CString GetWordFromPosition(int lPosition);
-	void SelectWordFromPosition(int lPosition);
 	int GetWordStartPosition(int lPosition, BOOL bOnlyWordCharacters);
 	int GetWordEndPosition(int lPosition, BOOL bOnlyWordCharacters);
 	int GetCurrentColumn();
@@ -92,37 +81,27 @@ public:
 	void SetFirstVisibleLine(int line);
 	int GetFirstVisibleLine();
 	int GetFirstVisibleDocumentLine();
-	int GetVisibleLineFromDocumentLine(int nDocLine);
 	int GetDocumentLineFromVisibleLine(int nVisibleLine);
 	int GetEndVisibleLine();
 	BOOL IsSelectionEmpty();
 	BOOL IsTextSelected();
 	void GotoPosition(int lPos);
-	void GotoPointXY(int lX, int lY);
 	int GetLineNumberWidth(int nLineOnScreen);
-	int GetLinenumberChars();
-	void IndentAll();
-	BOOL IsBraceCharacter(int nCharValue);
 	int GetCharacterAtPosition(int nPos);
 	int GetColumnAtPosition(int nPos);
-	void SetIncreaseSelectionMode(BOOL bFlag, BOOL bIsSearchFromStartFile);
 	BOOL IsVerticalScrollBarVisible();
-	BOOL IsHorizonScrollBarVisible();
 
 	// brace and tag hightlights
-	void DoMatchSelectedText(); // for matched selection text from mouse
 	void DoBraceMatchHighlight(); // for {}
 	SearchResult FindTextXmlHTMLResult(const char * text, sptr_t start, sptr_t end, int flags);
 	SearchResult FindOpenXmlHTMLTag(const std::string & tagName, sptr_t start, sptr_t end);
 	sptr_t FindCloseXmlHTMLAngle(sptr_t startPosition, sptr_t endPosition);
 	SearchResult FindCloseXmlHTMLTag(const std::string & tagName, sptr_t start, sptr_t end);
-	std::vector<std::pair<sptr_t, sptr_t>> GetAttributesPos(sptr_t start, sptr_t end);
 	bool GetXmlHtmlTagsPosition(XmlHtmlTagsPosition & xmlTags);
 	void DoXMLHTMLTagsHightlight(); // for </ >
 	// brace and tag hightlights
 
 	// search and replace
-	void ReplaceSearchedText(const CString & strText);
 	int ReplaceNext(const CString & strSearchWhat, const CString & strReplaceWith);
 	int SearchUtf8InTarget(const std::string& find, int lStart, int lEnd);
 	int ReplaceTargetUtf8(const std::string& replace);
@@ -144,14 +123,10 @@ public:
 	void SetDisplayLinenumbers(BOOL bFlag = TRUE);
 	void SetDisplaySelection(BOOL bFlag = TRUE);
 	void SetDisplayFolding(BOOL bFlag = TRUE);
-	int GetCurrentStyle();
-	int GetCurrentLineFoldinglevel(int lLine);
-	BOOL IsLineHasFoldingLevel(int lLine);
 	BOOL IsLineExpanded(int lLine);
 	void ExpandFoldedLine(int lPosition);
 	void DoToggleFolding(int lPosition);
 	void GotoLine(int lLine);
-	void SetScrollCaret();
 	void SetLineCenterDisplay(int lLine);
 	void SetLineCenterKeepView(int lLine);
 	void UpdateMainSelectionInCurrentView();
@@ -161,12 +136,6 @@ public:
 	void SetTabSettings(TabSpace ts, int tabWidth);
 	BOOL LoadFile(const CString& strFilePath, int nLoadEncoding = -1, BOOL bCreateIfMissing = FALSE);
 	BOOL SaveFile(const CString& strFilePath);
-	void SetFontname(int nStyle, CString szFontname);
-	void SetFontheight(int nStyle, int nHeight);
-	void SetForeground(int nStyle, COLORREF crForeground);
-	void SetBackground(int nStyle, COLORREF crBackground);
-	void SetBold(int nStyle, BOOL bFlag);
-	void SetItalic(int nStyle, BOOL bFlag);
 	void SetUnderline(int nStyle, BOOL bFlag);
 	BOOL GetOverstrike();
 	void SetOverstrike(BOOL bOverstrike);
@@ -181,17 +150,12 @@ public:
 	BOOL DeleteBookMark(int lLine, const CString& strFileName);
 	void DeleteAllBookMark();
 	BOOL IsLineHasBookMark(int lLine);
-	BOOL HasBookmarks();
 	// margin makers
 
 	int GetLineCount();
-	int GetLineEnd();
 	void RemoveIndicatorSpellCheck();
 	void RemoveIndicatorHightLightRenders();
 	void RemoveEachIndicatorHightLight(sptr_t startPosition, sptr_t endPosition);
-	void RemoveAllIndicators();
-	void RemoveAnotations();
-	void AddIndicators(int startPos, int lengthWord);
 	int GetTextLength();
 	void EnableTextWrappingMode(BOOL bEnable);
 	void EnableLongLineChecker(BOOL bEnable);
@@ -205,7 +169,6 @@ public:
 	void SetEndSelection(int lPos);
 	void SetSelectionRange(int lStartPos, int lEndPos);
 	void SetModEventMask(int eventMask);
-	int GetLineLength(int curLine);
 	void EnableDisplayWhiteSpace(BOOL bEnable);
 	BOOL GetDisplayWhiteSpace();
 	void EnableDisplayTabIndentation(BOOL bEnable);
@@ -219,7 +182,6 @@ public:
 	void KeepCaretVisible();            // after folding: moves the caret out of a contracted fold
 	int CaretLine();                    // the caret line, counted from 0 like Scintilla
 	void HideLines(int lLineStart, int lLineEnd);
-	void ShowLines(int lLineStart, int lLineEnd);
 	void SetReadOnlyEditor(BOOL bEnable);
 	// the file's read-only attribute changed on disk: the editor follows it without asking
 	void SyncReadOnlyWithFile(BOOL bFileReadOnly);
@@ -229,11 +191,9 @@ public:
 
 	// multiple selections
 	int GetSelectionNumber();
-	int GetMainSelection();
 	int GetMultiSelectionStart(int nSelectionNumber); // selection number 0 , 1, 2, ...
 	int GetMultiSelectionEnd(int nSelectionNumber); // selection number 0 , 1, 2, ...
 	int GetLineFromSelection(int nSelectionNumber);
-	void SetNextMainSelection();
 	int GetSelectionMode();
 	int GetSelectionNAnchorVirtualSpace(int nSel);
 	int GetSelectionNCaretVirtualSpace(int nSel);
@@ -246,38 +206,27 @@ public:
 	// multiple selections
 
 	void SetEOLFile(int eol);
-	int GetEditorCodePage(); // codepage from scintilla, not use to read/write data
-	void SetEditorCodePage(int codePage);
 	int GetEncoding(); // encoding from text file, will be use to read/write data
 	CString GetEncodingName();
 	void SetSaveEncoding(int encoding, int nBOM = -1); // encoding for the next save (nBOM: -1 default of the encoding, 0 none, 1 BOM)
-	void SetAnnotationText(const CString& strText, int lLine);
 	void ClearAllAnnotationText();
 	void EnableShowEOL(BOOL bEnable);
 	BOOL GetShowEOL();
 	void ConvertEOL(int nModeEOL);
 	void EnableMultiCursorMode(BOOL bEnable);
-	void EnableHotpotStyle(BOOL bEnable);
-	void StartRenderStyleUrl(int lStartStyling, int lLength);
 	void SetIndicatorForHighlightWord();
 	void UpdateCaretLineVisible();
 	BOOL GetMultiSelectionModeState();
-	int GetTabSize();
 	void SetEditorInitiationState(BOOL bState);
 	void SetLanguageCFontStyle(int iItem, COLORREF rgb);
 	void SetLanguageBashFontStyle(int iItem, COLORREF rgb);
-	void GetFunctionListFromEditor(const TCHAR *pszChars, int lLength, std::vector<CString>& vecFunctionList);
 	void RenderSearchResultInLine(int lLine, const CString& strWord, unsigned int uiSearchOptions);
 	void EnableUserLexer(const CString& strLexerName);
 	void DisableUserLexer();
-	void RePaintUI();
 	void LoadExternalSettings(CLanguageDatabase* pDatabase);
 	CString GetFileExtension();
 	CString GetLexerName();
-	void ShowHideFoldingMargin(int nPosMouseX);
 	void SetContextMenuPopupFlag(BOOL bFlag);
-	std::string GetWordChars();
-	std::string GetWhitespaceChars();
 	TabSpace GetTabSpace();
 	BOOL CanAddNewLineAtEOF();
 
@@ -286,20 +235,15 @@ public:
 	void Redo();
 	void BeginUndoTransactions();
 	void EndUndoTransactions();
-	void StartRecordMacro();
-	void StopRecordMacro();
 	BOOL IsAllowUndo();
 	BOOL IsAllowRedo();
 	void UndoRedoRecordingStart();
 	void UndoRedoRecordingStop();
-	int  SaveUndoMultiSelection();
 	void SaveRedoMultiSelection(int token);
-	BOOL InUndoRedoTransaction();
 	void EndUndoAction(int token);
 	BOOL GetUndoCollection();
 	void ResetMapUndoRedoSelection();
 	int MultiCaretTransaction(int token, UndoRedoSelection& undoRedoSelection, unsigned int& utokenMap);
-	BOOL RestoreMultiSelection(int token, BOOL bUndo);
 	// text database transaction, actually trantraction will be processed in external dll, above functions are just pre-processing...
 
 	// the fast way to control Scintilla, shoule be inline function

@@ -78,10 +78,3 @@ const CCodePage::CCodePageObject& CCodePage::GetInstalled()
 	return m_cpInstalled;
 }
 
-// Get the supported code pages
-const CCodePage::CCodePageObject& CCodePage::GetSupported()
-{
-	if (m_cpSupported.IsEmpty())
-		CCodePageObject::EnumerateCodePages(&m_cpSupported);
-	return m_cpSupported;
-}

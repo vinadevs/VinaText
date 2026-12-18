@@ -147,8 +147,6 @@ struct EncodingMap
 class CEncodingManager : public CSingletonHelper<CEncodingManager>
 {
 public:
-	int GetEncodingFromIndex(int index) const;
-	int GetIndexFromEncoding(int encoding) const;
 	int GetEncodingFromString(const char * encodingAlias) const;
 };
 

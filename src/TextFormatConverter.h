@@ -26,17 +26,9 @@ std::string base64_decode(std::string const& s, bool remove_linebreaks = false);
 std::string base64_encode(unsigned char const*, size_t len, bool url = false);
 
 enum hexStat { st_init, st_c, st_cc };
-std::string hexa_encode(std::string const& s);
-std::string hexa_decode(std::string const& s);
 
-std::string decimal_encode(std::string const& s);
-std::string decimal_decode(std::string const& s);
 
-std::string binary_encode(std::string const& s);
-std::string binary_decode(std::string const& s);
 
-std::string octa_encode(std::string const& s);
-std::string octa_decode(std::string const& s);
 
 std::wstring md5_digest(std::string const& s);
 

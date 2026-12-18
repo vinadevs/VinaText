@@ -11,6 +11,7 @@
 #include "Messages.h"
 #include "Log.h"
 #include "IconManager.h"
+#include "LanguageUI.h"
 // SHARED_HANDLERS can be defined in an ATL project implementing preview, thumbnail
 // and search filter handlers and allows sharing of document code with that project.
 #ifndef SHARED_HANDLERS
@@ -29,6 +30,7 @@
 #include "RAIIUtils.h"
 #include "EditorDatabase.h"
 #include "AppSettings.h"
+#include "VirtualFile.h"
 #include "TemporarySettings.h"
 #include "SearchEngine.h"
 #include "TextFormatConverter.h"
@@ -1188,7 +1190,9 @@ CString CEditorView::DetectCurrentDocLanguage()
 	}
 	else
 	{
-		m_bChangedExtensionFile = FALSE; return m_strCurrentDocLanguageName;
+		m_bChangedExtensionFile = FALSE;
+		const Syntax::LanguageDefinition* pLanguage = m_EditorCtrl.GetSyntaxLanguage();
+		return pLanguage && pLanguage->id == "plaintext" ? CString(Loc::T("prompt.plain_text", L"Plain Text")) : m_strCurrentDocLanguageName; // the only name that is translated
 	}
 	if (m_czLexerFromFile == "c")
 	{
@@ -1373,7 +1377,7 @@ CString CEditorView::DetectCurrentDocLanguage()
 	// display name of the language definition
 	if (const Syntax::LanguageDefinition* pLanguage = m_EditorCtrl.GetSyntaxLanguage())
 	{
-		m_strCurrentDocLanguageName = Syntax::FromUtf8(pLanguage->displayName);
+		m_strCurrentDocLanguageName = pLanguage->id == "plaintext" ? CString(Loc::T("prompt.plain_text", L"Plain Text")) : Syntax::FromUtf8(pLanguage->displayName);
 	}
 	return m_strCurrentDocLanguageName;
 }
@@ -1457,7 +1461,7 @@ void CEditorView::OnContextMenu(CWnd* /* pWnd */, CPoint point)
 	if (!pDoc) return;
 
 	CMenu menu;
-	if (menu.LoadMenu(IDR_EDITOR_POPUP))
+	if (LanguageUI::LoadMenu(menu, IDR_EDITOR_POPUP))
 	{
 		CMenu* pSubMenu = menu.GetSubMenu(0);
 #pragma warning(suppress: 26496)
@@ -2518,7 +2522,7 @@ int CEditorView::WatchFileSystemState()
 
 	WIN32_FILE_ATTRIBUTE_DATA attributes;
 	CString strFile = pDoc->GetPathName();
-	if (strFile.IsEmpty() || (pDoc->IsPreviewMode() && PathFileExists(strFile)))
+	if (strFile.IsEmpty() || pDoc->IsVirtual() || (pDoc->IsPreviewMode() && PathFileExists(strFile)))
 	{
 		m_bIsWatchFileProcessing = FALSE;
 		return nFileState | FILE_SYSTEM_STATE::FILE_UNCHANGED;
@@ -2661,32 +2665,6 @@ void CEditorView::ToggleAddBookmark()
 	{
 		OnOptionsDeleteBookmark();
 	}
-}
-
-BOOL CEditorView::IsCommentLineCode(const CString & strLine)
-{
-	auto pLangDatabase = GetLanguageDatabase();
-	if (pLangDatabase)
-	{
-		CString strTemp = strLine;
-		strTemp.Trim();
-		if (m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PYTHON
-			|| m_CurrentDocLanguage == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_ASSEMBLY)
-		{
-			strTemp = strTemp.Mid(0, 1);
-		}
-		else
-		{
-			strTemp = strTemp.Mid(0, 2);
-		}
-		if (strTemp == pLangDatabase->GetLanguageCommentSymbol()
-			|| strTemp == pLangDatabase->GetLanguageCommentEnd()
-			|| strTemp == pLangDatabase->GetLanguageCommentStart())
-		{
-			return TRUE;
-		}
-	}
-	return FALSE;
 }
 
 void CEditorView::OnOptionsEditCopy()
@@ -3202,7 +3180,7 @@ void CEditorView::OnUpdateIndicatorIndentation(CCmdUI* pCmdUI)
 	int nSize = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETINDENT));
 	if (nSize <= 0 || bTabs) nSize = static_cast<int>(m_EditorCtrl.DoCommand(SCI_GETTABWIDTH));
 	CString strLine;
-	strLine.Format(bTabs ? _T("Tab Size: %d") : _T("Spaces: %d"), nSize);
+	strLine = bTabs ? Loc::F("editor.tab_size", L"Tab Size: {1}", nSize) : Loc::F("editor.spaces", L"Spaces: {1}", nSize);
 	pCmdUI->SetText(strLine);
 	pCmdUI->Enable(TRUE);
 }
@@ -3210,7 +3188,7 @@ void CEditorView::OnUpdateIndicatorIndentation(CCmdUI* pCmdUI)
 void CEditorView::OnUpdateOptionsFileType(CCmdUI * pCmdUI)
 {
 	CString strLine = DetectCurrentDocLanguage();
-	if (m_bEnableLargeFileEditMode) strLine += _T("  (large file mode)");
+	if (m_bEnableLargeFileEditMode) strLine = Loc::F("editor.large_file_mode", L"{1}  (large file mode)", strLine);
 	strLine.Format(IDS_CURRENT_LANGUAGE_INDICATOR, (LPCTSTR)strLine);
 	pCmdUI->SetText(strLine);
 	pCmdUI->Enable(TRUE);
@@ -3309,19 +3287,9 @@ void CEditorView::OnOptionsDeleteBookmark()
 	}
 }
 
-void CEditorView::OnUpdateOptionsDeleteBookmark(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(m_EditorCtrl.IsLineHasBookMark(m_EditorCtrl.GetCurrentLine()));
-}
-
 void CEditorView::OnOptionsDeleteAllBookmark()
 {
 	m_EditorCtrl.DeleteAllBookMark();
-}
-
-void CEditorView::OnUpdateOptionsDeleteAllBookmark(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(m_EditorCtrl.HasBookmarks());
 }
 
 void CEditorView::OnOptionsToggleAutoComplete()
@@ -3393,9 +3361,9 @@ void CEditorView::OnUpdateIndicatorMode(CCmdUI* pCmdUI)
 	// the modes that change what typing does; nothing in the usual case (the pane then takes no room)
 	CString strText;
 	auto add = [&strText](LPCTSTR s) { if (!strText.IsEmpty()) strText += _T("  |  "); strText += s; };
-	if (m_EditorCtrl.GetOverstrike()) add(_T("Overtype"));
-	if (AppSettingMgr.m_bColumnSelectionMode) add(_T("Column Selection"));
-	if (m_EditorCtrl.IsReadOnlyEditor()) add(_T("Read Only"));
+	if (m_EditorCtrl.GetOverstrike()) add(Loc::T("editor.overtype", L"Overtype"));
+	if (AppSettingMgr.m_bColumnSelectionMode) add(Loc::T("editor.column_selection", L"Column Selection"));
+	if (m_EditorCtrl.IsReadOnlyEditor()) add(Loc::T("editor.read_only", L"Read Only"));
 	pCmdUI->SetText(strText);
 	pCmdUI->Enable(TRUE);
 }
@@ -3533,7 +3501,7 @@ void CEditorView::OnOptionsRemoveLineContainX()
 {
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_strDlgCaption = _T("Delete Lines Containing Word (several words: separate them with commas)");
+	dlg.m_strDlgCaption = Loc::T("editor.delete_lines_containing_word_several_words", L"Delete Lines Containing Word (several words: separate them with commas)");
 	if (dlg.DoModal() != IDOK) return;
 	std::vector<CString> words = AppUtils::SplitterCString(dlg.m_sXInput, ",");
 	words.erase(std::remove_if(words.begin(), words.end(), [](const CString& w) { return w.IsEmpty(); }), words.end());
@@ -3552,7 +3520,7 @@ void CEditorView::OnOptionsRemoveLineNotContainX()
 {
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_strDlgCaption = _T("Delete Lines Not Containing Word (several words: separate them with commas)");
+	dlg.m_strDlgCaption = Loc::T("editor.delete_lines_not_containing_word_several", L"Delete Lines Not Containing Word (several words: separate them with commas)");
 	if (dlg.DoModal() != IDOK) return;
 	std::vector<CString> words = AppUtils::SplitterCString(dlg.m_sXInput, ",");
 	words.erase(std::remove_if(words.begin(), words.end(), [](const CString& w) { return w.IsEmpty(); }), words.end());
@@ -3586,8 +3554,8 @@ void CEditorView::OnOptionsInsertFileAsText()
 {
 	// the text of a file in place of the selection (at the caret)
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
-	CFileDialog fileDlg(TRUE, NULL, NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, _T("All Files (*.*)|*.*||"), this);
-	fileDlg.m_ofn.lpstrTitle = _T("Insert Text from File");
+	CFileDialog fileDlg(TRUE, NULL, NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, Loc::T("editor.all_files", L"All Files (*.*)|*.*||"), this);
+	fileDlg.m_ofn.lpstrTitle = Loc::T("editor.insert_text_from_file", L"Insert Text from File");
 	if (fileDlg.DoModal() != IDOK) return;
 	CString stScript;
 	if (PathUtils::OpenFile(fileDlg.GetPathName(), stScript)) InsertTextAtSelections(stScript);
@@ -3615,24 +3583,6 @@ void CEditorView::OnOptionsInsertLineBelow()
 	CT2A eol(m_EditorCtrl.GetEOLCString(), CP_UTF8);
 	m_EditorCtrl.DoCommand(SCI_INSERTTEXT, end, reinterpret_cast<LPARAM>(eol.m_psz));
 	m_EditorCtrl.DoCommand(SCI_GOTOPOS, end + static_cast<Sci_Position>(strlen(eol.m_psz)));
-	m_EditorCtrl.SetFocus();
-}
-
-void CEditorView::OnOptionsIncreaseSelectionToWordLeft()
-{
-	m_EditorCtrl.DoCommand(SCI_WORDLEFTEXTEND);
-	m_EditorCtrl.SetFocus();
-}
-
-void CEditorView::OnOptionsIncreaseSelectionToWordRight()
-{
-	m_EditorCtrl.DoCommand(SCI_WORDRIGHTEXTEND);
-	m_EditorCtrl.SetFocus();
-}
-
-void CEditorView::OnOptionsIncreaseSelectionToPartLeft()
-{
-	m_EditorCtrl.DoCommand(SCI_WORDPARTLEFTEXTEND);
 	m_EditorCtrl.SetFocus();
 }
 
@@ -3726,7 +3676,7 @@ void CEditorView::OnOptionsInsertXAtBeginLine()
 {
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_strDlgCaption = _T("Insert at Start of Lines");
+	dlg.m_strDlgCaption = Loc::T("editor.insert_at_start_of_lines", L"Insert at Start of Lines");
 	if (dlg.DoModal() != IDOK) return;
 	if (dlg.m_sXInput.IsEmpty())
 	{
@@ -3741,7 +3691,7 @@ void CEditorView::OnOptionsInsertXAtEndLine()
 {
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
-	dlg.m_strDlgCaption = _T("Insert at End of Lines");
+	dlg.m_strDlgCaption = Loc::T("editor.insert_at_end_of_lines", L"Insert at End of Lines");
 	if (dlg.DoModal() != IDOK) return;
 	if (dlg.m_sXInput.IsEmpty())
 	{
@@ -3757,7 +3707,7 @@ void CEditorView::OnOptionsInsertEndLineNumberIndex()
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
 	dlg.m_sXInput = _T("1");
-	dlg.m_strDlgCaption = _T("Line Number Suffix: first number");
+	dlg.m_strDlgCaption = Loc::T("editor.line_number_suffix_first_number", L"Line Number Suffix: first number");
 	if (dlg.DoModal() != IDOK) return;
 	if (dlg.m_sXInput.Trim().IsEmpty())
 	{
@@ -3773,7 +3723,7 @@ void CEditorView::OnOptionsInsertLineNumberIndex()
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
 	dlg.m_sXInput = _T("1");
-	dlg.m_strDlgCaption = _T("Line Number Prefix: first number");
+	dlg.m_strDlgCaption = Loc::T("editor.line_number_prefix_first_number", L"Line Number Prefix: first number");
 	if (dlg.DoModal() != IDOK) return;
 	if (dlg.m_sXInput.Trim().IsEmpty())
 	{
@@ -3789,7 +3739,7 @@ void CEditorView::OnOptionsInsertLineAlphabetIndex()
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
 	dlg.m_sXInput = _T("A");
-	dlg.m_strDlgCaption = _T("Alphabetic Prefix: first letter");
+	dlg.m_strDlgCaption = Loc::T("editor.alphabetic_prefix_first_letter", L"Alphabetic Prefix: first letter");
 	if (dlg.DoModal() != IDOK) return;
 	const CString start = dlg.m_sXInput.Trim();
 	if (start.IsEmpty())
@@ -3813,7 +3763,7 @@ void CEditorView::OnOptionsInsertLineRomanIndex()
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
 	dlg.m_sXInput = _T("1");
-	dlg.m_strDlgCaption = _T("Roman Numeral Prefix: first number");
+	dlg.m_strDlgCaption = Loc::T("editor.roman_numeral_prefix_first_number", L"Roman Numeral Prefix: first number");
 	if (dlg.DoModal() != IDOK) return;
 	if (dlg.m_sXInput.Trim().IsEmpty())
 	{
@@ -3941,7 +3891,7 @@ void CEditorView::OnOptionsSplitLineWithDelimiter()
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
 	dlg.m_sXInput = _T(",");
-	dlg.m_strDlgCaption = _T("Split Line by Delimiter");
+	dlg.m_strDlgCaption = Loc::T("editor.split_line_by_delimiter", L"Split Line by Delimiter");
 	if (dlg.DoModal() != IDOK) return;
 	if (dlg.m_sXInput.IsEmpty())
 	{
@@ -3971,7 +3921,7 @@ void CEditorView::OnOptionsJoinLineWithDelimiter()
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CEditWithXDlg dlg;
 	dlg.m_sXInput = _T(", ");
-	dlg.m_strDlgCaption = _T("Join Lines with Delimiter");
+	dlg.m_strDlgCaption = Loc::T("editor.join_lines_with_delimiter", L"Join Lines with Delimiter");
 	if (dlg.DoModal() != IDOK) return;
 	const CString delimiter = dlg.m_sXInput; // may be empty: the lines are joined without anything between them
 	EditCommandLines([&](std::vector<CString>& lines)
@@ -4405,11 +4355,11 @@ CString CEditorView::GetEOLStatusText()
 		CString strName;
 		switch (nMode)
 		{
-		case SC_EOL_CR: strName = _T("Macintosh (CR)"); break;
-		case SC_EOL_LF: strName = _T("Unix (LF)"); break;
-		default: strName = _T("Windows (CR LF)"); break;
+		case SC_EOL_CR: strName = Loc::T("editor.macintosh_cr", L"Macintosh (CR)"); break;
+		case SC_EOL_LF: strName = Loc::T("editor.unix_lf", L"Unix (LF)"); break;
+		default: strName = Loc::T("editor.windows_cr_lf", L"Windows (CR LF)"); break;
 		}
-		if (m_bEolMixed) strName += _T("  Mixed");
+		if (m_bEolMixed) strName += CString(_T("  ")) + Loc::T("editor.eol_mixed", L"Mixed");
 		m_strEolStatusCache = strName;
 		m_nEolStatusCounter = m_nDocModificationCounter;
 		m_nEolStatusMode = nMode;
@@ -4498,7 +4448,7 @@ void CEditorView::OnEditCountWords()
 				if (arrLine[i].Trim().IsEmpty()) continue;
 				lCountWord++;
 			}
-			strMsg.Format(_T("Words in the file (separated by spaces): %d"), lCountWord);
+			strMsg = Loc::F("editor.words_in_the_file_separated_by_spaces", L"Words in the file (separated by spaces): {1}", lCountWord);
 			Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 		}
 		else
@@ -4511,13 +4461,13 @@ void CEditorView::OnEditCountWords()
 				if (arrLine[i].Trim().IsEmpty()) continue;
 				lCountWord++;
 			}
-			strMsg.Format(_T("Words in the selection (separated by spaces): %d"), lCountWord);
+			strMsg = Loc::F("editor.words_in_the_selection_separated_by_spaces", L"Words in the selection (separated by spaces): {1}", lCountWord);
 			Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 		}
 	}
 	if (strMsg.IsEmpty())
 	{
-		strMsg.Format(_T("Words in the file (separated by spaces): 0"));
+		strMsg.Format(Loc::T("editor.words_in_the_file_separated_by_spaces_0", L"Words in the file (separated by spaces): 0"));
 		Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 	}
 	ActiveDockWindow(DOCKABLE_PANE_TYPE::LOG_MESSAGE_PANE);
@@ -4557,7 +4507,7 @@ void CEditorView::OnEditCountDuplicateWords()
 				strMsg += AppUtils::WStdToCString(strLine);
 			}
 			CString strStatistics;
-			strStatistics.Format(_T("Unique words in the file (separated by spaces): %d\n"), static_cast<int>(word_data.size()));
+			strStatistics = Loc::F("editor.unique_words_in_the_file_separated_by_spaces", L"Unique words in the file (separated by spaces): {1}\n", static_cast<int>(word_data.size()));
 			strMsg += strStatistics;
 			Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 
@@ -4585,14 +4535,14 @@ void CEditorView::OnEditCountDuplicateWords()
 				strMsg += AppUtils::WStdToCString(strLine);
 			}
 			CString strStatistics;
-			strStatistics.Format(_T("Unique words in the selection (separated by spaces): %d\n"), static_cast<int>(word_data.size()));
+			strStatistics = Loc::F("editor.unique_words_in_the_selection_separated_by", L"Unique words in the selection (separated by spaces): {1}\n", static_cast<int>(word_data.size()));
 			strMsg += strStatistics;
 			Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 		}
 	}
 	if (strMsg.IsEmpty())
 	{
-		strMsg.Format(_T("Unique words in the file (separated by spaces): 0"));
+		strMsg.Format(Loc::T("editor.unique_words_in_the_file_separated_by_spaces_2", L"Unique words in the file (separated by spaces): 0"));
 		Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 	}
 	ActiveDockWindow(DOCKABLE_PANE_TYPE::LOG_MESSAGE_PANE);
@@ -4639,11 +4589,11 @@ void CEditorView::OnEditCountDuplicateLines()
 			std::map<std::wstring, unsigned int>::iterator iter;
 			for (iter = duplicatelines.begin(); iter != duplicatelines.end(); ++iter)
 			{
-				std::wstring strLine = iter->first + L" , Line : " + std::to_wstring(iter->second) + L"\n";
+				std::wstring strLine = Loc::F("editor.line", L"{1} , Line : {2}\n", iter->first, std::to_wstring(iter->second));
 				strMsg += AppUtils::WStdToCString(strLine);
 			}
 			CString strStatistics;
-			strStatistics.Format(_T("Duplicate lines in the file: %d\n"), static_cast<int>(duplicatelines.size()));
+			strStatistics = Loc::F("editor.duplicate_lines_in_the_file", L"Duplicate lines in the file: {1}\n", static_cast<int>(duplicatelines.size()));
 			strMsg += strStatistics;
 			Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 
@@ -4678,18 +4628,18 @@ void CEditorView::OnEditCountDuplicateLines()
 			std::map<std::wstring, unsigned int>::iterator iter;
 			for (iter = duplicatelines.begin(); iter != duplicatelines.end(); ++iter)
 			{
-				std::wstring strLine = iter->first + L" , Line : " + std::to_wstring(iter->second) + L"\n";
+				std::wstring strLine = Loc::F("editor.line", L"{1} , Line : {2}\n", iter->first, std::to_wstring(iter->second));
 				strMsg += AppUtils::WStdToCString(strLine);
 			}
 			CString strStatistics;
-			strStatistics.Format(_T("Duplicate lines in the file: %d\n"), static_cast<int>(duplicatelines.size()));
+			strStatistics = Loc::F("editor.duplicate_lines_in_the_file", L"Duplicate lines in the file: {1}\n", static_cast<int>(duplicatelines.size()));
 			strMsg += strStatistics;
 			Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 		}
 	}
 	if (strMsg.IsEmpty())
 	{
-		strMsg.Format(_T("Duplicate lines in the file: 0"));
+		strMsg.Format(Loc::T("editor.duplicate_lines_in_the_file_0", L"Duplicate lines in the file: 0"));
 		Log::Write(Log::Level::Info, Log::Component::Editor, strMsg);
 	}
 	ActiveDockWindow(DOCKABLE_PANE_TYPE::LOG_MESSAGE_PANE);
@@ -5090,17 +5040,6 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 			}
 			break;
 		}
-		// this feature is for a future release because it affects mouse moving
-		/*case SCN_DWELLSTART:
-		{
-			m_EditorCtrl.ShowHideFoldingMargin(pScinNotification->x);
-			break;
-		}
-		case SCN_DWELLEND:
-		{
-			m_EditorCtrl.ShowHideFoldingMargin(pScinNotification->x);
-			break;
-		}*/
 		case SCN_INDICATORCLICK:
 			{
 				LRESULT IndicatorBmp = m_EditorCtrl.DoCommand(SCI_INDICATORALLONFOR, pScinNotification->position);
@@ -5251,7 +5190,6 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 		break;
 		case SCN_MODIFIED:
 		{
-			//static int nModInsdelToken = -1;
 			int const iModType = pScinNotification->modificationType;
 			if (iModType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))
 			{
@@ -5272,24 +5210,6 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 			}
 			if (iModType & (SC_MOD_BEFOREINSERT | SC_MOD_BEFOREDELETE))
 			{
-				/*if (!(iModType & (SC_PERFORMED_UNDO | SC_PERFORMED_REDO)))
-				{
-					if (!m_EditorCtrl.InUndoRedoTransaction() && (nModInsdelToken < 0))
-					{
-						BOOL const bIsSelEmpty = !m_EditorCtrl.IsSelectionEmpty();
-						BOOL const bIsMultiRectSel = m_EditorCtrl.IsMultiOrRectangleSelection();
-						if (bIsSelEmpty || bIsMultiRectSel)
-						{
-							int const token = m_EditorCtrl.SaveUndoMultiSelection();
-							nModInsdelToken = (token >= 0) ? token : nModInsdelToken;
-						}
-						if (bIsSelEmpty && bIsMultiRectSel)
-						{
-							BOOL const bAddSelTyping = static_cast<BOOL>(m_EditorCtrl.DoCommand(SCI_GETADDITIONALSELECTIONTYPING));
-							m_EditorCtrl.DoCommand(SCI_SETADDITIONALSELECTIONTYPING, bAddSelTyping);
-						}
-					}
-				}*/
 				if ((iModType & SC_MOD_BEFOREDELETE) && m_EditorCtrl.GetSelectionNumber() == SINGLE_SELECTION) // multi carets: ProcessMultiCaretBackspace
 				{
 					int lcurPos = m_EditorCtrl.GetCurrentPosition();
@@ -5307,14 +5227,6 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 			}
 			else if (iModType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT) && !TemporarySettings.m_bIsReloadByPreviewMode)
 			{
-				/*if (!(iModType & (SC_PERFORMED_UNDO | SC_PERFORMED_REDO)))
-				{
-					if (!m_EditorCtrl.InUndoRedoTransaction() && (nModInsdelToken >= 0))
-					{
-						m_EditorCtrl.SaveRedoMultiSelection(nModInsdelToken);
-						nModInsdelToken = -1;
-					}
-				}*/
 				// one multi-caret edit sends one notification per caret: run the document level
 				// side effects (title, breakpoints, file system check, spell checker) once per batch
 				if (!m_bTextModifiedNotifyPending)
@@ -5323,19 +5235,6 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 					PostMessage(UMW_EDITOR_TEXT_MODIFIED);
 				}
 			}
-			// performance issue, will be improved soon...
-			/*if (iModType & SC_MOD_CONTAINER) 
-			{
-				if (iModType & SC_PERFORMED_UNDO) 
-				{
-					m_EditorCtrl.RestoreMultiSelection(pScinNotification->token, TRUE);
-				}
-				else if (iModType & SC_PERFORMED_REDO)
-				{
-					m_EditorCtrl.RestoreMultiSelection(pScinNotification->token, FALSE);
-				}
-				AppUtils::UpdateModifiedDocumentTitle(m_pDocument);
-			}*/
 		}
 		break;
 		case SCN_MARGINCLICK:
@@ -5924,7 +5823,7 @@ void CEditorView::OnAddAutoCompleteFromFile()
 {
 	CString strDefaultFilter = PathUtils::GetDataBaseFileFilter();
 	CFileDialog fileDlg(TRUE, _T(""), _T("*.*"), OFN_FILEMUSTEXIST, strDefaultFilter);
-	fileDlg.m_ofn.lpstrTitle = _T("Select an Autocomplete Dataset File");
+	fileDlg.m_ofn.lpstrTitle = Loc::T("editor.select_an_autocomplete_dataset_file", L"Select an Autocomplete Dataset File");
 	if (fileDlg.DoModal() != IDOK)
 	{
 		return;
@@ -5959,7 +5858,7 @@ void CEditorView::AddAutoCompleteFromFolder(const CString& strFolderPath)
 		}
 	}
 	CString strMsg;
-	strMsg.Format(_T("Loaded the auto-complete dataset from %s"), (LPCTSTR)strFolderPath);
+	strMsg = Loc::F("editor.loaded_the_auto_complete_dataset_from", L"Loaded the auto-complete dataset from {1}", (LPCTSTR)strFolderPath);
 	OSUtils::LogStopBenchmark(Log::Component::Editor, startMeasureTime, strMsg);
 	Msg::Show("Editor.AutoComplete.LoadedFolder");
 }
@@ -5967,7 +5866,7 @@ void CEditorView::AddAutoCompleteFromFolder(const CString& strFolderPath)
 void CEditorView::OnAddAutoCompleteFromFolder()
 {
 	CFolderPickerDialog dlg;
-	dlg.m_ofn.lpstrTitle = _T("Select an Autocomplete Dataset Folder");
+	dlg.m_ofn.lpstrTitle = Loc::T("editor.select_an_autocomplete_dataset_folder", L"Select an Autocomplete Dataset Folder");
 	if (dlg.DoModal() != IDOK)
 	{
 		return;
@@ -6101,11 +6000,11 @@ void CEditorView::AddSpellingSuggestionsToMenu(CMenu* pMenu, CPoint point)
 		pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_STRING | (bEditable ? 0 : MF_GRAYED), ID_SPELL_SUGGESTION_FIRST + static_cast<UINT>(i), strText);
 	}
 	if (m_SpellMenuSuggestions.empty())
-		pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_STRING | MF_GRAYED, ID_SPELL_SUGGESTION_FIRST, _T("(No Spelling Suggestions)"));
+		pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_STRING | MF_GRAYED, ID_SPELL_SUGGESTION_FIRST, Loc::T("editor.no_spelling_suggestions", L"(No Spelling Suggestions)"));
 	else
 		pMenu->SetDefaultItem(ID_SPELL_SUGGESTION_FIRST); // the best suggestion in bold
-	pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_STRING, ID_SPELL_ADD_TO_DICTIONARY, _T("Add to &Dictionary"));
-	pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_STRING, ID_SPELL_IGNORE_ALL, _T("I&gnore All"));
+	pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_STRING, ID_SPELL_ADD_TO_DICTIONARY, Loc::T("editor.add_to_dictionary", L"Add to &Dictionary"));
+	pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_STRING, ID_SPELL_IGNORE_ALL, Loc::T("editor.ignore_all", L"I&gnore All"));
 	pMenu->InsertMenu(nPos++, MF_BYPOSITION | MF_SEPARATOR);
 }
 
@@ -6279,7 +6178,7 @@ void CEditorView::OnEditRemoveFromXToYLine()
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CRemoveFromXToYDlg dlg;
 	dlg.m_strFromX = AppUtils::IntToCString(m_EditorCtrl.GetCurrentColumn());
-	dlg.m_strDlgCaption = _T("Delete Position Range in Lines");
+	dlg.m_strDlgCaption = Loc::T("editor.delete_position_range_in_lines", L"Delete Position Range in Lines");
 	if (dlg.DoModal() != IDOK) return;
 	if (dlg.m_strFromX.IsEmpty() || dlg.m_strToY.IsEmpty())
 	{
@@ -6312,7 +6211,7 @@ void CEditorView::OnOptionsRemoveFromCharXToYInLine()
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CRemoveFromXToYDlg dlg;
 	dlg.m_bCharacters = TRUE;
-	dlg.m_strDlgCaption = _T("Delete Character Range in Lines");
+	dlg.m_strDlgCaption = Loc::T("editor.delete_character_range_in_lines", L"Delete Character Range in Lines");
 	if (dlg.DoModal() != IDOK) return;
 	if (dlg.m_strFromX.IsEmpty() || dlg.m_strToY.IsEmpty())
 	{
@@ -6352,8 +6251,8 @@ void CEditorView::OnEditRemoveBeforWordLine()
 {
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CRemoveAfterBeforeWordDlg dlg;
-	dlg.m_strDlgCaption = _T("Delete Before Word in Lines");
-	dlg.m_strDlgStatic = _T("Before word:");
+	dlg.m_strDlgCaption = Loc::T("editor.delete_before_word_in_lines", L"Delete Before Word in Lines");
+	dlg.m_strDlgStatic = Loc::T("editor.before_word", L"Before word:");
 	if (dlg.DoModal() != IDOK) return;
 	if (dlg.m_strWord.IsEmpty())
 	{
@@ -6375,8 +6274,8 @@ void CEditorView::OnEditRemoveAfterWordLine()
 {
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CRemoveAfterBeforeWordDlg dlg;
-	dlg.m_strDlgCaption = _T("Delete After Word in Lines");
-	dlg.m_strDlgStatic = _T("After word:");
+	dlg.m_strDlgCaption = Loc::T("editor.delete_after_word_in_lines", L"Delete After Word in Lines");
+	dlg.m_strDlgStatic = Loc::T("editor.after_word", L"After word:");
 	if (dlg.DoModal() != IDOK) return;
 	if (dlg.m_strWord.IsEmpty())
 	{
@@ -6398,8 +6297,8 @@ void CEditorView::OnEditInsertAfterWordLine()
 {
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CInsertAfterWordInLineDlg dlg;
-	dlg.m_strDlgCaption = _T("Insert After Word in Lines");
-	dlg.m_strDlgStatic = _T("After word:");
+	dlg.m_strDlgCaption = Loc::T("editor.insert_after_word_in_lines", L"Insert After Word in Lines");
+	dlg.m_strDlgStatic = Loc::T("editor.after_word", L"After word:");
 	if (dlg.DoModal() != IDOK) return;
 	if (dlg.m_strWord.IsEmpty() || dlg.m_strInsertWhat.IsEmpty())
 	{
@@ -6452,8 +6351,8 @@ void CEditorView::OnEditInsertBeforeWordLine()
 {
 	if (m_EditorCtrl.IsReadOnlyEditor()) return;
 	CInsertAfterWordInLineDlg dlg;
-	dlg.m_strDlgCaption = _T("Insert Before Word in Lines");
-	dlg.m_strDlgStatic = _T("Before word:");
+	dlg.m_strDlgCaption = Loc::T("editor.insert_before_word_in_lines", L"Insert Before Word in Lines");
+	dlg.m_strDlgStatic = Loc::T("editor.before_word", L"Before word:");
 	if (dlg.DoModal() != IDOK) return;
 	if (dlg.m_strInsertWhat.IsEmpty() || dlg.m_strWord.IsEmpty())
 	{
@@ -6726,70 +6625,54 @@ void CEditorView::OnLanguageModeSelect()
 	}
 }
 
+// the result of Tools > Hash and Generate: in the Output panel, which opens (the editor keeps the keyboard)
+void CEditorView::ShowGeneratedValue(const CString& strName, const CString& strValue)
+{
+	Log::Write(Log::Level::Info, Log::Component::Editor, strName + _T(": ") + strValue);
+	ActiveDockWindow(DOCKABLE_PANE_TYPE::LOG_MESSAGE_PANE);
+	m_EditorCtrl.SetFocus();
+}
+
+// the hash of the selected text in UTF-8: the value other tools give for the same text
+void CEditorView::ShowHashOfSelection(LPCTSTR szName, CString(*hash)(const std::string&))
+{
+	const std::string bytes = m_EditorCtrl.GetSelectedBytes();
+	if (bytes.empty())
+	{
+		Msg::Show("Tools.Generator.NoSelection");
+		return;
+	}
+	ShowGeneratedValue(szName, hash(bytes));
+}
+
 void CEditorView::OnToolCreateGUID()
 {
-	CString strID = OSUtils::GetGUIDGlobal();
-	CString strResultText = AfxCStringFormat(_T("Generated GUID: %s"), strID);
-	Log::Write(Log::Level::Info, Log::Component::Editor, strResultText);
+	ShowGeneratedValue(_T("GUID"), OSUtils::GetGUIDGlobal());
 }
 
 void CEditorView::OnToolCreateMd5()
 {
-	CString strSelectedText = m_EditorCtrl.GetSelectedText();
-	if (strSelectedText.IsEmpty())
-	{
-		Msg::Show("Tools.Generator.NoSelection");
-		return;
-	}
-	CString strConvertedText = AppUtils::WStdToCString(md5_digest(AppUtils::CStringToStd(strSelectedText)));
-	CString strResultText = AfxCStringFormat(_T("MD5: %s"), strConvertedText);
-	Log::Write(Log::Level::Info, Log::Component::Editor, strResultText);
+	ShowHashOfSelection(_T("MD5"), [](const std::string& s) { return AppUtils::WStdToCString(md5_digest(s)); });
 }
 
 void CEditorView::OnToolCreateCRC()
 {
-	CString strSelectedText = m_EditorCtrl.GetSelectedText();
-	if (strSelectedText.IsEmpty())
-	{
-		Msg::Show("Tools.Generator.NoSelection");
-		return;
-	}
-	CString strConvertedText = AppUtils::IntToCString(crc32_generate(AppUtils::CStringToStd(strSelectedText)));
-	CString strResultText = AfxCStringFormat(_T("CRC32: %s"), strConvertedText);
-	Log::Write(Log::Level::Info, Log::Component::Editor, strResultText);
+	ShowHashOfSelection(_T("CRC32"), [](const std::string& s) { CString v; v.Format(_T("%08x"), crc32_generate(s)); return v; });
 }
 
 void CEditorView::OnToolCreateSha256()
 {
-	CString strSelectedText = m_EditorCtrl.GetSelectedText();
-	if (strSelectedText.IsEmpty())
-	{
-		Msg::Show("Tools.Generator.NoSelection");
-		return;
-	}
-	CString strConvertedText = AppUtils::WStdToCString(sha256_hash(AppUtils::CStringToStd(strSelectedText)));
-	CString strResultText = AfxCStringFormat(_T("SHA-256: %s"), strConvertedText);
-	Log::Write(Log::Level::Info, Log::Component::Editor, strResultText);
+	ShowHashOfSelection(_T("SHA-256"), [](const std::string& s) { return AppUtils::WStdToCString(sha256_hash(s)); });
 }
 
 void CEditorView::OnToolCreateSha1()
 {
-	CString strSelectedText = m_EditorCtrl.GetSelectedText();
-	if (strSelectedText.IsEmpty())
-	{
-		Msg::Show("Tools.Generator.NoSelection");
-		return;
-	}
-	CString strConvertedText = AppUtils::StdToCString(sha1_hash(AppUtils::CStringToStd(strSelectedText)));
-	CString strResultText = AfxCStringFormat(_T("SHA-1: %s"), strConvertedText);
-	Log::Write(Log::Level::Info, Log::Component::Editor, strResultText);
+	ShowHashOfSelection(_T("SHA-1"), [](const std::string& s) { return AppUtils::StdToCString(sha1_hash(s)); });
 }
 
 void CEditorView::OnOptionsGenerateTimeDate()
 {
-	CString strCurrentTime = OSUtils::DateToCStringABDHMSY(OSUtils::GetCurrentTimeEx());
-	CString strResultText = AfxCStringFormat(_T("Inserted date and time: %s"), strCurrentTime);
-	Log::Write(Log::Level::Info, Log::Component::Editor, strResultText);
+	ShowGeneratedValue(Loc::T("editor.date_and_time", L"Date and time"), OSUtils::DateToCStringABDHMSY(OSUtils::GetCurrentTimeEx()));
 }
 
 void CEditorView::ConvertSlash(int option)
@@ -7131,13 +7014,27 @@ void CEditorView::OnOptionsSwapTwoSelections()
 	}
 }
 
+// Tools > Run > Run Active File (as Administrator): the file on the disk runs, so unsaved changes are asked about first
+void CEditorView::RunActiveFile(bool bAdmin)
+{
+	CEditorDoc* pDoc = GetEditorDocument();
+	if (!pDoc || !PathFileExists(pDoc->GetPathName())) return;
+	if (pDoc->IsModified())
+	{
+		const int nAnswer = Msg::Show("Tools.Run.UnsavedChanges", { { L"file", ::PathFindFileName(pDoc->GetPathName()) } });
+		if (nAnswer != IDYES && nAnswer != IDNO) return;
+		if (nAnswer == IDYES)
+		{
+			pDoc->OnFileSave();
+			if (pDoc->IsModified()) return; // not saved: the reason was shown
+		}
+	}
+	OSUtils::RunFileInConsole(pDoc->GetPathName(), bAdmin);
+}
+
 void CEditorView::OnTerminalRunActiveFile()
 {
-	if (PathFileExists(m_pDocument->GetPathName()))
-	{
-		CString strFullCmd = _T("start \"\" \"CMD \" /c \"") + m_pDocument->GetPathName() + _T("\" ^& pause");
-		OSUtils::RunSystemCMD(strFullCmd);
-	}
+	RunActiveFile(false);
 }
 
 void CEditorView::OnUpdateTerminalRunActiveFile(CCmdUI * pCmdUI)
@@ -7147,11 +7044,7 @@ void CEditorView::OnUpdateTerminalRunActiveFile(CCmdUI * pCmdUI)
 
 void CEditorView::OnTerminalRunActiveFileAsAdmin()
 {
-	if (PathFileExists(m_pDocument->GetPathName()))
-	{
-		CString strFullCmd = _T("start \"\" \"CMD \" /c \"") + m_pDocument->GetPathName() + _T("\"");
-		OSUtils::RunSystemCMD(strFullCmd);
-	}
+	RunActiveFile(true);
 }
 
 void CEditorView::OnUpdateTerminalRunActiveFileAsAdmin(CCmdUI* pCmdUI)
@@ -7161,25 +7054,13 @@ void CEditorView::OnUpdateTerminalRunActiveFileAsAdmin(CCmdUI* pCmdUI)
 
 void CEditorView::OnTerminalRunSelectedText()
 {
-	CString strSelectedText = m_EditorCtrl.GetSelectedText();
-	strSelectedText.Replace(_T("\r"), _T(""));
-	strSelectedText.Replace(_T("\n"), _T(""));
-	if (!strSelectedText.IsEmpty())
-	{
-		OSUtils::CreateWin32Process(strSelectedText);
-	}
+	const CString strPath = m_pDocument->GetPathName();
+	OSUtils::RunCommandLines(m_EditorCtrl.GetSelectedText(), PathFileExists(strPath) ? PathUtils::GetContainerPath(strPath) : CString());
 }
 
 void CEditorView::OnUpdateTerminalRunSelectedText(CCmdUI * pCmdUI)
 {
-	if (m_EditorCtrl.GetSelectedText().IsEmpty())
-	{
-		pCmdUI->Enable(FALSE);
-	}
-	else
-	{
-		pCmdUI->Enable(TRUE);
-	}
+	pCmdUI->Enable(m_EditorCtrl.GetSelectionNumber() == SINGLE_SELECTION && !m_EditorCtrl.IsSelectionEmpty());
 }
 
 void CEditorView::PasteInAllFiles(BOOL bAtStart)

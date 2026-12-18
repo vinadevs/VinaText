@@ -181,16 +181,11 @@ CMinimapWnd::~CMinimapWnd()
 	if (m_hLabelFont) ::DeleteObject(m_hLabelFont);
 }
 
-UINT CMinimapWnd::TestMessage()
-{
-	return WM_TEST_MINIMAP;
-}
-
 BOOL CMinimapWnd::Create(CWnd* pParentView, CEditorCtrl* pEditor)
 {
 	m_pEditor = pEditor;
 	static const CString cls = AfxRegisterWndClass(CS_DBLCLKS, ::LoadCursor(nullptr, IDC_ARROW), nullptr, nullptr);
-	if (!CWnd::Create(cls, _T("Minimap"), WS_CHILD | WS_CLIPSIBLINGS, CRect(0, 0, 0, 0), pParentView, 0xE8F0)) return FALSE;
+	if (!CWnd::Create(cls, Loc::T("editor.minimap", L"Minimap"), WS_CHILD | WS_CLIPSIBLINGS, CRect(0, 0, 0, 0), pParentView, 0xE8F0)) return FALSE;
 	// the changed-line markers draw nothing in the margins
 	m_pEditor->DoCommand(SCI_MARKERDEFINE, SC_MARKER_MINIMAP_UNSAVED, SC_MARK_EMPTY);
 	m_pEditor->DoCommand(SCI_MARKERDEFINE, SC_MARKER_MINIMAP_SAVED, SC_MARK_EMPTY);
@@ -801,7 +796,7 @@ void CMinimapWnd::Compose()
 			m_hLabelFont = ::CreateFont(-::MulDiv(9, m_nLabelFontDpi, 72), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
 				CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, _T("Segoe UI"));
 		}
-		CString text; text.Format(_T("Line %I64d"), m_nHoverLine + 1);
+		CString text; text = Loc::F("editor.line_2", L"Line {1}", m_nHoverLine + 1);
 		HGDIOBJ oldFont = ::SelectObject(m_out.dc, m_hLabelFont);
 		SIZE sz = {};
 		::GetTextExtentPoint32(m_out.dc, text, text.GetLength(), &sz);
@@ -1010,16 +1005,16 @@ void CMinimapWnd::OnContextMenu(CWnd*, CPoint point)
 	CMenu menu;
 	if (!menu.CreatePopupMenu()) return;
 	const bool blocks = AppSettingMgr.m_nMinimapRenderMode == 1;
-	menu.AppendMenu(MF_STRING, ID_VIEW_MINIMAP, _T("&Hide Minimap"));
+	menu.AppendMenu(MF_STRING, ID_VIEW_MINIMAP, Loc::T("editor.hide_minimap", L"&Hide Minimap"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, ID_MINIMAP_CHARACTERS, _T("&Characters"));
-	menu.AppendMenu(MF_STRING, ID_MINIMAP_BLOCKS, _T("&Blocks"));
+	menu.AppendMenu(MF_STRING, ID_MINIMAP_CHARACTERS, Loc::T("editor.characters", L"&Characters"));
+	menu.AppendMenu(MF_STRING, ID_MINIMAP_BLOCKS, Loc::T("editor.blocks", L"&Blocks"));
 	menu.CheckMenuRadioItem(ID_MINIMAP_CHARACTERS, ID_MINIMAP_BLOCKS, blocks ? ID_MINIMAP_BLOCKS : ID_MINIMAP_CHARACTERS, MF_BYCOMMAND);
 	menu.AppendMenu(MF_SEPARATOR);
-	if (OnLeftSide()) menu.AppendMenu(MF_STRING, ID_MINIMAP_MOVE_RIGHT, _T("Move to &Right"));
-	else menu.AppendMenu(MF_STRING, ID_MINIMAP_MOVE_LEFT, _T("Move to &Left"));
+	if (OnLeftSide()) menu.AppendMenu(MF_STRING, ID_MINIMAP_MOVE_RIGHT, Loc::T("editor.move_to_right", L"Move to &Right"));
+	else menu.AppendMenu(MF_STRING, ID_MINIMAP_MOVE_LEFT, Loc::T("editor.move_to_left", L"Move to &Left"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, ID_VIEW_MINIMAP_SETTINGS, _T("Minimap &Settings..."));
+	menu.AppendMenu(MF_STRING, ID_VIEW_MINIMAP_SETTINGS, Loc::T("editor.minimap_settings", L"Minimap &Settings..."));
 	IconMgr.ApplyToMenu(menu.GetSafeHmenu());
 	if (point.x == -1 && point.y == -1) { CRect rc; GetWindowRect(&rc); point = rc.TopLeft(); }
 	// the main frame runs the commands (they change settings of every minimap)

@@ -15,12 +15,12 @@ namespace EncodingCatalog
 	{
 		static const std::vector<Encoding> list =
 		{
-			{ CP_ACP, false, _T("ANSI"), nullptr },
-			{ CP_UTF8, false, _T("UTF-8"), nullptr },
-			{ 1200, false, _T("UTF-16 LE"), nullptr },
-			{ 1201, false, _T("UTF-16 BE"), nullptr },
-			{ 12000, false, _T("UTF-32 LE"), nullptr },
-			{ 12001, false, _T("UTF-32 BE"), nullptr },
+			{ CP_ACP, false, _T("ANSI"), {} },
+			{ CP_UTF8, false, _T("UTF-8"), {} },
+			{ 1200, false, _T("UTF-16 LE"), {} },
+			{ 1201, false, _T("UTF-16 BE"), {} },
+			{ 12000, false, _T("UTF-32 LE"), {} },
+			{ 12001, false, _T("UTF-32 BE"), {} },
 		};
 		return list;
 	}
@@ -29,13 +29,13 @@ namespace EncodingCatalog
 	{
 		static const std::vector<Encoding> list =
 		{
-			{ CP_ACP, false, _T("ANSI"), nullptr },
-			{ CP_UTF8, false, _T("UTF-8"), nullptr },
-			{ CP_UTF8, true, _T("UTF-8 BOM"), nullptr },
-			{ 1200, true, _T("UTF-16 LE BOM"), nullptr },
-			{ 1201, true, _T("UTF-16 BE BOM"), nullptr },
-			{ 12000, true, _T("UTF-32 LE BOM"), nullptr },
-			{ 12001, true, _T("UTF-32 BE BOM"), nullptr },
+			{ CP_ACP, false, _T("ANSI"), {} },
+			{ CP_UTF8, false, _T("UTF-8"), {} },
+			{ CP_UTF8, true, _T("UTF-8 BOM"), {} },
+			{ 1200, true, _T("UTF-16 LE BOM"), {} },
+			{ 1201, true, _T("UTF-16 BE BOM"), {} },
+			{ 12000, true, _T("UTF-32 LE BOM"), {} },
+			{ 12001, true, _T("UTF-32 BE BOM"), {} },
 		};
 		return list;
 	}
@@ -46,42 +46,42 @@ namespace EncodingCatalog
 		// the names say which Windows code page is used
 		static const std::vector<Encoding> list =
 		{
-			{ 1252, false, _T("Windows-1252"), _T("Western European") },
-			{ 28591, false, _T("ISO-8859-1"), _T("Western European") },
-			{ 28605, false, _T("ISO-8859-15"), _T("Western European") },
-			{ 437, false, _T("OEM 437 (US)"), _T("Western European") },
-			{ 850, false, _T("OEM 850"), _T("Western European") },
-			{ 10000, false, _T("Mac Roman"), _T("Western European") },
-			{ 1250, false, _T("Windows-1250"), _T("Central European") },
-			{ 28592, false, _T("ISO-8859-2"), _T("Central European") },
-			{ 852, false, _T("OEM 852"), _T("Central European") },
-			{ 1251, false, _T("Windows-1251"), _T("Cyrillic") },
-			{ 28595, false, _T("ISO-8859-5"), _T("Cyrillic") },
-			{ 20866, false, _T("KOI8-R"), _T("Cyrillic") },
-			{ 21866, false, _T("KOI8-U"), _T("Cyrillic") },
-			{ 866, false, _T("OEM 866"), _T("Cyrillic") },
-			{ 1253, false, _T("Windows-1253"), _T("Greek") },
-			{ 28597, false, _T("ISO-8859-7"), _T("Greek") },
-			{ 1254, false, _T("Windows-1254"), _T("Turkish") },
-			{ 28599, false, _T("ISO-8859-9"), _T("Turkish") },
-			{ 1257, false, _T("Windows-1257"), _T("Baltic") },
-			{ 28603, false, _T("ISO-8859-13"), _T("Baltic") },
-			{ 1255, false, _T("Windows-1255"), _T("Hebrew") },
-			{ 28598, false, _T("ISO-8859-8"), _T("Hebrew") },
-			{ 1256, false, _T("Windows-1256"), _T("Arabic") },
-			{ 28596, false, _T("ISO-8859-6"), _T("Arabic") },
-			{ 1258, false, _T("Windows-1258"), _T("Vietnamese") },
-			{ 874, false, _T("Windows-874 (TIS-620)"), _T("Thai") },
-			{ 932, false, _T("Shift-JIS (Windows-932)"), _T("Japanese") },
-			{ 20932, false, _T("EUC-JP"), _T("Japanese") },
-			{ 50220, false, _T("ISO-2022-JP"), _T("Japanese") },
-			{ 936, false, _T("GBK (Windows-936)"), _T("Chinese Simplified") },
-			{ 54936, false, _T("GB18030"), _T("Chinese Simplified") },
-			{ 20936, false, _T("GB2312"), _T("Chinese Simplified") },
-			{ 950, false, _T("Big5 (Windows-950)"), _T("Chinese Traditional") },
-			{ 949, false, _T("Windows-949 (Korean)"), _T("Korean") },
-			{ 51949, false, _T("EUC-KR"), _T("Korean") },
-			{ 20127, false, _T("US-ASCII"), _T("Other") },
+			{ 1252, false, _T("Windows-1252"), Loc::Item{ "editor.western_european", L"Western European" } },
+			{ 28591, false, _T("ISO-8859-1"), Loc::Item{ "editor.western_european", L"Western European" } },
+			{ 28605, false, _T("ISO-8859-15"), Loc::Item{ "editor.western_european", L"Western European" } },
+			{ 437, false, _T("OEM 437 (US)"), Loc::Item{ "editor.western_european", L"Western European" } },
+			{ 850, false, _T("OEM 850"), Loc::Item{ "editor.western_european", L"Western European" } },
+			{ 10000, false, _T("Mac Roman"), Loc::Item{ "editor.western_european", L"Western European" } },
+			{ 1250, false, _T("Windows-1250"), Loc::Item{ "editor.central_european", L"Central European" } },
+			{ 28592, false, _T("ISO-8859-2"), Loc::Item{ "editor.central_european", L"Central European" } },
+			{ 852, false, _T("OEM 852"), Loc::Item{ "editor.central_european", L"Central European" } },
+			{ 1251, false, _T("Windows-1251"), Loc::Item{ "editor.cyrillic", L"Cyrillic" } },
+			{ 28595, false, _T("ISO-8859-5"), Loc::Item{ "editor.cyrillic", L"Cyrillic" } },
+			{ 20866, false, _T("KOI8-R"), Loc::Item{ "editor.cyrillic", L"Cyrillic" } },
+			{ 21866, false, _T("KOI8-U"), Loc::Item{ "editor.cyrillic", L"Cyrillic" } },
+			{ 866, false, _T("OEM 866"), Loc::Item{ "editor.cyrillic", L"Cyrillic" } },
+			{ 1253, false, _T("Windows-1253"), Loc::Item{ "editor.greek", L"Greek" } },
+			{ 28597, false, _T("ISO-8859-7"), Loc::Item{ "editor.greek", L"Greek" } },
+			{ 1254, false, _T("Windows-1254"), Loc::Item{ "editor.turkish", L"Turkish" } },
+			{ 28599, false, _T("ISO-8859-9"), Loc::Item{ "editor.turkish", L"Turkish" } },
+			{ 1257, false, _T("Windows-1257"), Loc::Item{ "editor.baltic", L"Baltic" } },
+			{ 28603, false, _T("ISO-8859-13"), Loc::Item{ "editor.baltic", L"Baltic" } },
+			{ 1255, false, _T("Windows-1255"), Loc::Item{ "editor.hebrew", L"Hebrew" } },
+			{ 28598, false, _T("ISO-8859-8"), Loc::Item{ "editor.hebrew", L"Hebrew" } },
+			{ 1256, false, _T("Windows-1256"), Loc::Item{ "editor.arabic", L"Arabic" } },
+			{ 28596, false, _T("ISO-8859-6"), Loc::Item{ "editor.arabic", L"Arabic" } },
+			{ 1258, false, _T("Windows-1258"), Loc::Item{ "editor.vietnamese", L"Vietnamese" } },
+			{ 874, false, _T("Windows-874 (TIS-620)"), Loc::Item{ "editor.thai", L"Thai" } },
+			{ 932, false, _T("Shift-JIS (Windows-932)"), Loc::Item{ "editor.japanese", L"Japanese" } },
+			{ 20932, false, _T("EUC-JP"), Loc::Item{ "editor.japanese", L"Japanese" } },
+			{ 50220, false, _T("ISO-2022-JP"), Loc::Item{ "editor.japanese", L"Japanese" } },
+			{ 936, false, _T("GBK (Windows-936)"), Loc::Item{ "editor.chinese_simplified", L"Chinese Simplified" } },
+			{ 54936, false, _T("GB18030"), Loc::Item{ "editor.chinese_simplified", L"Chinese Simplified" } },
+			{ 20936, false, _T("GB2312"), Loc::Item{ "editor.chinese_simplified", L"Chinese Simplified" } },
+			{ 950, false, _T("Big5 (Windows-950)"), Loc::Item{ "editor.chinese_traditional", L"Chinese Traditional" } },
+			{ 949, false, _T("Windows-949 (Korean)"), Loc::Item{ "editor.korean", L"Korean" } },
+			{ 51949, false, _T("EUC-KR"), Loc::Item{ "editor.korean", L"Korean" } },
+			{ 20127, false, _T("US-ASCII"), Loc::Item{ "editor.other", L"Other" } },
 		};
 		return list;
 	}
@@ -123,7 +123,7 @@ namespace EncodingCatalog
 			if (e.nCodePage == nCodePage) return e.szName;
 		}
 		CString strName;
-		strName.Format(_T("Code page %d"), nCodePage);
+		strName = Loc::F("editor.code_page_2", L"Code page {1}", nCodePage);
 		return strName;
 	}
 
@@ -136,9 +136,9 @@ namespace EncodingCatalog
 		CMenu* pGroup = nullptr;
 		for (size_t i = 0; i < sets.size(); ++i)
 		{
-			if (!pGroup || strGroup != sets[i].szGroup)
+			if (!pGroup || strGroup != sets[i].szGroup.Get())
 			{
-				strGroup = sets[i].szGroup;
+				strGroup = sets[i].szGroup.Get();
 				CMenu group;
 				group.CreatePopupMenu();
 				pMenu->AppendMenu(MF_POPUP | MF_STRING, reinterpret_cast<UINT_PTR>(group.GetSafeHmenu()), strGroup);
