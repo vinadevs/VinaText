@@ -206,6 +206,9 @@ namespace CrashReporting
 			if (!strcmp(cls, "CTextCompareDoc")) return "Text Compare Viewer";
 			if (!strcmp(cls, "CMarkdownDoc")) return "Markdown Preview Viewer";
 			if (!strcmp(cls, "CPdfDoc")) return "PDF Viewer";
+			if (!strcmp(cls, "COfficeDoc")) return "Office Document Viewer";
+			if (!strcmp(cls, "CArchiveDoc")) return "Archive Viewer";
+			if (!strcmp(cls, "CPromptStudioDoc")) return "Prompt Studio";
 			if (!strcmp(cls, "CImageDoc")) return "Image Viewer";
 			if (!strcmp(cls, "CMediaDoc")) return "Audio and Video Player";
 			if (!strcmp(cls, "CHostDoc")) return "Terminal";
@@ -338,6 +341,7 @@ namespace CrashReporting
 		const DialogPalette p = DialogPalette::Current();
 		std::string text = "; the dialog colors of the VinaText theme for VinaTextCrashReporter.exe (written by VinaText)\r\nversion=1\r\n";
 		text += std::string("themed=") + (p.highContrast ? "0" : "1") + "\r\n";
+		text += std::string("language=") + Loc::CurrentLanguage() + "\r\n";
 		text += std::string("dark=") + (p.dark && !p.highContrast ? "1" : "0") + "\r\n";
 		auto add = [&](const char* key, COLORREF c)
 		{
@@ -415,7 +419,7 @@ namespace CrashReporting
 			if (n > 0)
 			{
 				Msg::Notify("Crash.Unreviewed", { Msg::Arg(L"count", static_cast<long long>(n)) }, Msg::Details(),
-					[] { OpenManager(false); }, _T("Review"));
+					[] { OpenManager(false); }, Loc::T("crash.review", L"Review"));
 			}
 		}
 		if (!g_crashTestRunningDone && since >= 2000)

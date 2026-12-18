@@ -523,6 +523,7 @@ namespace Crash
 		case EXCEPTION_FLT_UNDERFLOW: case EXCEPTION_FLT_STACK_CHECK: case EXCEPTION_FLT_INEXACT_RESULT: case EXCEPTION_FLT_DENORMAL_OPERAND:
 			return L"Floating-point exception";
 		case 0xC0000374: return L"Heap corruption";
+		case 0xCFFFFFFF: return L"Stopped responding (closed by Windows)";
 		case 0xC0000409: return L"Fail-fast (security check)";
 		case 0xC0000602: return L"Fail-fast";
 		case 0xC0000142: return L"DLL initialization failed";
@@ -991,17 +992,6 @@ namespace Crash
 
 	// =================================================================================================================
 	// review states
-
-	const wchar_t* ReviewName(Review r)
-	{
-		switch (r)
-		{
-		case Review::Reviewed: return L"Reviewed";
-		case Review::PageOpened: return L"Reporting page opened";
-		case Review::MarkedReported: return L"Marked as reported";
-		default: return L"Not reviewed";
-		}
-	}
 
 	bool CanTransition(Review from, Review to)
 	{

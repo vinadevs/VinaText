@@ -8,7 +8,7 @@ Build it first with the vcpkg port pinned below (static libraries, dynamic CRT l
 Pinned revision (vcpkg port crashpad 2026-07-02):
     crashpad      https://chromium.googlesource.com/crashpad/crashpad        efdc820b087c20eec9e32cb5e5b1a63dcf73a724
     mini_chromium https://chromium.googlesource.com/chromium/mini_chromium   e5169551c51f3a52eee36b3b03f219cefe380237
-Only the client, its database code and crashpad_handler.exe are used; no upload server is configured (doc/crash_reporting.md).
+Only the client, its database code and crashpad_handler.exe are used; no upload server is configured (doc/dev/crash_reporting.md).
 """
 import os
 import shutil

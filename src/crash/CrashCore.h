@@ -172,7 +172,6 @@ namespace Crash
 	// review states (local only; Crashpad's own upload state is never used: uploads are disabled)
 
 	enum class Review { Unreviewed, Reviewed, PageOpened, MarkedReported };
-	const wchar_t* ReviewName(Review r);
 	bool CanTransition(Review from, Review to);   // forward only; Unreviewed -> anything, MarkedReported is final
 
 	class ReviewStore

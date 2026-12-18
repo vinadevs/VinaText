@@ -23,10 +23,14 @@ namespace ReporterTheme
 	// the crash report folder that holds reporter-theme.ini
 	void SetFolder(const std::wstring& folder);
 
-	// call from WM_INITDIALOG: the dialog follows the theme from now on (also when it changes while it is open).
+	// call from WM_INITDIALOG: the dialog follows the theme and the language of VinaText from now on (also when they
+	// change while it is open). resource: the id of the dialog template.
 	// bannerUntil: a control id; the crash warning's white content area ends above that control and a footer band
 	// holds it and the controls below (0: a plain dialog)
-	void Attach(HWND dlg, int bannerUntil = 0);
+	void Attach(HWND dlg, unsigned resource, int bannerUntil = 0);
+
+	// sent to a dialog after its template texts changed to another language
+	const UINT kLanguageChanged = WM_APP + 77;
 
 	// a label shown in the warning color (for example "Crash report: Not generated")
 	void SetWarning(HWND control, bool warning);
