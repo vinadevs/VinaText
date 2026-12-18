@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "ResourceText.h"
 #include "IconManager.h"
 #include "afxdialogex.h"
 #include "Resource.h"
@@ -96,6 +97,7 @@ void CFileExplorerDlg::OnSize(UINT nType, int cx, int cy)
 BOOL CFileExplorerDlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
+	ResourceText::ApplyDialog(GetSafeHwnd(), static_cast<UINT>(reinterpret_cast<UINT_PTR>(m_lpszTemplateName)));
 	// the pane does not paint its background over its controls (less flicker while resizing)
 	ModifyStyle(0, WS_CLIPCHILDREN);
 
@@ -231,27 +233,27 @@ void CFileExplorerDlg::OnRename()
 BOOL CExplorerToolBar::OnUserToolTip(CMFCToolBarButton * pButton, CString & strTTText) const
 {
 	if (pButton->m_nID == ID_EXPLORER_TB_GO_BACK)
-		strTTText = _T("Go to Previous Selected Path (Left Arrow)");
+		strTTText = Loc::T("explorer.go_to_previous_selected_path_left_arrow", L"Go to Previous Selected Path (Left Arrow)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_GO_FORWARD)
-		strTTText = _T("Go to Next Selected Path (Right Arrow)");
+		strTTText = Loc::T("explorer.go_to_next_selected_path_right_arrow", L"Go to Next Selected Path (Right Arrow)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_REFRESH)
-		strTTText = _T("Refresh Explorer (F5)");
+		strTTText = Loc::T("explorer.refresh_explorer_f5", L"Refresh Explorer (F5)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_SEARCH_FILE)
-		strTTText = _T("Search/Navigate At Path  (Ctrl+F)");
+		strTTText = Loc::T("explorer.search_navigate_at_path_ctrl_f", L"Search/Navigate At Path  (Ctrl+F)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_BACK_TO_ROOT)
-		strTTText = _T("Back To Root (Shift+Tab)");
+		strTTText = Loc::T("explorer.back_to_root_shift_tab", L"Back To Root (Shift+Tab)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_DELETE)
-		strTTText = _T("Send Selected Path To Recycle Bin (Delete)");
+		strTTText = Loc::T("explorer.send_selected_path_to_recycle_bin_delete", L"Send Selected Path To Recycle Bin (Delete)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_BOOKMARK_PATH)
-		strTTText = _T("Bookmark Selected Path (Ctrl+B)");
+		strTTText = Loc::T("explorer.bookmark_selected_path_ctrl_b", L"Bookmark Selected Path (Ctrl+B)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_GET_PATH_STRING)
-		strTTText = _T("Get Selected Path String (Ctrl+Shift+C)");
+		strTTText = Loc::T("explorer.get_selected_path_string_ctrl_shift_c", L"Get Selected Path String (Ctrl+Shift+C)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_SHOW_PROPERTIES)
-		strTTText = _T("Show Path Properties (Ctrl+P)");
+		strTTText = Loc::T("explorer.show_path_properties_ctrl_p", L"Show Path Properties (Ctrl+P)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_RENAME)
-		strTTText = _T("Rename Selected Path (F2)");
+		strTTText = Loc::T("explorer.rename_selected_path_f2", L"Rename Selected Path (F2)");
 	else if (pButton->m_nID == ID_EXPLORER_TB_GOTO_PATH)
-		strTTText = _T("Go to Any Path (Ctrl+G)");
+		strTTText = Loc::T("explorer.go_to_any_path_ctrl_g", L"Go to Any Path (Ctrl+G)");
 	return TRUE;
 }
 

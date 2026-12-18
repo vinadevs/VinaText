@@ -14,6 +14,7 @@
 #include "Messages.h"
 #include "Log.h"
 #include "IconManager.h"
+#include "LanguageUI.h"
 
 #ifndef FILETREECTRL_NO_RESOURCES
 #include "VinaTextApp.h"
@@ -24,6 +25,10 @@
 #include "ImageView.h"
 #include "PdfDoc.h"
 #include "PdfView.h"
+#include "OfficeDoc.h"
+#include "OfficeView.h"
+#include "ArchiveDoc.h"
+#include "PromptStudio/UI/PromptStudioDoc.h"
 #include "MediaDoc.h"
 #include "MediaView.h"
 #endif //#ifndef FILETREECTRL_NO_RESOURCES
@@ -474,15 +479,6 @@ void CFileExplorerCtrl::ApplySettings(bool bRefresh)
 	m_dwFolderHideFlags = dwFolder;
 	m_dwNetworkItemTypes = dwNetwork;
 	if (bChanged && bRefresh && GetSafeHwnd()) Refresh();
-}
-
-void CFileExplorerCtrl::SetShowFiles(_In_ bool bFiles)
-{
-	//Since it can be touched by more than one thead
-	m_bShowFiles = bFiles;
-
-	//Force a refresh
-	Refresh();
 }
 
 void CFileExplorerCtrl::SetRootFolder(_In_ const CString& sPath)
@@ -954,9 +950,9 @@ CString CFileExplorerCtrl::CreateNewChildFolderName(_In_ const CString& sParentF
 	{
 		//Create the new potential folder name
 		if (nAttempt == 1)
-			sNewFolder.Format(_T("%s\\New Folder"), sLocalParentFolder.GetString());
+			sNewFolder = sLocalParentFolder + _T("\\New Folder");
 		else
-			sNewFolder.Format(_T("%s\\New Folder (%d)"), sLocalParentFolder.GetString(), nAttempt);
+			sNewFolder = AfxCStringFormat(_T("%s\\New Folder (%d)"), sLocalParentFolder.GetString(), nAttempt);
 
 		//Check to see if it already exists
 		const DWORD dwAttributes = GetFileAttributes(sNewFolder);
@@ -986,9 +982,9 @@ CString CFileExplorerCtrl::CreateNewChildFileName(const CString & sParentFolder)
 	{
 		//Create the new potential folder name
 		if (nAttempt == 1)
-			sNewFolder.Format(_T("%s\\New Text Document.txt"), sLocalParentFolder.GetString());
+			sNewFolder = sLocalParentFolder + _T("\\New Text Document.txt");
 		else
-			sNewFolder.Format(_T("%s\\New Text Document (%d).txt"), sLocalParentFolder.GetString(), nAttempt);
+			sNewFolder = AfxCStringFormat(_T("%s\\New Text Document (%d).txt"), sLocalParentFolder.GetString(), nAttempt);
 
 		//Check to see if it already exists
 		const DWORD dwAttributes = GetFileAttributes(sNewFolder);
@@ -1397,7 +1393,7 @@ bool CFileExplorerCtrl::Open(_In_ HTREEITEM hItem, BOOL bOpenByDefaultApp /*= FA
 		CString strFile(ItemToPath(hItem));
 		if (strFile.IsEmpty()) return bSuccess;
 
-		if (!bOpenByDefaultApp && !PathUtils::IsDirectory(strFile) && !PathUtils::IsBinaryFile(strFile))
+		if (!bOpenByDefaultApp && !PathUtils::IsDirectory(strFile) && (!PathUtils::IsBinaryFile(strFile) || COfficeDoc::ShouldOpen(strFile) || ArchiveViewer::ShouldOpen(strFile)))
 		{
 			bSuccess = true;
 			AppUtils::CreateDocumentFromFile(strFile);
@@ -1418,30 +1414,6 @@ bool CFileExplorerCtrl::Open(_In_ HTREEITEM hItem, BOOL bOpenByDefaultApp /*= FA
 		}
 	}
 	return bSuccess;
-}
-
-void CFileExplorerCtrl::SetDriveHideFlags(_In_ DWORD dwDriveHideFlags)
-{
-	m_dwDriveHideFlags = dwDriveHideFlags;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetFileHideFlags(_In_ DWORD dwFileHideFlags)
-{
-	m_dwFileHideFlags = dwFileHideFlags;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetFolderHideFlags(_In_ DWORD dwFolderHideFlags)
-{
-	m_dwFolderHideFlags = dwFolderHideFlags;
-
-	//Force a refresh
-	Refresh();
 }
 
 size_t CFileExplorerCtrl::AddMultipleFileNameMasks(_In_ const CString& sFileNameMasks)
@@ -1481,134 +1453,7 @@ CString CFileExplorerCtrl::GetFileNameMasks() const
 	return sMasks;
 }
 
-void CFileExplorerCtrl::SetFileNameMask(_In_ size_t nIndex, _In_ const CString& sFileNameMask)
-{
-#pragma warning(suppress: 26446)
-	m_FileNameMasks[nIndex] = sFileNameMask;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::AddFileNameMask(_In_ const CString& sFileNameMask)
-{
-	m_FileNameMasks.push_back(sFileNameMask);
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetCompressedColor(_In_ COLORREF rgbCompressed)
-{
-	m_rgbCompressed = rgbCompressed;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetEncryptedColor(_In_ COLORREF rgbEncrypted)
-{
-	m_rgbEncrypted = rgbEncrypted;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetShowNetwork(_In_ bool bShowNetwork)
-{
-	m_bShowNetwork = bShowNetwork;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetUsingDifferentColorForCompressed(_In_ bool bShowCompressedUsingDifferentColor)
-{
-	m_bShowCompressedUsingDifferentColor = bShowCompressedUsingDifferentColor;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetUsingDifferentIconForSharedFolders(_In_ bool bShowSharedUsingDifferentIcon)
-{
-	m_bShowSharedUsingDifferentIcon = bShowSharedUsingDifferentIcon;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetUsingDifferentColorForEncrypted(_In_ bool bShowEncryptedUsingDifferentColor)
-{
-	m_bShowEncryptedUsingDifferentColor = bShowEncryptedUsingDifferentColor;
-
-	//Force a refresh
-	Refresh();
-};
-
-void CFileExplorerCtrl::SetShowFileExtensions(_In_ HideFileExtension FileExtensions)
-{
-	m_FileExtensions = FileExtensions;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetNetworkItemTypes(_In_ DWORD dwTypes)
-{
-	m_dwNetworkItemTypes = dwTypes;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetShowDriveLabels(_In_ bool bShowDriveLabels)
-{
-	m_bShowDriveLabels = bShowDriveLabels;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetShowMyComputer(_In_ bool bShowMyComputer)
-{
-	m_bShowMyComputer = bShowMyComputer;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetShowDesktop(_In_ bool bShowDesktop)
-{
-	m_bShowDesktop = bShowDesktop;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetShowMyDocuments(_In_ bool bShowMyDocuments)
-{
-	m_bShowMyDocuments = bShowMyDocuments;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetShowCurrentUserFolder(_In_ bool bShowCurrentUserFolder)
-{
-	m_bShowCurrentUserFolder = bShowCurrentUserFolder;
-
-	//Force a refresh
-	Refresh();
-}
-
-void CFileExplorerCtrl::SetShowRootedFolder(_In_ bool bShowRootedFolder)
-{
-	m_bShowRootedFolder = bShowRootedFolder;
-
-	//Force a refresh
-	Refresh();
-}
+;
 
 bool CFileExplorerCtrl::CanDisplayFile(_In_ const CFileFind& find)
 {
@@ -1914,7 +1759,7 @@ void CFileExplorerCtrl::OnContextMenu(CWnd*, CPoint point)
 	if (!hSelItem) // empty area
 	{
 		CMenu menu;
-		if (!menu.LoadMenu(IDR_TREEFILECTRL_POPUP)) return;
+		if (!LanguageUI::LoadMenu(menu, IDR_TREEFILECTRL_POPUP)) return;
 		CMenu* pPopup = menu.GetSubMenu(0);
 		if (!pPopup) return;
 		MenuUtils::KeepOnly(pPopup, { ID_TREEFILECTRL_REFRESH, ID_TREEFILECTRL_SETSELECTEDPATH, ID_TREEFILECTRL_BACK_TO_ORIGINAL,
@@ -1931,7 +1776,7 @@ void CFileExplorerCtrl::OnContextMenu(CWnd*, CPoint point)
 		CString strFile(ItemToPath(hSelItem));
 
 		CMenu menu;
-		if (menu.LoadMenu(IDR_TREEFILECTRL_POPUP))
+		if (LanguageUI::LoadMenu(menu, IDR_TREEFILECTRL_POPUP))
 		{
 			CMenu* pPopup = menu.GetSubMenu(0);
 #pragma warning(suppress: 26496)
@@ -2022,7 +1867,7 @@ void CFileExplorerCtrl::OnContextMenu(CWnd*, CPoint point)
 				{
 					pPopup->DeleteMenu(ID_TREEFILECTRL_LOAD_AUTOCOMPLETE, MF_BYCOMMAND);
 				}
-				if (pDoc->IsKindOf(RUNTIME_CLASS(CPdfDoc)) || pDoc->IsKindOf(RUNTIME_CLASS(CMediaDoc)))
+				if (pDoc->IsKindOf(RUNTIME_CLASS(CPdfDoc)) || pDoc->IsKindOf(RUNTIME_CLASS(CMediaDoc)) || pDoc->IsKindOf(RUNTIME_CLASS(COfficeDoc)) || ArchiveViewer::IsReadOnlyDocument(pDoc))
 				{
 					pPopup->DeleteMenu(ID_TREEFILECTRL_FILE_SAVE_AS, MF_BYCOMMAND);
 					pPopup->DeleteMenu(ID_TREEFILECTRL_LOAD_AUTOCOMPLETE, MF_BYCOMMAND);
@@ -2055,13 +1900,13 @@ void CFileExplorerCtrl::OnContextMenu(CWnd*, CPoint point)
 					int nAt = 0;   // after the first group of the menu
 					for (int i = 0; i < pPopup->GetMenuItemCount(); ++i) if (pPopup->GetMenuItemID(i) == 0) { nAt = i + 1; break; }
 					std::vector<std::pair<UINT, CString>> items;
-					if (selected.size() == 2) items.push_back({ ID_COMPARE_FILES, _T("Compare Selected Fi&les") });
+					if (selected.size() == 2) items.push_back({ ID_COMPARE_FILES, Loc::T("explorer.compare_selected_files", L"Compare Selected Fi&les") });
 					else
 					{
 						const TextCompare::Source source = TextCompare::FromFile(selected[0]);
 						if (TextCompare::HasSelection() && !TextCompare::IsSelected(source))
-							{ CString name = TextCompare::SelectionName(); name.Replace(_T("&"), _T("&&")); items.push_back({ ID_COMPARE_WITH_SELECTED, _T("Compare with Selected (") + name + _T(")") }); }
-						items.push_back({ ID_COMPARE_SELECT_FOR_COMPARE, _T("Select for Compare") });
+							{ CString name = TextCompare::SelectionName(); name.Replace(_T("&"), _T("&&")); items.push_back({ ID_COMPARE_WITH_SELECTED, Loc::F("explorer.compare_with_selected", L"Compare with Selected ({1})", name) }); }
+						items.push_back({ ID_COMPARE_SELECT_FOR_COMPARE, Loc::T("explorer.select_for_compare", L"Select for Compare") });
 					}
 					for (const auto& item : items) pPopup->InsertMenu(nAt++, MF_BYPOSITION | MF_STRING, item.first, item.second);
 					pPopup->InsertMenu(nAt, MF_BYPOSITION | MF_SEPARATOR);
@@ -2149,7 +1994,7 @@ void CFileExplorerCtrl::DoNavigateSearchFiles(CString strFolderPath)
 	}
 	else
 	{
-		CString strMessage = _T("The selected path does not exist or is a special folder.");
+		CString strMessage = Loc::T("explorer.the_selected_path_does_not_exist_or_is_a", L"The selected path does not exist or is a special folder.");
 		Log::Write(Log::Level::Info, Log::Component::Explorer, strMessage);
 	}
 }
@@ -2332,7 +2177,7 @@ void CFileExplorerCtrl::OnSetAsWorkspaceFolder()
 void CFileExplorerCtrl::OnAddMoreFolderToWorkSpace()
 {
 	CFolderPickerDialog dlg;
-	dlg.m_ofn.lpstrTitle = _T("Open New Workspace Folder");
+	dlg.m_ofn.lpstrTitle = Loc::T("explorer.open_new_workspace_folder", L"Open New Workspace Folder");
 	if (dlg.DoModal() != IDOK)
 	{
 		return;
@@ -2362,7 +2207,7 @@ void CFileExplorerCtrl::OnBookMarkPath()
 	}
 	CString strPathToBookmark = GetSelectedPath();
 	CSetPathDlg dlg;
-	dlg.m_strDlgCaption = _T("Bookmark Path");
+	dlg.m_strDlgCaption = Loc::T("explorer.bookmark_path", L"Bookmark Path");
 	dlg.m_sPath = strPathToBookmark;
 	if (dlg.DoModal() == IDOK)
 	{
@@ -2643,8 +2488,7 @@ void CFileExplorerCtrl::OnTerminalRunActiveFile()
 		CString sPath(ItemToPath(hItem));
 		if (PathFileExists(sPath))
 		{
-			CString strFullCmd = _T("start \"\" \"CMD \" /c \"") + sPath + _T("\" ^& pause");
-			OSUtils::RunSystemCMD(strFullCmd);
+			OSUtils::RunFileInConsole(sPath, false);
 		}
 	}
 }
@@ -2900,7 +2744,7 @@ void CFileExplorerCtrl::OnOptionsEditSearchText()
 	}
 	else
 	{
-		CString strMessage = _T("The selected path does not exist or is a special folder.");
+		CString strMessage = Loc::T("explorer.the_selected_path_does_not_exist_or_is_a", L"The selected path does not exist or is a special folder.");
 		Log::Write(Log::Level::Info, Log::Component::Explorer, strMessage);
 	}
 }
@@ -2916,7 +2760,7 @@ void CFileExplorerCtrl::OnOptionsEditReplaceOnfolder()
 	}
 	else
 	{
-		CString strMessage = _T("The selected path does not exist or is a special folder.");
+		CString strMessage = Loc::T("explorer.the_selected_path_does_not_exist_or_is_a", L"The selected path does not exist or is a special folder.");
 		Log::Write(Log::Level::Info, Log::Component::Explorer, strMessage);
 	}
 }
@@ -2962,6 +2806,11 @@ void CFileExplorerCtrl::OnOptionsEditFileSaveAs()
 					pImageDoc->OnFileSaveAs();
 				}
 			}
+			else if (CPromptStudioDoc* pPromptDoc = dynamic_cast<CPromptStudioDoc*>(pDoc))
+			{
+				pPromptDoc->SetSaveDocumentPath(strSelectedPath);
+				pPromptDoc->OnFileSaveAs();
+			}
 			CString strNewSavedFilePath = strSelectedPath + _T("\\") + pDoc->GetTitle();
 			if (PathFileExists(strNewSavedFilePath))
 			{
@@ -2972,7 +2821,7 @@ void CFileExplorerCtrl::OnOptionsEditFileSaveAs()
 	}
 	else
 	{
-		CString strMessage = _T("The selected path does not exist or is a special folder.");
+		CString strMessage = Loc::T("explorer.the_selected_path_does_not_exist_or_is_a", L"The selected path does not exist or is a special folder.");
 		Log::Write(Log::Level::Info, Log::Component::Explorer, strMessage);
 	}
 }
@@ -3696,7 +3545,7 @@ void CFileExplorerCtrl::OnPreviewFile(_In_ NMTREEVIEW* /*pNMTreeView*/, _In_ con
 	else
 	{
 		CString strMsg;
-		strMsg.Format(_T("Cannot preview the binary file \"%s\"."), (LPCTSTR)sPath);
+		strMsg = Loc::F("explorer.cannot_preview_the_binary_file", L"Cannot preview the binary file \"{1}\".", (LPCTSTR)sPath);
 		Log::Write(Log::Level::Info, Log::Component::Explorer, strMsg);
 	}
 }
@@ -5654,7 +5503,7 @@ void CFileExplorerCtrl::DeleteMultipleSelectedItems()
 	}
 	if (vecToDelete.size() > MAX_LISTED_PATH)
 	{
-		strList.AppendFormat(_T("... and %d more"), (int)(vecToDelete.size() - MAX_LISTED_PATH));
+		strList += Loc::F("common.and_more", L"... and {1} more", static_cast<int>(vecToDelete.size() - MAX_LISTED_PATH));
 	}
 	if (IDYES != Msg::Show("File.Delete.ConfirmMany", { { L"count", static_cast<int>(vecToDelete.size()) }, { L"list", strList } }))
 	{
@@ -6166,7 +6015,7 @@ void CFileExplorerCtrl::OnOpenFileContainer()
 	}
 	else
 	{
-		CString strMessage = _T("The selected path does not exist or is a special folder.");
+		CString strMessage = Loc::T("explorer.the_selected_path_does_not_exist_or_is_a", L"The selected path does not exist or is a special folder.");
 		Log::Write(Log::Level::Info, Log::Component::Explorer, strMessage);
 	}
 }
@@ -6211,36 +6060,6 @@ void CFileExplorerCtrl::SetMaxHistory(_In_ size_t nMaxHistory)
 	nCurItems = m_NextItems.size();
 	if (nCurItems > m_nMaxHistory)
 		m_NextItems.erase(m_NextItems.begin() + m_nMaxHistory, m_NextItems.end());
-}
-
-size_t CFileExplorerCtrl::GetBackSize() const noexcept
-{
-	return m_PrevItems.size();
-}
-
-CString CFileExplorerCtrl::GetBackItemText(_In_ size_t nBack) const
-{
-	//Validate our parameters
-	ASSERT(nBack < GetBackSize());
-
-#pragma warning(suppress: 26446)
-	HTREEITEM hItem = m_PrevItems[nBack];
-	return ItemToPath(hItem);
-}
-
-size_t CFileExplorerCtrl::GetForwardSize() const noexcept
-{
-	return m_NextItems.size();
-}
-
-CString CFileExplorerCtrl::GetForwardItemText(_In_ size_t nForward) const
-{
-	//Validate our parameters
-	ASSERT(nForward < GetForwardSize());
-
-#pragma warning(suppress: 26446)
-	HTREEITEM hItem = m_NextItems[nForward];
-	return ItemToPath(hItem);
 }
 
 void CFileExplorerCtrl::KillMonitoringThread()

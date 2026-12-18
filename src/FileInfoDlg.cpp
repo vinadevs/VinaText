@@ -14,6 +14,12 @@
 #include "ImageDoc.h"
 #include "PdfDoc.h"
 #include "PdfView.h"
+#include "OfficeDoc.h"
+#include "OfficeView.h"
+#include "ArchiveDoc.h"
+#include "ArchiveView.h"
+#include "PromptStudio/UI/PromptStudioDoc.h"
+#include "PromptStudio/UI/PromptStudioView.h"
 #include "MediaDoc.h"
 #include "AppUtil.h"
 #include "Log.h"
@@ -27,7 +33,11 @@
 
 namespace
 {
-	const LPCTSTR kGroupNames[] = { _T("General"), _T("Size"), _T("Dates"), _T("Attributes"), _T("Content"), _T("Checksums") };
+	LPCTSTR GroupName(int n)
+	{
+		const LPCTSTR names[] = { Loc::T("common.general", L"General"), Loc::T("common.size", L"Size"), Loc::T("fileinfo.dates", L"Dates"), Loc::T("common.attributes", L"Attributes"), Loc::T("fileinfo.content", L"Content"), Loc::T("fileinfo.checksums", L"Checksums") };
+		return names[n];
+	}
 
 	CString Number(ULONGLONG n)
 	{
@@ -48,16 +58,16 @@ namespace
 		WCHAR friendly[64] = {};
 		::StrFormatByteSizeEx(n, SFBS_FLAGS_ROUND_TO_NEAREST_DISPLAYED_DIGIT, friendly, 64);
 		CString s;
-		if (n < 1024) s.Format(_T("%s bytes"), (LPCTSTR)Number(n));
-		else s.Format(_T("%s (%s bytes)"), friendly, (LPCTSTR)Number(n));
+		if (n < 1024) s = Loc::F("fileinfo.bytes", L"{1} bytes", (LPCTSTR)Number(n));
+		else s = Loc::F("fileinfo.bytes_2", L"{1} ({2} bytes)", friendly, (LPCTSTR)Number(n));
 		return s;
 	}
 
 	CString Time(const FILETIME& ft)
 	{
-		if (ft.dwLowDateTime == 0 && ft.dwHighDateTime == 0) return _T("(unknown)");
+		if (ft.dwLowDateTime == 0 && ft.dwHighDateTime == 0) return Loc::T("fileinfo.unknown", L"(unknown)");
 		SYSTEMTIME utc = {}, local = {};
-		if (!::FileTimeToSystemTime(&ft, &utc) || !::SystemTimeToTzSpecificLocalTime(NULL, &utc, &local)) return _T("(unknown)");
+		if (!::FileTimeToSystemTime(&ft, &utc) || !::SystemTimeToTzSpecificLocalTime(NULL, &utc, &local)) return Loc::T("fileinfo.unknown", L"(unknown)");
 		WCHAR date[128] = {}, time[64] = {};
 		::GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, DATE_LONGDATE, &local, NULL, date, 128, NULL);
 		::GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &local, NULL, time, 64);
@@ -155,15 +165,15 @@ BOOL CFileInfoDlg::OnInitDialog()
 {
 	CDlgBase::OnInitDialog();
 	SetIcon(AfxGetApp()->LoadIcon(IDR_MAINFRAME), FALSE);
-	SetWindowText(_T("File Information - ") + CString(::PathFindFileName(m_strPath)));
+	SetWindowText(Loc::F("fileinfo.file_information", L"File Information - {1}", CString(::PathFindFileName(m_strPath))));
 	CRect rc;
 	GetWindowRect(rc);
 	m_MinSize = rc.Size();
 
 	m_List.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_INFOTIP | LVS_EX_LABELTIP);
 	::SetWindowTheme(m_List.m_hWnd, L"Explorer", NULL);
-	m_List.InsertColumn(0, _T("Property"), LVCFMT_LEFT, ::MulDiv(150, ::GetDpiForWindow(m_hWnd), 96));
-	m_List.InsertColumn(1, _T("Value"), LVCFMT_LEFT, 300);
+	m_List.InsertColumn(0, Loc::T("fileinfo.property", L"Property"), LVCFMT_LEFT, ::MulDiv(150, ::GetDpiForWindow(m_hWnd), 96));
+	m_List.InsertColumn(1, Loc::T("common.value", L"Value"), LVCFMT_LEFT, 300);
 	m_List.EnableGroupView(TRUE);
 
 	CWaitCursor wait;
@@ -190,40 +200,43 @@ void CFileInfoDlg::Collect()
 void CFileInfoDlg::CollectFile()
 {
 	const CString& path = m_strPath;
-	Add(GENERAL, _T("Name"), ::PathFindFileName(path));
+	Add(GENERAL, Loc::T("common.name", L"Name"), ::PathFindFileName(path));
 	CString folder(path);
 	::PathRemoveFileSpec(folder.GetBuffer());
 	folder.ReleaseBuffer();
-	Add(GENERAL, _T("Folder"), folder);
-	Add(GENERAL, _T("Full path"), path);
+	Add(GENERAL, Loc::T("common.folder", L"Folder"), folder);
+	Add(GENERAL, Loc::T("fileinfo.full_path", L"Full path"), path);
 	SHFILEINFO sfi = {};
-	if (::SHGetFileInfo(path, 0, &sfi, sizeof(sfi), SHGFI_TYPENAME)) Add(GENERAL, _T("Type"), sfi.szTypeName);
+	if (::SHGetFileInfo(path, 0, &sfi, sizeof(sfi), SHGFI_TYPENAME)) Add(GENERAL, Loc::T("common.type", L"Type"), sfi.szTypeName);
 	CString ext = ::PathFindExtension(path);
-	Add(GENERAL, _T("Extension"), ext.IsEmpty() ? CString(_T("(none)")) : ext);
+	Add(GENERAL, Loc::T("fileinfo.extension", L"Extension"), ext.IsEmpty() ? CString(Loc::T("syntax.none", L"(none)")) : ext);
 	CString tab;
-	if (m_pDoc && m_pDoc->IsKindOf(RUNTIME_CLASS(CEditorDoc))) tab = _T("Text editor");
-	else if (m_pDoc && m_pDoc->IsKindOf(RUNTIME_CLASS(CImageDoc))) tab = _T("Image viewer");
-	else if (m_pDoc && m_pDoc->IsKindOf(RUNTIME_CLASS(CPdfDoc))) tab = _T("PDF viewer");
-	else if (m_pDoc && m_pDoc->IsKindOf(RUNTIME_CLASS(CMediaDoc))) tab = _T("Media player");
-	Add(GENERAL, _T("Opened in"), tab);
+	if (m_pDoc && m_pDoc->IsKindOf(RUNTIME_CLASS(CEditorDoc))) tab = Loc::T("fileinfo.text_editor", L"Text editor");
+	else if (m_pDoc && m_pDoc->IsKindOf(RUNTIME_CLASS(CImageDoc))) tab = Loc::T("fileinfo.image_viewer", L"Image viewer");
+	else if (m_pDoc && m_pDoc->IsKindOf(RUNTIME_CLASS(CPdfDoc))) tab = Loc::T("fileinfo.pdf_viewer", L"PDF viewer");
+	else if (m_pDoc && m_pDoc->IsKindOf(RUNTIME_CLASS(COfficeDoc))) tab = Loc::T("fileinfo.office_document_viewer_read_only", L"Office document viewer (read-only)");
+	else if (m_pDoc && m_pDoc->IsKindOf(RUNTIME_CLASS(CArchiveDoc))) tab = Loc::T("fileinfo.archive_viewer_read_only", L"Archive viewer (read-only)");
+	else if (m_pDoc && m_pDoc->IsKindOf(RUNTIME_CLASS(CPromptStudioDoc))) tab = Loc::T("fileinfo.ai_prompt_studio", L"AI Prompt Studio");
+	else if (m_pDoc && m_pDoc->IsKindOf(RUNTIME_CLASS(CMediaDoc))) tab = Loc::T("fileinfo.media_player", L"Media player");
+	Add(GENERAL, Loc::T("fileinfo.opened_in", L"Opened in"), tab);
 	WCHAR volume[MAX_PATH] = {}, fs[64] = {}, label[MAX_PATH] = {};
 	if (::GetVolumePathNameW(path, volume, MAX_PATH))
 	{
 		CString strVolume(volume);
 		if (::GetVolumeInformationW(volume, label, MAX_PATH, NULL, NULL, NULL, fs, 64))
 			strVolume.AppendFormat(_T("  (%s%s%s)"), label, label[0] ? _T(", ") : _T(""), fs);
-		Add(GENERAL, _T("Drive"), strVolume);
+		Add(GENERAL, Loc::T("fileinfo.drive", L"Drive"), strVolume);
 	}
-	Add(GENERAL, _T("Owner"), OwnerOf(path));
+	Add(GENERAL, Loc::T("fileinfo.owner", L"Owner"), OwnerOf(path));
 
 	WIN32_FILE_ATTRIBUTE_DATA fad = {};
 	if (!::GetFileAttributesEx(path, GetFileExInfoStandard, &fad))
 	{
-		Add(GENERAL, _T("Status"), _T("The file cannot be read."));
+		Add(GENERAL, Loc::T("fileinfo.status", L"Status"), Loc::T("fileinfo.the_file_cannot_be_read", L"The file cannot be read."));
 		return;
 	}
 	const ULONGLONG size = (static_cast<ULONGLONG>(fad.nFileSizeHigh) << 32) | fad.nFileSizeLow;
-	Add(SIZE, _T("Size"), Bytes(size));
+	Add(SIZE, Loc::T("common.size", L"Size"), Bytes(size));
 	DWORD high = 0;
 	const DWORD low = ::GetCompressedFileSizeW(path, &high);
 	if (low != INVALID_FILE_SIZE || ::GetLastError() == NO_ERROR)
@@ -235,32 +248,32 @@ void CFileInfoDlg::CollectFile()
 			const ULONGLONG cluster = static_cast<ULONGLONG>(sectorsPerCluster) * bytesPerSector;
 			if (cluster) onDisk = (onDisk + cluster - 1) / cluster * cluster;
 		}
-		Add(SIZE, _T("Size on disk"), Bytes(onDisk));
+		Add(SIZE, Loc::T("fileinfo.size_on_disk", L"Size on disk"), Bytes(onDisk));
 	}
 
-	Add(DATES, _T("Created"), Time(fad.ftCreationTime));
-	Add(DATES, _T("Modified"), Time(fad.ftLastWriteTime));
-	Add(DATES, _T("Accessed"), Time(fad.ftLastAccessTime));
+	Add(DATES, Loc::T("common.created", L"Created"), Time(fad.ftCreationTime));
+	Add(DATES, Loc::T("common.modified", L"Modified"), Time(fad.ftLastWriteTime));
+	Add(DATES, Loc::T("fileinfo.accessed", L"Accessed"), Time(fad.ftLastAccessTime));
 
 	const DWORD a = fad.dwFileAttributes;
-	Add(ATTRIBUTES, _T("Read-only"), (a & FILE_ATTRIBUTE_READONLY) ? _T("Yes") : _T("No"));
-	Add(ATTRIBUTES, _T("Hidden"), (a & FILE_ATTRIBUTE_HIDDEN) ? _T("Yes") : _T("No"));
-	Add(ATTRIBUTES, _T("System"), (a & FILE_ATTRIBUTE_SYSTEM) ? _T("Yes") : _T("No"));
-	Add(ATTRIBUTES, _T("Ready for archiving"), (a & FILE_ATTRIBUTE_ARCHIVE) ? _T("Yes") : _T("No"));
+	Add(ATTRIBUTES, Loc::T("common.read_only", L"Read-only"), (a & FILE_ATTRIBUTE_READONLY) ? Loc::T("common.yes", L"Yes") : Loc::T("common.no", L"No"));
+	Add(ATTRIBUTES, Loc::T("fileinfo.hidden", L"Hidden"), (a & FILE_ATTRIBUTE_HIDDEN) ? Loc::T("common.yes", L"Yes") : Loc::T("common.no", L"No"));
+	Add(ATTRIBUTES, Loc::T("fileinfo.system", L"System"), (a & FILE_ATTRIBUTE_SYSTEM) ? Loc::T("common.yes", L"Yes") : Loc::T("common.no", L"No"));
+	Add(ATTRIBUTES, Loc::T("fileinfo.ready_for_archiving", L"Ready for archiving"), (a & FILE_ATTRIBUTE_ARCHIVE) ? Loc::T("common.yes", L"Yes") : Loc::T("common.no", L"No"));
 	CString other;
-	if (a & FILE_ATTRIBUTE_COMPRESSED) other += _T("Compressed, ");
-	if (a & FILE_ATTRIBUTE_ENCRYPTED) other += _T("Encrypted, ");
-	if (a & FILE_ATTRIBUTE_SPARSE_FILE) other += _T("Sparse, ");
-	if (a & FILE_ATTRIBUTE_REPARSE_POINT) other += _T("Link (reparse point), ");
-	if (a & (FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS)) other += _T("Online only (cloud file), ");
-	if (a & FILE_ATTRIBUTE_TEMPORARY) other += _T("Temporary, ");
+	if (a & FILE_ATTRIBUTE_COMPRESSED) other += Loc::T("fileinfo.compressed", L"Compressed, ");
+	if (a & FILE_ATTRIBUTE_ENCRYPTED) other += Loc::T("fileinfo.encrypted", L"Encrypted, ");
+	if (a & FILE_ATTRIBUTE_SPARSE_FILE) other += Loc::T("fileinfo.sparse", L"Sparse, ");
+	if (a & FILE_ATTRIBUTE_REPARSE_POINT) other += Loc::T("fileinfo.link_reparse_point", L"Link (reparse point), ");
+	if (a & (FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS)) other += Loc::T("fileinfo.online_only_cloud_file", L"Online only (cloud file), ");
+	if (a & FILE_ATTRIBUTE_TEMPORARY) other += Loc::T("fileinfo.temporary", L"Temporary, ");
 	other.TrimRight(_T(", "));
-	Add(ATTRIBUTES, _T("Other"), other);
+	Add(ATTRIBUTES, Loc::T("fileinfo.other", L"Other"), other);
 	HANDLE h = ::CreateFileW(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
 	if (h != INVALID_HANDLE_VALUE)
 	{
 		BY_HANDLE_FILE_INFORMATION info = {};
-		if (::GetFileInformationByHandle(h, &info) && info.nNumberOfLinks > 1) Add(ATTRIBUTES, _T("Hard links"), Number(info.nNumberOfLinks));
+		if (::GetFileInformationByHandle(h, &info) && info.nNumberOfLinks > 1) Add(ATTRIBUTES, Loc::T("fileinfo.hard_links", L"Hard links"), Number(info.nNumberOfLinks));
 		::CloseHandle(h);
 	}
 }
@@ -274,9 +287,9 @@ void CFileInfoDlg::CollectContent()
 		CEditorView* pView = pDoc->GetEditorView();
 		CEditorCtrl* pEditor = pView ? pView->GetEditorCtrl() : NULL;
 		if (!pEditor) return;
-		Add(CONTENT, _T("Language"), pView->DetectCurrentDocLanguage());
-		Add(CONTENT, _T("Encoding"), pEditor->GetEncodingName());
-		Add(CONTENT, _T("Line endings"), pEditor->GetEOLName());
+		Add(CONTENT, Loc::T("syntax.language", L"Language"), pView->DetectCurrentDocLanguage());
+		Add(CONTENT, Loc::T("fileinfo.encoding", L"Encoding"), pEditor->GetEncodingName());
+		Add(CONTENT, Loc::T("fileinfo.line_endings", L"Line endings"), pEditor->GetEOLName());
 		CString text;
 		pEditor->GetText(text);
 		ULONGLONG chars = 0, nonSpace = 0, words = 0, blank = 0, longest = 0, longestLine = 1, lineLen = 0, line = 1;
@@ -306,16 +319,16 @@ void CFileInfoDlg::CollectContent()
 			inWord = w;
 		}
 		endLine();
-		Add(CONTENT, _T("Lines"), Number(line - 1));
-		Add(CONTENT, _T("Blank lines"), Number(blank));
+		Add(CONTENT, Loc::T("fileinfo.lines", L"Lines"), Number(line - 1));
+		Add(CONTENT, Loc::T("fileinfo.blank_lines", L"Blank lines"), Number(blank));
 		CString strLongest;
-		strLongest.Format(_T("%s characters (line %s)"), (LPCTSTR)Number(longest), (LPCTSTR)Number(longestLine));
-		Add(CONTENT, _T("Longest line"), strLongest);
-		Add(CONTENT, _T("Words"), Number(words));
-		Add(CONTENT, _T("Characters"), Number(chars));
-		Add(CONTENT, _T("Characters (no spaces)"), Number(nonSpace));
-		Add(CONTENT, _T("Unsaved changes"), pDoc->IsModified() ? _T("Yes") : _T("No"));
-		Add(CONTENT, _T("Read-only in VinaText"), pEditor->IsReadOnlyEditor() ? _T("Yes") : _T("No"));
+		strLongest = Loc::F("fileinfo.characters_line", L"{1} characters (line {2})", (LPCTSTR)Number(longest), (LPCTSTR)Number(longestLine));
+		Add(CONTENT, Loc::T("fileinfo.longest_line", L"Longest line"), strLongest);
+		Add(CONTENT, Loc::T("fileinfo.words", L"Words"), Number(words));
+		Add(CONTENT, Loc::T("fileinfo.characters", L"Characters"), Number(chars));
+		Add(CONTENT, Loc::T("fileinfo.characters_no_spaces", L"Characters (no spaces)"), Number(nonSpace));
+		Add(CONTENT, Loc::T("fileinfo.unsaved_changes", L"Unsaved changes"), pDoc->IsModified() ? Loc::T("common.yes", L"Yes") : Loc::T("common.no", L"No"));
+		Add(CONTENT, Loc::T("fileinfo.read_only_in_vinatext", L"Read-only in VinaText"), pEditor->IsReadOnlyEditor() ? Loc::T("common.yes", L"Yes") : Loc::T("common.no", L"No"));
 	}
 	else if (m_pDoc->IsKindOf(RUNTIME_CLASS(CImageDoc)))
 	{
@@ -328,25 +341,39 @@ void CFileInfoDlg::CollectContent()
 			SUCCEEDED(decoder->GetFrame(0, &frame)) && SUCCEEDED(frame->GetSize(&w, &h)))
 		{
 			CString s;
-			s.Format(_T("%u x %u pixels"), w, h);
-			Add(CONTENT, _T("Dimensions"), s);
+			s = Loc::F("fileinfo.x_pixels", L"{1} x {2} pixels", w, h);
+			Add(CONTENT, Loc::T("fileinfo.dimensions", L"Dimensions"), s);
 			double dpiX = 0, dpiY = 0;
 			if (SUCCEEDED(frame->GetResolution(&dpiX, &dpiY)) && dpiX > 0)
 			{
-				s.Format(_T("%.0f x %.0f dpi"), dpiX, dpiY);
-				Add(CONTENT, _T("Resolution"), s);
+				s = Loc::F("fileinfo.x_dpi", L"{1} x {2} dpi", Loc::Decimal(dpiX, 0), Loc::Decimal(dpiY, 0));
+				Add(CONTENT, Loc::T("fileinfo.resolution", L"Resolution"), s);
 			}
-			if (SUCCEEDED(decoder->GetFrameCount(&frames)) && frames > 1) Add(CONTENT, _T("Frames"), Number(frames));
+			if (SUCCEEDED(decoder->GetFrameCount(&frames)) && frames > 1) Add(CONTENT, Loc::T("fileinfo.frames", L"Frames"), Number(frames));
 			CComPtr<IWICBitmapDecoderInfo> info;
 			WCHAR name[128] = {};
 			UINT cch = 0;
-			if (SUCCEEDED(decoder->GetDecoderInfo(&info)) && SUCCEEDED(info->GetFriendlyName(128, name, &cch))) Add(CONTENT, _T("Format"), name);
+			if (SUCCEEDED(decoder->GetDecoderInfo(&info)) && SUCCEEDED(info->GetFriendlyName(128, name, &cch))) Add(CONTENT, Loc::T("fileinfo.format", L"Format"), name);
 		}
 	}
 	else if (m_pDoc->IsKindOf(RUNTIME_CLASS(CPdfDoc)))
 	{
 		CPdfView* pView = static_cast<CPdfDoc*>(m_pDoc)->GetPdfView();
-		if (pView && pView->PageCount() > 0) Add(CONTENT, _T("Pages"), Number(pView->PageCount()));
+		if (pView && pView->PageCount() > 0) Add(CONTENT, Loc::T("fileinfo.pages", L"Pages"), Number(pView->PageCount()));
+	}
+	else if (m_pDoc->IsKindOf(RUNTIME_CLASS(COfficeDoc)))
+	{
+		COfficeView* pView = static_cast<COfficeDoc*>(m_pDoc)->GetOfficeView();
+		if (pView && pView->GetState() == COfficeView::State::Ready) Add(CONTENT, Loc::T("fileinfo.content", L"Content"), pView->StatusSummary());
+	}
+	else if (m_pDoc->IsKindOf(RUNTIME_CLASS(CArchiveDoc)))
+	{
+		CArchiveView* pView = static_cast<CArchiveDoc*>(m_pDoc)->GetArchiveView();
+		if (pView && pView->GetState() == CArchiveView::State::Ready) Add(CONTENT, Loc::T("fileinfo.content", L"Content"), pView->StatusSummary());
+	}
+	else if (m_pDoc->IsKindOf(RUNTIME_CLASS(CPromptStudioDoc)))
+	{
+		if (CPromptStudioView* pView = static_cast<CPromptStudioDoc*>(m_pDoc)->GetPromptView()) Add(CONTENT, Loc::T("fileinfo.content", L"Content"), pView->StatusSummary());
 	}
 }
 
@@ -360,7 +387,7 @@ void CFileInfoDlg::FillList()
 		if (std::none_of(m_Rows.begin(), m_Rows.end(), [g](const Row& r) { return r.group == g; })) continue;
 		LVGROUP lg = { sizeof(LVGROUP) };
 		lg.mask = LVGF_HEADER | LVGF_GROUPID;
-		lg.pszHeader = const_cast<LPWSTR>(kGroupNames[g]);
+		lg.pszHeader = const_cast<LPWSTR>(GroupName(g));
 		lg.iGroupId = g;
 		m_List.InsertGroup(g, &lg);
 	}
@@ -429,7 +456,7 @@ CString CFileInfoDlg::GetAllText() const
 		if (r.group != last)
 		{
 			if (last != -1) out += _T("\r\n");
-			out += CString(_T("[")) + kGroupNames[r.group] + _T("]\r\n");
+			out += CString(_T("[")) + GroupName(r.group) + _T("]\r\n");
 			last = r.group;
 		}
 		out += r.name + _T(": ") + r.value + _T("\r\n");
@@ -439,7 +466,7 @@ CString CFileInfoDlg::GetAllText() const
 
 void CFileInfoDlg::OnCopyAll()
 {
-	CString header = _T("File Information - ") + m_strPath + _T("\r\n\r\n");
+	CString header = Loc::F("fileinfo.file_information_2", L"File Information - {1}\r\n\r\n", m_strPath);
 	CopyText(m_hWnd, header + GetAllText());
 }
 
@@ -495,7 +522,7 @@ void CFileInfoDlg::OnChecksums()
 		Add(CHECKSUMS, _T("SHA-1"), hash[1]);
 		Add(CHECKSUMS, _T("SHA-256"), hash[2]);
 	}
-	else Add(CHECKSUMS, _T("Status"), _T("The file cannot be read."));
+	else Add(CHECKSUMS, Loc::T("fileinfo.status", L"Status"), Loc::T("fileinfo.the_file_cannot_be_read", L"The file cannot be read."));
 	m_bChecksums = TRUE;
 	GetDlgItem(IDC_FILE_INFO_HASH)->EnableWindow(FALSE);
 	FillList();

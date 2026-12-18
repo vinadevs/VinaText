@@ -45,10 +45,10 @@ namespace
 	// "1.17 MB (1,234,567 bytes)"
 	CString SizeText(ULONGLONG bytes)
 	{
-		if (bytes < 1024) return Grouped(bytes) + (bytes == 1 ? _T(" byte") : _T(" bytes"));
+		if (bytes < 1024) return Loc::F("common.bytes", L"{1} {1|byte|bytes}", Loc::Arg(bytes, Grouped(bytes).GetString()));
 		WCHAR s[64] = {};
 		::StrFormatByteSizeEx(bytes, SFBS_FLAGS_TRUNCATE_UNDISPLAYED_DECIMAL_DIGITS, s, _countof(s));
-		return CString(s) + _T(" (") + Grouped(bytes) + _T(" bytes)");
+		return Loc::F("common.size_bytes", L"{1} ({2} {2|byte|bytes})", s, Loc::Arg(bytes, Grouped(bytes).GetString()));
 	}
 
 	// "5 December 2026, 10:42 (2 hours ago)"
@@ -70,10 +70,10 @@ namespace
 		{
 			const ULONGLONG minutes = (b.QuadPart - a.QuadPart) / (10000000ULL * 60);
 			CString ago;
-			if (minutes < 1) ago = _T("just now");
-			else if (minutes < 60) ago.Format(minutes == 1 ? _T("1 minute ago") : _T("%I64u minutes ago"), minutes);
-			else if (minutes < 60 * 24) ago.Format(minutes / 60 == 1 ? _T("1 hour ago") : _T("%I64u hours ago"), minutes / 60);
-			else if (minutes < 60 * 24 * 31) ago.Format(minutes / (60 * 24) == 1 ? _T("yesterday") : _T("%I64u days ago"), minutes / (60 * 24));
+			if (minutes < 1) ago = Loc::T("explorer.just_now", L"just now");
+			else if (minutes < 60) ago = Loc::F("explorer.minutes_ago", L"{1} {1|minute|minutes} ago", minutes);
+			else if (minutes < 60 * 24) ago = Loc::F("explorer.hours_ago", L"{1} {1|hour|hours} ago", minutes / 60);
+			else if (minutes < 60 * 24 * 31) ago = minutes / (60 * 24) == 1 ? CString(_T("yesterday")) : CString(Loc::F("explorer.days_ago", L"{1} {1|day|days} ago", minutes / (60 * 24)));
 			if (!ago.IsEmpty()) s += _T("  (") + ago + _T(")");
 		}
 		return s;
@@ -83,11 +83,11 @@ namespace
 	CString AttributeText(DWORD a)
 	{
 		const std::pair<DWORD, LPCTSTR> names[] = {
-			{ FILE_ATTRIBUTE_READONLY, _T("Read-only") }, { FILE_ATTRIBUTE_HIDDEN, _T("Hidden") },
-			{ FILE_ATTRIBUTE_SYSTEM, _T("System") }, { FILE_ATTRIBUTE_COMPRESSED, _T("Compressed") },
-			{ FILE_ATTRIBUTE_ENCRYPTED, _T("Encrypted") }, { FILE_ATTRIBUTE_REPARSE_POINT, _T("Link") },
-			{ FILE_ATTRIBUTE_OFFLINE, _T("Offline") }, { FILE_ATTRIBUTE_TEMPORARY, _T("Temporary") },
-			{ FILE_ATTRIBUTE_SPARSE_FILE, _T("Sparse") } };
+			{ FILE_ATTRIBUTE_READONLY, Loc::T("common.read_only", L"Read-only") }, { FILE_ATTRIBUTE_HIDDEN, Loc::T("explorer.hidden", L"Hidden") },
+			{ FILE_ATTRIBUTE_SYSTEM, Loc::T("explorer.system", L"System") }, { FILE_ATTRIBUTE_COMPRESSED, Loc::T("explorer.compressed", L"Compressed") },
+			{ FILE_ATTRIBUTE_ENCRYPTED, Loc::T("common.encrypted", L"Encrypted") }, { FILE_ATTRIBUTE_REPARSE_POINT, Loc::T("explorer.link", L"Link") },
+			{ FILE_ATTRIBUTE_OFFLINE, Loc::T("explorer.offline", L"Offline") }, { FILE_ATTRIBUTE_TEMPORARY, Loc::T("explorer.temporary", L"Temporary") },
+			{ FILE_ATTRIBUTE_SPARSE_FILE, Loc::T("explorer.sparse", L"Sparse") } };
 		CString s;
 		for (const auto& n : names)
 			if (a & n.first) s += (s.IsEmpty() ? _T("") : _T(", ")) + CString(n.second);
@@ -104,9 +104,9 @@ namespace
 		{
 			const CString ext = ::PathFindExtension(strPath);
 			const CString known = ext.IsEmpty() ? CString() : AppUtils::GetFileFormatDescription(ext.Mid(1));
-			if (!known.IsEmpty() && known != _T("Normal File")) return known;
+			if (!known.IsEmpty() && known != Loc::T("explorer.normal_file", L"Normal File")) return known;
 		}
-		return (attributes & FILE_ATTRIBUTE_DIRECTORY) ? _T("Folder") : _T("File");
+		return (attributes & FILE_ATTRIBUTE_DIRECTORY) ? Loc::T("common.folder", L"Folder") : Loc::T("common.file", L"File");
 	}
 
 	// "12 files, 3 folders"; stops after COUNT_LIMIT items or COUNT_MS milliseconds
@@ -117,7 +117,7 @@ namespace
 		pattern += _T("*");
 		WIN32_FIND_DATA fd = {};
 		HANDLE h = ::FindFirstFileEx(pattern, FindExInfoBasic, &fd, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
-		if (h == INVALID_HANDLE_VALUE) return ::GetLastError() == ERROR_ACCESS_DENIED ? _T("No access") : _T("Empty");
+		if (h == INVALID_HANDLE_VALUE) return ::GetLastError() == ERROR_ACCESS_DENIED ? Loc::T("explorer.no_access", L"No access") : Loc::T("explorer.empty", L"Empty");
 		const ULONGLONG start = ::GetTickCount64();
 		DWORD files = 0, folders = 0;
 		bool complete = true;
@@ -131,12 +131,11 @@ namespace
 			if (files + folders >= COUNT_LIMIT || ::GetTickCount64() - start > COUNT_MS) { complete = false; break; }
 		} while (::FindNextFile(h, &fd));
 		::FindClose(h);
-		if (!files && !folders) return _T("Empty");
+		if (!files && !folders) return Loc::T("explorer.empty", L"Empty");
 		CString s;
-		if (!complete) s = _T("More than ");
-		if (files) s += Grouped(files) + (files == 1 ? _T(" file") : _T(" files"));
-		if (folders) s += (files ? _T(", ") : _T("")) + Grouped(folders) + (folders == 1 ? _T(" folder") : _T(" folders"));
-		return s;
+		if (files) s = Loc::F("explorer.file_count", L"{1} {1|file|files}", Loc::Arg(files, Grouped(files).GetString()));
+		if (folders) s += (files ? _T(", ") : _T("")) + Loc::F("common.folder_count", L"{1} {1|folder|folders}", Loc::Arg(folders, Grouped(folders).GetString()));
+		return complete ? s : CString(Loc::F("explorer.more_than", L"More than {1}", s));
 	}
 
 	bool IsNetworkPath(const CString& strPath)
@@ -178,29 +177,29 @@ void CExplorerHoverCard::CollectDrive(const CString& strRoot)
 	const CString letter = strRoot.Left(2);
 	switch (type)
 	{
-	case DRIVE_REMOVABLE: m_subtitle = _T("Removable drive"); break;
-	case DRIVE_REMOTE: m_subtitle = _T("Network drive"); break;
-	case DRIVE_CDROM: m_subtitle = _T("CD/DVD drive"); break;
-	case DRIVE_RAMDISK: m_subtitle = _T("RAM disk"); break;
-	default: m_subtitle = _T("Local disk"); break;
+	case DRIVE_REMOVABLE: m_subtitle = Loc::T("explorer.removable_drive", L"Removable drive"); break;
+	case DRIVE_REMOTE: m_subtitle = Loc::T("explorer.network_drive", L"Network drive"); break;
+	case DRIVE_CDROM: m_subtitle = Loc::T("explorer.cd_dvd_drive", L"CD/DVD drive"); break;
+	case DRIVE_RAMDISK: m_subtitle = Loc::T("explorer.ram_disk", L"RAM disk"); break;
+	default: m_subtitle = Loc::T("explorer.local_disk", L"Local disk"); break;
 	}
 	m_title = m_subtitle + _T(" (") + letter + _T(")");
 	if (type == DRIVE_REMOTE) return; // a disconnected network drive can take seconds to answer
 	TCHAR label[MAX_PATH + 1] = {}, fileSystem[MAX_PATH + 1] = {};
 	if (!::GetVolumeInformation(strRoot, label, _countof(label), nullptr, nullptr, nullptr, fileSystem, _countof(fileSystem)))
 	{
-		m_rows.push_back({ _T("Status"), type == DRIVE_CDROM || type == DRIVE_REMOVABLE ? _T("No disc or media") : _T("Not ready"), false });
+		m_rows.push_back({ Loc::T("explorer.status", L"Status"), type == DRIVE_CDROM || type == DRIVE_REMOVABLE ? Loc::T("explorer.no_disc_or_media", L"No disc or media") : Loc::T("explorer.not_ready", L"Not ready"), false });
 		return;
 	}
 	if (label[0]) m_title.Format(_T("%s (%s)"), label, letter.GetString());
-	m_rows.push_back({ _T("File system"), fileSystem, false });
+	m_rows.push_back({ Loc::T("explorer.file_system", L"File system"), fileSystem, false });
 	ULARGE_INTEGER freeToCaller = {}, total = {}, free = {};
 	if (::GetDiskFreeSpaceEx(strRoot, &freeToCaller, &total, &free) && total.QuadPart)
 	{
 		WCHAR f[64] = {}, t[64] = {};
 		::StrFormatByteSizeEx(free.QuadPart, SFBS_FLAGS_TRUNCATE_UNDISPLAYED_DECIMAL_DIGITS, f, _countof(f));
 		::StrFormatByteSizeEx(total.QuadPart, SFBS_FLAGS_TRUNCATE_UNDISPLAYED_DECIMAL_DIGITS, t, _countof(t));
-		m_rows.push_back({ _T("Free space"), CString(f) + _T(" free of ") + t, false });
+		m_rows.push_back({ Loc::T("explorer.free_space", L"Free space"), Loc::F("explorer.free_of", L"{1} free of {2}", CString(f), t), false });
 		m_usage = 1.0 - static_cast<double>(free.QuadPart) / static_cast<double>(total.QuadPart);
 	}
 }
@@ -221,36 +220,36 @@ void CExplorerHoverCard::Collect(const CString& strPath)
 	// a network location: no file system calls (an unreachable server would freeze the window)
 	if (IsNetworkPath(path))
 	{
-		m_subtitle = _T("Network location");
-		m_rows.push_back({ _T("Location"), parent, true });
+		m_subtitle = Loc::T("explorer.network_location", L"Network location");
+		m_rows.push_back({ Loc::T("common.location", L"Location"), parent, true });
 		return;
 	}
 	WIN32_FILE_ATTRIBUTE_DATA data = {};
 	if (!::GetFileAttributesEx(path, GetFileExInfoStandard, &data))
 	{
-		m_subtitle = _T("Not found");
-		m_rows.push_back({ _T("Location"), parent, true });
-		m_rows.push_back({ _T("Status"), _T("Moved or deleted. Refresh the tree to update it."), false });
+		m_subtitle = Loc::T("explorer.not_found", L"Not found");
+		m_rows.push_back({ Loc::T("common.location", L"Location"), parent, true });
+		m_rows.push_back({ Loc::T("explorer.status", L"Status"), Loc::T("explorer.moved_or_deleted_refresh_the_tree_to_update", L"Moved or deleted. Refresh the tree to update it."), false });
 		return;
 	}
 	const bool folder = (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
 	m_subtitle = TypeName(path, data.dwFileAttributes);
-	m_rows.push_back({ _T("Location"), parent, true });
-	if (folder) m_rows.push_back({ _T("Contains"), ContentsText(path), false });
+	m_rows.push_back({ Loc::T("common.location", L"Location"), parent, true });
+	if (folder) m_rows.push_back({ Loc::T("explorer.contains", L"Contains"), ContentsText(path), false });
 	else
 	{
 		ULARGE_INTEGER size;
 		size.LowPart = data.nFileSizeLow; size.HighPart = data.nFileSizeHigh;
-		m_rows.push_back({ _T("Size"), SizeText(size.QuadPart), false });
+		m_rows.push_back({ Loc::T("common.size", L"Size"), SizeText(size.QuadPart), false });
 	}
-	m_rows.push_back({ _T("Modified"), TimeText(data.ftLastWriteTime), false });
-	m_rows.push_back({ _T("Created"), TimeText(data.ftCreationTime), false });
+	m_rows.push_back({ Loc::T("common.modified", L"Modified"), TimeText(data.ftLastWriteTime), false });
+	m_rows.push_back({ Loc::T("common.created", L"Created"), TimeText(data.ftCreationTime), false });
 	const CString attributes = AttributeText(data.dwFileAttributes);
-	if (!attributes.IsEmpty()) m_rows.push_back({ _T("Attributes"), attributes, false });
+	if (!attributes.IsEmpty()) m_rows.push_back({ Loc::T("common.attributes", L"Attributes"), attributes, false });
 	if (!folder)
 	{
 		if (CDocument* pDoc = AppUtils::GetExistedDocument(path))
-			m_rows.push_back({ _T("In VinaText"), pDoc->IsModified() ? _T("Open, with unsaved changes") : _T("Open"), false });
+			m_rows.push_back({ Loc::T("explorer.in_vinatext", L"In VinaText"), pDoc->IsModified() ? Loc::T("explorer.open_with_unsaved_changes", L"Open, with unsaved changes") : Loc::T("explorer.open", L"Open"), false });
 	}
 }
 
