@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "dracula",
+  "name": "Dracula",
+  "type": "dark",
+  "editor": {
+    "background": "#282A36",
+    "foreground": "#F8F8F2"
+  },
+  "tokens": {
+    "default": {
+      "foreground": "#F8F8F2"
+    },
+    "keyword": {
+      "foreground": "#FF79C6"
+    },
+    "keyword.control": {
+      "foreground": "#FF79C6"
+    },
+    "type": {
+      "foreground": "#8BE9FD"
+    },
+    "function": {
+      "foreground": "#50FA7B"
+    },
+    "variable": {
+      "foreground": "#F8F8F2"
+    },
+    "constant": {
+      "foreground": "#BD93F9"
+    },
+    "macro": {
+      "foreground": "#FF79C6"
+    },
+    "preprocessor": {
+      "foreground": "#FF79C6"
+    },
+    "operator": {
+      "foreground": "#FF79C6"
+    },
+    "string": {
+      "foreground": "#F1FA8C"
+    },
+    "string.character": {
+      "foreground": "#F1FA8C"
+    },
+    "string.escape": {
+      "foreground": "#FF79C6"
+    },
+    "string.regex": {
+      "foreground": "#FF5555"
+    },
+    "number": {
+      "foreground": "#BD93F9"
+    },
+    "comment": {
+      "foreground": "#6272A4",
+      "italic": true
+    },
+    "comment.doc": {
+      "foreground": "#6272A4",
+      "italic": true
+    },
+    "tag": {
+      "foreground": "#FF79C6"
+    },
+    "attribute": {
+      "foreground": "#50FA7B"
+    },
+    "attribute.value": {
+      "foreground": "#F1FA8C"
+    },
+    "css.selector": {
+      "foreground": "#50FA7B"
+    },
+    "css.property": {
+      "foreground": "#8BE9FD"
+    },
+    "json.property": {
+      "foreground": "#8BE9FD"
+    },
+    "markup.heading": {
+      "foreground": "#BD93F9"
+    },
+    "markup.link": {
+      "foreground": "#8BE9FD"
+    },
+    "markup.code": {
+      "foreground": "#50FA7B"
+    },
+    "diff.added": {
+      "foreground": "#81B88B"
+    },
+    "diff.deleted": {
+      "foreground": "#C74E39"
+    },
+    "diff.changed": {
+      "foreground": "#E2C08D"
+    },
+    "invalid": {
+      "foreground": "#FF5555"
+    },
+    "label": {
+      "foreground": "#C8C8C8"
+    }
+  },
+  "license": "Colors inspired by the public palette of the original theme; no theme files were copied."
+}

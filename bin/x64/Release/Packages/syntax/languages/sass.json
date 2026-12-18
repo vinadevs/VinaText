@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "sass",
+  "displayName": "Sass",
+  "aliases": [
+    "sass"
+  ],
+  "category": "Web",
+  "description": "Sass",
+  "lexer": {
+    "provider": "none",
+    "name": "null"
+  },
+  "supportLevel": "plain",
+  "extensions": [
+    ".sass"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "//"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null,
+  "supportNote": "No lexer provider available yet: file detection and editor settings only"
+}

@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "toml",
+  "displayName": "TOML",
+  "aliases": [
+    "toml"
+  ],
+  "category": "Data",
+  "description": "TOML",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "toml"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".toml"
+  ],
+  "filenames": [
+    "Cargo.lock",
+    "Pipfile"
+  ],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null,
+  "fallbackLexer": "props"
+}

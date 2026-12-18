@@ -1,0 +1,17 @@
+VinaText uses the following third-party icons (unmodified SVG files; monochrome icons are recolored at run time).
+
+Fluent UI System Icons
+  Copyright (c) Microsoft Corporation. Licensed under the MIT License (fluentui-system-icons-LICENSE.txt).
+  https://github.com/microsoft/fluentui-system-icons
+
+Codicons (Visual Studio Code icons)
+  Copyright (c) Microsoft Corporation. Icons licensed under the Creative Commons Attribution 4.0 International
+  License (CC BY 4.0, vscode-codicons-LICENSE.txt); source code under the MIT License (vscode-codicons-LICENSE-CODE.txt).
+  https://github.com/microsoft/vscode-codicons
+
+Material Icon Theme
+  Copyright (c) Material Extensions contributors (formerly Philipp Kief). Licensed under the MIT License
+  (material-icon-theme-LICENSE.txt). File and folder icons and their file name / extension associations.
+  https://github.com/material-extensions/vscode-material-icon-theme
+
+The icons are used as icons only; no Microsoft product logo or branding is used.

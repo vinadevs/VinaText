@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "hcl",
+  "displayName": "HCL",
+  "aliases": [
+    "hcl"
+  ],
+  "category": "Build",
+  "description": "HCL",
+  "lexer": {
+    "provider": "none",
+    "name": "null"
+  },
+  "supportLevel": "plain",
+  "extensions": [
+    ".hcl"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "#",
+    "blockComment": [
+      "/*",
+      "*/"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null,
+  "supportNote": "No lexer provider available yet: file detection and editor settings only"
+}

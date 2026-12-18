@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "nord",
+  "name": "Nord",
+  "type": "dark",
+  "version": "1.0",
+  "author": "VinaText",
+  "syntaxTheme": "nord",
+  "colors": {
+    "background": "#2E3440",
+    "surface": "#272C36",
+    "surface.raised": "#3B4252",
+    "foreground": "#D8DEE9",
+    "accent": "#88C0D0",
+    "selection.background": "#434C5E",
+    "notification.success": "#A3BE8C",
+    "notification.warning": "#EBCB8B",
+    "notification.error": "#BF616A"
+  }
+}

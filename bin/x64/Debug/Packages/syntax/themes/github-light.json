@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "github-light",
+  "name": "GitHub Light",
+  "type": "light",
+  "editor": {
+    "background": "#FFFFFF",
+    "foreground": "#24292F"
+  },
+  "tokens": {
+    "default": {
+      "foreground": "#24292F"
+    },
+    "keyword": {
+      "foreground": "#CF222E"
+    },
+    "keyword.control": {
+      "foreground": "#CF222E"
+    },
+    "type": {
+      "foreground": "#953800"
+    },
+    "function": {
+      "foreground": "#8250DF"
+    },
+    "variable": {
+      "foreground": "#953800"
+    },
+    "constant": {
+      "foreground": "#0550AE"
+    },
+    "macro": {
+      "foreground": "#CF222E"
+    },
+    "preprocessor": {
+      "foreground": "#CF222E"
+    },
+    "operator": {
+      "foreground": "#CF222E"
+    },
+    "string": {
+      "foreground": "#0A3069"
+    },
+    "string.character": {
+      "foreground": "#0A3069"
+    },
+    "string.escape": {
+      "foreground": "#0A3069"
+    },
+    "string.regex": {
+      "foreground": "#116329"
+    },
+    "number": {
+      "foreground": "#0550AE"
+    },
+    "comment": {
+      "foreground": "#6E7781"
+    },
+    "comment.doc": {
+      "foreground": "#6E7781"
+    },
+    "tag": {
+      "foreground": "#116329"
+    },
+    "attribute": {
+      "foreground": "#0550AE"
+    },
+    "attribute.value": {
+      "foreground": "#0A3069"
+    },
+    "css.selector": {
+      "foreground": "#116329"
+    },
+    "css.property": {
+      "foreground": "#0550AE"
+    },
+    "json.property": {
+      "foreground": "#0550AE"
+    },
+    "markup.heading": {
+      "foreground": "#0550AE"
+    },
+    "markup.link": {
+      "foreground": "#0A3069"
+    },
+    "markup.code": {
+      "foreground": "#0A3069"
+    },
+    "diff.added": {
+      "foreground": "#116329"
+    },
+    "diff.deleted": {
+      "foreground": "#82071E"
+    },
+    "diff.changed": {
+      "foreground": "#E2C08D"
+    },
+    "invalid": {
+      "foreground": "#82071E"
+    },
+    "label": {
+      "foreground": "#C8C8C8"
+    }
+  },
+  "license": "Colors inspired by the public palette of the original theme; no theme files were copied."
+}

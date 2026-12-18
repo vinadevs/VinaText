@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "cpp",
+  "displayName": "C++",
+  "aliases": [
+    "cpp"
+  ],
+  "category": "Systems",
+  "description": "C++ (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "cpp",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "cpp"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".cpp",
+    ".cxx",
+    ".h",
+    ".hh",
+    ".hpp",
+    ".hxx",
+    ".cc",
+    ".c++",
+    ".h++",
+    ".inl",
+    ".ipp"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {
+    "0": "asm auto bool break case catch char class const const_cast continue default delete do double dynamic_cast else enum explicit extern false finally float for friend goto if inline int long mutable namespace new operator private protected public register reinterpret_cast register return short signed sizeof static static_cast struct switch template this throw true try typedef typeid typename union unsigned using virtual void volatile wchar_t while elif endif ifdef ifndef define undef array bitset deque forward_list list map queue set stack unordered_map unordered_set vector atomic condition_variable future mutex thread algorithm chrono static_assert ifstream ofstream wfilebuf wfstream wifstream wofstream close is_open open rdbuf in string out binary ate app trunc basic_istringstream basic_ostringstream basic_stringbuf basic_stringstream istringstream ostringstream stringbuf stringstream wistringstream wostringstream wstringbuf wstringstream __asm __asume __based __box __cdecl __declspec __delegate delegate depreciated dllexport dllimport event __event __except __fastcall __finally __forceinline __int8 __int16 __int32 __int64 __int128 __interface interface __leave naked noinline __noop noreturn nothrow novtable NULL safecast __stdcall __try __except __finally __unaligned uuid __uuidof __virtual_inheritance"
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": "//",
+    "blockComment": [
+      "/*",
+      "*/"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": "samples/cpp.cpp"
+}

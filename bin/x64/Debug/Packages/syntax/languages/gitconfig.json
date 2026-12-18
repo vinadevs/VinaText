@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "gitconfig",
+  "displayName": "Git Configuration",
+  "aliases": [
+    "gitconfig"
+  ],
+  "category": "Config",
+  "description": "Git Configuration",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "props"
+  },
+  "supportLevel": "native",
+  "extensions": [],
+  "filenames": [
+    ".gitconfig",
+    ".gitmodules",
+    "config"
+  ],
+  "filenamePatterns": [
+    "*/.git/config"
+  ],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null
+}

@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "json",
+  "displayName": "JSON",
+  "aliases": [
+    "json",
+    "kix"
+  ],
+  "category": "Data",
+  "description": "JSON (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "kix",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "cpp"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".json",
+    ".vprompt",
+    ".vtemplate"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {
+    "0": "false null true @id @context @type @value @language @container @list @set @reverse @index @base @vocab @graph"
+  },
+  "properties": {},
+  "comments": {},
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 2
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": "samples/json.json"
+}

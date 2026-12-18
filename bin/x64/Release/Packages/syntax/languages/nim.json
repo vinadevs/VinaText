@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "nim",
+  "displayName": "Nim",
+  "aliases": [
+    "nim"
+  ],
+  "category": "Systems",
+  "description": "Nim",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "nim"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".nim",
+    ".nims",
+    ".nimble"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4,
+    "insertSpaces": true
+  },
+  "folding": {
+    "enabled": true,
+    "method": "indentation"
+  },
+  "previewFile": null
+}

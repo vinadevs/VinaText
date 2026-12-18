@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "id": "dockerfile",
+  "displayName": "Dockerfile",
+  "aliases": [
+    "dockerfile"
+  ],
+  "category": "Build",
+  "description": "Dockerfile",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "bash"
+  },
+  "supportLevel": "approximate",
+  "extensions": [
+    ".dockerfile"
+  ],
+  "filenames": [
+    "Dockerfile",
+    "Containerfile"
+  ],
+  "filenamePatterns": [
+    "Dockerfile.*",
+    "*.Dockerfile"
+  ],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null
+}

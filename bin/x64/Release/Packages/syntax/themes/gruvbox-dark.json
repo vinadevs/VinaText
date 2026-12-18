@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "gruvbox-dark",
+  "name": "Gruvbox Dark",
+  "type": "dark",
+  "editor": {
+    "background": "#282828",
+    "foreground": "#EBDBB2"
+  },
+  "tokens": {
+    "default": {
+      "foreground": "#EBDBB2"
+    },
+    "keyword": {
+      "foreground": "#FB4934"
+    },
+    "keyword.control": {
+      "foreground": "#FB4934"
+    },
+    "type": {
+      "foreground": "#FABD2F"
+    },
+    "function": {
+      "foreground": "#B8BB26"
+    },
+    "variable": {
+      "foreground": "#83A598"
+    },
+    "constant": {
+      "foreground": "#D3869B"
+    },
+    "macro": {
+      "foreground": "#8EC07C"
+    },
+    "preprocessor": {
+      "foreground": "#8EC07C"
+    },
+    "operator": {
+      "foreground": "#FE8019"
+    },
+    "string": {
+      "foreground": "#B8BB26"
+    },
+    "string.character": {
+      "foreground": "#B8BB26"
+    },
+    "string.escape": {
+      "foreground": "#FE8019"
+    },
+    "string.regex": {
+      "foreground": "#8EC07C"
+    },
+    "number": {
+      "foreground": "#D3869B"
+    },
+    "comment": {
+      "foreground": "#928374",
+      "italic": true
+    },
+    "comment.doc": {
+      "foreground": "#928374",
+      "italic": true
+    },
+    "tag": {
+      "foreground": "#FB4934"
+    },
+    "attribute": {
+      "foreground": "#FABD2F"
+    },
+    "attribute.value": {
+      "foreground": "#B8BB26"
+    },
+    "css.selector": {
+      "foreground": "#FB4934"
+    },
+    "css.property": {
+      "foreground": "#8EC07C"
+    },
+    "json.property": {
+      "foreground": "#83A598"
+    },
+    "markup.heading": {
+      "foreground": "#FABD2F"
+    },
+    "markup.link": {
+      "foreground": "#83A598"
+    },
+    "markup.code": {
+      "foreground": "#B8BB26"
+    },
+    "diff.added": {
+      "foreground": "#B8BB26"
+    },
+    "diff.deleted": {
+      "foreground": "#FB4934"
+    },
+    "diff.changed": {
+      "foreground": "#FABD2F"
+    },
+    "invalid": {
+      "foreground": "#FB4934"
+    },
+    "label": {
+      "foreground": "#D5C4A1"
+    }
+  },
+  "license": "Colors inspired by the public palette of the original theme; no theme files were copied."
+}

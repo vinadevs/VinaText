@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "apacheconf",
+  "displayName": "Apache Configuration",
+  "aliases": [
+    "apacheconf"
+  ],
+  "category": "Config",
+  "description": "Apache Configuration",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "conf"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".htaccess",
+    ".conf"
+  ],
+  "filenames": [
+    ".htaccess",
+    "httpd.conf",
+    "apache2.conf"
+  ],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null
+}

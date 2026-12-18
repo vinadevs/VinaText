@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "msbuild",
+  "displayName": "MSBuild Project",
+  "aliases": [
+    "msbuild",
+    "vcxproj"
+  ],
+  "category": "Build",
+  "description": "MSBuild Project (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "vcxproj",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "cpp"
+  },
+  "supportLevel": "approximate",
+  "extensions": [
+    ".vcxproj",
+    ".filters",
+    ".user",
+    ".vcproj",
+    ".csproj",
+    ".csxproj",
+    ".vbproj",
+    ".dbproj",
+    ".sln"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "blockComment": [
+      "<!--",
+      "-->"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "<",
+      ">"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null,
+  "supportNote": "Uses the C++ lexer, use XML for full support"
+}

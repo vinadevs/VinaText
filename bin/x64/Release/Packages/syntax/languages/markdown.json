@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "id": "markdown",
+  "displayName": "Markdown",
+  "aliases": [
+    "markdown"
+  ],
+  "category": "Markup",
+  "description": "Markdown (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "markdown",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "markdown"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".md",
+    ".markdown",
+    ".mdown",
+    ".mkd",
+    ".mkdn",
+    ".mdwn",
+    ".rmd"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {
+    "0": ""
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": "[//]: #",
+    "blockComment": [
+      "<!---",
+      "-->"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 2
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": "samples/markdown.md"
+}

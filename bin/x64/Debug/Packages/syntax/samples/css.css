@@ -1,0 +1,8 @@
+/* CSS sample */
+@media (max-width: 600px) {
+  .card > h1:hover, #main {
+    color: #FF8800 !important;
+    margin: 0 auto;
+    font-size: 1.5em;
+  }
+}

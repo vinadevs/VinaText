@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "monokai",
+  "name": "Monokai",
+  "type": "dark",
+  "editor": {
+    "background": "#272822",
+    "foreground": "#F8F8F2"
+  },
+  "tokens": {
+    "default": {
+      "foreground": "#F8F8F2"
+    },
+    "keyword": {
+      "foreground": "#F92672"
+    },
+    "keyword.control": {
+      "foreground": "#F92672"
+    },
+    "type": {
+      "foreground": "#66D9EF"
+    },
+    "function": {
+      "foreground": "#A6E22E"
+    },
+    "variable": {
+      "foreground": "#F8F8F2"
+    },
+    "constant": {
+      "foreground": "#AE81FF"
+    },
+    "macro": {
+      "foreground": "#F92672"
+    },
+    "preprocessor": {
+      "foreground": "#F92672"
+    },
+    "operator": {
+      "foreground": "#F92672"
+    },
+    "string": {
+      "foreground": "#E6DB74"
+    },
+    "string.character": {
+      "foreground": "#E6DB74"
+    },
+    "string.escape": {
+      "foreground": "#AE81FF"
+    },
+    "string.regex": {
+      "foreground": "#E6DB74"
+    },
+    "number": {
+      "foreground": "#AE81FF"
+    },
+    "comment": {
+      "foreground": "#88846F",
+      "italic": true
+    },
+    "comment.doc": {
+      "foreground": "#88846F",
+      "italic": true
+    },
+    "tag": {
+      "foreground": "#F92672"
+    },
+    "attribute": {
+      "foreground": "#A6E22E"
+    },
+    "attribute.value": {
+      "foreground": "#E6DB74"
+    },
+    "css.selector": {
+      "foreground": "#A6E22E"
+    },
+    "css.property": {
+      "foreground": "#66D9EF"
+    },
+    "json.property": {
+      "foreground": "#66D9EF"
+    },
+    "markup.heading": {
+      "foreground": "#A6E22E"
+    },
+    "markup.link": {
+      "foreground": "#66D9EF"
+    },
+    "markup.code": {
+      "foreground": "#E6DB74"
+    },
+    "diff.added": {
+      "foreground": "#81B88B"
+    },
+    "diff.deleted": {
+      "foreground": "#C74E39"
+    },
+    "diff.changed": {
+      "foreground": "#E2C08D"
+    },
+    "invalid": {
+      "foreground": "#F44747"
+    },
+    "label": {
+      "foreground": "#C8C8C8"
+    }
+  },
+  "license": "Colors inspired by the public palette of the original theme; no theme files were copied."
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "solarized-light",
+  "name": "Solarized Light",
+  "type": "light",
+  "version": "1.0",
+  "author": "VinaText",
+  "syntaxTheme": "solarized-light",
+  "colors": {
+    "background": "#FDF6E3",
+    "surface": "#EEE8D5",
+    "surface.raised": "#FDF6E3",
+    "foreground": "#4A5E65",
+    "foreground.secondary": "#657B83",
+    "accent": "#268BD2",
+    "selection.background": "#E4DCC4",
+    "selection.foreground": "#073642",
+    "menu.hoverForeground": "#002B36",
+    "menu.disabledForeground": "#93A1A1",
+    "notification.warning": "#B58900",
+    "notification.error": "#DC322F",
+    "notification.success": "#859900"
+  }
+}

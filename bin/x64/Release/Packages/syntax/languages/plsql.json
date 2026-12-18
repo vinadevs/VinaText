@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "plsql",
+  "displayName": "PL/SQL",
+  "aliases": [
+    "plsql"
+  ],
+  "category": "Database",
+  "description": "PL/SQL",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "sql"
+  },
+  "supportLevel": "shared",
+  "extensions": [
+    ".pls",
+    ".plsql",
+    ".pck",
+    ".pkb",
+    ".pks"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "--",
+    "blockComment": [
+      "/*",
+      "*/"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null,
+  "supportNote": "Uses the \"sql\" lexer with the keywords of PL/SQL"
+}

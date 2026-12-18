@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "zsh",
+  "displayName": "Zsh",
+  "aliases": [
+    "zsh"
+  ],
+  "category": "Scripting",
+  "description": "Zsh",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "bash"
+  },
+  "supportLevel": "shared",
+  "extensions": [
+    ".zsh"
+  ],
+  "filenames": [
+    ".zshrc",
+    ".zprofile",
+    ".zshenv"
+  ],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null,
+  "supportNote": "Uses the \"bash\" lexer with the keywords of Zsh"
+}

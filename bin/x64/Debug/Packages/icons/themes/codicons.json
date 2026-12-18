@@ -1,0 +1,886 @@
+{
+ "schemaVersion": 1,
+ "id": "codicons",
+ "displayName": "Codicons",
+ "description": "Visual Studio Code Codicons (CC BY 4.0); Fluent regular where no Codicon fits",
+ "fallbackTheme": "fluent-regular",
+ "commands": {
+  "ID_APP_ABOUT": "help.about",
+  "ID_APP_EXIT": "file.exit",
+  "ID_CLEAN_UP_ALL_WINDOW": "view.clearPanels",
+  "ID_CURRENT_WINDOWS": "window.list",
+  "ID_DECREASE_TAB_INDENTATION": "edit.outdent",
+  "ID_DOCUMENT_COLLAPSE_BRACKETS": "view.foldAll",
+  "ID_DOCUMENT_EXPAND_BRACKETS": "view.unfoldAll",
+  "ID_DOCUMENT_FILE_SUMMARY": "file.info",
+  "ID_DOCUMENT_SET_READ_ONLY": "file.readOnly",
+  "ID_DOCUMENT_SHOW_FUNCTION_LIST": "nav.foldingMap",
+  "ID_DOCUMENT_TO_LOWER_CASE": "edit.lowerCase",
+  "ID_DOCUMENT_TO_UPPER_CASE": "edit.upperCase",
+  "ID_DOCUMENT_TRANSLATE": "edit.translate",
+  "ID_EDITOR_COMMENT": "edit.comment",
+  "ID_EDITOR_FULL_SCREEN_MODE": "view.fullScreen",
+  "ID_VIEW_MINIMAP": "view.minimap",
+  "ID_EDITOR_TOGGLE_COMMENT": "edit.toggleComment",
+  "ID_EDITOR_UNCOMMENT": "edit.uncomment",
+  "ID_EDIT_COPY": "edit.copy",
+  "ID_EDIT_CUT": "edit.cut",
+  "ID_EDIT_DELETE_LINE": "edit.deleteLine",
+  "ID_EDIT_DUPLICATE_SELECTION": "edit.duplicate",
+  "ID_EDIT_FIND": "search.inFiles",
+  "ID_EDIT_MOVE_SELECTED_LINE_DOWN": "selection.moveLineDown",
+  "ID_EDIT_MOVE_SELECTED_LINE_UP": "selection.moveLineUp",
+  "ID_EDIT_PASTE": "edit.paste",
+  "ID_EDIT_REDO": "edit.redo",
+  "ID_EDIT_REPLACE": "search.replaceInFiles",
+  "ID_EDIT_SELECT_ALL": "edit.selectAll",
+  "ID_EDIT_SHOW_ALL_CHARACTOR": "view.whitespace",
+  "ID_EDIT_SORT_LINE_AZ": "edit.sortAscending",
+  "ID_EDIT_SORT_LINE_ZA": "edit.sortDescending",
+  "ID_EDIT_SYNC_SCROLL_VIEW": "view.syncScroll",
+  "ID_EDIT_TRIM_SPACE_LINE": "edit.trimSpace",
+  "ID_EDIT_UNDO": "edit.undo",
+  "ID_EXPLORER_PRINT_FILE_NOW": "file.print",
+  "ID_EXPLORER_PRINT_SETUP_DLG": "file.print",
+  "ID_EXPLORER_TB_BACK_TO_ROOT": "explorer.root",
+  "ID_EXPLORER_TB_BOOKMARK_PATH": "explorer.bookmarkPath",
+  "ID_EXPLORER_TB_DELETE": "explorer.delete",
+  "ID_EXPLORER_TB_GET_PATH_STRING": "explorer.copyPath",
+  "ID_EXPLORER_TB_GOTO_PATH": "explorer.gotoPath",
+  "ID_EXPLORER_TB_GO_BACK": "explorer.back",
+  "ID_EXPLORER_TB_GO_FORWARD": "explorer.forward",
+  "ID_EXPLORER_TB_REFRESH": "explorer.refresh",
+  "ID_EXPLORER_TB_RENAME": "explorer.rename",
+  "ID_EXPLORER_TB_SEARCH_FILE": "explorer.searchFile",
+  "ID_EXPLORER_TB_SHOW_PROPERTIES": "explorer.properties",
+  "ID_EXTENSION_CONFIGURATION": "extensions.manage",
+  "ID_FILE_NEW": "file.new",
+  "ID_FILE_OPEN": "file.open",
+  "ID_FILE_OPEN_AS_ENCODING": "file.encoding",
+  "ID_FILE_OPEN_CLOSED_RECENT": "file.recent",
+  "ID_FILE_OPEN_FOLDER_TO_WORKSPACE": "folder.addWorkspace",
+  "ID_FILE_SAVE": "file.save",
+  "ID_FILE_SAVE_ALL": "file.saveAll",
+  "ID_FILE_SAVE_AS": "file.saveAs",
+  "ID_FILE_SAVE_AS_ENCODING": "file.encoding",
+  "ID_FILE_SEND_MAIL": "file.mail",
+  "ID_HIDE_ALL_DOCKWINDOW": "view.hidePanels",
+  "ID_HOST_FILE_EXPLORER": "folder.explorerTab",
+  "ID_IMAGE_ADJUST": "image.colors",
+  "ID_IMAGE_CROP": "image.crop",
+  "ID_IMAGE_DELETE": "explorer.delete",
+  "ID_IMAGE_EDIT": "image.adjust",
+  "ID_IMAGE_EDIT_COPY": "edit.copy",
+  "ID_IMAGE_FILMSTRIP": "image.filmstrip",
+  "ID_IMAGE_FLIP": "image.flip",
+  "ID_IMAGE_FULLSCREEN": "view.fullScreen",
+  "ID_IMAGE_GIF_PAUSE": "media.pause",
+  "ID_IMAGE_INFO": "status.info",
+  "ID_IMAGE_LEFT_ROTATE": "image.rotateLeft",
+  "ID_IMAGE_MARKUP": "image.markup",
+  "ID_IMAGE_MIRROR": "image.mirror",
+  "ID_IMAGE_MORE": "image.more",
+  "ID_IMAGE_NEXT": "explorer.forward",
+  "ID_IMAGE_PREVIOUS": "explorer.back",
+  "ID_IMAGE_RELOAD": "image.reload",
+  "ID_IMAGE_RESIZE": "image.resize",
+  "ID_IMAGE_RETURN_ORIGINAL": "image.original",
+  "ID_IMAGE_RIGHT_ROTATE": "image.rotateRight",
+  "ID_IMAGE_SLIDESHOW": "image.slideshow",
+  "ID_IMAGE_ZOOM_ACTUAL": "view.zoomReset",
+  "ID_IMAGE_ZOOM_FIT": "view.zoomFit",
+  "ID_IMAGE_ZOOM_IN": "view.zoomIn",
+  "ID_IMAGE_ZOOM_OUT": "view.zoomOut",
+  "ID_INCREASE_TAB_INDENTATION": "edit.indent",
+  "ID_LANGUAGE_MODE_SELECT": "app.languageMode",
+  "ID_MDI_SWITCH_TO_NEXT_TAB": "window.nextTab",
+  "ID_MDI_SWITCH_TO_PREVIOUS_TAB": "window.previousTab",
+  "ID_MDI_TAB_CLOSE": "file.close",
+  "ID_MDI_TAB_CLOSE_ALL_DOC": "file.closeAll",
+  "ID_MDI_TAB_LOCATE_IN_FILE_EXPLORER": "folder.locate",
+  "ID_MDI_TAB_MOVE_NEW_WINDOW": "window.newInstance",
+  "ID_MDI_TAB_MOVE_PREVIOUS_TAB": "window.previousTab",
+  "ID_MDI_TAB_NEW_HORIZONTAL_TAB": "window.splitHorizontal",
+  "ID_MDI_TAB_NEW_VERTICAL_TAB": "window.splitVertical",
+  "ID_MDI_TAB_OPEN_CMD": "terminal.new",
+  "ID_MDI_TAB_OPEN_CONTAINER_FOLDER": "folder.openContainer",
+  "ID_MDI_TAB_OPEN_POWERSHELL": "terminal.new",
+  "ID_MDI_TAB_OPEN_WSL": "terminal.new",
+  "ID_MDI_TAB_RELOAD": "file.reload",
+  "ID_MEDIA_NEXT_FRAME": "media.next",
+  "ID_MEDIA_PAUSE": "media.pause",
+  "ID_MEDIA_PLAY": "run.file",
+  "ID_MEDIA_PREVIOUS_FRAME": "media.previous",
+  "ID_MEDIA_STOP": "media.stop",
+  "ID_OPEN_NEW_CMD_TAB": "terminal.new",
+  "ID_OPEN_NEW_POWERSHELL_TAB": "terminal.new",
+  "ID_OPEN_NEW_WSL_TAB": "terminal.new",
+  "ID_OPTIONS_ADD_BOOKMARK": "bookmark.add",
+  "ID_OPTIONS_DELETE_ALL_BOOKMARK": "bookmark.remove",
+  "ID_OPTIONS_DELETE_BOOKMARK": "bookmark.remove",
+  "ID_OPTIONS_FIND_NEXT_BOOKMARK": "bookmark.next",
+  "ID_OPTIONS_FIND_PREV_BOOKMARK": "bookmark.previous",
+  "ID_OPTIONS_GOTOLINE": "nav.gotoLine",
+  "ID_OPTIONS_VIEW_LINENUMBERS": "view.lineNumbers",
+  "ID_OPTIONS_WRAPLINE": "view.wordWrap",
+  "ID_PANE_BOOKMARK_WINDOW": "view.bookmarks",
+  "ID_PANE_FILE_EXPLORER": "view.explorer",
+  "ID_PANE_FILE_RESULT_WINDOW": "view.pathResults",
+  "ID_PANE_OUTPUT_WINDOW": "view.output",
+  "ID_PANE_SEARCH_AND_REPLACE_WINDOW": "search.panel",
+  "ID_PANE_TEXT_RESULT_WINDOW": "view.searchResults",
+  "ID_PATH_COMPARATOR_TOOL": "folder.compare",
+  "ID_PATH_VINATEXT_BOOKMARK_TABLE": "bookmark.pathTable",
+  "ID_PDF_FIND_TEXT": "search.find",
+  "ID_PDF_GOTO_PAGE": "nav.gotoLine",
+  "ID_PDF_MAXIMUM_DOCUMENT": "nav.last",
+  "ID_PDF_MINIMUM_DOCUMENT": "nav.first",
+  "ID_PDF_PAGING_DECREMENT": "bookmark.previous",
+  "ID_PDF_PAGING_INCREMENT": "bookmark.next",
+  "ID_PDF_ZOOM_DECREMENT": "view.zoomOut",
+  "ID_PDF_ZOOM_FIT_WIDTH": "view.zoomFit",
+  "ID_PDF_ZOOM_INCREMENT": "view.zoomIn",
+  "ID_PDF_ZOOM_ONE_TO_ONE": "view.zoomReset",
+  "ID_QUICK_REPLACE": "search.replace",
+  "ID_QUICK_SEARCH": "search.find",
+  "ID_READ_FILE_CRYPTOGRAPHY": "file.unlock",
+  "ID_RUN_ACTIVE_FILE": "run.file",
+  "ID_RUN_ACTIVE_FILE_AS_ADMIN": "run.fileAdmin",
+  "ID_RUN_SELECTED_TEXT": "run.selection",
+  "ID_SAVE_FILE_CRYPTOGRAPHY": "file.lock",
+  "ID_SELECTION_EXPAND": "selection.expand",
+  "ID_SELECTION_SELECT_ALL_OCCURRENCES": "selection.allOccurrences",
+  "ID_SELECTION_SHRINK": "selection.shrink",
+  "ID_SELECTION_WITH_COLUMN_MODE": "selection.column",
+  "ID_SHOW_ALL_DOCKWINDOW": "view.showPanels",
+  "ID_SHOW_COMPLETIONS": "edit.autoComplete",
+  "ID_SYNTAX_CONFIGURATION": "app.syntax",
+  "ID_TB_NEW_TAB_HORIZONTAL_GROUP": "window.splitHorizontal",
+  "ID_TB_NEW_TAB_VERTICAL_GROUP": "window.splitVertical",
+  "ID_TB_OPEN_NEW_TERMINAL_WINDOWS": "terminal.new",
+  "ID_TOGGLE_AUTO_COMPLETE": "edit.autoComplete",
+  "ID_TOOLS_PREVIEW_MODE": "view.previewMode",
+  "ID_TOOL_CREATE_GUID": "tools.guid",
+  "ID_TOOL_CREATE_TIMEDATE": "tools.timeDate",
+  "ID_TOOL_GET_SYSTEM_INFO": "tools.systemInfo",
+  "ID_VIEW_APP_SETTINGS": "app.settings",
+  "ID_VIEW_ZOOM_IN": "view.zoomIn",
+  "ID_VIEW_ZOOM_OUT": "view.zoomOut",
+  "ID_VIEW_ZOOM_RESET": "view.zoomReset",
+  "ID_VINATEXT_RELEASE_NOTE": "help.releaseNotes",
+  "ID_VINATEXT_REPORT_ISSUE": "help.reportIssue",
+  "ID_WINDOW_NEW": "window.splitView",
+  "ID_PROMPT_NEW": "prompt.new",
+  "ID_PROMPT_LIBRARY": "prompt.library",
+  "ID_PROMPT_OPEN": "prompt.open",
+  "ID_PROMPT_INSERT_VARIABLE": "prompt.variable"
+ },
+ "icons": {
+  "file.new": {
+   "source": "codicons/new-file.svg",
+   "colorRole": "default"
+  },
+  "file.open": {
+   "source": "codicons/folder-opened.svg",
+   "colorRole": "default"
+  },
+  "file.save": {
+   "source": "codicons/save.svg",
+   "colorRole": "default"
+  },
+  "file.saveAs": {
+   "source": "codicons/save-as.svg",
+   "colorRole": "default"
+  },
+  "file.saveAll": {
+   "source": "codicons/save-all.svg",
+   "colorRole": "default"
+  },
+  "file.print": {
+   "source": "fluent/print_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "file.close": {
+   "source": "codicons/close.svg",
+   "colorRole": "default"
+  },
+  "file.closeAll": {
+   "source": "codicons/close-all.svg",
+   "colorRole": "default"
+  },
+  "file.reload": {
+   "source": "codicons/refresh.svg",
+   "colorRole": "default"
+  },
+  "file.recent": {
+   "source": "codicons/history.svg",
+   "colorRole": "default"
+  },
+  "file.exit": {
+   "source": "codicons/sign-out.svg",
+   "colorRole": "default"
+  },
+  "file.lock": {
+   "source": "codicons/lock.svg",
+   "colorRole": "default"
+  },
+  "file.unlock": {
+   "source": "codicons/unlock.svg",
+   "colorRole": "default"
+  },
+  "file.mail": {
+   "source": "codicons/mail.svg",
+   "colorRole": "default"
+  },
+  "file.readOnly": {
+   "source": "codicons/lock-small.svg",
+   "colorRole": "default"
+  },
+  "file.info": {
+   "source": "codicons/file.svg",
+   "colorRole": "default"
+  },
+  "file.encoding": {
+   "source": "fluent/text_font_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.undo": {
+   "source": "codicons/discard.svg",
+   "colorRole": "default"
+  },
+  "edit.redo": {
+   "source": "codicons/redo.svg",
+   "colorRole": "default"
+  },
+  "edit.cut": {
+   "source": "fluent/cut_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.copy": {
+   "source": "codicons/copy.svg",
+   "colorRole": "default"
+  },
+  "edit.paste": {
+   "source": "fluent/clipboard_paste_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.selectAll": {
+   "source": "fluent/select_all_on_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.comment": {
+   "source": "codicons/comment.svg",
+   "colorRole": "default"
+  },
+  "edit.uncomment": {
+   "source": "fluent/comment_dismiss_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.toggleComment": {
+   "source": "codicons/comment-unresolved.svg",
+   "colorRole": "default"
+  },
+  "edit.indent": {
+   "source": "fluent/text_indent_increase_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.outdent": {
+   "source": "fluent/text_indent_decrease_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.upperCase": {
+   "source": "fluent/text_case_uppercase_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.lowerCase": {
+   "source": "fluent/text_case_lowercase_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.sortAscending": {
+   "source": "fluent/text_sort_ascending_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.sortDescending": {
+   "source": "fluent/text_sort_descending_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.duplicate": {
+   "source": "fluent/copy_add_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.deleteLine": {
+   "source": "fluent/delete_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.translate": {
+   "source": "fluent/translate_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "edit.autoComplete": {
+   "source": "codicons/symbol-keyword.svg",
+   "colorRole": "default"
+  },
+  "edit.trimSpace": {
+   "source": "fluent/text_whole_word_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "selection.expand": {
+   "source": "codicons/expand-all.svg",
+   "colorRole": "default"
+  },
+  "selection.shrink": {
+   "source": "codicons/collapse-all.svg",
+   "colorRole": "default"
+  },
+  "selection.moveLineUp": {
+   "source": "codicons/arrow-up.svg",
+   "colorRole": "default"
+  },
+  "selection.moveLineDown": {
+   "source": "codicons/arrow-down.svg",
+   "colorRole": "default"
+  },
+  "selection.allOccurrences": {
+   "source": "fluent/select_object_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "selection.column": {
+   "source": "fluent/table_simple_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "search.find": {
+   "source": "codicons/search.svg",
+   "colorRole": "default"
+  },
+  "search.replace": {
+   "source": "codicons/replace.svg",
+   "colorRole": "default"
+  },
+  "search.inFiles": {
+   "source": "codicons/search-fuzzy.svg",
+   "colorRole": "default"
+  },
+  "search.replaceInFiles": {
+   "source": "codicons/replace-all.svg",
+   "colorRole": "default"
+  },
+  "search.panel": {
+   "source": "fluent/search_square_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "nav.gotoLine": {
+   "source": "codicons/go-to-file.svg",
+   "colorRole": "default"
+  },
+  "nav.foldingMap": {
+   "source": "codicons/list-tree.svg",
+   "colorRole": "default"
+  },
+  "bookmark.add": {
+   "source": "codicons/bookmark.svg",
+   "colorRole": "default"
+  },
+  "bookmark.remove": {
+   "source": "fluent/bookmark_off_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "bookmark.next": {
+   "source": "codicons/arrow-down.svg",
+   "colorRole": "default"
+  },
+  "bookmark.previous": {
+   "source": "codicons/arrow-up.svg",
+   "colorRole": "default"
+  },
+  "bookmark.pathTable": {
+   "source": "fluent/bookmark_multiple_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "nav.first": {
+   "source": "fluent/arrow_previous_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "nav.last": {
+   "source": "fluent/arrow_next_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "view.zoomIn": {
+   "source": "codicons/zoom-in.svg",
+   "colorRole": "default"
+  },
+  "view.zoomOut": {
+   "source": "codicons/zoom-out.svg",
+   "colorRole": "default"
+  },
+  "view.zoomReset": {
+   "source": "codicons/screen-normal.svg",
+   "colorRole": "default"
+  },
+  "view.zoomFit": {
+   "source": "fluent/auto_fit_width_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "view.fullScreen": {
+   "source": "codicons/screen-full.svg",
+   "colorRole": "default"
+  },
+  "view.wordWrap": {
+   "source": "codicons/word-wrap.svg",
+   "colorRole": "default"
+  },
+  "view.whitespace": {
+   "source": "codicons/whitespace.svg",
+   "colorRole": "default"
+  },
+  "view.minimap": {
+   "source": "codicons/layout-sidebar-right.svg",
+   "colorRole": "default"
+  },
+  "view.explorer": {
+   "source": "codicons/files.svg",
+   "colorRole": "default"
+  },
+  "view.output": {
+   "source": "codicons/output.svg",
+   "colorRole": "default"
+  },
+  "view.searchResults": {
+   "source": "codicons/list-flat.svg",
+   "colorRole": "default"
+  },
+  "view.pathResults": {
+   "source": "fluent/folder_search_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "view.bookmarks": {
+   "source": "fluent/bookmark_multiple_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "view.hidePanels": {
+   "source": "codicons/layout-panel-off.svg",
+   "colorRole": "default"
+  },
+  "view.showPanels": {
+   "source": "codicons/layout-panel.svg",
+   "colorRole": "default"
+  },
+  "view.clearPanels": {
+   "source": "codicons/clear-all.svg",
+   "colorRole": "default"
+  },
+  "view.syncScroll": {
+   "source": "fluent/arrow_sync_circle_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "view.previewMode": {
+   "source": "codicons/eye.svg",
+   "colorRole": "default"
+  },
+  "view.lineNumbers": {
+   "source": "fluent/number_symbol_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "view.foldAll": {
+   "source": "codicons/fold.svg",
+   "colorRole": "default"
+  },
+  "view.unfoldAll": {
+   "source": "codicons/unfold.svg",
+   "colorRole": "default"
+  },
+  "window.splitVertical": {
+   "source": "codicons/split-horizontal.svg",
+   "colorRole": "default"
+  },
+  "window.splitHorizontal": {
+   "source": "codicons/split-vertical.svg",
+   "colorRole": "default"
+  },
+  "window.list": {
+   "source": "codicons/multiple-windows.svg",
+   "colorRole": "default"
+  },
+  "window.previousTab": {
+   "source": "codicons/arrow-left.svg",
+   "colorRole": "default"
+  },
+  "window.nextTab": {
+   "source": "codicons/arrow-right.svg",
+   "colorRole": "default"
+  },
+  "window.newInstance": {
+   "source": "codicons/empty-window.svg",
+   "colorRole": "default"
+  },
+  "window.splitView": {
+   "source": "fluent/layout_column_two_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "folder.openContainer": {
+   "source": "fluent/folder_arrow_up_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "folder.locate": {
+   "source": "codicons/target.svg",
+   "colorRole": "default"
+  },
+  "folder.addWorkspace": {
+   "source": "codicons/new-folder.svg",
+   "colorRole": "default"
+  },
+  "folder.explorerTab": {
+   "source": "fluent/folder_list_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "folder.compare": {
+   "source": "codicons/diff.svg",
+   "colorRole": "default"
+  },
+  "explorer.back": {
+   "source": "codicons/arrow-left.svg",
+   "colorRole": "default"
+  },
+  "explorer.forward": {
+   "source": "codicons/arrow-right.svg",
+   "colorRole": "default"
+  },
+  "explorer.root": {
+   "source": "codicons/home.svg",
+   "colorRole": "default"
+  },
+  "explorer.refresh": {
+   "source": "codicons/refresh.svg",
+   "colorRole": "default"
+  },
+  "explorer.searchFile": {
+   "source": "codicons/search.svg",
+   "colorRole": "default"
+  },
+  "explorer.gotoPath": {
+   "source": "codicons/go-to-file.svg",
+   "colorRole": "default"
+  },
+  "explorer.bookmarkPath": {
+   "source": "codicons/star-empty.svg",
+   "colorRole": "default"
+  },
+  "explorer.properties": {
+   "source": "codicons/info.svg",
+   "colorRole": "default"
+  },
+  "explorer.rename": {
+   "source": "codicons/edit.svg",
+   "colorRole": "default"
+  },
+  "explorer.copyPath": {
+   "source": "codicons/link.svg",
+   "colorRole": "default"
+  },
+  "explorer.delete": {
+   "source": "codicons/trash.svg",
+   "colorRole": "error"
+  },
+  "terminal.new": {
+   "source": "codicons/terminal.svg",
+   "colorRole": "default"
+  },
+  "run.file": {
+   "source": "codicons/play.svg",
+   "colorRole": "success"
+  },
+  "run.fileAdmin": {
+   "source": "fluent/shield_task_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "run.selection": {
+   "source": "codicons/run-all.svg",
+   "colorRole": "default"
+  },
+  "media.pause": {
+   "source": "codicons/debug-pause.svg",
+   "colorRole": "default"
+  },
+  "media.stop": {
+   "source": "codicons/debug-stop.svg",
+   "colorRole": "error"
+  },
+  "media.next": {
+   "source": "fluent/fast_forward_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "media.previous": {
+   "source": "fluent/rewind_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.rotateLeft": {
+   "source": "fluent/arrow_rotate_counterclockwise_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.rotateRight": {
+   "source": "fluent/arrow_rotate_clockwise_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.flip": {
+   "source": "fluent/flip_vertical_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.mirror": {
+   "source": "fluent/flip_horizontal_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.adjust": {
+   "source": "fluent/image_edit_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.original": {
+   "source": "fluent/image_arrow_counterclockwise_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.crop": {
+   "source": "fluent/crop_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.resize": {
+   "source": "fluent/resize_image_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.slideshow": {
+   "source": "fluent/slide_play_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.filmstrip": {
+   "source": "fluent/filmstrip_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.markup": {
+   "source": "fluent/pen_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.colors": {
+   "source": "fluent/color_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.more": {
+   "source": "fluent/more_horizontal_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "image.reload": {
+   "source": "fluent/arrow_sync_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "tools.systemInfo": {
+   "source": "fluent/desktop_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "tools.guid": {
+   "source": "codicons/key.svg",
+   "colorRole": "default"
+  },
+  "tools.timeDate": {
+   "source": "fluent/calendar_clock_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "extensions.manage": {
+   "source": "codicons/extensions.svg",
+   "colorRole": "default"
+  },
+  "app.languageMode": {
+   "source": "codicons/code.svg",
+   "colorRole": "default"
+  },
+  "app.settings": {
+   "source": "codicons/settings-gear.svg",
+   "colorRole": "default"
+  },
+  "app.syntax": {
+   "source": "codicons/symbol-color.svg",
+   "colorRole": "default"
+  },
+  "help.documentation": {
+   "source": "codicons/book.svg",
+   "colorRole": "default"
+  },
+  "help.keyboard": {
+   "source": "fluent/keyboard_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "help.reportIssue": {
+   "source": "codicons/bug.svg",
+   "colorRole": "default"
+  },
+  "help.releaseNotes": {
+   "source": "fluent/news_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "help.about": {
+   "source": "codicons/info.svg",
+   "colorRole": "default"
+  },
+  "pane.explorer": {
+   "source": "codicons/files.svg",
+   "colorRole": "default"
+  },
+  "pane.output": {
+   "source": "codicons/output.svg",
+   "colorRole": "default"
+  },
+  "pane.search": {
+   "source": "codicons/search.svg",
+   "colorRole": "default"
+  },
+  "pane.searchResults": {
+   "source": "codicons/list-flat.svg",
+   "colorRole": "default"
+  },
+  "pane.bookmarks": {
+   "source": "fluent/bookmark_multiple_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "pane.pathResults": {
+   "source": "fluent/folder_search_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "dialog.goto": {
+   "source": "codicons/go-to-file.svg",
+   "colorRole": "default"
+  },
+  "dialog.outline": {
+   "source": "codicons/list-tree.svg",
+   "colorRole": "default"
+  },
+  "settings.editor": {
+   "source": "fluent/document_edit_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "settings.general": {
+   "source": "codicons/settings-gear.svg",
+   "colorRole": "default"
+  },
+  "settings.programming": {
+   "source": "codicons/code.svg",
+   "colorRole": "default"
+  },
+  "settings.explorer": {
+   "source": "codicons/files.svg",
+   "colorRole": "default"
+  },
+  "settings.icons": {
+   "source": "fluent/icons_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "tab.readOnly": {
+   "source": "codicons/lock.svg",
+   "colorRole": "default"
+  },
+  "tab.terminal": {
+   "source": "codicons/terminal.svg",
+   "colorRole": "default"
+  },
+  "tab.web": {
+   "source": "codicons/globe.svg",
+   "colorRole": "default"
+  },
+  "tab.explorer": {
+   "source": "fluent/folder_list_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "marker.bookmark": {
+   "source": "codicons/bookmark.svg",
+   "colorRole": "accent"
+  },
+  "status.info": {
+   "source": "codicons/info.svg",
+   "colorRole": "accent"
+  },
+  "status.warning": {
+   "source": "codicons/warning.svg",
+   "colorRole": "warning"
+  },
+  "status.error": {
+   "source": "codicons/error.svg",
+   "colorRole": "error"
+  },
+  "status.success": {
+   "source": "codicons/pass.svg",
+   "colorRole": "success"
+  },
+  "fallback.missing": {
+   "source": "codicons/question.svg",
+   "colorRole": "secondary"
+  },
+  "prompt.new": {
+   "source": "codicons/edit.svg",
+   "colorRole": "default"
+  },
+  "prompt.library": {
+   "source": "codicons/library.svg",
+   "colorRole": "default"
+  },
+  "prompt.open": {
+   "source": "fluent/folder_document_20_regular.svg",
+   "colorRole": "default",
+   "note": "Fluent fallback"
+  },
+  "prompt.variable": {
+   "source": "codicons/symbol-variable.svg",
+   "colorRole": "default"
+  }
+ }
+}

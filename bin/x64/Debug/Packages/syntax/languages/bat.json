@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "id": "bat",
+  "displayName": "Windows Batch",
+  "aliases": [
+    "bat",
+    "batch"
+  ],
+  "category": "Scripting",
+  "description": "Windows Batch (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "batch",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "batch"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".bat",
+    ".cmd",
+    ".nt"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {
+    "0": "assoc aux break call cd chcp chdir choice cls cmdextversion color com com1 com2 com3 com4 con copy country ctty date defined del dir do dpath echo else endlocal erase errorlevel exist exit for ftype goto if in loadfix loadhigh lpt lpt1 lpt2 lpt3 lpt4 md mkdir move not nul path pause popd prn prompt pushd rd rem ren rename rmdir set setlocal shift start time title type ver verify vol"
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": "REM"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": "samples/bat.bat"
+}

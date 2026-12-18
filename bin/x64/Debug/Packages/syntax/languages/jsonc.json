@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "id": "jsonc",
+  "displayName": "JSON with Comments",
+  "aliases": [
+    "jsonc"
+  ],
+  "category": "Data",
+  "description": "JSON with Comments",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "json"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".jsonc"
+  ],
+  "filenames": [
+    "tsconfig.json",
+    "jsconfig.json",
+    ".eslintrc.json",
+    "settings.json",
+    "launch.json",
+    "tasks.json"
+  ],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 60,
+  "keywords": {},
+  "properties": {
+    "lexer.json.allow.comments": "1"
+  },
+  "comments": {
+    "lineComment": "//",
+    "blockComment": [
+      "/*",
+      "*/"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 2
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": "samples/jsonc.jsonc"
+}
