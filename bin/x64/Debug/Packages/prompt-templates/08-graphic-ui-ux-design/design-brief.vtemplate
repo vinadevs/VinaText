@@ -1,0 +1,113 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "graphic-ui-ux-design/design-brief",
+ "version": "1.0",
+ "name": "Design Brief",
+ "category": "Graphic & UI/UX Design",
+ "description": "Turns a wish into a brief that designers can work from.",
+ "author": "vinadevs",
+ "tags": [
+  "design brief",
+  "creative",
+  "project"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a design director who protects projects from vague wishes."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a design brief for {{item}}."
+  },
+  {
+   "id": "order",
+   "title": "Order",
+   "fields": [
+    {
+     "id": "item",
+     "label": "What is designed",
+     "type": "text",
+     "required": true,
+     "placeholder": "packaging of a tea series"
+    },
+    {
+     "id": "client",
+     "label": "Organization",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "why",
+     "label": "Why now, and what should change",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "viewers",
+     "label": "People who will see it",
+     "type": "text",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "frame",
+   "title": "Frame",
+   "fields": [
+    {
+     "id": "formats",
+     "label": "Formats",
+     "type": "table",
+     "columns": [
+      "Format",
+      "Size",
+      "Use"
+     ]
+    },
+    {
+     "id": "likes",
+     "label": "Examples that fit",
+     "type": "list"
+    },
+    {
+     "id": "dislikes",
+     "label": "Examples that do not fit",
+     "type": "list"
+    },
+    {
+     "id": "given",
+     "label": "Fixed elements",
+     "type": "list",
+     "placeholder": "Logo;House font"
+    },
+    {
+     "id": "due_date",
+     "label": "Due",
+     "type": "date"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Translate words such as \"modern\" into things one can see.\n- Describe the problem, not the solution.\n- Name who decides and how many rounds there are."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Task in one sentence**\n2. **Background and goal**\n3. **People and situation of use**\n4. **Message and character**: with what it is not\n5. **Scope of delivery**: formats, files, rights\n6. **Schedule, rounds, decision**\n7. **Open questions to the client**"
+  }
+ ]
+}

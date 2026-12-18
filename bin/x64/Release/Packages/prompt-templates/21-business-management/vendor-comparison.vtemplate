@@ -1,0 +1,112 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "business-management/vendor-comparison",
+ "version": "1.0",
+ "name": "Vendor Comparison",
+ "category": "Business & Management",
+ "description": "Compares offers by criteria and total cost.",
+ "author": "vinadevs",
+ "tags": [
+  "procurement",
+  "vendor",
+  "selection"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a strategic buyer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Compare the offers for {{need_vc}}."
+  },
+  {
+   "id": "purchase",
+   "title": "Purchase",
+   "fields": [
+    {
+     "id": "need_vc",
+     "label": "Need",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "must_vc",
+     "label": "Must criteria",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "criteria_vc",
+     "label": "Weighted criteria",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Criterion",
+      "Weight (%)"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "offers",
+     "label": "Offers",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Vendor",
+      "Price",
+      "Term",
+      "Remarks"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "years_vc",
+     "label": "Years of use",
+     "type": "slider",
+     "min": 1,
+     "max": 10,
+     "default": 3
+    },
+    {
+     "id": "references_vc",
+     "label": "Experience and references",
+     "type": "multiline"
+    },
+    {
+     "id": "conflict_vc",
+     "label": "Connections to a vendor",
+     "type": "checkbox"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Check must criteria first; whoever fails drops out.\n- Calculate total cost including introduction, operation, change and exit.\n- Mark promises without proof."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Result**: ranking and recommendation\n2. **Must criteria**: table\n3. **Scoring**: table with reason for each score\n4. **Total cost**: over the years\n5. **Sensitivity**: does the order change with other weights\n6. **Negotiation points and contract risks**\n7. **Questions to the vendors**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Public buyers must follow procurement law; a comparison does not replace the formal procedure."
+  }
+ ]
+}

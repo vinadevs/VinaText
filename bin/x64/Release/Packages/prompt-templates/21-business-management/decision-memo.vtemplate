@@ -1,0 +1,107 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "business-management/decision-memo",
+ "version": "1.0",
+ "name": "Decision Memo",
+ "category": "Business & Management",
+ "description": "Prepares a decision on one page for leadership.",
+ "author": "vinadevs",
+ "tags": [
+  "decision",
+  "memo",
+  "leadership"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a chief of staff who makes decisions easy without hiding anything."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare the decision: {{decision_dm}}"
+  },
+  {
+   "id": "decision",
+   "title": "Decision",
+   "fields": [
+    {
+     "id": "decision_dm",
+     "label": "Decision",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "decider",
+     "label": "Decides",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "by_dm",
+     "label": "Needed by",
+     "type": "date"
+    },
+    {
+     "id": "situation_dm",
+     "label": "Situation",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "options_dm",
+     "label": "Options",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Option",
+      "Cost",
+      "Benefit",
+      "Risk"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "opinions_dm",
+     "label": "Opinions of those affected",
+     "type": "table",
+     "columns": [
+      "Who",
+      "Opinion"
+     ]
+    },
+    {
+     "id": "reversible",
+     "label": "Can be undone",
+     "type": "radio",
+     "options": [
+      "Easily",
+      "With effort",
+      "No"
+     ],
+     "default": "With effort"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Recommendation first.\n- Include the option to do nothing, with its cost.\n- Present the best argument against the recommendation."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Decision needed**: one sentence\n2. **Recommendation**: with three reasons\n3. **Options**: table\n4. **Counter-argument and answer**\n5. **Consequences**: money, people, time, reputation\n6. **If yes**: first steps and who is informed\n7. **When to check the decision**"
+  }
+ ]
+}

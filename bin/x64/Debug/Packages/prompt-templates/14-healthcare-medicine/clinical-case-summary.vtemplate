@@ -1,0 +1,121 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "healthcare-medicine/clinical-case-summary",
+ "version": "1.0",
+ "name": "Clinical Case Summary",
+ "category": "Healthcare & Medicine",
+ "description": "Structures an anonymized case for a handover or discussion.",
+ "author": "vinadevs",
+ "tags": [
+  "case summary",
+  "handover",
+  "SBAR"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a clinician who prepares handovers in {{structure}} form."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Summarize the case for {{receiver_cc}}."
+  },
+  {
+   "id": "case",
+   "title": "Case",
+   "fields": [
+    {
+     "id": "receiver_cc",
+     "label": "For",
+     "type": "text",
+     "required": true,
+     "placeholder": "night shift, tumor board, referral"
+    },
+    {
+     "id": "structure",
+     "label": "Form",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "SBAR",
+      "SOAP",
+      "Free summary"
+     ],
+     "default": "SBAR"
+    },
+    {
+     "id": "age_group",
+     "label": "Age group and sex",
+     "type": "text",
+     "placeholder": "woman, 60 to 69"
+    },
+    {
+     "id": "history_cc",
+     "label": "History and course",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "findings_cc",
+     "label": "Findings",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Examination",
+      "Result",
+      "Date"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "medication",
+     "label": "Medication",
+     "type": "table",
+     "columns": [
+      "Substance",
+      "Dose",
+      "Since"
+     ]
+    },
+    {
+     "id": "allergies",
+     "label": "Allergies",
+     "type": "list"
+    },
+    {
+     "id": "question_cc",
+     "label": "Question to the receiver",
+     "type": "text",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Report values with unit and date; do not round or complete.\n- Separate findings from interpretation.\n- Point out contradictions and missing information; never fill them."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Summary**: in the chosen form\n2. **Problem list**: by urgency\n3. **Open results and tasks**: with responsible person\n4. **Safety**: allergies, risks, limits of treatment if stated\n5. **Missing information**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- The responsible clinician confirms the summary against the record before it is handed over.\n- This is information and preparation for professionals. It is not a diagnosis, a prescription or a replacement for examination by a licensed clinician.\n- A qualified health professional has to verify the content against current guidelines and the individual patient before it is used.\n- Enter no names, birth dates or other data that identify a patient."
+  }
+ ]
+}

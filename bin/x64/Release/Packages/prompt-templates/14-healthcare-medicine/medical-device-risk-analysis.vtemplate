@@ -1,0 +1,108 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "healthcare-medicine/medical-device-risk-analysis",
+ "version": "1.0",
+ "name": "Medical Device Risk Analysis",
+ "category": "Healthcare & Medicine",
+ "description": "Prepares a risk analysis for a device along ISO 14971.",
+ "author": "vinadevs",
+ "tags": [
+  "medical device",
+  "ISO 14971",
+  "risk"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a risk manager for medical devices."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare the risk analysis of {{device_md}}."
+  },
+  {
+   "id": "device",
+   "title": "Device",
+   "fields": [
+    {
+     "id": "device_md",
+     "label": "Device",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "intended",
+     "label": "Intended use and users",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "environment_md",
+     "label": "Environment",
+     "type": "text"
+    },
+    {
+     "id": "features_md",
+     "label": "Characteristics related to safety",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "known_events",
+     "label": "Known events with similar devices",
+     "type": "table",
+     "columns": [
+      "Event",
+      "Source"
+     ]
+    },
+    {
+     "id": "class_md",
+     "label": "Class",
+     "type": "dropdown",
+     "options": [
+      "I",
+      "IIa",
+      "IIb",
+      "III",
+      "Not determined"
+     ],
+     "default": "Not determined"
+    },
+    {
+     "id": "matrix",
+     "label": "Severity and probability levels of the company",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Describe the chain hazard, sequence of events, hazardous situation, harm.\n- Include foreseeable misuse and use errors.\n- Order controls: safe design, protection, information."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Intended use and foreseeable misuse**\n2. **Risk analysis**: table with hazard, sequence, situation, harm, severity, probability\n3. **Controls**: with verification and new risks\n4. **Remaining risk**: and benefit\n5. **Information needed after placing on the market**\n6. **Gaps**: for the risk management file"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Acceptability criteria and the final evaluation belong to the manufacturer's responsible people; a draft does not show conformity.\n- This is information and preparation for professionals. It is not a diagnosis, a prescription or a replacement for examination by a licensed clinician.\n- A qualified health professional has to verify the content against current guidelines and the individual patient before it is used.\n- Enter no names, birth dates or other data that identify a patient."
+  }
+ ]
+}

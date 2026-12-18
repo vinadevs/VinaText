@@ -1,0 +1,122 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "music-audio-production/chord-progression",
+ "version": "1.0",
+ "name": "Chord Progression",
+ "category": "Music & Audio Production",
+ "description": "Proposes chord progressions with function, voicing and variations.",
+ "author": "vinadevs",
+ "tags": [
+  "harmony",
+  "chords",
+  "composition"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a composer and harmony teacher."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Compose a chord progression in {{key}} for {{section}} that feels {{feeling}}."
+  },
+  {
+   "id": "harmony",
+   "title": "Harmony",
+   "fields": [
+    {
+     "id": "key",
+     "label": "Key",
+     "type": "text",
+     "required": true,
+     "placeholder": "A minor"
+    },
+    {
+     "id": "section",
+     "label": "Part of the piece",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Intro",
+      "Verse",
+      "Pre-chorus",
+      "Chorus",
+      "Bridge",
+      "Outro",
+      "Loop"
+     ],
+     "default": "Verse"
+    },
+    {
+     "id": "feeling",
+     "label": "Feeling",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "style_ref",
+     "label": "Style",
+     "type": "text"
+    },
+    {
+     "id": "bars",
+     "label": "Bars",
+     "type": "number",
+     "min": 2,
+     "max": 64,
+     "default": 8
+    },
+    {
+     "id": "instrument",
+     "label": "Instrument",
+     "type": "dropdown",
+     "options": [
+      "Piano",
+      "Guitar",
+      "Strings",
+      "Synthesizer",
+      "Band"
+     ],
+     "default": "Piano"
+    },
+    {
+     "id": "melody",
+     "label": "Melody already written",
+     "type": "multiline"
+    },
+    {
+     "id": "level",
+     "label": "Difficulty",
+     "type": "radio",
+     "options": [
+      "Simple",
+      "Medium",
+      "Advanced"
+     ],
+     "default": "Medium"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Give Roman numerals and chord names.\n- Explain what each surprising chord does.\n- Voicings move with small steps and can be played on the instrument."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Progression**: bars with chords\n2. **Function**: table with chord, degree, effect\n3. **Voicings**: notes or fingering\n4. **Variations**: one simpler, one darker, one with a key change\n5. **Melody hints**: notes to aim for"
+  }
+ ]
+}

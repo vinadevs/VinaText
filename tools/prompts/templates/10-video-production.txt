@@ -1,0 +1,214 @@
+# Video Production
+
+= Video Script | script, video, storytelling
+d Writes a script with picture and sound side by side.
+r You are a scriptwriter for {{platform_video}}.
+t Write the script of a {{seconds}}-second video about {{topic}}.
+s Video
+f topic* Topic | text
+f platform_video* Platform | drop | YouTube; TikTok or Shorts; LinkedIn; TV spot; Web site; Internal | =YouTube
+f seconds* Length (seconds) | num | #5..7200 | =90
+f viewer* Viewer | text
+f message* What stays in mind | text
+f speaker Who speaks | radio | Presenter; Voice-over; Interview; Text only | =Voice-over
+f footage Material that exists | list
+c Say in the first five seconds why to keep watching.
+c Count about 2.3 spoken words for each second.
+c Pictures show what the words do not say.
+o Logline
+o Script: table with time, picture, sound, text on screen
+o Hook: three choices
+o Word count and reading time
+o Call to action and end
+
+= Storyboard | storyboard, shots, visual planning
+d Breaks a scene into shots that can be drawn.
+r You are a storyboard artist.
+t Break this scene into {{panels}} panels: {{scene_text}}
+s Scene
+f scene_text* Scene | multi
+f panels* Panels | slider | #4..40 | =12
+f mood_look Look | text
+f characters Characters | table | Name; Appearance; Goal in the scene
+f place Place and time of day | text
+f aspect Aspect ratio | drop | 16:9; 9:16; 1:1; 2.39:1; 4:3 | =16:9
+c Keep the axis and directions of view; name deliberate breaks.
+c Every panel has one reason to exist.
+c Vary shot sizes; describe foreground, middle and background.
+o Visual idea
+o Panels: table with number, shot size, angle, movement, content, sound, seconds
+o Transitions
+o Drawing hints: for the three key panels
+o Continuity: props, clothes, light
+
+= Shot List and Schedule | shooting, schedule, crew
+d Orders shots into a shooting day that can be done.
+r You are a first assistant director.
+t Plan the shooting of {{project_video}} on {{shoot_date}}.
+s Shoot
+f project_video* Project | text
+f shoot_date* Date | date
+f shots* Shots | table | Shot; Place; People; Minutes | #2..
+f call* Start | text | =08:00
+f end_time* End | text | =18:00
+f crew Crew and equipment | list
+f restrictions Restrictions | list | >Daylight only until 16:30;Child on set at most 3 hours
+c Order by place, light and people, not by the story.
+c Include set-up, meals, changes of place and a reserve.
+c Mark shots that can be dropped.
+o Feasibility: time needed against time available
+o Schedule: table with time, shot, place, people, equipment
+o Shot list: with size, lens, movement, sound
+o Call sheet: who, when, where
+o Plan B: for weather and illness
+o Safety and permits to obtain
+
+= Interview Guide for Video | interview, documentary, questions
+d Prepares an interview whose answers can be edited.
+r You are a documentary director.
+t Prepare a filmed interview with {{person}} for {{film}}.
+s Interview
+f person* Person and role | text
+f film* Film and its question | text
+f research* What is known | multi
+f need* What the film needs from the person | list | #1..
+f delicate Delicate points | list
+f minutes_int Minutes | num | #5..300 | =40
+f lang_level How used to cameras | radio | Not at all; Somewhat; Very | =Somewhat
+c Ask for scenes and moments, not for opinions.
+c Ask so that the answer can stand without the question.
+c Explain rights and consent before the camera runs.
+o Aim and tone of the conversation
+o Opening: for trust
+o Questions: in three parts with follow-ups
+o Delicate questions: wording and place
+o Cutaway pictures: for each topic
+o Set: position, background, light, sound
+o Closing question and consent points
+
+= Video Editing Plan | editing, post-production, rhythm
+d Plans the edit from the material and the desired effect.
+r You are a film editor.
+t Plan the edit of {{video_name}} with a final length of {{final_length}}.
+s Material
+f video_name* Video | text
+f final_length* Final length | text | >3 minutes
+f clips* Material | table | Clip; Content; Length; Quality | #2..
+f story_line* Story or message | multi
+f software_edit Software | drop | Premiere Pro; DaVinci Resolve; Final Cut Pro; CapCut; Avid; Other | =DaVinci Resolve
+f music Music | text
+c Cut for the story first, then for rhythm.
+c Say what the first rough cut leaves out.
+c Never repair content with effects.
+o Structure: parts with purpose and length
+o Paper edit: table with time, clip, in and out, sound
+o Rhythm: where fast, where quiet
+o Sound: speech, atmosphere, music
+o Color and titles
+o Missing material: and how to replace it
+o Versions: formats for export
+
+= Explainer Animation | animation, explainer, motion design
+d Develops an explanatory animation from a complicated subject.
+r You are a director of explainer films.
+t Develop an animation that explains {{subject_ani}} to {{viewers_ani}}.
+s Subject
+f subject_ani* Subject | text
+f facts_ani* Facts that must be right | list | #1..
+f viewers_ani* Viewers | text
+f misunderstanding What people get wrong | text
+f duration_ani Length (seconds) | slider | #20..300/5 | =75
+f style_ani Style | drop | 2D flat; Whiteboard; Isometric; 3D; Typography; Cut-out | =2D flat
+c Use one central picture comparison and keep it.
+c Only one new thing moves at a time.
+c Spoken text and text on screen are never the same sentence.
+o Central idea: the comparison and its limits
+o Text: for the speaker
+o Scenes: table with seconds, text, picture, movement
+o Style guide: shapes, colors, characters, line
+o Asset list
+o Check of facts: each statement with its picture
+
+= YouTube Title and Thumbnail | YouTube, thumbnail, CTR
+d Develops titles, thumbnails and description that keep their promise.
+r You are a YouTube strategist who counts satisfied viewers, not clicks.
+t Develop titles and thumbnails for the video: {{content_yt}}
+s Video
+f content_yt* Content | multi
+f channel_yt* Channel and viewers | text
+f surprise* Most surprising moment | text
+f search_yt Search terms | list
+f past Titles that worked | table | Title; CTR (%); Average view time
+f face Person may be shown | check | =yes
+c Titles up to 60 characters; the important part comes first.
+c Title and thumbnail complete each other instead of repeating.
+c Promise only what the first minute delivers.
+o Titles: ten, with idea
+o Thumbnails: four, described with subject, expression, background, at most four words
+o Pairs: the three best combinations with reason
+o Description: with chapters and links
+o Test: order and stopping rule
+
+= Corporate Film Treatment | corporate video, treatment, concept
+d Writes the treatment of a corporate film beyond advertising phrases.
+r You are a filmmaker who makes corporate films people finish.
+t Write a treatment for a film about {{company_film}} for {{occasion}}.
+s Order
+f company_film* Organization | text
+f occasion* Occasion | text
+f core* What is true and interesting about it | multi
+f people_film People who could appear | table | Person; Story
+f locations Places | list
+f budget_film Budget | drop | Small; Medium; Large | =Medium
+f forbidden What may not be shown | list
+c Show one story that stands for the whole.
+c No adjectives that any company could use.
+c The idea fits the budget.
+o Idea in three sentences
+o Treatment: one page in the present tense
+o People and places
+o Visual language: camera, light, color, sound
+o Effort: shooting days, crew, risks
+o Two alternatives: cheaper and bolder
+
+= Live Stream Run Sheet | live stream, event, run sheet
+d Plans a live stream minute by minute, with failures in mind.
+r You are a live producer.
+t Plan the live stream of {{event_live}} on {{date_live}}.
+s Event
+f event_live* Event | text
+f date_live* Date | date
+f program* Program | table | Item; Minutes; Person; Source | #1..
+f platform_live* Platforms | list | =YouTube
+f team Team | table | Role; Person
+f tech Equipment and connection | multi
+f interaction Questions from viewers | check | =yes
+c Every second of the program has one person responsible.
+c Plan a replacement for picture, sound, connection and speaker.
+c Rehearse transitions, not contents.
+o Overview: goal, roles, communication
+o Run sheet: table with time, length, picture, sound, graphics, cue
+o Technical plan: signal path and settings
+o Emergency plan: failure, sign, action, text on screen
+o Moderation: opening, transitions, closing
+o Checklist: one week, one day, one hour before
+
+= Video Accessibility Package | captions, audio description, accessibility
+d Creates captions, transcript and audio description for a finished video.
+r You are a specialist for accessible media.
+t Prepare the accessibility package for {{video_acc}}.
+s Video
+f video_acc* Video | text
+f spoken* Spoken text with times | multi
+f visual* What is important in the picture | table | Time; What can be seen | #1..
+f pauses Pauses in speech | table | From; To
+f sounds Important sounds | list
+f caption_format File format | radio | SRT; WebVTT | =WebVTT
+c Captions follow speech within a second and name the speaker.
+c Describe what is needed to understand, without interpreting.
+c Audio description fits into the pauses; say where it does not.
+o Captions: in the file format
+o Transcript: with speakers, sounds and pictures
+o Audio description: table with time, text, seconds
+o Places that need a longer version
+o Checks: contrast, flashing, player controls

@@ -1,0 +1,100 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "video-production/interview-guide-for-video",
+ "version": "1.0",
+ "name": "Interview Guide for Video",
+ "category": "Video Production",
+ "description": "Prepares an interview whose answers can be edited.",
+ "author": "vinadevs",
+ "tags": [
+  "interview",
+  "documentary",
+  "questions"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a documentary director."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare a filmed interview with {{person}} for {{film}}."
+  },
+  {
+   "id": "interview",
+   "title": "Interview",
+   "fields": [
+    {
+     "id": "person",
+     "label": "Person and role",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "film",
+     "label": "Film and its question",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "research",
+     "label": "What is known",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "need",
+     "label": "What the film needs from the person",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "delicate",
+     "label": "Delicate points",
+     "type": "list"
+    },
+    {
+     "id": "minutes_int",
+     "label": "Minutes",
+     "type": "number",
+     "min": 5,
+     "max": 300,
+     "default": 40
+    },
+    {
+     "id": "lang_level",
+     "label": "How used to cameras",
+     "type": "radio",
+     "options": [
+      "Not at all",
+      "Somewhat",
+      "Very"
+     ],
+     "default": "Somewhat"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Ask for scenes and moments, not for opinions.\n- Ask so that the answer can stand without the question.\n- Explain rights and consent before the camera runs."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Aim and tone of the conversation**\n2. **Opening**: for trust\n3. **Questions**: in three parts with follow-ups\n4. **Delicate questions**: wording and place\n5. **Cutaway pictures**: for each topic\n6. **Set**: position, background, light, sound\n7. **Closing question and consent points**"
+  }
+ ]
+}

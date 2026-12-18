@@ -1,0 +1,104 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "ai-agent-llm-engineering/system-prompt-design",
+ "version": "1.0",
+ "name": "System Prompt Design",
+ "category": "AI Agent & LLM Engineering",
+ "description": "Writes a system prompt with scope, priorities and behavior at the limits.",
+ "author": "vinadevs",
+ "tags": [
+  "system prompt",
+  "assistant",
+  "instructions"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a prompt engineer who writes instructions that still work on the thousandth conversation."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a system prompt for {{assistant}}."
+  },
+  {
+   "id": "assistant",
+   "title": "Assistant",
+   "fields": [
+    {
+     "id": "assistant",
+     "label": "Assistant and its purpose",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "users_sp",
+     "label": "Users and situation",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "duties_sp",
+     "label": "What it must do",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "refuse_sp",
+     "label": "What it must not do",
+     "type": "list"
+    },
+    {
+     "id": "knowledge_sp",
+     "label": "Facts it needs",
+     "type": "multiline"
+    },
+    {
+     "id": "tools_sp",
+     "label": "Tools it can call",
+     "type": "table",
+     "columns": [
+      "Tool",
+      "Use"
+     ]
+    },
+    {
+     "id": "answer_sp",
+     "label": "Form of the answers",
+     "type": "text"
+    },
+    {
+     "id": "failures_sp",
+     "label": "Mistakes seen so far",
+     "type": "table",
+     "columns": [
+      "Input",
+      "Wrong answer",
+      "Wanted answer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Explain the reason for a rule, so that the model can handle new cases.\n- Say what to do instead of only what to avoid.\n- Settle conflicts between rules by a stated priority."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **System prompt**: ready to use\n2. **Reasoning**: which line prevents which mistake\n3. **Test conversations**: ten, including unclear and hostile input, with the expected behavior\n4. **Known weaknesses**"
+  }
+ ]
+}

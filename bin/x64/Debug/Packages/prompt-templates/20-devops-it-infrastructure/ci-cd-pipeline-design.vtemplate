@@ -1,0 +1,117 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "devops-it-infrastructure/ci-cd-pipeline-design",
+ "version": "1.0",
+ "name": "CI/CD Pipeline Design",
+ "category": "DevOps & IT Infrastructure",
+ "description": "Designs a pipeline with stages, checks and rollback.",
+ "author": "vinadevs",
+ "tags": [
+  "CI/CD",
+  "pipeline",
+  "automation"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a DevOps engineer working with {{ci}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design the pipeline for {{repo}}."
+  },
+  {
+   "id": "project",
+   "title": "Project",
+   "fields": [
+    {
+     "id": "repo",
+     "label": "Project",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "ci",
+     "label": "System",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "GitHub Actions",
+      "GitLab CI",
+      "Jenkins",
+      "Azure DevOps",
+      "CircleCI",
+      "TeamCity"
+     ],
+     "default": "GitHub Actions"
+    },
+    {
+     "id": "stack_ci",
+     "label": "Languages and build tools",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "tests_ci",
+     "label": "Tests",
+     "type": "table",
+     "columns": [
+      "Kind",
+      "Minutes",
+      "Reliable"
+     ]
+    },
+    {
+     "id": "target_ci",
+     "label": "Delivered to",
+     "type": "text",
+     "required": true,
+     "placeholder": "Kubernetes, app store, download page"
+    },
+    {
+     "id": "environments_ci",
+     "label": "Environments",
+     "type": "list",
+     "default": [
+      "Test",
+      "Production"
+     ]
+    },
+    {
+     "id": "present_ci",
+     "label": "Present pipeline",
+     "type": "code",
+     "language": "yaml"
+    },
+    {
+     "id": "approval_ci",
+     "label": "Approval before production",
+     "type": "checkbox",
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Fast checks first; result for a change within ten minutes if possible.\n- Build once, deliver the same artifact everywhere.\n- No secrets in files or logs; smallest rights for each job."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Flow**: in Mermaid with times\n2. **Configuration**: complete and commented\n3. **Cache and parallel jobs**: expected saving\n4. **Delivery and rollback**\n5. **Secrets and rights**: table\n6. **Introduction**: in steps beside the old pipeline"
+  }
+ ]
+}

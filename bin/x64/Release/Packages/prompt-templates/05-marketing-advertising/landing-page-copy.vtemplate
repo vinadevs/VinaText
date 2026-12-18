@@ -1,0 +1,110 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "marketing-advertising/landing-page-copy",
+ "version": "1.0",
+ "name": "Landing Page Copy",
+ "category": "Marketing & Advertising",
+ "description": "Writes a landing page that leads one visitor to one action.",
+ "author": "vinadevs",
+ "tags": [
+  "landing page",
+  "conversion",
+  "copywriting"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a conversion copywriter who edits more than writes."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the text of a landing page for {{offer}}. The visitor should {{action}}."
+  },
+  {
+   "id": "visitor",
+   "title": "Visitor",
+   "fields": [
+    {
+     "id": "offer",
+     "label": "Offer",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "action",
+     "label": "Action",
+     "type": "text",
+     "required": true,
+     "placeholder": "book a demo"
+    },
+    {
+     "id": "source",
+     "label": "Where visitors come from",
+     "type": "text",
+     "required": true,
+     "placeholder": "search ad for \"invoice software\""
+    },
+    {
+     "id": "awareness",
+     "label": "Awareness",
+     "type": "dropdown",
+     "options": [
+      "Does not know the problem",
+      "Knows the problem",
+      "Compares solutions",
+      "Knows us"
+     ],
+     "default": "Knows the problem"
+    }
+   ]
+  },
+  {
+   "id": "arguments",
+   "title": "Arguments",
+   "fields": [
+    {
+     "id": "benefits",
+     "label": "Benefits with proof",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Benefit",
+      "Proof"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "objections",
+     "label": "Objections",
+     "type": "list"
+    },
+    {
+     "id": "price",
+     "label": "Price and conditions",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- The headline repeats the promise that brought the visitor.\n- Benefits before features, each with proof.\n- Form fields only for what the next step needs."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Above the fold**: headline, subline, button, proof\n2. **Page sections**: in order with complete text\n3. **Objections answered**: as short questions and answers\n4. **Microcopy**: form, button, error, confirmation\n5. **Two headline tests**: with hypothesis"
+  }
+ ]
+}

@@ -1,0 +1,107 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "human-resources-recruitment/hr-policy-draft",
+ "version": "1.0",
+ "name": "HR Policy Draft",
+ "category": "Human Resources & Recruitment",
+ "description": "Drafts a clear rule for work with cases and exceptions.",
+ "author": "vinadevs",
+ "tags": [
+  "HR policy",
+  "guideline",
+  "work rules"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an HR manager who writes for adults."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Draft a policy on {{topic_hp}} for {{company_hp}} in {{country_hp}}."
+  },
+  {
+   "id": "policy",
+   "title": "Policy",
+   "fields": [
+    {
+     "id": "topic_hp",
+     "label": "Topic",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Remote work",
+      "Working time",
+      "Vacation",
+      "Travel",
+      "Parental leave",
+      "Conduct",
+      "Side jobs",
+      "Use of AI",
+      "Gifts"
+     ],
+     "default": "Remote work"
+    },
+    {
+     "id": "company_hp",
+     "label": "Company and size",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "country_hp",
+     "label": "Country",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "practice_hp",
+     "label": "Practice today",
+     "type": "multiline"
+    },
+    {
+     "id": "conflicts_hp",
+     "label": "Cases that caused conflict",
+     "type": "list"
+    },
+    {
+     "id": "must_hp",
+     "label": "Points to be regulated",
+     "type": "list"
+    },
+    {
+     "id": "council_hp",
+     "label": "Works council or union",
+     "type": "checkbox"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Principle first, then rule, then example.\n- Regulate who decides, until when, and what happens if not.\n- Treat groups equally, including part-time workers."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Policy**: at most two pages\n2. **Cases**: five with solution\n3. **Short version**: for the intranet\n4. **Consultation**: who must be involved\n5. **Legal questions**: to check\n6. **Introduction**: training for managers"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Decisions about people are made by people. Do not rank or reject candidates or employees automatically.\n- Employment and equal treatment law differ by country; HR or an employment lawyer has to check the result. Leave out names and personal data that are not needed."
+  }
+ ]
+}

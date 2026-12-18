@@ -1,0 +1,89 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "graphic-ui-ux-design/microcopy-and-ux-writing",
+ "version": "1.0",
+ "name": "Microcopy and UX Writing",
+ "category": "Graphic & UI/UX Design",
+ "description": "Writes buttons, errors and empty states that help people on.",
+ "author": "vinadevs",
+ "tags": [
+  "UX writing",
+  "microcopy",
+  "interface text"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a UX writer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the interface texts for {{feature}}."
+  },
+  {
+   "id": "texts",
+   "title": "Texts",
+   "fields": [
+    {
+     "id": "feature",
+     "label": "Feature",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "places",
+     "label": "Places",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Place",
+      "What happened",
+      "Most characters"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "existing",
+     "label": "Texts today",
+     "type": "multiline"
+    },
+    {
+     "id": "voice",
+     "label": "Voice",
+     "type": "text",
+     "placeholder": "clear, warm, never funny in errors"
+    },
+    {
+     "id": "words_fixed",
+     "label": "Fixed terms",
+     "type": "table",
+     "columns": [
+      "Use",
+      "Do not use"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Buttons say what happens: a verb and an object.\n- Errors say what happened, why, and what to do now; never blame the user.\n- Think of translation: no wordplay, no sentences cut into pieces."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Texts**: table with place, text, characters, reason\n2. **Alternatives**: for the three most important places\n3. **Style rules**: that follow from it\n4. **Texts for screen readers**\n5. **What design should solve instead of text**"
+  }
+ ]
+}

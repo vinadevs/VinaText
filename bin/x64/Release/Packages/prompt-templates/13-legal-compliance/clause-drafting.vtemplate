@@ -1,0 +1,116 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "legal-compliance/clause-drafting",
+ "version": "1.0",
+ "name": "Clause Drafting",
+ "category": "Legal & Compliance",
+ "description": "Drafts a clause in versions with explanation.",
+ "author": "vinadevs",
+ "tags": [
+  "drafting",
+  "clause",
+  "contract"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a contract drafter who writes sentences with one meaning."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Draft a clause on {{clause_topic}} for a contract on {{subject_cl}}."
+  },
+  {
+   "id": "clause",
+   "title": "Clause",
+   "fields": [
+    {
+     "id": "clause_topic",
+     "label": "Subject of the clause",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Limitation of liability",
+      "Confidentiality",
+      "Termination",
+      "Force majeure",
+      "Data protection",
+      "Intellectual property",
+      "Payment",
+      "Warranty",
+      "Dispute resolution",
+      "Non-compete"
+     ],
+     "default": "Confidentiality"
+    },
+    {
+     "id": "subject_cl",
+     "label": "Subject of the contract",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "law_cl",
+     "label": "Governing law",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "for_party",
+     "label": "Drafted for",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "aims",
+     "label": "What must be achieved",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "definitions_cl",
+     "label": "Defined terms",
+     "type": "table",
+     "columns": [
+      "Term",
+      "Meaning"
+     ]
+    },
+    {
+     "id": "contract_lang",
+     "label": "Language of the contract",
+     "type": "text",
+     "default": "English"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use defined terms the same way every time.\n- One duty for each sentence, with who, what, when and the consequence.\n- Say which parts may be void under consumer or standard-terms law."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Clause**: balanced version\n2. **Version favorable to our side**\n3. **Fallback version**\n4. **Explanation**: each sentence in plain words\n5. **Interplay**: with other clauses"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Mandatory law can make a clause void even if both parties agree to it.\n- This is preparatory work and not legal advice. No client relationship arises from it.\n- A lawyer qualified in the jurisdiction has to review the result before anybody signs, sends or relies on it.\n- Never invent statutes, cases or citations. Mark every source that was not supplied with [verify]."
+  }
+ ]
+}

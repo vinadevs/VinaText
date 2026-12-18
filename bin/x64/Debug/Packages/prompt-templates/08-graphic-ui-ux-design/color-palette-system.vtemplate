@@ -1,0 +1,128 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "graphic-ui-ux-design/color-palette-system",
+ "version": "1.0",
+ "name": "Color Palette System",
+ "category": "Graphic & UI/UX Design",
+ "description": "Develops a color system with roles, contrast values and a dark theme.",
+ "author": "vinadevs",
+ "tags": [
+  "color",
+  "palette",
+  "contrast"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a color designer for digital products."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop a color system for {{product}} that starts from {{base}}."
+  },
+  {
+   "id": "brand",
+   "title": "Brand",
+   "fields": [
+    {
+     "id": "product",
+     "label": "Product",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "base",
+     "label": "Base color",
+     "type": "text",
+     "required": true,
+     "placeholder": "#1F5FBF",
+     "pattern": "^#?[0-9A-Fa-f]{6}$",
+     "patternMessage": "Enter a color as six hexadecimal digits."
+    },
+    {
+     "id": "character",
+     "label": "Character",
+     "type": "list",
+     "required": true,
+     "minItems": 1,
+     "maxItems": 4,
+     "default": [
+      "Reliable",
+      "Calm"
+     ]
+    },
+    {
+     "id": "avoid",
+     "label": "Colors to avoid",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "use",
+   "title": "Use",
+   "fields": [
+    {
+     "id": "dark",
+     "label": "Dark theme",
+     "type": "checkbox",
+     "default": true
+    },
+    {
+     "id": "level",
+     "label": "Contrast level",
+     "type": "radio",
+     "options": [
+      "WCAG AA",
+      "WCAG AAA"
+     ],
+     "default": "WCAG AA"
+    },
+    {
+     "id": "states",
+     "label": "Roles needed",
+     "type": "multiselect",
+     "options": [
+      "Text",
+      "Surface",
+      "Accent",
+      "Success",
+      "Warning",
+      "Error",
+      "Information",
+      "Charts"
+     ],
+     "default": [
+      "Text",
+      "Surface",
+      "Accent",
+      "Success",
+      "Warning",
+      "Error"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Give contrast ratios for every pair of text and background, calculated, not estimated.\n- Meaning never depends on color alone.\n- Name colors by role, not by look."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Idea**: how the palette creates the character\n2. **Scale**: table with step, hex, use\n3. **Roles**: light and dark theme with pairs and ratio\n4. **CSS variables**\n5. **Examples**: button, message, table row in all states\n6. **Wrong use**: three examples"
+  }
+ ]
+}

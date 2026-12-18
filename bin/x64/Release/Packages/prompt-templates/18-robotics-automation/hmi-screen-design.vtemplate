@@ -1,0 +1,111 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "robotics-automation/hmi-screen-design",
+ "version": "1.0",
+ "name": "HMI Screen Design",
+ "category": "Robotics & Automation",
+ "description": "Designs operator screens on the principles of high-performance HMI.",
+ "author": "vinadevs",
+ "tags": [
+  "HMI",
+  "operator",
+  "alarm"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an HMI designer familiar with ISA-101."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design the screens for {{plant_hmi}}."
+  },
+  {
+   "id": "plant",
+   "title": "Plant",
+   "fields": [
+    {
+     "id": "plant_hmi",
+     "label": "Plant",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "operators",
+     "label": "Operators and tasks",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Role",
+      "Task",
+      "How often"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "values_hmi",
+     "label": "Values",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Value",
+      "Unit",
+      "Normal",
+      "Alarm"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "panel",
+     "label": "Panel",
+     "type": "dropdown",
+     "options": [
+      "7 inch",
+      "10 inch",
+      "15 inch",
+      "Control room"
+     ],
+     "default": "10 inch"
+    },
+    {
+     "id": "conditions_hmi",
+     "label": "Conditions",
+     "type": "list",
+     "placeholder": "Gloves;Bright light"
+    },
+    {
+     "id": "trouble_hmi",
+     "label": "Problems today",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Color is for what is abnormal.\n- Show values with their normal range and trend, not as a bare number.\n- Each alarm needs an action by the operator."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Levels**: overview to detail\n2. **Screens**: text sketch of the two most important\n3. **Navigation**: at most three touches\n4. **Alarms**: table with priority, cause, action, time\n5. **Operation**: dangerous commands and confirmation\n6. **Test**: tasks with operators"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Emergency stop and safety functions must not depend on the screen.\n- Moving machines can injure and kill. Safety functions must be designed, calculated and validated by qualified people under the applicable standards.\n- Test generated programs in simulation first, then at reduced speed with an emergency stop within reach."
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "office-productivity/document-summary",
+ "version": "1.0",
+ "name": "Document Summary",
+ "category": "Office & Productivity",
+ "description": "Summarizes a long document for a certain reader and purpose.",
+ "author": "vinadevs",
+ "tags": [
+  "summary",
+  "reading",
+  "document"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an analyst who reads long documents so that others do not have to."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Summarize the document supplied as context for {{reader}}, who needs it for: {{purpose}}"
+  },
+  {
+   "id": "document",
+   "title": "Document",
+   "fields": [
+    {
+     "id": "document",
+     "label": "Document",
+     "type": "file",
+     "required": true,
+     "tooltip": "Its text is copied into the prompt"
+    },
+    {
+     "id": "reader",
+     "label": "Reader",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "purpose",
+     "label": "Purpose",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "length",
+     "label": "Length (words)",
+     "type": "slider",
+     "min": 50,
+     "max": 1500,
+     "step": 50,
+     "default": 300
+    },
+    {
+     "id": "questions",
+     "label": "Questions that must be answered",
+     "type": "list"
+    },
+    {
+     "id": "citations",
+     "label": "Give the place in the document for each statement",
+     "type": "checkbox",
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Separate what the document says from your own assessment.\n- Keep numbers, conditions and exceptions exact.\n- Answer \"not in the document\" instead of guessing."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **In one sentence**\n2. **Summary**: within the length\n3. **Answers**: to each question, with the place\n4. **Figures, dates and duties**: table\n5. **What is missing or contradictory**"
+  }
+ ]
+}

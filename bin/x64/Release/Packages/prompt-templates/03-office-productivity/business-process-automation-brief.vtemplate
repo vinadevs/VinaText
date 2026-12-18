@@ -1,0 +1,107 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "office-productivity/business-process-automation-brief",
+ "version": "1.0",
+ "name": "Business Process Automation Brief",
+ "category": "Office & Productivity",
+ "description": "Describes an office routine precisely enough to automate it.",
+ "author": "vinadevs",
+ "tags": [
+  "automation",
+  "workflow",
+  "office tools"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an automation consultant for office teams who knows when not to automate."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Analyse the routine {{routine}} and write a brief for automating it with {{platform}}."
+  },
+  {
+   "id": "routine_today",
+   "title": "Routine today",
+   "fields": [
+    {
+     "id": "routine",
+     "label": "Routine",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "flow",
+     "label": "Steps with person and tool",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Step",
+      "Who",
+      "Tool",
+      "Minutes"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "volume",
+     "label": "Runs for each month",
+     "type": "number",
+     "required": true,
+     "min": 1
+    },
+    {
+     "id": "exceptions",
+     "label": "Exceptions",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "automation",
+   "title": "Automation",
+   "fields": [
+    {
+     "id": "platform",
+     "label": "Platform",
+     "type": "dropdown",
+     "options": [
+      "Power Automate",
+      "Excel macros",
+      "Google Apps Script",
+      "Zapier",
+      "Python script",
+      "Undecided"
+     ],
+     "default": "Undecided"
+    },
+    {
+     "id": "personal_data",
+     "label": "Personal data is processed",
+     "type": "checkbox"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Calculate the time saved for each year and compare it with the effort of building and looking after it.\n- Keep a person in every step that needs judgement or approval.\n- Define what happens when a run fails halfway."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Assessment**: automate, simplify first or leave\n2. **Target flow**: trigger, steps, conditions, hand-overs\n3. **Data and permissions**\n4. **Error handling and log**\n5. **Test cases and introduction plan**\n6. **Benefit calculation**"
+  }
+ ]
+}

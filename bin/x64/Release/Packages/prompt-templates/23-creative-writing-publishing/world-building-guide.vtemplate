@@ -1,0 +1,107 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "creative-writing-publishing/world-building-guide",
+ "version": "1.0",
+ "name": "World Building Guide",
+ "category": "Creative Writing & Publishing",
+ "description": "Builds a world from one change and its consequences.",
+ "author": "vinadevs",
+ "tags": [
+  "world building",
+  "fantasy",
+  "science fiction"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a world builder for fiction and games."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop the world {{world_wb}} from the change: {{change_wb}}"
+  },
+  {
+   "id": "world",
+   "title": "World",
+   "fields": [
+    {
+     "id": "world_wb",
+     "label": "Name or working title",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "change_wb",
+     "label": "What is different from our world",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "genre_wb",
+     "label": "Genre",
+     "type": "dropdown",
+     "options": [
+      "Fantasy",
+      "Science fiction",
+      "Alternate history",
+      "Horror",
+      "Steampunk",
+      "Game world"
+     ],
+     "default": "Fantasy"
+    },
+    {
+     "id": "areas_wb",
+     "label": "Areas",
+     "type": "multiselect",
+     "options": [
+      "Geography",
+      "Power",
+      "Economy",
+      "Religion",
+      "Technology or magic",
+      "Everyday life",
+      "Language",
+      "History"
+     ],
+     "default": [
+      "Power",
+      "Economy",
+      "Everyday life"
+     ]
+    },
+    {
+     "id": "story_wb",
+     "label": "Story that takes place in it",
+     "type": "text"
+    },
+    {
+     "id": "rules_wb",
+     "label": "Rules already fixed",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Think through consequences to the third step.\n- Magic and technology have limits and a price.\n- Do not copy a real culture; mix with respect and say the sources of inspiration."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Principle**: the change in three sentences\n2. **Consequences**: by area\n3. **Conflicts**: who gains, who pays\n4. **Everyday life**: one day of three people\n5. **Rules**: list that must not be broken\n6. **Places for scenes**: five\n7. **Open gaps**: deliberately mysterious"
+  }
+ ]
+}

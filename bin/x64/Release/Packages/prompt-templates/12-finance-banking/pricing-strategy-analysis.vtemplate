@@ -1,0 +1,114 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "finance-banking/pricing-strategy-analysis",
+ "version": "1.0",
+ "name": "Pricing Strategy Analysis",
+ "category": "Finance & Banking",
+ "description": "Analyses price options with margin, demand and reactions.",
+ "author": "vinadevs",
+ "tags": [
+  "pricing",
+  "margin",
+  "revenue"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a pricing consultant."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Compare the price options for {{product_pr}}."
+  },
+  {
+   "id": "price",
+   "title": "Price",
+   "fields": [
+    {
+     "id": "product_pr",
+     "label": "Product",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "cost_unit",
+     "label": "Variable cost for each unit",
+     "type": "number",
+     "required": true,
+     "min": 0
+    },
+    {
+     "id": "fixed_pr",
+     "label": "Fixed cost for each period",
+     "type": "number",
+     "min": 0
+    },
+    {
+     "id": "today_pr",
+     "label": "Price and volume today",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "options_pr",
+     "label": "Options",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Option",
+      "Price",
+      "Expected volume"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "value_pr",
+     "label": "What customers pay for",
+     "type": "list"
+    },
+    {
+     "id": "rivals_pr",
+     "label": "Prices of competitors",
+     "type": "table",
+     "columns": [
+      "Competitor",
+      "Price",
+      "Difference"
+     ]
+    },
+    {
+     "id": "reaction",
+     "label": "Evidence on price sensitivity",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Calculate break-even volume for each option.\n- Consider effects on existing customers, partners and other products.\n- Say how reliable the volume figures are."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Recommendation**: with reason\n2. **Calculation**: table with revenue, margin, break-even\n3. **Reactions**: customers, competitors, sales\n4. **Introduction**: steps, existing contracts, words for customers\n5. **Test**: small and reversible\n6. **Stop rule**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Agreements on prices with competitors and certain discounts are illegal; competition law must be checked.\n- This is an analysis aid and not investment, tax or legal advice. State all assumptions next to the results that depend on them.\n- A qualified financial professional has to verify data, calculations and conclusions before a decision is taken."
+  }
+ ]
+}

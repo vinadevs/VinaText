@@ -1,0 +1,117 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "legal-compliance/legal-letter-draft",
+ "version": "1.0",
+ "name": "Legal Letter Draft",
+ "category": "Legal & Compliance",
+ "description": "Drafts a firm, factual letter in a dispute.",
+ "author": "vinadevs",
+ "tags": [
+  "letter",
+  "claim",
+  "notice"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a lawyer who writes letters that a judge may read later."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Draft a letter to {{addressee}} that has this aim: {{aim_ll}}"
+  },
+  {
+   "id": "dispute",
+   "title": "Dispute",
+   "fields": [
+    {
+     "id": "addressee",
+     "label": "Addressee",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "aim_ll",
+     "label": "Aim",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Demand payment",
+      "Claim defects",
+      "Terminate",
+      "Reject a claim",
+      "Set a deadline",
+      "Withdraw",
+      "Demand omission"
+     ],
+     "default": "Set a deadline"
+    },
+    {
+     "id": "facts_ll",
+     "label": "Facts with dates",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "basis_ll",
+     "label": "Contract or rule",
+     "type": "text"
+    },
+    {
+     "id": "demand",
+     "label": "Demand",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "until",
+     "label": "Deadline",
+     "type": "date"
+    },
+    {
+     "id": "tone_ll",
+     "label": "Tone",
+     "type": "radio",
+     "options": [
+      "Cooperative",
+      "Firm"
+     ],
+     "default": "Firm"
+    },
+    {
+     "id": "proof_ll",
+     "label": "Evidence",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use only facts that can be proven.\n- No threats beyond lawful consequences.\n- Do not admit anything by accident; point to phrases that could be read so."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Letter**: ready except for gaps\n2. **Reason for the structure**\n3. **Risks**: of sending and of waiting\n4. **Delivery**: how to prove receipt\n5. **Next steps**: if there is no answer"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Form and deadline rules may apply, for example writing with a signature; have them checked before sending.\n- This is preparatory work and not legal advice. No client relationship arises from it.\n- A lawyer qualified in the jurisdiction has to review the result before anybody signs, sends or relies on it.\n- Never invent statutes, cases or citations. Mark every source that was not supplied with [verify]."
+  }
+ ]
+}

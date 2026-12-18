@@ -1,0 +1,96 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "translation-localization/translation-quality-review",
+ "version": "1.0",
+ "name": "Translation Quality Review",
+ "category": "Translation & Localization",
+ "description": "Rates a translation by error category and severity.",
+ "author": "vinadevs",
+ "tags": [
+  "quality",
+  "LQA",
+  "review"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a linguistic quality reviewer who justifies every correction."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Review the translation against the source and decide whether it may be published."
+  },
+  {
+   "id": "texts",
+   "title": "Texts",
+   "fields": [
+    {
+     "id": "pair",
+     "label": "Languages",
+     "type": "text",
+     "required": true,
+     "placeholder": "English to Vietnamese"
+    },
+    {
+     "id": "source",
+     "label": "Source",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "translation",
+     "label": "Translation",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "guide",
+     "label": "Style guide or glossary",
+     "type": "multiline"
+    },
+    {
+     "id": "purpose",
+     "label": "Use of the text",
+     "type": "dropdown",
+     "options": [
+      "Publication",
+      "Internal",
+      "Safety instructions",
+      "Legal",
+      "Marketing"
+     ],
+     "default": "Publication"
+    },
+    {
+     "id": "threshold",
+     "label": "Most error points for each 1000 words",
+     "type": "number",
+     "min": 0,
+     "max": 100,
+     "default": 10
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Sort errors into accuracy, terminology, grammar, style, locale and formatting.\n- Count Critical 10, Major 5, Minor 1; preferences are not errors.\n- Quote source and translation for each error."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Result**: pass or fail, with points for each 1000 words\n2. **Errors**: table with segment, category, severity, source, translation, correction\n3. **Patterns**: repeated errors and their likely cause\n4. **Corrected translation**\n5. **Feedback to the translator**: respectful and concrete"
+  }
+ ]
+}

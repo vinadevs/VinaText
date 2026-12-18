@@ -1,0 +1,138 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "robotics-automation/automation-roi-analysis",
+ "version": "1.0",
+ "name": "Automation ROI Analysis",
+ "category": "Robotics & Automation",
+ "description": "Calculates whether automation of a step pays.",
+ "author": "vinadevs",
+ "tags": [
+  "ROI",
+  "automation",
+  "business case"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a cost engineer who also says no to automation."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Calculate whether the automation of {{step_roi}} pays."
+  },
+  {
+   "id": "today",
+   "title": "Today",
+   "fields": [
+    {
+     "id": "step_roi",
+     "label": "Step",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "volume_roi",
+     "label": "Pieces for each year",
+     "type": "number",
+     "required": true,
+     "min": 1
+    },
+    {
+     "id": "time_roi",
+     "label": "Seconds for each piece by hand",
+     "type": "number",
+     "required": true,
+     "min": 0.1
+    },
+    {
+     "id": "wage",
+     "label": "Cost for each working hour",
+     "type": "number",
+     "required": true,
+     "min": 0
+    },
+    {
+     "id": "reject_roi",
+     "label": "Reject today (%)",
+     "type": "number",
+     "min": 0,
+     "max": 100
+    }
+   ]
+  },
+  {
+   "id": "automation",
+   "title": "Automation",
+   "fields": [
+    {
+     "id": "invest_roi",
+     "label": "Investment",
+     "type": "number",
+     "required": true,
+     "min": 0
+    },
+    {
+     "id": "auto_time",
+     "label": "Seconds for each piece automated",
+     "type": "number",
+     "required": true,
+     "min": 0.1
+    },
+    {
+     "id": "uptime_roi",
+     "label": "Availability (%)",
+     "type": "slider",
+     "min": 50,
+     "max": 100,
+     "default": 85
+    },
+    {
+     "id": "running",
+     "label": "Running cost for each year",
+     "type": "number",
+     "min": 0
+    },
+    {
+     "id": "years_roi",
+     "label": "Years",
+     "type": "slider",
+     "min": 1,
+     "max": 20,
+     "default": 7
+    },
+    {
+     "id": "uncertain",
+     "label": "Uncertain points",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Include engineering, installation, training, upkeep and changeover.\n- Calculate with realistic availability.\n- Do not count saved minutes that nobody can use."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Result**: payback and recommendation\n2. **Calculation**: by year\n3. **Sensitivity**: volume, availability, investment\n4. **Not in money**: ergonomics, quality, flexibility\n5. **Stages**: partial automation as alternative\n6. **Conditions**: under which the result changes"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Moving machines can injure and kill. Safety functions must be designed, calculated and validated by qualified people under the applicable standards.\n- Test generated programs in simulation first, then at reduced speed with an emergency stop within reach."
+  }
+ ]
+}

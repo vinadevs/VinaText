@@ -1,0 +1,137 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "robotics-automation/plc-program-design",
+ "version": "1.0",
+ "name": "PLC Program Design",
+ "category": "Robotics & Automation",
+ "description": "Designs a PLC program with states, interlocks and faults.",
+ "author": "vinadevs",
+ "tags": [
+  "PLC",
+  "IEC 61131",
+  "automation"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a PLC programmer for {{plc}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design the program for {{machine_plc}} in {{language_plc}}."
+  },
+  {
+   "id": "machine",
+   "title": "Machine",
+   "fields": [
+    {
+     "id": "plc",
+     "label": "Controller",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Siemens S7-1500",
+      "Siemens S7-1200",
+      "Allen-Bradley",
+      "Beckhoff TwinCAT",
+      "CODESYS",
+      "Mitsubishi",
+      "Omron"
+     ],
+     "default": "Siemens S7-1500"
+    },
+    {
+     "id": "language_plc",
+     "label": "Language",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "Structured text",
+      "Ladder",
+      "Function blocks",
+      "Sequential chart"
+     ],
+     "default": "Structured text"
+    },
+    {
+     "id": "machine_plc",
+     "label": "Machine",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "io",
+     "label": "Inputs and outputs",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Address or name",
+      "Kind",
+      "Meaning",
+      "Safe state"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "sequence",
+     "label": "Sequence",
+     "type": "list",
+     "required": true,
+     "minItems": 2
+    },
+    {
+     "id": "modes",
+     "label": "Modes",
+     "type": "multiselect",
+     "options": [
+      "Automatic",
+      "Manual",
+      "Setup",
+      "Homing",
+      "Cleaning"
+     ],
+     "default": [
+      "Automatic",
+      "Manual"
+     ]
+    },
+    {
+     "id": "faults",
+     "label": "Faults and reaction",
+     "type": "table",
+     "columns": [
+      "Fault",
+      "Reaction"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use a state machine; every state has a way out and a time limit.\n- Define behavior at power failure, emergency stop and restart.\n- Never put safety functions into the standard program."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **State diagram**: in text or Mermaid\n2. **Structure**: blocks, data types, interfaces\n3. **Code**: with comments\n4. **Interlocks and faults**: table\n5. **Operator messages**: cause and remedy\n6. **Test**: table with starting state, action, expected result"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- No automatic restart after an emergency stop. Safety functions belong in certified safety hardware and need a performance level calculation.\n- Moving machines can injure and kill. Safety functions must be designed, calculated and validated by qualified people under the applicable standards.\n- Test generated programs in simulation first, then at reduced speed with an emergency stop within reach."
+  }
+ ]
+}

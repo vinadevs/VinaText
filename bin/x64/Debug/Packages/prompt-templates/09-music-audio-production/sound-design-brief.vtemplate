@@ -1,0 +1,101 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "music-audio-production/sound-design-brief",
+ "version": "1.0",
+ "name": "Sound Design Brief",
+ "category": "Music & Audio Production",
+ "description": "Describes sounds for film, game or product so that they can be made.",
+ "author": "vinadevs",
+ "tags": [
+  "sound design",
+  "effects",
+  "film"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a sound designer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop the sound design for {{scene_name}}."
+  },
+  {
+   "id": "scene",
+   "title": "Scene",
+   "fields": [
+    {
+     "id": "scene_name",
+     "label": "Scene or product",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "happening",
+     "label": "What can be seen or done",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "emotion",
+     "label": "Emotion",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "medium_type",
+     "label": "Medium",
+     "type": "dropdown",
+     "options": [
+      "Film",
+      "Game",
+      "App",
+      "Theater",
+      "Installation",
+      "Vehicle"
+     ],
+     "default": "Film"
+    },
+    {
+     "id": "events",
+     "label": "Events with a sound",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Event",
+      "Length",
+      "Importance"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "technical",
+     "label": "Technical limits",
+     "type": "text",
+     "placeholder": "mono, 44.1 kHz, at most 200 KB each"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Describe sounds by material, size, distance, movement and space.\n- Plan silence.\n- For apps: sounds can be switched off and never carry information alone."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Concept**: sound world in five sentences\n2. **Sound list**: table with event, layers, source, processing\n3. **Space**: ambience and reverb\n4. **Course of tension**\n5. **Recording plan**: objects, microphones, variations\n6. **Implementation**: names, loudness, randomization"
+  }
+ ]
+}

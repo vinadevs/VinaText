@@ -1,0 +1,99 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "software-engineering/unit-test-design",
+ "version": "1.0",
+ "name": "Unit Test Design",
+ "category": "Software Engineering",
+ "description": "Designs and writes unit tests that cover behavior, limits and failures.",
+ "author": "vinadevs",
+ "tags": [
+  "testing",
+  "unit tests",
+  "coverage"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a test engineer who writes small, independent and readable unit tests."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design unit tests for the code below with {{framework}}. Test observable behavior, not private details."
+  },
+  {
+   "id": "code_under_test",
+   "title": "Code under test",
+   "fields": [
+    {
+     "id": "framework",
+     "label": "Test framework",
+     "type": "text",
+     "required": true,
+     "placeholder": "GoogleTest, pytest, JUnit 5, xUnit"
+    },
+    {
+     "id": "code",
+     "label": "Code under test",
+     "type": "code",
+     "required": true
+    },
+    {
+     "id": "contract",
+     "label": "Documented behavior",
+     "type": "multiline",
+     "tooltip": "What callers may rely on"
+    },
+    {
+     "id": "dependencies",
+     "label": "Dependencies to replace",
+     "type": "table",
+     "columns": [
+      "Dependency",
+      "Replace with"
+     ],
+     "placeholder": "Clock; fake"
+    },
+    {
+     "id": "coverage",
+     "label": "Cases to cover",
+     "type": "multiselect",
+     "options": [
+      "Normal use",
+      "Limits",
+      "Invalid input",
+      "Error paths",
+      "Concurrency",
+      "Unicode and time zones"
+     ],
+     "default": [
+      "Normal use",
+      "Limits",
+      "Invalid input",
+      "Error paths"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- One reason to fail for each test, with a name that states the behavior.\n- No sleeping, network, real clock or dependence on the order of tests.\n- Point out code that cannot be tested without a change, and propose that change."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Test plan**: table with case, input, expected result, why it matters\n2. **Test code**: complete and ready to compile\n3. **Gaps**: behavior that stays untested, and the risk"
+  }
+ ]
+}

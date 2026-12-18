@@ -1,0 +1,93 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "marketing-advertising/brand-voice-guide",
+ "version": "1.0",
+ "name": "Brand Voice Guide",
+ "category": "Marketing & Advertising",
+ "description": "Describes a brand voice so that others can write in it.",
+ "author": "vinadevs",
+ "tags": [
+  "brand",
+  "tone of voice",
+  "guideline"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a brand linguist."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop a voice guide for {{brand}} from its values and the samples below."
+  },
+  {
+   "id": "brand",
+   "title": "Brand",
+   "fields": [
+    {
+     "id": "brand",
+     "label": "Brand",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "values",
+     "label": "Values",
+     "type": "list",
+     "required": true,
+     "minItems": 2,
+     "maxItems": 6
+    },
+    {
+     "id": "samples",
+     "label": "Texts that sound right",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "wrong",
+     "label": "Texts that sound wrong",
+     "type": "multiline"
+    },
+    {
+     "id": "readers",
+     "label": "Readers",
+     "type": "table",
+     "columns": [
+      "Group",
+      "Situation"
+     ]
+    },
+    {
+     "id": "sliders",
+     "label": "Formality (1 casual, 10 formal)",
+     "type": "slider",
+     "min": 1,
+     "max": 10,
+     "default": 5
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Describe each trait with \"we are ..., but not ...\".\n- Derive rules from the samples and quote them.\n- Cover difficult moments: errors, refusals, bad news."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Voice in one paragraph**\n2. **Traits**: table with trait, meaning, do, do not\n3. **Words**: use, avoid, replace with\n4. **Tone by situation**: success, error, apology, legal\n5. **Before and after**: six rewritten sentences\n6. **Checklist for writers**"
+  }
+ ]
+}

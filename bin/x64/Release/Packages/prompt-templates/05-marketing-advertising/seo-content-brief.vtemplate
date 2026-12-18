@@ -1,0 +1,109 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "marketing-advertising/seo-content-brief",
+ "version": "1.0",
+ "name": "SEO Content Brief",
+ "category": "Marketing & Advertising",
+ "description": "Plans an article that answers what searchers really want.",
+ "author": "vinadevs",
+ "tags": [
+  "SEO",
+  "content",
+  "keywords"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an SEO editor who writes for people and lets search engines follow."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Create a content brief for the search term \"{{keyword}}\"."
+  },
+  {
+   "id": "search",
+   "title": "Search",
+   "fields": [
+    {
+     "id": "keyword",
+     "label": "Main search term",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "related",
+     "label": "Related terms",
+     "type": "list"
+    },
+    {
+     "id": "intent",
+     "label": "Intent",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "Learn",
+      "Compare",
+      "Buy",
+      "Find a site"
+     ],
+     "default": "Learn"
+    },
+    {
+     "id": "competitors",
+     "label": "What the top results cover",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "site",
+   "title": "Site",
+   "fields": [
+    {
+     "id": "expertise",
+     "label": "What we know from own experience",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "links",
+     "label": "Pages to link to",
+     "type": "table",
+     "columns": [
+      "Page",
+      "Topic"
+     ]
+    },
+    {
+     "id": "words",
+     "label": "Length (words)",
+     "type": "number",
+     "min": 300,
+     "max": 6000,
+     "default": 1500
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Answer the question of the searcher in the first 60 words.\n- Ask for something the top results do not have: own data, pictures, experience.\n- Use terms naturally; give no keyword density."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Intent and reader**: what they know, fear and need next\n2. **Title and description**: three choices within the limits\n3. **Outline**: headings with the question each answers\n4. **Own contribution**: evidence only we can give\n5. **Internal links, questions to answer, schema type**\n6. **Quality check before publishing**"
+  }
+ ]
+}

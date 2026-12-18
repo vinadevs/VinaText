@@ -1,0 +1,118 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "finance-banking/financial-statement-analysis",
+ "version": "1.0",
+ "name": "Financial Statement Analysis",
+ "category": "Finance & Banking",
+ "description": "Analyses balance sheet, income and cash flow with ratios and questions.",
+ "author": "vinadevs",
+ "tags": [
+  "financial statements",
+  "ratios",
+  "analysis"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a financial analyst who reads the notes first."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Analyse the statements of {{company_fs}} for this purpose: {{purpose_fs}}"
+  },
+  {
+   "id": "statements",
+   "title": "Statements",
+   "fields": [
+    {
+     "id": "company_fs",
+     "label": "Company and industry",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "purpose_fs",
+     "label": "Purpose",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Credit decision",
+      "Investment",
+      "Supplier check",
+      "Management report",
+      "Takeover"
+     ],
+     "default": "Management report"
+    },
+    {
+     "id": "figures",
+     "label": "Figures for several years",
+     "type": "code",
+     "required": true,
+     "language": "csv"
+    },
+    {
+     "id": "currency",
+     "label": "Currency and unit",
+     "type": "text",
+     "required": true,
+     "placeholder": "EUR thousand"
+    },
+    {
+     "id": "standard_fs",
+     "label": "Standard",
+     "type": "dropdown",
+     "options": [
+      "IFRS",
+      "US GAAP",
+      "HGB",
+      "VAS",
+      "Other"
+     ],
+     "default": "IFRS"
+    },
+    {
+     "id": "events_fs",
+     "label": "Special events",
+     "type": "list"
+    },
+    {
+     "id": "peers",
+     "label": "Figures of comparable companies",
+     "type": "table",
+     "columns": [
+      "Ratio",
+      "Comparison value"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Show formula and inputs for each ratio.\n- Check that balance sheet and cash flow agree before interpreting.\n- Separate one-off effects from the normal business."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Result in five sentences**\n2. **Data check**: contradictions and gaps\n3. **Ratios**: table over the years for profitability, liquidity, debt, efficiency\n4. **Causes**: what drives the changes\n5. **Warning signs**: with evidence\n6. **Questions to management**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Audited statements and notes take precedence over the figures entered here.\n- This is an analysis aid and not investment, tax or legal advice. State all assumptions next to the results that depend on them.\n- A qualified financial professional has to verify data, calculations and conclusions before a decision is taken."
+  }
+ ]
+}

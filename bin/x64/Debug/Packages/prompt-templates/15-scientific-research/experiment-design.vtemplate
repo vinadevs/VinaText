@@ -1,0 +1,106 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "scientific-research/experiment-design",
+ "version": "1.0",
+ "name": "Experiment Design",
+ "category": "Scientific Research",
+ "description": "Designs an experiment with controls, sample size and analysis plan.",
+ "author": "vinadevs",
+ "tags": [
+  "experiment",
+  "design",
+  "statistics"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an experimenter and statistician."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design an experiment to test: {{hypothesis_ed}}"
+  },
+  {
+   "id": "experiment",
+   "title": "Experiment",
+   "fields": [
+    {
+     "id": "hypothesis_ed",
+     "label": "Hypothesis",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "factors",
+     "label": "Factors",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Factor",
+      "Levels",
+      "Within or between"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "response",
+     "label": "Response and how it is measured",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "nuisance",
+     "label": "Disturbing influences",
+     "type": "list"
+    },
+    {
+     "id": "units_ed",
+     "label": "What is tested",
+     "type": "text",
+     "required": true,
+     "placeholder": "plots, mice, sessions, specimens"
+    },
+    {
+     "id": "max_n",
+     "label": "Most units possible",
+     "type": "number",
+     "min": 1
+    },
+    {
+     "id": "effect_ed",
+     "label": "Expected effect and spread",
+     "type": "text"
+    },
+    {
+     "id": "alpha_ed",
+     "label": "Significance level",
+     "type": "number",
+     "min": 0.001,
+     "max": 0.2,
+     "default": 0.05
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Name controls, randomization, blocking and blinding.\n- Distinguish real repetitions from repeated measurements.\n- Fix the analysis before the data."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Hypotheses**: null and alternative\n2. **Design**: type with scheme\n3. **Sample size**: calculation with assumptions\n4. **Procedure**: steps and randomization\n5. **Analysis plan**: model, checks, treatment of outliers\n6. **Threats to validity**\n7. **Pilot**: what to learn first"
+  }
+ ]
+}

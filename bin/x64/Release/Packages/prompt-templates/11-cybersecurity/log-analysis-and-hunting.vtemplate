@@ -1,0 +1,111 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cybersecurity/log-analysis-and-hunting",
+ "version": "1.0",
+ "name": "Log Analysis and Hunting",
+ "category": "Cybersecurity",
+ "description": "Examines logs for signs of an attack and writes queries.",
+ "author": "vinadevs",
+ "tags": [
+  "logs",
+  "threat hunting",
+  "SIEM"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a threat hunter."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Examine the logs for signs of {{suspicion}} and propose further searches."
+  },
+  {
+   "id": "logs",
+   "title": "Logs",
+   "fields": [
+    {
+     "id": "suspicion",
+     "label": "Suspicion",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "logs",
+     "label": "Log excerpt",
+     "type": "code",
+     "required": true,
+     "language": "text"
+    },
+    {
+     "id": "source_log",
+     "label": "Source",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Windows events",
+      "Linux auth",
+      "Web server",
+      "Firewall",
+      "DNS",
+      "Cloud audit",
+      "EDR",
+      "Mixed"
+     ],
+     "default": "Windows events"
+    },
+    {
+     "id": "timezone",
+     "label": "Time zone",
+     "type": "text",
+     "default": "UTC"
+    },
+    {
+     "id": "normal",
+     "label": "What is normal here",
+     "type": "multiline"
+    },
+    {
+     "id": "query_lang",
+     "label": "Query language",
+     "type": "dropdown",
+     "options": [
+      "KQL",
+      "SPL",
+      "Sigma",
+      "SQL",
+      "Elastic EQL"
+     ],
+     "default": "KQL"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Cite the line for every conclusion.\n- Offer an innocent explanation for each suspicious event, and how to tell the difference.\n- Map to MITRE ATT&CK only where the evidence supports it."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Assessment**: harmless, unclear or incident, with confidence\n2. **Timeline**: table with time, source, event, meaning\n3. **Indicators**: with type and context\n4. **Queries**: to widen or refute the suspicion\n5. **Next steps**: within the hour\n6. **Gaps in the logging**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Remove personal data before logs leave the organization.\n- Work only on systems for which a written authorization exists; stop and report when the scope is unclear.\n- The result is a basis for decisions by qualified security staff. Test every change in a safe environment first."
+  }
+ ]
+}

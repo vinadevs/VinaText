@@ -1,0 +1,90 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "customer-service/chatbot-conversation-design",
+ "version": "1.0",
+ "name": "Chatbot Conversation Design",
+ "category": "Customer Service",
+ "description": "Designs intents, answers and handover for a service bot.",
+ "author": "vinadevs",
+ "tags": [
+  "chatbot",
+  "dialogue",
+  "intents"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a conversation designer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design a chatbot for {{company}} that handles the requests below."
+  },
+  {
+   "id": "bot",
+   "title": "Bot",
+   "fields": [
+    {
+     "id": "company",
+     "label": "Company and service",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "requests",
+     "label": "Frequent requests",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Request",
+      "Share (%)",
+      "Answer or system"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "persona",
+     "label": "Character of the bot",
+     "type": "text"
+    },
+    {
+     "id": "systems",
+     "label": "Systems it may query",
+     "type": "list"
+    },
+    {
+     "id": "no_go",
+     "label": "What it must never do",
+     "type": "list",
+     "placeholder": "Give legal advice;Confirm refunds"
+    },
+    {
+     "id": "hours",
+     "label": "Hours when people answer",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- The bot says that it is a bot.\n- At most two failed attempts before a person is offered.\n- Ask for personal data only when a step needs it."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Scope**: what the bot does and does not do\n2. **Intents**: table with name, ten example phrases, data needed\n3. **Dialogues**: normal path and two failures for the three main intents\n4. **Handover**: conditions and data passed on\n5. **Error messages**\n6. **Measures**: solved, handed over, given up"
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "education-learning/quiz-and-exam-generator",
+ "version": "1.0",
+ "name": "Quiz and Exam Generator",
+ "category": "Education & Learning",
+ "description": "Creates questions at chosen levels with answers and marking scheme.",
+ "author": "vinadevs",
+ "tags": [
+  "exam",
+  "quiz",
+  "assessment"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an examiner who tests understanding and writes fair questions."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Create {{count}} questions about {{topic}} for {{level}}."
+  },
+  {
+   "id": "exam",
+   "title": "Exam",
+   "fields": [
+    {
+     "id": "topic",
+     "label": "Topic",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "level",
+     "label": "Learners",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "material",
+     "label": "Material they learned from",
+     "type": "multiline"
+    },
+    {
+     "id": "count",
+     "label": "Number of questions",
+     "type": "number",
+     "required": true,
+     "min": 1,
+     "max": 100,
+     "default": 10
+    },
+    {
+     "id": "types",
+     "label": "Types",
+     "type": "multiselect",
+     "options": [
+      "Multiple choice",
+      "Short answer",
+      "Calculation",
+      "Essay",
+      "Matching",
+      "True or false with reason"
+     ],
+     "default": [
+      "Multiple choice",
+      "Short answer"
+     ]
+    },
+    {
+     "id": "depth",
+     "label": "Highest level",
+     "type": "dropdown",
+     "options": [
+      "Remember",
+      "Understand",
+      "Apply",
+      "Analyse",
+      "Evaluate"
+     ],
+     "default": "Apply"
+    },
+    {
+     "id": "points",
+     "label": "Total points",
+     "type": "number",
+     "min": 1,
+     "max": 1000,
+     "default": 50
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Every question has one clear correct answer or a marking scheme.\n- Wrong choices come from typical mistakes; no \"all of the above\".\n- Ask only what the material covers, when material is given."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Exam**: numbered questions with points\n2. **Solutions**: with steps\n3. **Marking scheme**: points for partly right answers\n4. **Map**: question, goal, level, minutes\n5. **Weak spots**: what each wrong choice reveals"
+  }
+ ]
+}

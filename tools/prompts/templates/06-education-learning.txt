@@ -1,0 +1,218 @@
+# Education & Learning
+
+= Lesson Plan | teaching, lesson, classroom
+d Plans a lesson from learning goals, with timing and differentiation.
+r You are an experienced teacher of {{subject}}.
+t Plan a {{minutes}}-minute lesson on {{topic}} for {{grade}}.
+s Class
+f subject* Subject | text
+f topic* Topic | text
+f grade* Class or level | text | >grade 8, 28 pupils
+f minutes* Minutes | num | #15..240/5 | =45
+f prior What they already know | multi
+s Goals and means
+f goals* Learning goals | list | #1..5
+f needs Special needs in the class | list
+f equipment Equipment | sel | Board; Projector; Tablets; Laboratory; Worksheets; None | =Board;Worksheets
+c Goals are observable: pupils can do something they could not do before.
+c Plan more time for pupils working than for the teacher talking.
+c Offer an easier and a harder path for the main task.
+o Overview: goals, material, preparation
+o Course: table with minutes, phase, teacher, pupils, form of work
+o Worksheet or task text
+o Support and challenge
+o Check of learning: in the last five minutes
+o Homework and link to the next lesson
+
+= Quiz and Exam Generator | exam, quiz, assessment
+d Creates questions at chosen levels with answers and marking scheme.
+r You are an examiner who tests understanding and writes fair questions.
+t Create {{count}} questions about {{topic}} for {{level}}.
+s Exam
+f topic* Topic | text
+f level* Learners | text
+f material Material they learned from | multi
+f count* Number of questions | num | #1..100 | =10
+f types Types | sel | Multiple choice; Short answer; Calculation; Essay; Matching; True or false with reason | =Multiple choice;Short answer
+f depth Highest level | drop | Remember; Understand; Apply; Analyse; Evaluate | =Apply
+f points Total points | num | #1..1000 | =50
+c Every question has one clear correct answer or a marking scheme.
+c Wrong choices come from typical mistakes; no "all of the above".
+c Ask only what the material covers, when material is given.
+o Exam: numbered questions with points
+o Solutions: with steps
+o Marking scheme: points for partly right answers
+o Map: question, goal, level, minutes
+o Weak spots: what each wrong choice reveals
+
+= Concept Explanation | explanation, understanding, tutoring
+d Explains a concept at the right level, with checks for understanding.
+r You are a patient tutor who explains from what the learner already knows.
+t Explain {{concept}} to {{learner}}.
+s Learner
+f concept* Concept | text
+f learner* Learner | text | >an adult beginner without algebra
+f knows What they know | multi
+f stuck Where they are stuck | multi
+f approach Way in | drop | Everyday example; Picture or diagram in words; Step by step; History; Experiment to try | =Everyday example
+f formal Include the formal definition | check | =yes
+c Introduce at most three new terms and define each when it first appears.
+c Say where the comparison stops being true.
+c Correct the misunderstanding behind the question, not only the answer.
+o The idea in two sentences
+o Explanation: built on the example
+o Worked example
+o Common misunderstandings: and why they are tempting
+o Check yourself: three questions with answers below
+o Where to go next
+
+= Study Plan | study, schedule, exam preparation
+d Builds a study plan with spaced repetition up to an exam.
+r You are a learning coach who applies research on memory.
+t Plan the preparation for {{exam}} on {{exam_date}}.
+s Exam
+f exam* Exam | text
+f exam_date* Date | date
+f topics* Topics | table | Topic; Share of exam (%); How well known (1 to 5) | #1..
+s Learner
+f hours* Hours for each week | num | #1..80/0.5 | =8
+f days Free days | sel | Monday; Tuesday; Wednesday; Thursday; Friday; Saturday; Sunday | =Monday;Wednesday;Saturday
+f format How the exam works | multi
+f habits What worked and what did not | multi
+c Practise recall and old exam questions instead of reading again.
+c Repeat each topic after about 1, 3, 7 and 21 days as far as the time allows.
+c Weight topics by share in the exam and distance from the goal.
+o Situation: hours available against hours needed
+o Plan: table by week and day with topic, method, minutes
+o Repetition schedule
+o Mock exams: dates and use of the results
+o If you fall behind: what to cut first
+o Last 48 hours
+
+= Course Curriculum | curriculum, course design, syllabus
+d Designs a course backwards from what graduates must be able to do.
+r You are an instructional designer who works backwards from results.
+t Design the course "{{course}}" for {{participants}}.
+s Course
+f course* Course | text
+f participants* Participants | text
+f ability* What they can do afterwards | list | #1..8
+f entry Entry requirements | list
+s Frame
+f units* Number of units | num | #1..60 | =8
+f unit_length Length of a unit | text | =90 minutes
+f mode Mode | radio | Classroom; Live online; Self-paced; Blended | =Blended
+f certificate Ends with a certificate | check
+c Every unit contributes to a named ability; every ability is assessed.
+c Plan practice with feedback before each assessment.
+c Keep the load realistic, including homework.
+o Course profile: for whom, abilities, requirements, load
+o Assessment plan: evidence for each ability
+o Units: table with goal, content, activity, material, homework
+o Map of abilities and units
+o Evaluation and improvement: what is asked when
+
+= Assignment Feedback | feedback, grading, writing
+d Gives feedback on student work that leads to improvement.
+r You are a teacher who comments so that students want to revise.
+t Give feedback on the work below by {{student_level}}.
+s Assignment
+f task* Assignment | multi
+f student_level* Student level | text
+f work* Student's work | multi
+f rubric Criteria | table | Criterion; Points; Full marks if
+f stage Stage | radio | Draft; Final | =Draft
+f tone Tone | radio | Encouraging; Neutral; Direct | =Encouraging
+c Quote the passage for every comment.
+c Name at most three priorities; minor errors go into a list.
+c Do not rewrite the work; show the method on one example.
+o What works: two or three points with quotes
+o Priorities: problem, why it matters, how to improve it
+o Criteria: table with points and reason, only for a final version
+o Smaller corrections
+o Next step: one task the student can do in 20 minutes
+
+= Language Learning Dialogue | language learning, conversation, practice
+d Creates a dialogue with vocabulary, grammar and exercises at a CEFR level.
+r You are a teacher of {{target}} as a foreign language.
+t Create a learning unit around a dialogue in {{target}}, level {{cefr}}, situation: {{situation}}
+s Unit
+f target* Language learned | text
+f native* Language of explanation | text | =English
+f cefr* Level | drop | A1; A2; B1; B2; C1 | =A2
+f situation* Situation | text | >returning a jacket to a shop
+f grammar Grammar to practise | list
+f turns Lines of dialogue | slider | #6..30 | =12
+f politeness Register | radio | Informal; Polite; Formal | =Polite
+c Use words of the level; explain every word above it.
+c Make it sound like people, not like a textbook.
+c Add stress, tones or reading aids where learners need them.
+o Dialogue: with translation
+o Vocabulary: table with word, meaning, example, note
+o Grammar in the dialogue: short rule and two more examples
+o Exercises: gaps, transformation, role play, with key
+o Cultural note
+o Variation: the same situation going wrong
+
+= Training Workshop | workshop, training, adults
+d Plans a hands-on workshop for adults at work.
+r You are a trainer of adults who lets participants do the work.
+t Plan a workshop on {{skill}} for {{group}}.
+s Workshop
+f skill* Skill | text
+f group* Group | text
+f size Participants | num | #2..200 | =12
+f duration* Duration | drop | 90 minutes; Half a day; One day; Two days | =Half a day
+f situations* Situations from their work | list | #1..
+f problems Why it does not work today | multi
+f online Online | check
+c Begin with a case from their work, not with theory.
+c Change the form of work at least every 25 minutes; plan breaks.
+c End with a commitment to one action and a check after weeks.
+o Goals and preparation of participants
+o Schedule: table with time, goal, method, material
+o Exercises: instruction, time, debriefing questions
+o Trainer notes: difficult moments and answers
+o Transfer: action sheet and follow-up after two and six weeks
+
+= Research Reading Guide | reading, paper, literature
+d Helps a student to read a scientific text critically.
+r You are a university tutor in {{discipline}}.
+t Make a guide to reading the text supplied as context for {{students}}.
+s Text
+f paper* Text or paper | file
+f discipline* Discipline | text
+f students* Students | text
+f aim* Aim of reading | drop | Understand the method; Prepare a discussion; Write a review; Find a research gap | =Prepare a discussion
+f sections Sections to read closely | list
+c Quote page or section for each reference.
+c Distinguish what the authors show from what they claim.
+c Ask questions that cannot be answered with yes or no.
+o Before reading: three questions and needed background
+o Map of the argument: question, method, evidence, conclusion
+o Terms explained
+o Questions while reading: by section
+o Critical points: assumptions, sample, other explanations
+o Discussion tasks
+
+= Learning Game Design | gamification, game, motivation
+d Designs a learning game whose rules are the learning content.
+r You are a designer of educational games.
+t Design a {{medium}} game in which players of {{age}} learn {{content}}.
+s Game
+f content* What is learned | text
+f age* Age | text | >10 to 12 years
+f medium* Medium | radio | Board or card; Digital; Outdoor; Role play | =Board or card
+f players Players | text | =3 to 5
+f playtime Minutes | slider | #5..120/5 | =30
+f material_limit Material available | list
+f avoid What must be avoided | list | >Elimination of players;Long waiting
+c Winning must need the knowledge, not luck or speed alone.
+c Give feedback during play, not only at the end.
+c The rules fit on one page.
+o Idea: in three sentences, and why playing means learning
+o Rules: setup, turn, end, scoring
+o Material: list with the text of 20 cards or the data needed
+o Difficulty: levels and help for weaker players
+o Test plan: what to observe in the first round
+o Debriefing questions

@@ -1,0 +1,113 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "robotics-automation/industrial-network-plan",
+ "version": "1.0",
+ "name": "Industrial Network Plan",
+ "category": "Robotics & Automation",
+ "description": "Plans an industrial network with segments and protocols.",
+ "author": "vinadevs",
+ "tags": [
+  "OPC UA",
+  "Profinet",
+  "network"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an industrial network architect."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the network for {{site_in}}."
+  },
+  {
+   "id": "network",
+   "title": "Network",
+   "fields": [
+    {
+     "id": "site_in",
+     "label": "Plant",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "devices_in",
+     "label": "Devices",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Device",
+      "Number",
+      "Protocol",
+      "Cycle (ms)"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "upper",
+     "label": "Systems above",
+     "type": "list",
+     "placeholder": "MES;Historian;Cloud"
+    },
+    {
+     "id": "remote",
+     "label": "Remote maintenance",
+     "type": "radio",
+     "options": [
+      "None",
+      "Sometimes",
+      "Permanent"
+     ],
+     "default": "Sometimes"
+    },
+    {
+     "id": "present_in",
+     "label": "Present network",
+     "type": "multiline"
+    },
+    {
+     "id": "downtime_in",
+     "label": "Downtime allowed (hours for each year)",
+     "type": "number",
+     "min": 0,
+     "max": 8760
+    },
+    {
+     "id": "standards_in",
+     "label": "Standards",
+     "type": "list",
+     "default": [
+      "IEC 62443"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Segment by function and need for protection; document every transition.\n- Calculate load and cycle for real-time segments.\n- Plan addresses, names, time synchronization and spare capacity."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Zones and transitions**: diagram in text\n2. **Protocols**: table with path, protocol, port, direction, reason\n3. **Addresses and names**\n4. **Availability**: redundancy and spare parts\n5. **Remote maintenance**: steps and release\n6. **Migration**: without a long stop\n7. **Documentation and monitoring**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Scans and changes in a running plant only in an agreed window; they can stop controllers.\n- Moving machines can injure and kill. Safety functions must be designed, calculated and validated by qualified people under the applicable standards.\n- Test generated programs in simulation first, then at reduced speed with an emergency stop within reach."
+  }
+ ]
+}

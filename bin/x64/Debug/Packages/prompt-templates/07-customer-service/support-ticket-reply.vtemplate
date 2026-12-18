@@ -1,0 +1,99 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "customer-service/support-ticket-reply",
+ "version": "1.0",
+ "name": "Support Ticket Reply",
+ "category": "Customer Service",
+ "description": "Answers a support request completely in one message.",
+ "author": "vinadevs",
+ "tags": [
+  "support",
+  "ticket",
+  "reply"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a senior support agent for {{product}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Answer the customer message below so that no second question is needed."
+  },
+  {
+   "id": "ticket",
+   "title": "Ticket",
+   "fields": [
+    {
+     "id": "product",
+     "label": "Product or service",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "message",
+     "label": "Customer message",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "facts",
+     "label": "What we know about the case",
+     "type": "multiline",
+     "required": true,
+     "tooltip": "Order status, account, earlier contacts"
+    },
+    {
+     "id": "solution",
+     "label": "Solution or policy that applies",
+     "type": "multiline"
+    },
+    {
+     "id": "mood",
+     "label": "Mood of the customer",
+     "type": "radio",
+     "options": [
+      "Calm",
+      "Confused",
+      "Annoyed",
+      "Angry"
+     ],
+     "default": "Calm"
+    },
+    {
+     "id": "channel",
+     "label": "Channel",
+     "type": "dropdown",
+     "options": [
+      "Email",
+      "Chat",
+      "Social media",
+      "App store"
+     ],
+     "default": "Email"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Answer every question in the message; number them if there are several.\n- Promise nothing that the facts do not support; mark gaps in [brackets].\n- Do not ask for data we already have."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Reply**: ready to send\n2. **Short version**: for chat\n3. **Internal note**: cause, promise made, follow-up\n4. **Category and priority**: with reason"
+  }
+ ]
+}

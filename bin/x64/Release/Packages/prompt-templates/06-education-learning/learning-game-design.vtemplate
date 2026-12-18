@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "education-learning/learning-game-design",
+ "version": "1.0",
+ "name": "Learning Game Design",
+ "category": "Education & Learning",
+ "description": "Designs a learning game whose rules are the learning content.",
+ "author": "vinadevs",
+ "tags": [
+  "gamification",
+  "game",
+  "motivation"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a designer of educational games."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design a {{medium}} game in which players of {{age}} learn {{content}}."
+  },
+  {
+   "id": "game",
+   "title": "Game",
+   "fields": [
+    {
+     "id": "content",
+     "label": "What is learned",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "age",
+     "label": "Age",
+     "type": "text",
+     "required": true,
+     "placeholder": "10 to 12 years"
+    },
+    {
+     "id": "medium",
+     "label": "Medium",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "Board or card",
+      "Digital",
+      "Outdoor",
+      "Role play"
+     ],
+     "default": "Board or card"
+    },
+    {
+     "id": "players",
+     "label": "Players",
+     "type": "text",
+     "default": "3 to 5"
+    },
+    {
+     "id": "playtime",
+     "label": "Minutes",
+     "type": "slider",
+     "min": 5,
+     "max": 120,
+     "step": 5,
+     "default": 30
+    },
+    {
+     "id": "material_limit",
+     "label": "Material available",
+     "type": "list"
+    },
+    {
+     "id": "avoid",
+     "label": "What must be avoided",
+     "type": "list",
+     "placeholder": "Elimination of players;Long waiting"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Winning must need the knowledge, not luck or speed alone.\n- Give feedback during play, not only at the end.\n- The rules fit on one page."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Idea**: in three sentences, and why playing means learning\n2. **Rules**: setup, turn, end, scoring\n3. **Material**: list with the text of 20 cards or the data needed\n4. **Difficulty**: levels and help for weaker players\n5. **Test plan**: what to observe in the first round\n6. **Debriefing questions**"
+  }
+ ]
+}

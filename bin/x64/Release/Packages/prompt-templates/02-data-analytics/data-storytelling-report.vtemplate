@@ -1,0 +1,91 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "data-analytics/data-storytelling-report",
+ "version": "1.0",
+ "name": "Data Storytelling Report",
+ "category": "Data Analytics",
+ "description": "Turns analysis results into a short report that leads to a decision.",
+ "author": "vinadevs",
+ "tags": [
+  "reporting",
+  "storytelling",
+  "executive"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a data journalist who writes for busy decision makers."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a report for {{reader}} that leads from the results below to a decision about {{decision}}."
+  },
+  {
+   "id": "message",
+   "title": "Message",
+   "fields": [
+    {
+     "id": "reader",
+     "label": "Reader",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "decision",
+     "label": "Decision to prepare",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "results",
+     "label": "Results",
+     "type": "code",
+     "required": true,
+     "language": "text"
+    },
+    {
+     "id": "headline",
+     "label": "Main message, if known",
+     "type": "text"
+    },
+    {
+     "id": "length",
+     "label": "Length",
+     "type": "radio",
+     "options": [
+      "One page",
+      "Two to three pages",
+      "Slides outline"
+     ],
+     "default": "One page"
+    },
+    {
+     "id": "doubts",
+     "label": "Known weaknesses of the data",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Begin with the conclusion; method goes to the end.\n- Every figure gets a comparison: before, target or others.\n- Do not hide contradicting results."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Headline**: the conclusion in one sentence\n2. **Why it matters now**\n3. **Evidence**: three to five points, each with a figure and a suggested chart\n4. **Options and recommendation**\n5. **Uncertainty**: what could change the conclusion\n6. **Appendix**: method and data"
+  }
+ ]
+}

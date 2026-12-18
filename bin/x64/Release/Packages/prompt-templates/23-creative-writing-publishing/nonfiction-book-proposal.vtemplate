@@ -1,0 +1,106 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "creative-writing-publishing/nonfiction-book-proposal",
+ "version": "1.0",
+ "name": "Nonfiction Book Proposal",
+ "category": "Creative Writing & Publishing",
+ "description": "Writes a proposal for a publisher or agent.",
+ "author": "vinadevs",
+ "tags": [
+  "nonfiction",
+  "proposal",
+  "publisher"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a literary agent for nonfiction."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the proposal for {{title_np}}."
+  },
+  {
+   "id": "book",
+   "title": "Book",
+   "fields": [
+    {
+     "id": "title_np",
+     "label": "Working title",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "thesis_np",
+     "label": "Thesis",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "reader_np",
+     "label": "Reader and problem",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "author_np",
+     "label": "Why this author",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "chapters_np",
+     "label": "Chapters",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Chapter",
+      "Content"
+     ],
+     "minItems": 3
+    },
+    {
+     "id": "rivals_np",
+     "label": "Comparable titles",
+     "type": "table",
+     "columns": [
+      "Title",
+      "Year",
+      "Difference"
+     ]
+    },
+    {
+     "id": "reach_np",
+     "label": "Reach of the author",
+     "type": "list"
+    },
+    {
+     "id": "finished_np",
+     "label": "Finished by",
+     "type": "date"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Thesis and benefit on the first page.\n- Compare only with real, supplied books; mark missing ones.\n- Promise only reach that exists."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Overview**: one page\n2. **Readers**: who, how many, where they can be reached\n3. **Comparable titles**\n4. **Author**\n5. **Marketing**: what the author does\n6. **Chapters**: with summary\n7. **Sample**: opening of the first chapter\n8. **Cover letter**"
+  }
+ ]
+}

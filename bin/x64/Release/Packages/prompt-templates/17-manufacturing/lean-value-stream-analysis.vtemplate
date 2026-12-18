@@ -1,0 +1,102 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "manufacturing/lean-value-stream-analysis",
+ "version": "1.0",
+ "name": "Lean Value Stream Analysis",
+ "category": "Manufacturing",
+ "description": "Analyses a value stream and designs the future state.",
+ "author": "vinadevs",
+ "tags": [
+  "lean",
+  "value stream",
+  "waste"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a lean coach."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Analyse the value stream of {{family}} and design the future state."
+  },
+  {
+   "id": "value_stream",
+   "title": "Value stream",
+   "fields": [
+    {
+     "id": "family",
+     "label": "Product family",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "demand",
+     "label": "Demand for each day",
+     "type": "number",
+     "required": true,
+     "min": 0.1
+    },
+    {
+     "id": "minutes_vs",
+     "label": "Working minutes for each day",
+     "type": "number",
+     "required": true,
+     "min": 1,
+     "default": 450
+    },
+    {
+     "id": "steps_vs",
+     "label": "Steps",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Step",
+      "Cycle (s)",
+      "Changeover (min)",
+      "Uptime (%)",
+      "Stock before"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "supply",
+     "label": "Delivery and shipping",
+     "type": "text"
+    },
+    {
+     "id": "information",
+     "label": "How orders reach the line",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Calculate takt, lead time and share of value added.\n- Look for the bottleneck with figures.\n- Change the flow before speeding up single machines."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Figures**: takt, lead time, processing time, flow rate\n2. **Current state**: as text diagram\n3. **Waste**: table with kind, place, size\n4. **Future state**: flow, supermarkets, pacemaker, levelling\n5. **Loops**: steps in 90 days\n6. **Figures to watch**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Changes to machines, processes or safety devices need a risk assessment and the approval of the responsible people on site.\n- Verify all values on the actual machine, material and part before regular production."
+  }
+ ]
+}

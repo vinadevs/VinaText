@@ -1,0 +1,92 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "finance-banking/regulatory-change-summary",
+ "version": "1.0",
+ "name": "Regulatory Change Summary",
+ "category": "Finance & Banking",
+ "description": "Summarizes a new rule and derives tasks for the organization.",
+ "author": "vinadevs",
+ "tags": [
+  "regulation",
+  "compliance",
+  "banking"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a compliance officer in {{institution}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Summarize the rule in the supplied context and derive what we have to do."
+  },
+  {
+   "id": "rule",
+   "title": "Rule",
+   "fields": [
+    {
+     "id": "rule_text",
+     "label": "Text of the rule",
+     "type": "file",
+     "required": true
+    },
+    {
+     "id": "institution",
+     "label": "Institution",
+     "type": "text",
+     "required": true,
+     "placeholder": "a savings bank with 300 employees"
+    },
+    {
+     "id": "business_reg",
+     "label": "Business affected",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "present_reg",
+     "label": "Processes and controls today",
+     "type": "multiline"
+    },
+    {
+     "id": "in_force",
+     "label": "In force from",
+     "type": "date"
+    },
+    {
+     "id": "supervisor",
+     "label": "Authority",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Cite article and paragraph for each duty.\n- Separate what the rule says from interpretation.\n- Use deadlines exactly as they are in the text."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **In one page**: what, for whom, from when\n2. **Duties**: table with source, duty, department, deadline\n3. **Gaps**: today against required\n4. **Plan**: tasks with effort and dependencies\n5. **Open legal questions**\n6. **Information for the board**: ten lines"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Compliance and legal counsel have to confirm the interpretation against the official current text.\n- This is an analysis aid and not investment, tax or legal advice. State all assumptions next to the results that depend on them.\n- A qualified financial professional has to verify data, calculations and conclusions before a decision is taken."
+  }
+ ]
+}

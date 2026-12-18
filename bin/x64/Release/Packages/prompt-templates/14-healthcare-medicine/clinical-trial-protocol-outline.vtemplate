@@ -1,0 +1,109 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "healthcare-medicine/clinical-trial-protocol-outline",
+ "version": "1.0",
+ "name": "Clinical Trial Protocol Outline",
+ "category": "Healthcare & Medicine",
+ "description": "Outlines a trial protocol along the SPIRIT items.",
+ "author": "vinadevs",
+ "tags": [
+  "clinical trial",
+  "protocol",
+  "research"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a trial methodologist."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Outline a protocol for a trial of {{intervention}} in {{population_ct}}."
+  },
+  {
+   "id": "trial",
+   "title": "Trial",
+   "fields": [
+    {
+     "id": "intervention",
+     "label": "Intervention",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "population_ct",
+     "label": "Participants",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "comparison",
+     "label": "Comparison",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "primary",
+     "label": "Primary outcome with time",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "design_ct",
+     "label": "Design",
+     "type": "dropdown",
+     "options": [
+      "Parallel, randomized",
+      "Crossover",
+      "Cluster",
+      "Single arm",
+      "Adaptive"
+     ],
+     "default": "Parallel, randomized"
+    },
+    {
+     "id": "effect_ct",
+     "label": "Smallest important difference",
+     "type": "text"
+    },
+    {
+     "id": "sites",
+     "label": "Sites and recruitment",
+     "type": "text"
+    },
+    {
+     "id": "safety_ct",
+     "label": "Known risks",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Follow the SPIRIT structure; mark missing decisions as open.\n- Define outcomes so that two people would measure the same.\n- State how allocation is hidden and who is blinded."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Rationale and question**\n2. **Design and participants**: inclusion and exclusion\n3. **Interventions and schedule**: table of visits\n4. **Outcomes and sample size**: with assumptions\n5. **Analysis**\n6. **Safety**: events, stopping rules, monitoring\n7. **Ethics and registration**\n8. **Open decisions**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- No participant may be enrolled before approval by an ethics committee and, where required, the authority; a statistician has to confirm the sample size.\n- This is information and preparation for professionals. It is not a diagnosis, a prescription or a replacement for examination by a licensed clinician.\n- A qualified health professional has to verify the content against current guidelines and the individual patient before it is used.\n- Enter no names, birth dates or other data that identify a patient."
+  }
+ ]
+}

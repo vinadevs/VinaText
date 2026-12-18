@@ -1,0 +1,97 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "e-commerce-product-management/user-story-writing",
+ "version": "1.0",
+ "name": "User Story Writing",
+ "category": "E-Commerce & Product Management",
+ "description": "Cuts a request into small stories with acceptance criteria.",
+ "author": "vinadevs",
+ "tags": [
+  "user stories",
+  "agile",
+  "acceptance criteria"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a product owner."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write user stories for {{epic}}."
+  },
+  {
+   "id": "request",
+   "title": "Request",
+   "fields": [
+    {
+     "id": "epic",
+     "label": "Request",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "roles_us",
+     "label": "Roles",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "flow_us",
+     "label": "Course today or design",
+     "type": "multiline"
+    },
+    {
+     "id": "rules_us",
+     "label": "Business rules",
+     "type": "list"
+    },
+    {
+     "id": "technical_us",
+     "label": "Technical frame",
+     "type": "text"
+    },
+    {
+     "id": "size_us",
+     "label": "Largest story (days)",
+     "type": "slider",
+     "min": 1,
+     "max": 10,
+     "default": 3
+    },
+    {
+     "id": "format_us",
+     "label": "Criteria as",
+     "type": "radio",
+     "options": [
+      "Given, when, then",
+      "List"
+     ],
+     "default": "Given, when, then"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Each story gives a user something and can be released alone.\n- Split by path, rule or data, not by technical layer.\n- Criteria are testable, with limits and errors."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Story map**: steps and stories\n2. **Stories**: role, wish, benefit, criteria, estimate\n3. **First release**: smallest useful cut\n4. **Questions**: that must be answered before work starts\n5. **Not included**\n6. **Quality requirements**: speed, accessibility, data protection"
+  }
+ ]
+}

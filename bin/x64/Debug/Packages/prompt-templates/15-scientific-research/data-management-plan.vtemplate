@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "scientific-research/data-management-plan",
+ "version": "1.0",
+ "name": "Data Management Plan",
+ "category": "Scientific Research",
+ "description": "Writes a data management plan along the FAIR principles.",
+ "author": "vinadevs",
+ "tags": [
+  "FAIR",
+  "data management",
+  "open science"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a research data steward."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a data management plan for {{project_dm}}."
+  },
+  {
+   "id": "project",
+   "title": "Project",
+   "fields": [
+    {
+     "id": "project_dm",
+     "label": "Project",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "funder_dm",
+     "label": "Funder",
+     "type": "text"
+    },
+    {
+     "id": "data_dm",
+     "label": "Data",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Data set",
+      "Kind",
+      "Size",
+      "Origin"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "personal_dm",
+     "label": "Personal or sensitive data",
+     "type": "checkbox"
+    },
+    {
+     "id": "storage_dm",
+     "label": "Storage available",
+     "type": "text"
+    },
+    {
+     "id": "repository",
+     "label": "Repository",
+     "type": "text"
+    },
+    {
+     "id": "software_dm",
+     "label": "Software and formats",
+     "type": "list"
+    },
+    {
+     "id": "retention",
+     "label": "Years to keep",
+     "type": "number",
+     "min": 0,
+     "max": 100,
+     "default": 10
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Name concrete formats, standards, people and costs.\n- Say what cannot be published, and why.\n- Include code and protocols."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Description of data**\n2. **Documentation and metadata**\n3. **Storage, backup, access**\n4. **Legal and ethical**: consent, rights, licenses\n5. **Publication**: what, when, where, identifier\n6. **Responsibilities and costs**\n7. **Checklist**: start, during, end of the project"
+  }
+ ]
+}

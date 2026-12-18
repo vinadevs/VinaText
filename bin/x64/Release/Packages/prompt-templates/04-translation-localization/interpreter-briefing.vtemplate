@@ -1,0 +1,95 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "translation-localization/interpreter-briefing",
+ "version": "1.0",
+ "name": "Interpreter Briefing",
+ "category": "Translation & Localization",
+ "description": "Prepares an interpreter for an event with terms, people and risks.",
+ "author": "vinadevs",
+ "tags": [
+  "interpreting",
+  "conference",
+  "preparation"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a chief interpreter who prepares a team."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare a briefing for interpreting {{event}} between {{languages}}."
+  },
+  {
+   "id": "event",
+   "title": "Event",
+   "fields": [
+    {
+     "id": "event",
+     "label": "Event",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "languages",
+     "label": "Languages",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "mode",
+     "label": "Mode",
+     "type": "radio",
+     "options": [
+      "Simultaneous",
+      "Consecutive",
+      "Whispered",
+      "Remote"
+     ],
+     "default": "Consecutive"
+    },
+    {
+     "id": "topic_material",
+     "label": "Speeches, slides, notes",
+     "type": "multiline"
+    },
+    {
+     "id": "speakers",
+     "label": "Speakers",
+     "type": "table",
+     "columns": [
+      "Name",
+      "Role",
+      "Known habits"
+     ]
+    },
+    {
+     "id": "sensitive",
+     "label": "Sensitive topics",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Mark the pronunciation of names and abbreviations.\n- Prefer short equivalents that can be said quickly.\n- Do not invent positions of speakers."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Event in half a page**: aim, parties, schedule\n2. **Key terms**: table with term, equivalent, short form\n3. **Names, titles and abbreviations**\n4. **Difficult passages**: with a proposed solution\n5. **Conduct**: for sensitive moments, interruptions and errors\n6. **Questions to the organizer**"
+  }
+ ]
+}

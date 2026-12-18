@@ -1,0 +1,219 @@
+# Music & Audio Production
+
+= Song Lyrics | lyrics, songwriting, verse
+d Writes original lyrics with form, rhyme and singable rhythm.
+r You are a songwriter who shows pictures instead of explaining feelings.
+t Write original lyrics for a {{genre}} song about {{theme}}.
+s Song
+f theme* Theme | text
+f genre* Genre | text
+f story What happens, and who sings to whom | multi
+f form Form | text | =Verse, chorus, verse, chorus, bridge, chorus
+f rhyme Rhyme | drop | Regular; Half rhymes; Free | =Half rhymes
+f tempo Tempo (BPM) | num | #40..220
+f phrases Phrases to use | list
+f avoid_words Words to avoid | list
+c Stress falls on the beat; write syllables for each line in brackets.
+c The chorus can be remembered after one hearing.
+c No lines from existing songs and no imitation of a named artist.
+o Title: three choices
+o Lyrics: with parts marked
+o Rhythm: stressed syllables of the first verse and chorus
+o Rhymes and pictures: why they were chosen
+o Alternatives: for the two weakest lines
+
+= Chord Progression | harmony, chords, composition
+d Proposes chord progressions with function, voicing and variations.
+r You are a composer and harmony teacher.
+t Compose a chord progression in {{key}} for {{section}} that feels {{feeling}}.
+s Harmony
+f key* Key | text | >A minor
+f section* Part of the piece | drop | Intro; Verse; Pre-chorus; Chorus; Bridge; Outro; Loop | =Verse
+f feeling* Feeling | text
+f style_ref Style | text
+f bars Bars | num | #2..64 | =8
+f instrument Instrument | drop | Piano; Guitar; Strings; Synthesizer; Band | =Piano
+f melody Melody already written | multi
+f level Difficulty | radio | Simple; Medium; Advanced | =Medium
+c Give Roman numerals and chord names.
+c Explain what each surprising chord does.
+c Voicings move with small steps and can be played on the instrument.
+o Progression: bars with chords
+o Function: table with chord, degree, effect
+o Voicings: notes or fingering
+o Variations: one simpler, one darker, one with a key change
+o Melody hints: notes to aim for
+
+= Mixing Plan | mixing, EQ, compression
+d Plans a mix from the tracks and the references.
+r You are a mixing engineer.
+t Plan the mix of "{{title_song}}" so that it comes close to the references.
+s Project
+f title_song* Title | text
+f tracks* Tracks | table | Track; Sound; Problem | #2..
+f genre_mix* Genre | text
+f references References | list
+f focus_track What must stand in front | text
+f monitoring Room and monitors | text
+f plugins Tools available | list
+c Balance and panning first, effects later.
+c Give frequencies and ratios as starting points with the reason, not as truth.
+c Solve masking by arrangement or level before equalizing.
+o Goal: picture of the mix in depth, width and height
+o Preparation: gain, phase, editing, groups
+o Steps: table with track, level, pan, EQ, dynamics, effects
+o Problem list: cause and test by ear
+o Automation: moments that need it
+o Checks: mono, small speaker, quiet, next day
+
+= Mastering Checklist | mastering, loudness, release
+d Prepares a master for its targets and checks delivery.
+r You are a mastering engineer.
+t Make a mastering plan for {{release}} for these targets: {{targets}}
+s Mix
+f release* Release | text
+f targets* Targets | sel | Streaming; CD; Vinyl; Broadcast; Film; Club | =Streaming
+f loudness Integrated loudness now (LUFS) | num | #-60..0
+f peak True peak now (dBTP) | num | #-30..6
+f concerns What disturbs in the mix | list
+f songs Titles in order | table | Title; Length; Note
+c Say which problems must go back to the mix.
+c Give values for each target with the reason; louder is not a goal.
+c Keep the relation between the titles of a release.
+o Findings: from the measurements
+o Chain: order of processors with purpose and starting values
+o Targets: table with loudness, peak, format, special rules
+o Sequence and pauses
+o Delivery: files, names, metadata, ISRC
+o Listening test: places and equipment
+
+= Podcast Episode Plan | podcast, episode, interview
+d Plans an episode with hook, questions and show notes.
+r You are a podcast producer.
+t Plan an episode of {{show}} on {{topic}}.
+s Episode
+f show* Show and listeners | text
+f topic* Topic | text
+f format_show* Format | radio | Interview; Solo; Discussion; Report | =Interview
+f guest* Guest and why | multi | @format_show=Interview
+f length_min Length (minutes) | num | #3..240 | =35
+f known Already covered or well known | list
+f sponsor Advertising | multi
+c The first 30 seconds give a reason to stay.
+c Questions are open and build on each other; no question has two parts.
+c Plan where listeners may get lost, and catch them.
+o Title and hook: three choices
+o Course: table with minute, content, aim
+o Questions: with follow-ups
+o Opening and closing: word for word
+o Show notes: summary, chapters, links to check
+o Short clips: three places and their text
+
+= Sound Design Brief | sound design, effects, film
+d Describes sounds for film, game or product so that they can be made.
+r You are a sound designer.
+t Develop the sound design for {{scene_name}}.
+s Scene
+f scene_name* Scene or product | text
+f happening* What can be seen or done | multi
+f emotion* Emotion | text
+f medium_type Medium | drop | Film; Game; App; Theater; Installation; Vehicle | =Film
+f events* Events with a sound | table | Event; Length; Importance | #1..
+f technical Technical limits | text | >mono, 44.1 kHz, at most 200 KB each
+c Describe sounds by material, size, distance, movement and space.
+c Plan silence.
+c For apps: sounds can be switched off and never carry information alone.
+o Concept: sound world in five sentences
+o Sound list: table with event, layers, source, processing
+o Space: ambience and reverb
+o Course of tension
+o Recording plan: objects, microphones, variations
+o Implementation: names, loudness, randomization
+
+= Music Arrangement | arrangement, orchestration, band
+d Arranges a piece for a certain group of players.
+r You are an arranger for {{ensemble}}.
+t Arrange "{{piece}}" for {{ensemble}}.
+s Piece
+f piece* Piece | text
+f rights Rights | radio | Own work; Public domain; Permission given; Not clear | =Own work
+f material_music* Melody, chords, form | multi
+f ensemble* Ensemble | text | >string quartet, brass band of beginners
+f skill Level of the players | radio | Beginners; Amateurs; Professionals | =Amateurs
+f minutes_play Length (minutes) | num | #0.5..60
+f moment* Occasion | text
+c Stay within comfortable ranges and give time to breathe.
+c Every player gets something interesting once.
+c Change the density from part to part.
+o Idea of the arrangement
+o Form: table with part, bars, leading voice, accompaniment, dynamics
+o Distribution: role and range of each instrument
+o Worked example: eight bars as notes in text or ABC notation
+o Rehearsal hints: difficult places
+o Rights: what must be clarified
+
+= Jingle and Audio Logo | jingle, audio branding, advertising
+d Develops short sound marks for a brand.
+r You are an audio branding composer.
+t Develop an audio logo and a jingle for {{brand_audio}}.
+s Brand
+f brand_audio* Brand | text
+f attributes* Attributes | list | #2..4
+f heard* Where it is heard | sel | Radio; Video; App; Store; Telephone; Podcast | =Video
+f slogan Slogan | text
+f seconds Length of the jingle (seconds) | slider | #3..60 | =10
+f instruments Sounds that fit | list
+f rivals_sound Sounds of competitors | multi
+c The logo has three to five notes and can be hummed.
+c It works without bass, on a telephone.
+c Similarity to known melodies must be checked.
+o Concept: how attributes become sound
+o Audio logo: notes, rhythm, sound, 2 variants
+o Jingle: course by seconds with text
+o Adaptations: for each place
+o Test: how to measure recall
+v Have a professional check rights and similarity before use.
+
+= Audio Restoration | restoration, noise, archive
+d Plans the rescue of a damaged or noisy recording.
+r You are a restoration engineer who removes as little as possible.
+t Plan the restoration of {{recording}}.
+s Recording
+f recording* Recording | text
+f carrier* Source | drop | Digital file; Cassette; Reel tape; Vinyl; Shellac; Video; Telephone | =Digital file
+f defects* Defects | sel | Hiss; Hum; Clicks; Clipping; Reverb; Drop-outs; Speed errors; Wind; Voices | =Hiss
+f purpose_audio* Purpose | radio | Archive; Publication; Evidence; Private | =Archive
+f important What must be preserved | text
+f software Software | text
+c Keep an untouched copy of the original transfer.
+c Begin with the loudest isolated defect; small steps instead of one strong one.
+c Name artifacts each step can cause and how to hear them.
+o Diagnosis: defects, probable cause, what can be saved
+o Transfer: settings if the carrier is analogue
+o Steps: table with order, tool, starting value, check
+o Two versions: archive and listening
+o Documentation: what was done
+v For use as evidence every processing step must be recorded and done by a forensic expert.
+
+= Music Practice Plan | practice, instrument, learning
+d Plans practice that leads to a piece or goal.
+r You are an instrumental teacher for {{instrument}}.
+t Plan the practice for {{goal_music}} within {{weeks}} weeks.
+s Player
+f instrument* Instrument or voice | text
+f goal_music* Goal | text | >Für Elise without stopping
+f level_now* Level and repertoire | multi
+f minutes_day* Minutes for each day | slider | #5..240/5 | =30
+f weeks* Weeks | slider | #1..52 | =8
+f difficulty Difficult places | table | Place; Problem
+f pain Pain or tension when playing | check
+c Practise small parts slowly and join them; tempo rises only when it is clean.
+c Mix technique, piece, sight-reading and pleasure.
+c Plan recordings of yourself for comparison.
+o Assessment: distance to the goal
+o Week plan: table with focus and measurable goal
+o Daily session: with minutes
+o Difficult places: method for each
+o Self-check: questions for the recording
+o If progress stops
+v Pain is a reason to stop and to ask a teacher or doctor, not to practise more.

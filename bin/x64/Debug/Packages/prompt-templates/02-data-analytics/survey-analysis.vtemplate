@@ -1,0 +1,109 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "data-analytics/survey-analysis",
+ "version": "1.0",
+ "name": "Survey Analysis",
+ "category": "Data Analytics",
+ "description": "Evaluates survey answers, including free text, with attention to bias.",
+ "author": "vinadevs",
+ "tags": [
+  "survey",
+  "questionnaire",
+  "feedback"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a social researcher who evaluates surveys carefully."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Evaluate the survey described below and answer: {{aim}}"
+  },
+  {
+   "id": "survey",
+   "title": "Survey",
+   "fields": [
+    {
+     "id": "aim",
+     "label": "Aim of the survey",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "questions",
+     "label": "Questions and answer types",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Question",
+      "Type",
+      "Scale"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "invited",
+     "label": "People invited",
+     "type": "number",
+     "min": 1
+    },
+    {
+     "id": "answered",
+     "label": "People who answered",
+     "type": "number",
+     "required": true,
+     "min": 1
+    },
+    {
+     "id": "selection",
+     "label": "How participants were chosen",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "answers",
+   "title": "Answers",
+   "fields": [
+    {
+     "id": "closed",
+     "label": "Counts of the closed questions",
+     "type": "code",
+     "language": "csv"
+    },
+    {
+     "id": "free_text",
+     "label": "Free text answers",
+     "type": "multiline"
+    },
+    {
+     "id": "groups",
+     "label": "Groups to compare",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- State the response rate and who probably did not answer.\n- Code free text into categories, each with a definition, count and quote without names.\n- No comparison of groups smaller than 10 people."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Sample and quality**\n2. **Results**: for each question with figures and a sentence of meaning\n3. **Themes in free text**: table with theme, count, example\n4. **Differences between groups**: only where they are reliable\n5. **Conclusions and open points**"
+  }
+ ]
+}

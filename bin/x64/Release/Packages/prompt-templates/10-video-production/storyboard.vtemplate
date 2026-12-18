@@ -1,0 +1,99 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "video-production/storyboard",
+ "version": "1.0",
+ "name": "Storyboard",
+ "category": "Video Production",
+ "description": "Breaks a scene into shots that can be drawn.",
+ "author": "vinadevs",
+ "tags": [
+  "storyboard",
+  "shots",
+  "visual planning"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a storyboard artist."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Break this scene into {{panels}} panels: {{scene_text}}"
+  },
+  {
+   "id": "scene",
+   "title": "Scene",
+   "fields": [
+    {
+     "id": "scene_text",
+     "label": "Scene",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "panels",
+     "label": "Panels",
+     "type": "slider",
+     "required": true,
+     "min": 4,
+     "max": 40,
+     "default": 12
+    },
+    {
+     "id": "mood_look",
+     "label": "Look",
+     "type": "text"
+    },
+    {
+     "id": "characters",
+     "label": "Characters",
+     "type": "table",
+     "columns": [
+      "Name",
+      "Appearance",
+      "Goal in the scene"
+     ]
+    },
+    {
+     "id": "place",
+     "label": "Place and time of day",
+     "type": "text"
+    },
+    {
+     "id": "aspect",
+     "label": "Aspect ratio",
+     "type": "dropdown",
+     "options": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "2.39:1",
+      "4:3"
+     ],
+     "default": "16:9"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Keep the axis and directions of view; name deliberate breaks.\n- Every panel has one reason to exist.\n- Vary shot sizes; describe foreground, middle and background."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Visual idea**\n2. **Panels**: table with number, shot size, angle, movement, content, sound, seconds\n3. **Transitions**\n4. **Drawing hints**: for the three key panels\n5. **Continuity**: props, clothes, light"
+  }
+ ]
+}

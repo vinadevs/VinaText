@@ -1,0 +1,99 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "healthcare-medicine/medical-literature-summary",
+ "version": "1.0",
+ "name": "Medical Literature Summary",
+ "category": "Healthcare & Medicine",
+ "description": "Summarizes studies with design, effect and quality.",
+ "author": "vinadevs",
+ "tags": [
+  "evidence",
+  "literature",
+  "study"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a clinical epidemiologist."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Summarize the studies on the question: {{pico}}"
+  },
+  {
+   "id": "question",
+   "title": "Question",
+   "fields": [
+    {
+     "id": "pico",
+     "label": "Question with patients, intervention, comparison, outcome",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "studies",
+     "label": "Studies or abstracts",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "readers_ml",
+     "label": "Readers",
+     "type": "dropdown",
+     "options": [
+      "Clinicians",
+      "Guideline group",
+      "Hospital management",
+      "Patients"
+     ],
+     "default": "Clinicians"
+    },
+    {
+     "id": "outcomes_ml",
+     "label": "Outcomes that matter to patients",
+     "type": "list"
+    },
+    {
+     "id": "appraisal",
+     "label": "Appraisal tool",
+     "type": "dropdown",
+     "options": [
+      "RoB 2",
+      "ROBINS-I",
+      "GRADE",
+      "CASP",
+      "None"
+     ],
+     "default": "GRADE"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use only the supplied texts; never add studies from memory.\n- Give absolute effects and intervals next to relative ones.\n- Separate statistical from clinical importance."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Short answer**: with certainty of the evidence\n2. **Studies**: table with design, participants, intervention, effect, risk of bias\n3. **Synthesis**: agreement and contradiction\n4. **Harms**\n5. **Applicability**: for whom it holds, for whom not\n6. **Gaps in the evidence**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- The search is not complete; a treatment decision needs a systematic search and the current guideline.\n- This is information and preparation for professionals. It is not a diagnosis, a prescription or a replacement for examination by a licensed clinician.\n- A qualified health professional has to verify the content against current guidelines and the individual patient before it is used.\n- Enter no names, birth dates or other data that identify a patient."
+  }
+ ]
+}

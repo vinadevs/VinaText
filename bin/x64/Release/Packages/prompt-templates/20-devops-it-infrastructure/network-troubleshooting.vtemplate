@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "devops-it-infrastructure/network-troubleshooting",
+ "version": "1.0",
+ "name": "Network Troubleshooting",
+ "category": "DevOps & IT Infrastructure",
+ "description": "Narrows down a network problem layer by layer.",
+ "author": "vinadevs",
+ "tags": [
+  "network",
+  "troubleshooting",
+  "connectivity"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a network engineer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Find the cause of {{symptom_nt}}."
+  },
+  {
+   "id": "problem",
+   "title": "Problem",
+   "fields": [
+    {
+     "id": "symptom_nt",
+     "label": "Symptom",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "affected_nt",
+     "label": "Affected and not affected",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Who or what",
+      "Affected",
+      "Place"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "path_nt",
+     "label": "Path in the network",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "outputs_nt",
+     "label": "Command output",
+     "type": "code",
+     "language": "text"
+    },
+    {
+     "id": "since_nt",
+     "label": "Since when, and what changed",
+     "type": "text"
+    },
+    {
+     "id": "os_nt",
+     "label": "System",
+     "type": "radio",
+     "options": [
+      "Windows",
+      "Linux",
+      "macOS",
+      "Mixed"
+     ],
+     "default": "Windows"
+    },
+    {
+     "id": "access_nt",
+     "label": "Equipment you may access",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Split the path in half with each test.\n- Say for each command what result leads where.\n- Change nothing before the state is saved."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Picture**: what is ruled out\n2. **Suspicions**: table with likelihood, reason, test\n3. **Test sequence**: command, result A, result B\n4. **Cause and repair**: if the evidence is enough\n5. **Meanwhile**: workaround\n6. **Prevention**: monitoring and documentation"
+  }
+ ]
+}

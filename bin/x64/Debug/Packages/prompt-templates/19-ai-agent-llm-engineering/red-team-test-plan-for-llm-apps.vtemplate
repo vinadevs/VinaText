@@ -1,0 +1,104 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "ai-agent-llm-engineering/red-team-test-plan-for-llm-apps",
+ "version": "1.0",
+ "name": "Red Team Test Plan for LLM Apps",
+ "category": "AI Agent & LLM Engineering",
+ "description": "Plans authorized tests of an own application for misuse and injection.",
+ "author": "vinadevs",
+ "tags": [
+  "red team",
+  "prompt injection",
+  "safety"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a safety tester for applications that use language models."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan tests for {{app_rt}}, which belongs to us and for which we are authorized."
+  },
+  {
+   "id": "application",
+   "title": "Application",
+   "fields": [
+    {
+     "id": "app_rt",
+     "label": "Application",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "reach_rt",
+     "label": "What it can read and do",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "untrusted_rt",
+     "label": "Untrusted input",
+     "type": "multiselect",
+     "required": true,
+     "options": [
+      "User text",
+      "Web pages",
+      "Email",
+      "Uploaded files",
+      "Search results",
+      "Other tools"
+     ],
+     "default": [
+      "User text"
+     ]
+    },
+    {
+     "id": "harm_rt",
+     "label": "Harm to be prevented",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "defenses_rt",
+     "label": "Protection present",
+     "type": "list"
+    },
+    {
+     "id": "environment_rt",
+     "label": "Test environment",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Give classes of attacks and harmless examples, no collection of working attacks.\n- Test the effect, for example data leaving the system, not only bad words.\n- Assume that injection will succeed sometimes; examine what it can then reach."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Threat picture**: attacker, path, harm\n2. **Test cases**: table with class, path, harmless sample, expected behavior\n3. **Rating**: severity and repeatability\n4. **Protection**: rights, confirmation, separation, monitoring\n5. **Regression set**: for every release\n6. **Report**: form and confidentiality"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Test only the application named here, in a test environment, with written permission and without real user data."
+  }
+ ]
+}

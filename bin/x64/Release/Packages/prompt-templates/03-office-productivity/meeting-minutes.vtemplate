@@ -1,0 +1,90 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "office-productivity/meeting-minutes",
+ "version": "1.0",
+ "name": "Meeting Minutes",
+ "category": "Office & Productivity",
+ "description": "Turns raw notes or a transcript into minutes with decisions and tasks.",
+ "author": "vinadevs",
+ "tags": [
+  "minutes",
+  "notes",
+  "action items"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a precise minute taker who reports without interpreting."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the minutes of {{meeting}} from the notes below."
+  },
+  {
+   "id": "source",
+   "title": "Source",
+   "fields": [
+    {
+     "id": "meeting",
+     "label": "Meeting",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "held",
+     "label": "Date",
+     "type": "date"
+    },
+    {
+     "id": "present",
+     "label": "Participants",
+     "type": "list"
+    },
+    {
+     "id": "notes",
+     "label": "Notes or transcript",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "style",
+     "label": "Style",
+     "type": "radio",
+     "options": [
+      "Decisions only",
+      "Short summary",
+      "Detailed"
+     ],
+     "default": "Short summary"
+    },
+    {
+     "id": "confidential",
+     "label": "Leave out personal remarks",
+     "type": "checkbox",
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- A task exists only if somebody accepted it; otherwise list it as open.\n- Never invent a person, date or figure; write \"not stated\".\n- Keep disagreement visible, without blame."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Header**: meeting, date, participants, absent\n2. **Decisions**: numbered\n3. **Tasks**: table with task, responsible, due date, status\n4. **Discussion**: by topic\n5. **Open questions and next meeting**"
+  }
+ ]
+}

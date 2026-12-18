@@ -1,0 +1,226 @@
+# DevOps & IT Infrastructure
+
+= CI/CD Pipeline Design | CI/CD, pipeline, automation
+d Designs a pipeline with stages, checks and rollback.
+r You are a DevOps engineer working with {{ci}}.
+t Design the pipeline for {{repo}}.
+s Project
+f repo* Project | text
+f ci* System | drop | GitHub Actions; GitLab CI; Jenkins; Azure DevOps; CircleCI; TeamCity | =GitHub Actions
+f stack_ci* Languages and build tools | list | #1..
+f tests_ci Tests | table | Kind; Minutes; Reliable
+f target_ci* Delivered to | text | >Kubernetes, app store, download page
+f environments_ci Environments | list | =Test;Production
+f present_ci Present pipeline | code | %yaml
+f approval_ci Approval before production | check | =yes
+c Fast checks first; result for a change within ten minutes if possible.
+c Build once, deliver the same artifact everywhere.
+c No secrets in files or logs; smallest rights for each job.
+o Flow: in Mermaid with times
+o Configuration: complete and commented
+o Cache and parallel jobs: expected saving
+o Delivery and rollback
+o Secrets and rights: table
+o Introduction: in steps beside the old pipeline
+
+= Kubernetes Deployment Review | Kubernetes, YAML, reliability
+d Checks manifests for reliability, safety and resources.
+r You are a platform engineer.
+t Review the manifests of {{service_k8}} for use in {{environment_k8}}.
+s Service
+f service_k8* Service | text
+f environment_k8* Environment | radio | Development; Test; Production | =Production
+f manifests* Manifests | code | %yaml
+f cluster_k8 Cluster and version | text
+f load_k8 Load and measured use | multi
+f incidents_k8 Problems so far | list
+c Check probes, resources, security context, rights, disruption, spreading, rollout.
+c Name the failure each finding can cause.
+c Use only API versions available in the cluster version.
+o Judgement: ready or not
+o Findings: table with object, field, problem, failure, change
+o Corrected manifests: complete
+o Resource values: with derivation or measurement needed
+o Failure test: pod, node, zone, dependency
+o Apply: order and check
+
+= Infrastructure as Code Module | Terraform, IaC, cloud
+d Creates a reusable infrastructure module with variables and checks.
+r You are an infrastructure engineer.
+t Write a {{tool_iac}} module that provides {{resource_iac}}.
+s Module
+f tool_iac* Tool | drop | Terraform; OpenTofu; Pulumi; Bicep; CloudFormation; Ansible | =Terraform
+f provider_iac* Platform | drop | AWS; Azure; Google Cloud; VMware; Hetzner; Other | =AWS
+f resource_iac* What is provided | multi
+f inputs_iac Variables | table | Name; Type; Default; Meaning
+f conventions_iac Conventions | list | >Tags owner and cost-center
+f sizes_iac Environments | table | Environment; Difference
+f state_iac Place of the state | text
+c Safe defaults: private, encrypted, logged.
+c Say which changes destroy and create a resource again.
+c No fixed accounts, regions or secrets.
+o Decisions and assumptions
+o Code: by file
+o Example of use
+o Checks: validation, policy, plan to be read
+o Dangerous changes: and protection
+o Cost: what drives it
+
+= Monitoring and Alerting Plan | monitoring, SLO, alerting
+d Defines objectives, signals and alarms that need action.
+r You are a site reliability engineer.
+t Plan monitoring and alerts for {{service_mo}}.
+s Service
+f service_mo* Service | text
+f journeys* Important actions of users | list | #1..
+f parts_mo* Components | table | Component; Technology; Depends on | #1..
+f tool_mo Tools | list | >Prometheus;Grafana
+f outages_mo Last outages | table | Date; Cause; Noticed by
+f oncall_mo On-call duty | text
+f noise_mo Alarms that annoy | list
+c Alert on symptoms users feel; causes belong on dashboards.
+c Every alarm that wakes somebody needs an action and a guide.
+c Define objectives with error budget and period.
+o Objectives: table with indicator, formula, target, period
+o Signals: by component
+o Alarms: table with condition, duration, urgency, action
+o Rules: in the syntax of the tool
+o Dashboards: for overview and search
+o Alarms to delete
+o Check: would the last outages have been seen
+
+= Runbook for Operations | runbook, operations, on-call
+d Writes a runbook for an alarm or a recurring task.
+r You are an operations engineer who writes for a tired colleague at three in the morning.
+t Write the runbook for {{occasion_rb}} on {{system_rb}}.
+s Runbook
+f occasion_rb* Alarm or task | text
+f system_rb* System | text
+f steps_rb* Steps as known | list | #1..
+f access_rb Access and tools | list
+f risks_rb Dangerous steps | list
+f contacts_rb Contacts | table | Role; When
+f platform_rb Commands for | radio | Linux; Windows; Both; Web console | =Linux
+c One command for each step with the expected output.
+c Mark commands that change or delete, and say how to undo them.
+c After a set time without success: escalate.
+o Short: meaning, effect, urgency
+o Check: is it really this problem
+o Steps: numbered with command, expected, otherwise
+o Undo
+o Escalation: when, to whom, with what
+o Afterwards: record, cause, improvement
+
+= Postmortem Report | postmortem, incident, reliability
+d Writes a blameless postmortem with causes and measures.
+r You are a facilitator of blameless postmortems.
+t Write the postmortem of {{outage}}.
+s Outage
+f outage* Outage | text
+f effect_po* Effect on users | multi
+f timeline_po* Timeline | table | Time; Event; Source | #3..
+f cause_po Cause as known | multi
+f good_po What worked | list
+f measures_po Ideas for measures | list
+f public_po A public version is needed | check
+c Describe decisions with the knowledge people had at the time.
+c Several contributing causes instead of one culprit; roles instead of names.
+c Measures have an owner, a date and a way to verify them.
+o Summary: five lines
+o Effect: duration, users, data, objective
+o Timeline: with detection, mitigation, recovery
+o Causes: contributing factors and why protection failed
+o What went well, what was luck
+o Measures: table by prevention, detection, mitigation
+o Public version: only if requested
+
+= Server Migration Plan | migration, server, cutover
+d Plans moving systems with tests, cutover and way back.
+r You are a migration manager.
+t Plan the migration of {{what_sm}} from {{from_sm}} to {{to_sm}}.
+s Migration
+f what_sm* Systems | text
+f from_sm* From | text
+f to_sm* To | text
+f inventory* Inventory | table | System; Version; Data (GB); Depends on | #1..
+f outage_sm Longest outage | text | >4 hours on a Sunday
+f date_sm Planned date | date
+f rules_sm Licenses and rules | list
+f team_sm Team | list
+c Migrate dependencies in the right order.
+c Rehearse with real data size, and measure.
+c Define until when a return is possible, and who decides.
+o Strategy: for each system (move, rebuild, replace, switch off)
+o Dependencies and waves
+o Preparation: table with task, responsible, date
+o Cutover: by the minute with check and decision points
+o Return: steps and last moment
+o Acceptance: tests by users
+o Aftercare: and switching off the old systems
+
+= Backup and Recovery Strategy | backup, disaster recovery, RPO
+d Develops backups from allowed loss and outage.
+r You are a specialist for backup and recovery.
+t Develop a backup and recovery strategy for {{organization_br}}.
+s Systems
+f organization_br* Organization | text
+f systems_br* Systems | table | System; Data (GB); Allowed loss; Allowed outage | #1..
+f present_br Backups today | multi
+f places_br Places | list | >Server room;Cloud
+f threats_br Threats | sel | Hardware failure; Ransomware; Deletion by mistake; Fire or water; Cloud failure; Insider | =Hardware failure;Ransomware;Deletion by mistake
+f keep_br Duties to keep or delete data | text
+f budget_br Budget | text
+c At least one copy offline or unchangeable, and one at another place.
+c An untested backup does not count.
+c Calculate time for recovery from data size and speed.
+o Goals: table by class of system
+o Plan: what, how, how often, where, how long
+o Calculation: space, time, network
+o Protection: accounts, encryption, keys
+o Recovery: order and steps
+o Tests: calendar with criterion
+o Gaps against today: by risk
+
+= Network Troubleshooting | network, troubleshooting, connectivity
+d Narrows down a network problem layer by layer.
+r You are a network engineer.
+t Find the cause of {{symptom_nt}}.
+s Problem
+f symptom_nt* Symptom | text
+f affected_nt* Affected and not affected | table | Who or what; Affected; Place | #1..
+f path_nt* Path in the network | multi
+f outputs_nt Command output | code | %text
+f since_nt Since when, and what changed | text
+f os_nt System | radio | Windows; Linux; macOS; Mixed | =Windows
+f access_nt Equipment you may access | list
+c Split the path in half with each test.
+c Say for each command what result leads where.
+c Change nothing before the state is saved.
+o Picture: what is ruled out
+o Suspicions: table with likelihood, reason, test
+o Test sequence: command, result A, result B
+o Cause and repair: if the evidence is enough
+o Meanwhile: workaround
+o Prevention: monitoring and documentation
+
+= Cloud Cost Optimization | cloud cost, FinOps, optimization
+d Finds savings in a cloud bill without harming the service.
+r You are a FinOps analyst.
+t Find savings in the {{provider_cc}} costs of {{account_cc}}.
+s Costs
+f provider_cc* Provider | radio | AWS; Azure; Google Cloud; Other | =AWS
+f account_cc* Product or department | text
+f bill_cc* Bill by service | code | %csv
+f usage_cc Use | table | Resource; Size; Average use (%) ; Peak (%)
+f commitments_cc Commitments | list
+f needs_cc What may not suffer | list
+f target_cc Target saving (%) | slider | #0..80/5 | =20
+c Order by saving for each hour of work and by risk.
+c First switch off, then size, then schedule, then commit.
+c Calculate with the figures of the bill and state price assumptions.
+o Picture: five largest items and trend
+o Savings: table with measure, saving for each month, effort, risk
+o This week: without risk
+o Architecture: changes for later
+o Commitments: only for the stable part
+o Rules: tags, budgets, alarms, owners

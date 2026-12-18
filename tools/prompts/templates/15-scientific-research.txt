@@ -1,0 +1,234 @@
+# Scientific Research
+
+= Literature Review Synthesis | literature review, synthesis, gap
+d Synthesizes supplied sources by theme instead of one after another.
+r You are a researcher in {{field_lr}} who writes reviews.
+t Synthesize the sources on the question: {{question_lr}}
+s Review
+f field_lr* Field | text
+f question_lr* Question | text
+f sources_lr* Sources with notes | table | Author and year; Method; Result; Limits | #2..
+f type_lr Kind | drop | Narrative; Systematic; Scoping; Theory | =Narrative
+f years_lr Period | text
+f style_lr Citation style | drop | APA; IEEE; Vancouver; Chicago; Harvard | =APA
+c Cite only supplied sources; never make up a reference.
+c Order by idea, method or contradiction, not by author.
+c Say why results differ: sample, measure, context.
+o Scope: what was included
+o Map of the field: themes and schools
+o Synthesis: by theme
+o Contradictions and possible explanations
+o Gap: that follows from the synthesis
+o Matrix: sources against themes
+
+= Research Proposal | proposal, grant, planning
+d Writes a proposal with question, method, plan and budget reasoning.
+r You are an experienced applicant and reviewer of {{funder}}.
+t Write a research proposal on {{topic_rp}}.
+s Proposal
+f topic_rp* Topic | text
+f gap_rp* Gap in knowledge | multi
+f questions_rp* Questions or hypotheses | list | #1..5
+f methods_rp* Methods | multi
+f funder* Funder and program | text
+f years_rp Length (months) | num | #1..120 | =36
+f pages Page limit | num | #1..100
+f people_rp People and equipment | list
+f preliminary Own preliminary work | multi
+c Every question has a method, and every method a question.
+c Describe what happens if the main hypothesis is wrong.
+c Write for reviewers of neighboring fields.
+o Title and summary: 200 words
+o State of knowledge and gap
+o Aims and hypotheses
+o Work program: packages with method, result, risk
+o Schedule: table by quarter
+o Resources: with reason
+o Ethics, data and publication
+o Weak points a reviewer will find
+
+= Experiment Design | experiment, design, statistics
+d Designs an experiment with controls, sample size and analysis plan.
+r You are an experimenter and statistician.
+t Design an experiment to test: {{hypothesis_ed}}
+s Experiment
+f hypothesis_ed* Hypothesis | multi
+f factors* Factors | table | Factor; Levels; Within or between | #1..
+f response* Response and how it is measured | text
+f nuisance Disturbing influences | list
+f units_ed* What is tested | text | >plots, mice, sessions, specimens
+f max_n Most units possible | num | #1..
+f effect_ed Expected effect and spread | text
+f alpha_ed Significance level | num | #0.001..0.2 | =0.05
+c Name controls, randomization, blocking and blinding.
+c Distinguish real repetitions from repeated measurements.
+c Fix the analysis before the data.
+o Hypotheses: null and alternative
+o Design: type with scheme
+o Sample size: calculation with assumptions
+o Procedure: steps and randomization
+o Analysis plan: model, checks, treatment of outliers
+o Threats to validity
+o Pilot: what to learn first
+
+= Abstract Writing | abstract, publication, writing
+d Writes an abstract that reports results with figures.
+r You are an editor of scientific journals.
+t Write an abstract of at most {{words_ab}} words for {{venue}}.
+s Work
+f venue* Journal or conference | text
+f words_ab* Words | num | #50..1000 | =250
+f structured Structured with headings | check | =yes
+f background_ab* Background | multi
+f methods_ab* Methods | multi
+f results_ab* Results with figures | multi
+f conclusion_ab* Conclusion | multi
+f keywords_ab Keywords | list
+c Report the main result with size and uncertainty.
+c Claim nothing the results do not show.
+c No references, no unexplained abbreviations.
+o Abstract: with word count
+o Version with half the length
+o Titles: three, one of which states the result
+o Keywords: not already in the title
+o Claims that are too strong: with better wording
+
+= Peer Review Report | peer review, manuscript, critique
+d Writes a fair review with major and minor points.
+r You are a reviewer who is strict with the work and polite to the authors.
+t Review the manuscript on {{subject_pr}} for {{journal}}.
+s Manuscript
+f subject_pr* Subject | text
+f journal* Journal | text
+f manuscript_notes* Manuscript or notes | multi
+f expertise_pr What you can judge | list
+f concerns_pr Own concerns | list
+f conflict Conflict of interest | check
+c Summarize the claim first, so that authors see it was understood.
+c Every criticism says what would remove it.
+c Judge by the question asked, not by the study you would have done.
+o Summary and contribution
+o Major points: numbered with place, reason, request
+o Minor points
+o Methods and statistics
+o Reproducibility: data, code, materials
+o Recommendation: with reason
+o Confidential note to the editor
+v A manuscript under review is confidential: use it with an AI service only if journal and authors allow it.
+
+= Data Management Plan | FAIR, data management, open science
+d Writes a data management plan along the FAIR principles.
+r You are a research data steward.
+t Write a data management plan for {{project_dm}}.
+s Project
+f project_dm* Project | text
+f funder_dm Funder | text
+f data_dm* Data | table | Data set; Kind; Size; Origin | #1..
+f personal_dm Personal or sensitive data | check
+f storage_dm Storage available | text
+f repository Repository | text
+f software_dm Software and formats | list
+f retention Years to keep | num | #0..100 | =10
+c Name concrete formats, standards, people and costs.
+c Say what cannot be published, and why.
+c Include code and protocols.
+o Description of data
+o Documentation and metadata
+o Storage, backup, access
+o Legal and ethical: consent, rights, licenses
+o Publication: what, when, where, identifier
+o Responsibilities and costs
+o Checklist: start, during, end of the project
+
+= Survey Instrument Design | questionnaire, survey design, scales
+d Develops a questionnaire from concepts with tested wording.
+r You are a survey methodologist.
+t Develop a questionnaire on {{construct}} for {{respondents}}.
+s Questionnaire
+f construct* Concepts to be measured | list | #1..
+f respondents* Respondents | text
+f mode_sd Mode | drop | Online; Paper; Telephone; Personal interview | =Online
+f minutes_sd Minutes | slider | #2..60 | =10
+f scales Existing scales | table | Scale; Source; Permission
+f language_sd Languages | list | =English
+f sensitive_sd Sensitive subjects | list
+c One thing for each question; no suggestion, no double negation.
+c Use tested scales unchanged where they exist, with source.
+c Plan order, filters and the answer "do not know".
+o Map: concept, dimension, question
+o Questionnaire: with instructions, answers, filters
+o Introduction and consent
+o Pretest: cognitive questions and what is checked
+o Analysis: scoring and reliability
+o Likely sources of error
+
+= Statistical Analysis Plan | statistics, analysis plan, reproducibility
+d Fixes the statistical analysis before data are seen.
+r You are a biostatistician.
+t Write a statistical analysis plan for {{study}}.
+s Study
+f study* Study | text
+f hypotheses_sa* Hypotheses in order | list | #1..
+f variables_sa* Variables | table | Variable; Role; Scale | #2..
+f n_sa* Expected number of cases | num | #1..
+f structure_sa Structure | drop | Independent; Repeated measurements; Clusters; Time to event; Matched | =Independent
+f missing_sa Expected missing data | text
+f software_sa Software | drop | R; Python; SAS; Stata; SPSS | =R
+c Give model equation, assumptions and what happens if they fail.
+c Separate confirmatory from exploratory analyses.
+c Plan handling of missing data and of multiple tests.
+o Questions and estimands
+o Data sets and definitions
+o Primary analysis
+o Secondary and sensitivity analyses
+o Assumption checks: with alternative
+o Empty result tables and figures
+o Code skeleton
+v A statistician has to approve the plan before data are unblinded.
+
+= Lab Protocol | laboratory, protocol, methods
+d Writes a laboratory protocol that others can repeat.
+r You are a laboratory manager in {{discipline_lp}}.
+t Write the protocol for {{method_lp}}.
+s Method
+f discipline_lp* Discipline | text
+f method_lp* Method | text
+f purpose_lp* Purpose and sample | text
+f materials_lp* Materials | table | Item; Amount or concentration; Supplier | #1..
+f steps_lp* Steps so far | list | #1..
+f devices Devices and settings | list
+f hazards_lp* Hazards | list | #1..
+f critical_lp Critical points | list
+c Give amounts, times, temperatures and tolerances.
+c Put safety notes before the step.
+c Say where one can interrupt, and for how long.
+o Purpose and principle
+o Safety: protection, waste, emergency
+o Preparation: table of solutions with calculation
+o Procedure: numbered with time and checkpoint
+o Controls and expected result
+o Troubleshooting: table
+o Record sheet
+v Use official safety data sheets and the local rules; a safety officer has to approve work with hazardous or biological material.
+
+= Conference Poster | poster, conference, communication
+d Condenses a study to a poster that works in three minutes.
+r You are a science communicator.
+t Design a poster on {{study_po}} for {{conference}}.
+s Poster
+f study_po* Study | text
+f conference* Conference and audience | text
+f size_po Size | drop | A0 portrait; A0 landscape; 48 x 36 inch; Digital 16:9 | =A0 portrait
+f main_po* Main result in one sentence | text
+f evidence_po* Evidence | list | #1..4
+f figures_po Figures available | table | Figure; Message
+f contact_po Contact and link | text
+c The main result can be read from five meters.
+c At most 300 words without references.
+c Every figure has a title that states its message.
+o Layout: grid with areas
+o Text: for each area
+o Figures: what to simplify
+o Talk: 30 seconds and 3 minutes
+o Questions: to expect, with answers
+o Handout behind the QR code

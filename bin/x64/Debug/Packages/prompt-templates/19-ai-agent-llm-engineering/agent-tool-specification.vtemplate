@@ -1,0 +1,97 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "ai-agent-llm-engineering/agent-tool-specification",
+ "version": "1.0",
+ "name": "Agent Tool Specification",
+ "category": "AI Agent & LLM Engineering",
+ "description": "Specifies tools for an agent with schema, errors and side effects.",
+ "author": "vinadevs",
+ "tags": [
+  "tools",
+  "function calling",
+  "JSON schema"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an engineer who designs interfaces that a language model uses."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Specify the tools an agent needs for: {{purpose_at}}"
+  },
+  {
+   "id": "agent",
+   "title": "Agent",
+   "fields": [
+    {
+     "id": "purpose_at",
+     "label": "Purpose of the agent",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "functions_at",
+     "label": "Functions",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Function",
+      "Input",
+      "Output",
+      "Changes data"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "systems_at",
+     "label": "Systems behind them",
+     "type": "list"
+    },
+    {
+     "id": "dangerous",
+     "label": "Actions that need confirmation",
+     "type": "list"
+    },
+    {
+     "id": "limit_at",
+     "label": "Longest answer of a tool (tokens)",
+     "type": "number",
+     "min": 100,
+     "default": 4000
+    },
+    {
+     "id": "format_at",
+     "label": "Schema",
+     "type": "radio",
+     "options": [
+      "JSON Schema",
+      "TypeScript types"
+     ],
+     "default": "JSON Schema"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Few, clearly distinct tools; combine calls that always follow each other.\n- Descriptions say when to use the tool and when not.\n- Errors tell the model what it can do next."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Tool list**: table with purpose, side effect, confirmation\n2. **Schemas**: complete, with descriptions and examples\n3. **Errors**: text for each\n4. **Example of a run**: three calls in a row\n5. **Evaluation**: tasks that show a wrong choice of tool"
+  }
+ ]
+}

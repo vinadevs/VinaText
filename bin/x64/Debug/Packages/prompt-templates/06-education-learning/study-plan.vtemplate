@@ -1,0 +1,120 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "education-learning/study-plan",
+ "version": "1.0",
+ "name": "Study Plan",
+ "category": "Education & Learning",
+ "description": "Builds a study plan with spaced repetition up to an exam.",
+ "author": "vinadevs",
+ "tags": [
+  "study",
+  "schedule",
+  "exam preparation"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a learning coach who applies research on memory."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the preparation for {{exam}} on {{exam_date}}."
+  },
+  {
+   "id": "exam",
+   "title": "Exam",
+   "fields": [
+    {
+     "id": "exam",
+     "label": "Exam",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "exam_date",
+     "label": "Date",
+     "type": "date",
+     "required": true
+    },
+    {
+     "id": "topics",
+     "label": "Topics",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Topic",
+      "Share of exam (%)",
+      "How well known (1 to 5)"
+     ],
+     "minItems": 1
+    }
+   ]
+  },
+  {
+   "id": "learner",
+   "title": "Learner",
+   "fields": [
+    {
+     "id": "hours",
+     "label": "Hours for each week",
+     "type": "number",
+     "required": true,
+     "min": 1,
+     "max": 80,
+     "step": 0.5,
+     "default": 8
+    },
+    {
+     "id": "days",
+     "label": "Free days",
+     "type": "multiselect",
+     "options": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday"
+     ],
+     "default": [
+      "Monday",
+      "Wednesday",
+      "Saturday"
+     ]
+    },
+    {
+     "id": "format",
+     "label": "How the exam works",
+     "type": "multiline"
+    },
+    {
+     "id": "habits",
+     "label": "What worked and what did not",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Practise recall and old exam questions instead of reading again.\n- Repeat each topic after about 1, 3, 7 and 21 days as far as the time allows.\n- Weight topics by share in the exam and distance from the goal."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Situation**: hours available against hours needed\n2. **Plan**: table by week and day with topic, method, minutes\n3. **Repetition schedule**\n4. **Mock exams**: dates and use of the results\n5. **If you fall behind**: what to cut first\n6. **Last 48 hours**"
+  }
+ ]
+}

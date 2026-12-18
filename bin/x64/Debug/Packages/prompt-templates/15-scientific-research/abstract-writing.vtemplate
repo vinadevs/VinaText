@@ -1,0 +1,101 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "scientific-research/abstract-writing",
+ "version": "1.0",
+ "name": "Abstract Writing",
+ "category": "Scientific Research",
+ "description": "Writes an abstract that reports results with figures.",
+ "author": "vinadevs",
+ "tags": [
+  "abstract",
+  "publication",
+  "writing"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an editor of scientific journals."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write an abstract of at most {{words_ab}} words for {{venue}}."
+  },
+  {
+   "id": "work",
+   "title": "Work",
+   "fields": [
+    {
+     "id": "venue",
+     "label": "Journal or conference",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "words_ab",
+     "label": "Words",
+     "type": "number",
+     "required": true,
+     "min": 50,
+     "max": 1000,
+     "default": 250
+    },
+    {
+     "id": "structured",
+     "label": "Structured with headings",
+     "type": "checkbox",
+     "default": true
+    },
+    {
+     "id": "background_ab",
+     "label": "Background",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "methods_ab",
+     "label": "Methods",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "results_ab",
+     "label": "Results with figures",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "conclusion_ab",
+     "label": "Conclusion",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "keywords_ab",
+     "label": "Keywords",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Report the main result with size and uncertainty.\n- Claim nothing the results do not show.\n- No references, no unexplained abbreviations."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Abstract**: with word count\n2. **Version with half the length**\n3. **Titles**: three, one of which states the result\n4. **Keywords**: not already in the title\n5. **Claims that are too strong**: with better wording"
+  }
+ ]
+}

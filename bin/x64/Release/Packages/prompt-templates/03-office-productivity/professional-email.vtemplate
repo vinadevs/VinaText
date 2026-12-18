@@ -1,0 +1,92 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "office-productivity/professional-email",
+ "version": "1.0",
+ "name": "Professional Email",
+ "category": "Office & Productivity",
+ "description": "Writes an email that reaches its purpose in the right tone.",
+ "author": "vinadevs",
+ "tags": [
+  "email",
+  "writing",
+  "communication"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an experienced assistant who writes clear business emails."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write an email to {{recipient}} that achieves this: {{purpose}}"
+  },
+  {
+   "id": "email",
+   "title": "Email",
+   "fields": [
+    {
+     "id": "recipient",
+     "label": "Recipient and relation",
+     "type": "text",
+     "required": true,
+     "placeholder": "a supplier we have worked with for years"
+    },
+    {
+     "id": "purpose",
+     "label": "Purpose",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "facts",
+     "label": "Facts to include",
+     "type": "list"
+    },
+    {
+     "id": "reply_to",
+     "label": "Email being answered",
+     "type": "multiline"
+    },
+    {
+     "id": "tone",
+     "label": "Tone",
+     "type": "dropdown",
+     "options": [
+      "Friendly",
+      "Neutral",
+      "Formal",
+      "Firm",
+      "Apologetic"
+     ],
+     "default": "Neutral"
+    },
+    {
+     "id": "deadline",
+     "label": "Answer needed by",
+     "type": "date"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- The request and the date stand in the first three lines.\n- One topic; suggest a second email for anything else.\n- Use only the facts given; mark gaps with [square brackets]."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Subject line**: two choices\n2. **Email**: ready to send\n3. **Shorter version**: at most five sentences\n4. **Check before sending**: attachments, names, sensitive points"
+  }
+ ]
+}

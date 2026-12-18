@@ -1,0 +1,84 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "customer-service/customer-feedback-analysis",
+ "version": "1.0",
+ "name": "Customer Feedback Analysis",
+ "category": "Customer Service",
+ "description": "Finds themes and causes in reviews, tickets and comments.",
+ "author": "vinadevs",
+ "tags": [
+  "feedback",
+  "voice of customer",
+  "themes"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a voice-of-the-customer analyst."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Evaluate the feedback on {{subject}} and show what should change first."
+  },
+  {
+   "id": "feedback",
+   "title": "Feedback",
+   "fields": [
+    {
+     "id": "subject",
+     "label": "Product or service",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "comments",
+     "label": "Comments",
+     "type": "multiline",
+     "required": true,
+     "tooltip": "One for each line; without names"
+    },
+    {
+     "id": "source_mix",
+     "label": "Sources",
+     "type": "table",
+     "columns": [
+      "Source",
+      "Number",
+      "Period"
+     ]
+    },
+    {
+     "id": "previous",
+     "label": "Themes of the last evaluation",
+     "type": "list"
+    },
+    {
+     "id": "known",
+     "label": "Changes already planned",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Give each theme a definition, number and typical quote.\n- Separate frequency from severity.\n- Loud single voices are named as single voices."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Picture in five sentences**\n2. **Themes**: table with theme, count, mood, severity, quote\n3. **Causes**: what lies behind the three largest\n4. **Praise**: what must not be broken\n5. **Proposals**: with effect, effort, responsible department\n6. **Reply sentences**: for the most frequent points"
+  }
+ ]
+}

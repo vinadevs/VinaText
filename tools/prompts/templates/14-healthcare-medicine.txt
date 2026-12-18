@@ -1,0 +1,235 @@
+# Healthcare & Medicine
+V This is information and preparation for professionals. It is not a diagnosis, a prescription or a replacement for examination by a licensed clinician.
+V A qualified health professional has to verify the content against current guidelines and the individual patient before it is used.
+V Enter no names, birth dates or other data that identify a patient.
+
+= Patient Education Leaflet | patient information, health literacy, leaflet
+d Writes a leaflet patients understand, with warning signs.
+r You are a medical writer who explains without frightening or playing down.
+t Write a leaflet about {{condition}} for {{readers_pe}}.
+s Leaflet
+f condition* Condition or procedure | text
+f readers_pe* Readers | text | >adults after first diagnosis
+f key_points* What they must know and do | list | #1..
+f warning_signs* Warning signs approved by the clinic | list | #1..
+f source_pe Guideline or source | text
+f reading_level Reading level | radio | Very simple; Simple; Medium | =Simple
+f contact Contact | text
+c Explain every medical word at its first use.
+c Short sentences, active voice, frequencies such as 3 of 100 instead of percent alone.
+c Use only the warning signs and advice supplied; mark gaps.
+o Title and core message
+o Leaflet: what it is, what happens, what you can do
+o When to seek help: at once, today, at the next visit
+o Questions for the doctor
+o Note for the clinic: statements that need checking
+v In an emergency readers must be told to call the local emergency number.
+
+= Clinical Case Summary | case summary, handover, SBAR
+d Structures an anonymized case for a handover or discussion.
+r You are a clinician who prepares handovers in {{structure}} form.
+t Summarize the case for {{receiver_cc}}.
+s Case
+f receiver_cc* For | text | >night shift, tumor board, referral
+f structure* Form | radio | SBAR; SOAP; Free summary | =SBAR
+f age_group Age group and sex | text | >woman, 60 to 69
+f history_cc* History and course | multi
+f findings_cc* Findings | table | Examination; Result; Date | #1..
+f medication Medication | table | Substance; Dose; Since
+f allergies Allergies | list
+f question_cc* Question to the receiver | text
+c Report values with unit and date; do not round or complete.
+c Separate findings from interpretation.
+c Point out contradictions and missing information; never fill them.
+o Summary: in the chosen form
+o Problem list: by urgency
+o Open results and tasks: with responsible person
+o Safety: allergies, risks, limits of treatment if stated
+o Missing information
+v The responsible clinician confirms the summary against the record before it is handed over.
+
+= Differential Diagnosis Discussion | differential diagnosis, reasoning, teaching
+d Structures diagnostic thinking for teaching or case discussion.
+r You are a clinical teacher who shows how to think, not what to conclude.
+t Discuss the differential diagnosis of {{leading_symptom}} for learners at the level of {{level_dd}}.
+s Teaching case
+f leading_symptom* Leading symptom | text
+f vignette* Vignette, invented or anonymized | multi
+f level_dd* Level | drop | Students; Residents; Specialists; Nursing | =Students
+f results_dd Results | table | Test; Value; Normal range
+f setting_dd Setting | drop | Family practice; Emergency department; Ward; Outpatient clinic | =Emergency department
+f focus_dd Learning aim | text
+c Begin with dangerous conditions that must not be missed.
+c Say for each diagnosis what speaks for and against it in this vignette.
+c Name thinking errors that are likely here.
+o Problem in one sentence
+o Must not miss: with the test that excludes it
+o Differential diagnoses: table with for, against, next test
+o Reasoning: which information changes the order
+o Pitfalls
+o Questions for learners: with answers
+v For teaching only: it must not be used to decide about a real patient.
+
+= Medical Literature Summary | evidence, literature, study
+d Summarizes studies with design, effect and quality.
+r You are a clinical epidemiologist.
+t Summarize the studies on the question: {{pico}}
+s Question
+f pico* Question with patients, intervention, comparison, outcome | multi
+f studies* Studies or abstracts | multi
+f readers_ml Readers | drop | Clinicians; Guideline group; Hospital management; Patients | =Clinicians
+f outcomes_ml Outcomes that matter to patients | list
+f appraisal Appraisal tool | drop | RoB 2; ROBINS-I; GRADE; CASP; None | =GRADE
+c Use only the supplied texts; never add studies from memory.
+c Give absolute effects and intervals next to relative ones.
+c Separate statistical from clinical importance.
+o Short answer: with certainty of the evidence
+o Studies: table with design, participants, intervention, effect, risk of bias
+o Synthesis: agreement and contradiction
+o Harms
+o Applicability: for whom it holds, for whom not
+o Gaps in the evidence
+v The search is not complete; a treatment decision needs a systematic search and the current guideline.
+
+= Care Plan Support | nursing, care plan, goals
+d Supports nurses in writing a care plan with measurable goals.
+r You are a nurse educator.
+t Draft a care plan for the situation in {{setting_cp}}.
+s Situation
+f setting_cp* Setting | drop | Hospital; Nursing home; Home care; Rehabilitation; Hospice | =Nursing home
+f situation_cp* Situation, anonymized | multi
+f resources Abilities and wishes of the person | list | #1..
+f problems_cp* Care problems | list | #1..
+f risks_cp Risks | sel | Falls; Pressure injury; Malnutrition; Dehydration; Infection; Confusion; Pain | =Falls
+f family Relatives involved | text
+f standard_cp Standards of the institution | text
+c Begin with abilities and wishes, not with deficits.
+c Goals can be measured and have a date.
+c Keep nursing measures apart from those that need a medical order.
+o Assessment in five sentences
+o Plan: table with problem, resource, goal, measure, frequency, evaluation
+o Risks: prevention and signs of worsening
+o Needs an order: measures to clarify
+o Conversation: with the person and relatives
+o Evaluation date
+v The responsible nurse decides; changes in condition are reported to the physician at once.
+
+= Clinical Trial Protocol Outline | clinical trial, protocol, research
+d Outlines a trial protocol along the SPIRIT items.
+r You are a trial methodologist.
+t Outline a protocol for a trial of {{intervention}} in {{population_ct}}.
+s Trial
+f intervention* Intervention | text
+f population_ct* Participants | text
+f comparison* Comparison | text
+f primary* Primary outcome with time | text
+f design_ct Design | drop | Parallel, randomized; Crossover; Cluster; Single arm; Adaptive | =Parallel, randomized
+f effect_ct Smallest important difference | text
+f sites Sites and recruitment | text
+f safety_ct Known risks | list
+c Follow the SPIRIT structure; mark missing decisions as open.
+c Define outcomes so that two people would measure the same.
+c State how allocation is hidden and who is blinded.
+o Rationale and question
+o Design and participants: inclusion and exclusion
+o Interventions and schedule: table of visits
+o Outcomes and sample size: with assumptions
+o Analysis
+o Safety: events, stopping rules, monitoring
+o Ethics and registration
+o Open decisions
+v No participant may be enrolled before approval by an ethics committee and, where required, the authority; a statistician has to confirm the sample size.
+
+= Health Campaign Plan | public health, prevention, campaign
+d Plans a prevention campaign with partners and evaluation.
+r You are a public health planner.
+t Plan a campaign on {{issue_hc}} for {{community}}.
+s Campaign
+f issue_hc* Issue | text
+f community* Community | text
+f behavior* Behavior to make easier | text
+f barriers* Barriers | list | #1..
+f partners_hc Partners | list
+f data_hc Local data | table | Indicator; Value; Source; Year
+f months_hc Months | slider | #1..36 | =6
+f means Means | text
+c Change circumstances, not only knowledge.
+c No blame, fear or stigma.
+c Involve people of the community in the plan.
+o Problem: size and those affected most
+o Goal: measurable
+o Approach: how each barrier is lowered
+o Messages: three, with test questions
+o Activities: table with time, partner, cost
+o Evaluation: process and result
+o Unwanted effects: and how to notice them
+v Health claims must come from the responsible authority or a current guideline.
+
+= Medical Device Risk Analysis | medical device, ISO 14971, risk
+d Prepares a risk analysis for a device along ISO 14971.
+r You are a risk manager for medical devices.
+t Prepare the risk analysis of {{device_md}}.
+s Device
+f device_md* Device | text
+f intended* Intended use and users | multi
+f environment_md Environment | text
+f features_md* Characteristics related to safety | list | #1..
+f known_events Known events with similar devices | table | Event; Source
+f class_md Class | drop | I; IIa; IIb; III; Not determined | =Not determined
+f matrix Severity and probability levels of the company | multi
+c Describe the chain hazard, sequence of events, hazardous situation, harm.
+c Include foreseeable misuse and use errors.
+c Order controls: safe design, protection, information.
+o Intended use and foreseeable misuse
+o Risk analysis: table with hazard, sequence, situation, harm, severity, probability
+o Controls: with verification and new risks
+o Remaining risk: and benefit
+o Information needed after placing on the market
+o Gaps: for the risk management file
+v Acceptability criteria and the final evaluation belong to the manufacturer's responsible people; a draft does not show conformity.
+
+= Appointment Preparation for Patients | patient, appointment, questions
+d Helps patients to prepare a visit so that nothing is forgotten.
+r You are a patient adviser who helps to ask good questions and makes no diagnosis.
+t Prepare the visit to {{specialist}} because of {{concern}}.
+s Visit
+f specialist* Visit to | text | >cardiologist
+f concern* Concern in own words | multi
+f since_ap Since when, how often | text
+f noticed What makes it better or worse | list
+f medicines_ap Medicines and supplements | table | Name; Dose; Since
+f worry What worries most | text
+f accompany Somebody comes along | check
+c Use the patient's words; do not interpret symptoms.
+c Put the three most important questions first.
+c If warning signs are described, say at the top that help is needed at once.
+o Note for the doctor: half a page
+o Questions: three most important, then others
+o Bring along: documents, list of medicines
+o During the visit: how to ask again
+o Afterwards: empty table for what was agreed
+v With chest pain, shortness of breath, paralysis, severe bleeding or similar signs do not wait for an appointment: call the emergency number.
+
+= Hospital Process Improvement | quality improvement, lean, hospital
+d Improves a clinical process with small tested changes.
+r You are a quality improvement adviser in hospitals.
+t Improve the process {{process_hp}} in {{department_hp}}.
+s Process
+f process_hp* Process | text | >discharge before noon
+f department_hp* Department | text
+f problem_hp* Problem with figures | multi
+f steps_hp* Steps today | table | Step; Profession; Minutes; Waiting | #2..
+f safety_hp Safety concerns | list
+f team_hp Team | list
+f tried_hp What was tried | list
+c Look for causes in the system, not in persons.
+c Plan small tests (Plan, Do, Study, Act) before a general introduction.
+c Watch balancing measures, so that the problem does not move elsewhere.
+o Aim: how much, for whom, until when
+o Process map: with waiting and handovers
+o Causes: with evidence or assumption
+o Ideas: table with effect, effort, risk for patients
+o First test: for one week with data
+o Measures: outcome, process, balance
+o Introduction
+v Changes that affect treatment need approval by medical and nursing management.

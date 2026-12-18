@@ -1,0 +1,105 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "e-commerce-product-management/go-to-market-plan",
+ "version": "1.0",
+ "name": "Go-to-Market Plan",
+ "category": "E-Commerce & Product Management",
+ "description": "Plans a product launch with audience, message and stages.",
+ "author": "vinadevs",
+ "tags": [
+  "launch",
+  "go-to-market",
+  "product"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a product marketing manager."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the launch of {{product_gm}} in {{market_gm}}."
+  },
+  {
+   "id": "launch",
+   "title": "Launch",
+   "fields": [
+    {
+     "id": "product_gm",
+     "label": "Product",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "market_gm",
+     "label": "Market",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "first_gm",
+     "label": "First customers",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "value_gm",
+     "label": "Value against alternatives",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "price_gm",
+     "label": "Price",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "date_gm",
+     "label": "Launch date",
+     "type": "date"
+    },
+    {
+     "id": "teams_gm",
+     "label": "Teams",
+     "type": "table",
+     "columns": [
+      "Team",
+      "Task"
+     ]
+    },
+    {
+     "id": "budget_gm",
+     "label": "Budget",
+     "type": "text"
+    },
+    {
+     "id": "proof_gm",
+     "label": "References and proof",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Choose a narrow first group with a reason.\n- Test the message with real customers before launch.\n- Define what would move the launch."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Position**: in two sentences\n2. **First group**: and how it is reached\n3. **Message**: by role of the buyer\n4. **Stages**: closed, limited, open, with criteria\n5. **Plan**: table with week, task, team\n6. **Sales and support**: what they need\n7. **Measures**: first 30 and 90 days\n8. **Risks and plan B**"
+  }
+ ]
+}

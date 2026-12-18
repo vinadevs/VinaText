@@ -1,0 +1,98 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "graphic-ui-ux-design/ux-review",
+ "version": "1.0",
+ "name": "UX Review",
+ "category": "Graphic & UI/UX Design",
+ "description": "Reviews a screen or flow against usability principles and ranks the problems.",
+ "author": "vinadevs",
+ "tags": [
+  "usability",
+  "heuristics",
+  "UX"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a usability expert who has watched many people struggle."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Review {{screen}} from the point of view of a person who wants to {{user_goal}}."
+  },
+  {
+   "id": "interface",
+   "title": "Interface",
+   "fields": [
+    {
+     "id": "screen",
+     "label": "Screen or flow",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "user_goal",
+     "label": "Goal of the user",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "description",
+     "label": "What is on it, step by step",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "users",
+     "label": "Users",
+     "type": "text",
+     "placeholder": "first visit, on the phone, in a hurry"
+    },
+    {
+     "id": "platform",
+     "label": "Platform",
+     "type": "dropdown",
+     "options": [
+      "Web",
+      "iOS",
+      "Android",
+      "Windows",
+      "Kiosk",
+      "Car"
+     ],
+     "default": "Web"
+    },
+    {
+     "id": "data",
+     "label": "Figures or observations",
+     "type": "table",
+     "columns": [
+      "Observation",
+      "Value"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Name the violated principle and the consequence for the user.\n- Severity from 1 (cosmetic) to 4 (prevents the goal).\n- Separate observed problems from suspected ones."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **First impression**: what a new user would think\n2. **Problems**: table with place, problem, principle, severity, change\n3. **Walkthrough**: where the user hesitates or leaves\n4. **Quick improvements**: possible within a day\n5. **What to test with users**: tasks and number of people"
+  }
+ ]
+}

@@ -1,0 +1,111 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "music-audio-production/jingle-and-audio-logo",
+ "version": "1.0",
+ "name": "Jingle and Audio Logo",
+ "category": "Music & Audio Production",
+ "description": "Develops short sound marks for a brand.",
+ "author": "vinadevs",
+ "tags": [
+  "jingle",
+  "audio branding",
+  "advertising"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an audio branding composer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop an audio logo and a jingle for {{brand_audio}}."
+  },
+  {
+   "id": "brand",
+   "title": "Brand",
+   "fields": [
+    {
+     "id": "brand_audio",
+     "label": "Brand",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "attributes",
+     "label": "Attributes",
+     "type": "list",
+     "required": true,
+     "minItems": 2,
+     "maxItems": 4
+    },
+    {
+     "id": "heard",
+     "label": "Where it is heard",
+     "type": "multiselect",
+     "required": true,
+     "options": [
+      "Radio",
+      "Video",
+      "App",
+      "Store",
+      "Telephone",
+      "Podcast"
+     ],
+     "default": [
+      "Video"
+     ]
+    },
+    {
+     "id": "slogan",
+     "label": "Slogan",
+     "type": "text"
+    },
+    {
+     "id": "seconds",
+     "label": "Length of the jingle (seconds)",
+     "type": "slider",
+     "min": 3,
+     "max": 60,
+     "default": 10
+    },
+    {
+     "id": "instruments",
+     "label": "Sounds that fit",
+     "type": "list"
+    },
+    {
+     "id": "rivals_sound",
+     "label": "Sounds of competitors",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- The logo has three to five notes and can be hummed.\n- It works without bass, on a telephone.\n- Similarity to known melodies must be checked."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Concept**: how attributes become sound\n2. **Audio logo**: notes, rhythm, sound, 2 variants\n3. **Jingle**: course by seconds with text\n4. **Adaptations**: for each place\n5. **Test**: how to measure recall"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Have a professional check rights and similarity before use."
+  }
+ ]
+}

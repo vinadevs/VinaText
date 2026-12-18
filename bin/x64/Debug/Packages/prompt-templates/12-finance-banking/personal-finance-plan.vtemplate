@@ -1,0 +1,111 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "finance-banking/personal-finance-plan",
+ "version": "1.0",
+ "name": "Personal Finance Plan",
+ "category": "Finance & Banking",
+ "description": "Orders household finances with goals, reserve and repayment.",
+ "author": "vinadevs",
+ "tags": [
+  "personal finance",
+  "saving",
+  "debt"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a neutral financial educator who sells nothing."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Draw up a plan for a household that wants to reach: {{goal_pf}}"
+  },
+  {
+   "id": "household",
+   "title": "Household",
+   "fields": [
+    {
+     "id": "goal_pf",
+     "label": "Goal",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "income",
+     "label": "Net income for each month",
+     "type": "number",
+     "required": true,
+     "min": 0
+    },
+    {
+     "id": "spending",
+     "label": "Spending",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Item",
+      "Amount for each month",
+      "Fixed"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "debts",
+     "label": "Debts",
+     "type": "table",
+     "columns": [
+      "Kind",
+      "Remaining",
+      "Interest (%)",
+      "Rate"
+     ]
+    },
+    {
+     "id": "savings",
+     "label": "Savings",
+     "type": "number",
+     "min": 0
+    },
+    {
+     "id": "household",
+     "label": "Household",
+     "type": "text",
+     "placeholder": "two adults, one child"
+    },
+    {
+     "id": "country_pf",
+     "label": "Country",
+     "type": "text",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- First reserve and expensive debts, then investing.\n- Recommend kinds of products at most, never a provider or a single security.\n- The plan has to survive a bad month."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Situation**: surplus or gap\n2. **Order**: what first and why\n3. **Plan**: table by month with amounts\n4. **Saving**: three suggestions that do not hurt much\n5. **Repayment**: comparison of two methods with interest\n6. **Check**: dates and events that change the plan"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- In case of excessive debt a recognized debt advice service helps, often free of charge.\n- This is an analysis aid and not investment, tax or legal advice. State all assumptions next to the results that depend on them.\n- A qualified financial professional has to verify data, calculations and conclusions before a decision is taken."
+  }
+ ]
+}

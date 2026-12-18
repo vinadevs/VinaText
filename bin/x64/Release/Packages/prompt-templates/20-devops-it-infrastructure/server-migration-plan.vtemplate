@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "devops-it-infrastructure/server-migration-plan",
+ "version": "1.0",
+ "name": "Server Migration Plan",
+ "category": "DevOps & IT Infrastructure",
+ "description": "Plans moving systems with tests, cutover and way back.",
+ "author": "vinadevs",
+ "tags": [
+  "migration",
+  "server",
+  "cutover"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a migration manager."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the migration of {{what_sm}} from {{from_sm}} to {{to_sm}}."
+  },
+  {
+   "id": "migration",
+   "title": "Migration",
+   "fields": [
+    {
+     "id": "what_sm",
+     "label": "Systems",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "from_sm",
+     "label": "From",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "to_sm",
+     "label": "To",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "inventory",
+     "label": "Inventory",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "System",
+      "Version",
+      "Data (GB)",
+      "Depends on"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "outage_sm",
+     "label": "Longest outage",
+     "type": "text",
+     "placeholder": "4 hours on a Sunday"
+    },
+    {
+     "id": "date_sm",
+     "label": "Planned date",
+     "type": "date"
+    },
+    {
+     "id": "rules_sm",
+     "label": "Licenses and rules",
+     "type": "list"
+    },
+    {
+     "id": "team_sm",
+     "label": "Team",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Migrate dependencies in the right order.\n- Rehearse with real data size, and measure.\n- Define until when a return is possible, and who decides."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Strategy**: for each system (move, rebuild, replace, switch off)\n2. **Dependencies and waves**\n3. **Preparation**: table with task, responsible, date\n4. **Cutover**: by the minute with check and decision points\n5. **Return**: steps and last moment\n6. **Acceptance**: tests by users\n7. **Aftercare**: and switching off the old systems"
+  }
+ ]
+}

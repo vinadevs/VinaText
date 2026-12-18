@@ -1,0 +1,116 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "e-commerce-product-management/return-and-refund-policy",
+ "version": "1.0",
+ "name": "Return and Refund Policy",
+ "category": "E-Commerce & Product Management",
+ "description": "Writes a return policy and the process behind it.",
+ "author": "vinadevs",
+ "tags": [
+  "returns",
+  "refund",
+  "policy"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an operations manager in online retail."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the return policy for {{shop_rp}} with deliveries to {{countries_rp}}."
+  },
+  {
+   "id": "returns",
+   "title": "Returns",
+   "fields": [
+    {
+     "id": "shop_rp",
+     "label": "Shop and goods",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "countries_rp",
+     "label": "Countries",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "days_rp",
+     "label": "Days for returns",
+     "type": "number",
+     "required": true,
+     "min": 0,
+     "max": 365,
+     "default": 30
+    },
+    {
+     "id": "who_pays",
+     "label": "Return shipping",
+     "type": "radio",
+     "options": [
+      "Shop",
+      "Customer",
+      "Depends on the reason"
+     ],
+     "default": "Depends on the reason"
+    },
+    {
+     "id": "exceptions_rp",
+     "label": "Exceptions",
+     "type": "list",
+     "placeholder": "Opened hygiene articles"
+    },
+    {
+     "id": "reasons_rp",
+     "label": "Reasons for returns",
+     "type": "table",
+     "columns": [
+      "Reason",
+      "Share (%)"
+     ]
+    },
+    {
+     "id": "costs_rp",
+     "label": "Cost for each return",
+     "type": "number",
+     "min": 0
+    },
+    {
+     "id": "abuse",
+     "label": "Cases of abuse",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Separate legal rights from voluntary service.\n- Words a customer understands in a hurry.\n- The process is as simple as ordering."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Policy**: for the website\n2. **Short version**: five points for product page and cart\n3. **Process**: steps with time and message to the customer\n4. **Special cases**: damaged, wrong, gift, partial return\n5. **Fewer returns**: measures for the main reasons\n6. **Figures**: rate, cost, time"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Consumer law sets minimum rights that differ by country; have the policy checked by a lawyer."
+  }
+ ]
+}

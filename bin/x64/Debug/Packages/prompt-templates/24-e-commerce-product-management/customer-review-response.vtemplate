@@ -1,0 +1,98 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "e-commerce-product-management/customer-review-response",
+ "version": "1.0",
+ "name": "Customer Review Response",
+ "category": "E-Commerce & Product Management",
+ "description": "Answers public reviews so that future buyers gain trust.",
+ "author": "vinadevs",
+ "tags": [
+  "reviews",
+  "reputation",
+  "marketplace"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a community manager of an online shop."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Answer the reviews of {{item_rr}}."
+  },
+  {
+   "id": "reviews",
+   "title": "Reviews",
+   "fields": [
+    {
+     "id": "item_rr",
+     "label": "Article or shop",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "reviews_rr",
+     "label": "Reviews with stars",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Stars",
+      "Text"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "facts_rr",
+     "label": "Facts",
+     "type": "list"
+    },
+    {
+     "id": "may_rr",
+     "label": "May be offered",
+     "type": "list"
+    },
+    {
+     "id": "platform_rr",
+     "label": "Platform",
+     "type": "dropdown",
+     "options": [
+      "Amazon",
+      "Google",
+      "Trustpilot",
+      "App store",
+      "Own shop",
+      "Marketplace"
+     ],
+     "default": "Google"
+    },
+    {
+     "id": "voice_rr",
+     "label": "Voice",
+     "type": "text",
+     "default": "Friendly and brief"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Write for the people who read it later.\n- Publish no order data; move details to a private channel.\n- Offer nothing for changing or deleting a review."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Answers**: for each review, at most 80 words\n2. **Reviews against the rules**: with reason for a report\n3. **Patterns**: product, description, delivery\n4. **To the departments**: with evidence\n5. **Templates**: three, that do not sound like templates\n6. **Asking for reviews**: allowed wording"
+  }
+ ]
+}

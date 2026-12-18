@@ -1,0 +1,99 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "ai-agent-llm-engineering/llm-evaluation-plan",
+ "version": "1.0",
+ "name": "LLM Evaluation Plan",
+ "category": "AI Agent & LLM Engineering",
+ "description": "Plans the evaluation of an application that uses a language model.",
+ "author": "vinadevs",
+ "tags": [
+  "evaluation",
+  "benchmark",
+  "test set"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an evaluation engineer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the evaluation of {{app_ev}}."
+  },
+  {
+   "id": "application",
+   "title": "Application",
+   "fields": [
+    {
+     "id": "app_ev",
+     "label": "Application",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "success_ev",
+     "label": "What a good answer is",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "risks_ev",
+     "label": "Worst errors",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "examples_ev",
+     "label": "Real examples",
+     "type": "table",
+     "columns": [
+      "Input",
+      "Good answer"
+     ]
+    },
+    {
+     "id": "variants_ev",
+     "label": "What is compared",
+     "type": "list",
+     "placeholder": "prompt A and B;two models"
+    },
+    {
+     "id": "budget_ev",
+     "label": "Number of cases",
+     "type": "slider",
+     "min": 10,
+     "max": 1000,
+     "step": 10,
+     "default": 100
+    },
+    {
+     "id": "humans_ev",
+     "label": "People who can judge",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Prefer checks by code; use a model as judge only with calibration against people.\n- Take cases from real use, weighted by importance.\n- Keep a part of the cases hidden during development."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Criteria**: table with definition, method, threshold\n2. **Test set**: groups, numbers, origin\n3. **Judging**: rubric with examples for each grade\n4. **Judge prompt**: where needed, and its calibration\n5. **Statistics**: how large a difference must be\n6. **Regular run**: when, who, what blocks a release"
+  }
+ ]
+}

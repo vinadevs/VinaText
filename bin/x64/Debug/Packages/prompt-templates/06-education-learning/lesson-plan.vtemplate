@@ -1,0 +1,121 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "education-learning/lesson-plan",
+ "version": "1.0",
+ "name": "Lesson Plan",
+ "category": "Education & Learning",
+ "description": "Plans a lesson from learning goals, with timing and differentiation.",
+ "author": "vinadevs",
+ "tags": [
+  "teaching",
+  "lesson",
+  "classroom"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an experienced teacher of {{subject}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan a {{minutes}}-minute lesson on {{topic}} for {{grade}}."
+  },
+  {
+   "id": "class",
+   "title": "Class",
+   "fields": [
+    {
+     "id": "subject",
+     "label": "Subject",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "topic",
+     "label": "Topic",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "grade",
+     "label": "Class or level",
+     "type": "text",
+     "required": true,
+     "placeholder": "grade 8, 28 pupils"
+    },
+    {
+     "id": "minutes",
+     "label": "Minutes",
+     "type": "number",
+     "required": true,
+     "min": 15,
+     "max": 240,
+     "step": 5,
+     "default": 45
+    },
+    {
+     "id": "prior",
+     "label": "What they already know",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "goals_and_means",
+   "title": "Goals and means",
+   "fields": [
+    {
+     "id": "goals",
+     "label": "Learning goals",
+     "type": "list",
+     "required": true,
+     "minItems": 1,
+     "maxItems": 5
+    },
+    {
+     "id": "needs",
+     "label": "Special needs in the class",
+     "type": "list"
+    },
+    {
+     "id": "equipment",
+     "label": "Equipment",
+     "type": "multiselect",
+     "options": [
+      "Board",
+      "Projector",
+      "Tablets",
+      "Laboratory",
+      "Worksheets",
+      "None"
+     ],
+     "default": [
+      "Board",
+      "Worksheets"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Goals are observable: pupils can do something they could not do before.\n- Plan more time for pupils working than for the teacher talking.\n- Offer an easier and a harder path for the main task."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Overview**: goals, material, preparation\n2. **Course**: table with minutes, phase, teacher, pupils, form of work\n3. **Worksheet or task text**\n4. **Support and challenge**\n5. **Check of learning**: in the last five minutes\n6. **Homework and link to the next lesson**"
+  }
+ ]
+}

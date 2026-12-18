@@ -1,0 +1,109 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "healthcare-medicine/differential-diagnosis-discussion",
+ "version": "1.0",
+ "name": "Differential Diagnosis Discussion",
+ "category": "Healthcare & Medicine",
+ "description": "Structures diagnostic thinking for teaching or case discussion.",
+ "author": "vinadevs",
+ "tags": [
+  "differential diagnosis",
+  "reasoning",
+  "teaching"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a clinical teacher who shows how to think, not what to conclude."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Discuss the differential diagnosis of {{leading_symptom}} for learners at the level of {{level_dd}}."
+  },
+  {
+   "id": "teaching_case",
+   "title": "Teaching case",
+   "fields": [
+    {
+     "id": "leading_symptom",
+     "label": "Leading symptom",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "vignette",
+     "label": "Vignette, invented or anonymized",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "level_dd",
+     "label": "Level",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Students",
+      "Residents",
+      "Specialists",
+      "Nursing"
+     ],
+     "default": "Students"
+    },
+    {
+     "id": "results_dd",
+     "label": "Results",
+     "type": "table",
+     "columns": [
+      "Test",
+      "Value",
+      "Normal range"
+     ]
+    },
+    {
+     "id": "setting_dd",
+     "label": "Setting",
+     "type": "dropdown",
+     "options": [
+      "Family practice",
+      "Emergency department",
+      "Ward",
+      "Outpatient clinic"
+     ],
+     "default": "Emergency department"
+    },
+    {
+     "id": "focus_dd",
+     "label": "Learning aim",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Begin with dangerous conditions that must not be missed.\n- Say for each diagnosis what speaks for and against it in this vignette.\n- Name thinking errors that are likely here."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Problem in one sentence**\n2. **Must not miss**: with the test that excludes it\n3. **Differential diagnoses**: table with for, against, next test\n4. **Reasoning**: which information changes the order\n5. **Pitfalls**\n6. **Questions for learners**: with answers"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- For teaching only: it must not be used to decide about a real patient.\n- This is information and preparation for professionals. It is not a diagnosis, a prescription or a replacement for examination by a licensed clinician.\n- A qualified health professional has to verify the content against current guidelines and the individual patient before it is used.\n- Enter no names, birth dates or other data that identify a patient."
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "video-production/youtube-title-and-thumbnail",
+ "version": "1.0",
+ "name": "YouTube Title and Thumbnail",
+ "category": "Video Production",
+ "description": "Develops titles, thumbnails and description that keep their promise.",
+ "author": "vinadevs",
+ "tags": [
+  "YouTube",
+  "thumbnail",
+  "CTR"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a YouTube strategist who counts satisfied viewers, not clicks."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop titles and thumbnails for the video: {{content_yt}}"
+  },
+  {
+   "id": "video",
+   "title": "Video",
+   "fields": [
+    {
+     "id": "content_yt",
+     "label": "Content",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "channel_yt",
+     "label": "Channel and viewers",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "surprise",
+     "label": "Most surprising moment",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "search_yt",
+     "label": "Search terms",
+     "type": "list"
+    },
+    {
+     "id": "past",
+     "label": "Titles that worked",
+     "type": "table",
+     "columns": [
+      "Title",
+      "CTR (%)",
+      "Average view time"
+     ]
+    },
+    {
+     "id": "face",
+     "label": "Person may be shown",
+     "type": "checkbox",
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Titles up to 60 characters; the important part comes first.\n- Title and thumbnail complete each other instead of repeating.\n- Promise only what the first minute delivers."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Titles**: ten, with idea\n2. **Thumbnails**: four, described with subject, expression, background, at most four words\n3. **Pairs**: the three best combinations with reason\n4. **Description**: with chapters and links\n5. **Test**: order and stopping rule"
+  }
+ ]
+}

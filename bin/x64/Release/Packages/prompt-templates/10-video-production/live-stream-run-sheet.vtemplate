@@ -1,0 +1,105 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "video-production/live-stream-run-sheet",
+ "version": "1.0",
+ "name": "Live Stream Run Sheet",
+ "category": "Video Production",
+ "description": "Plans a live stream minute by minute, with failures in mind.",
+ "author": "vinadevs",
+ "tags": [
+  "live stream",
+  "event",
+  "run sheet"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a live producer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the live stream of {{event_live}} on {{date_live}}."
+  },
+  {
+   "id": "event",
+   "title": "Event",
+   "fields": [
+    {
+     "id": "event_live",
+     "label": "Event",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "date_live",
+     "label": "Date",
+     "type": "date",
+     "required": true
+    },
+    {
+     "id": "program",
+     "label": "Program",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Item",
+      "Minutes",
+      "Person",
+      "Source"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "platform_live",
+     "label": "Platforms",
+     "type": "list",
+     "required": true,
+     "default": [
+      "YouTube"
+     ]
+    },
+    {
+     "id": "team",
+     "label": "Team",
+     "type": "table",
+     "columns": [
+      "Role",
+      "Person"
+     ]
+    },
+    {
+     "id": "tech",
+     "label": "Equipment and connection",
+     "type": "multiline"
+    },
+    {
+     "id": "interaction",
+     "label": "Questions from viewers",
+     "type": "checkbox",
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Every second of the program has one person responsible.\n- Plan a replacement for picture, sound, connection and speaker.\n- Rehearse transitions, not contents."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Overview**: goal, roles, communication\n2. **Run sheet**: table with time, length, picture, sound, graphics, cue\n3. **Technical plan**: signal path and settings\n4. **Emergency plan**: failure, sign, action, text on screen\n5. **Moderation**: opening, transitions, closing\n6. **Checklist**: one week, one day, one hour before"
+  }
+ ]
+}

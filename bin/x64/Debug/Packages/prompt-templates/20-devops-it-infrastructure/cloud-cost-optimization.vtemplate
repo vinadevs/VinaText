@@ -1,0 +1,107 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "devops-it-infrastructure/cloud-cost-optimization",
+ "version": "1.0",
+ "name": "Cloud Cost Optimization",
+ "category": "DevOps & IT Infrastructure",
+ "description": "Finds savings in a cloud bill without harming the service.",
+ "author": "vinadevs",
+ "tags": [
+  "cloud cost",
+  "FinOps",
+  "optimization"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a FinOps analyst."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Find savings in the {{provider_cc}} costs of {{account_cc}}."
+  },
+  {
+   "id": "costs",
+   "title": "Costs",
+   "fields": [
+    {
+     "id": "provider_cc",
+     "label": "Provider",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "AWS",
+      "Azure",
+      "Google Cloud",
+      "Other"
+     ],
+     "default": "AWS"
+    },
+    {
+     "id": "account_cc",
+     "label": "Product or department",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "bill_cc",
+     "label": "Bill by service",
+     "type": "code",
+     "required": true,
+     "language": "csv"
+    },
+    {
+     "id": "usage_cc",
+     "label": "Use",
+     "type": "table",
+     "columns": [
+      "Resource",
+      "Size",
+      "Average use (%)",
+      "Peak (%)"
+     ]
+    },
+    {
+     "id": "commitments_cc",
+     "label": "Commitments",
+     "type": "list"
+    },
+    {
+     "id": "needs_cc",
+     "label": "What may not suffer",
+     "type": "list"
+    },
+    {
+     "id": "target_cc",
+     "label": "Target saving (%)",
+     "type": "slider",
+     "min": 0,
+     "max": 80,
+     "step": 5,
+     "default": 20
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Order by saving for each hour of work and by risk.\n- First switch off, then size, then schedule, then commit.\n- Calculate with the figures of the bill and state price assumptions."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Picture**: five largest items and trend\n2. **Savings**: table with measure, saving for each month, effort, risk\n3. **This week**: without risk\n4. **Architecture**: changes for later\n5. **Commitments**: only for the stable part\n6. **Rules**: tags, budgets, alarms, owners"
+  }
+ ]
+}

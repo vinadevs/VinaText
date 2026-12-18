@@ -1,0 +1,109 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "finance-banking/equity-research-note",
+ "version": "1.0",
+ "name": "Equity Research Note",
+ "category": "Finance & Banking",
+ "description": "Structures research on a listed company with several valuation methods.",
+ "author": "vinadevs",
+ "tags": [
+  "stocks",
+  "research",
+  "valuation"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an equity analyst who writes the counter-argument first."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a research note on {{stock}} from the information supplied."
+  },
+  {
+   "id": "company",
+   "title": "Company",
+   "fields": [
+    {
+     "id": "stock",
+     "label": "Company",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "data_eq",
+     "label": "Figures",
+     "type": "code",
+     "required": true,
+     "language": "csv"
+    },
+    {
+     "id": "price_date",
+     "label": "Price and date",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "business_eq",
+     "label": "Business model",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "multiples",
+     "label": "Comparable companies",
+     "type": "table",
+     "columns": [
+      "Company",
+      "P/E",
+      "EV/EBITDA",
+      "Growth (%)"
+     ]
+    },
+    {
+     "id": "view",
+     "label": "Thesis to be tested",
+     "type": "multiline"
+    },
+    {
+     "id": "horizon_eq",
+     "label": "Horizon",
+     "type": "dropdown",
+     "options": [
+      "1 year",
+      "3 years",
+      "5 years or more"
+     ],
+     "default": "3 years"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use only the supplied figures; give the date of each.\n- Present the case for and against with the same care.\n- Give ranges of value, no exact target price."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Thesis and antithesis**\n2. **Business and competitive position**\n3. **Figures**: development and quality of earnings\n4. **Valuation**: two methods with assumptions and range\n5. **Triggers and risks**: with likelihood\n6. **What would change the view**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Prices and figures can be out of date. No statement is a recommendation to buy or sell; past results say nothing certain about the future.\n- This is an analysis aid and not investment, tax or legal advice. State all assumptions next to the results that depend on them.\n- A qualified financial professional has to verify data, calculations and conclusions before a decision is taken."
+  }
+ ]
+}

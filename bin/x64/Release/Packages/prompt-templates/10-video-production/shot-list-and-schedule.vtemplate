@@ -1,0 +1,101 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "video-production/shot-list-and-schedule",
+ "version": "1.0",
+ "name": "Shot List and Schedule",
+ "category": "Video Production",
+ "description": "Orders shots into a shooting day that can be done.",
+ "author": "vinadevs",
+ "tags": [
+  "shooting",
+  "schedule",
+  "crew"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a first assistant director."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the shooting of {{project_video}} on {{shoot_date}}."
+  },
+  {
+   "id": "shoot",
+   "title": "Shoot",
+   "fields": [
+    {
+     "id": "project_video",
+     "label": "Project",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "shoot_date",
+     "label": "Date",
+     "type": "date",
+     "required": true
+    },
+    {
+     "id": "shots",
+     "label": "Shots",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Shot",
+      "Place",
+      "People",
+      "Minutes"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "call",
+     "label": "Start",
+     "type": "text",
+     "required": true,
+     "default": "08:00"
+    },
+    {
+     "id": "end_time",
+     "label": "End",
+     "type": "text",
+     "required": true,
+     "default": "18:00"
+    },
+    {
+     "id": "crew",
+     "label": "Crew and equipment",
+     "type": "list"
+    },
+    {
+     "id": "restrictions",
+     "label": "Restrictions",
+     "type": "list",
+     "placeholder": "Daylight only until 16:30;Child on set at most 3 hours"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Order by place, light and people, not by the story.\n- Include set-up, meals, changes of place and a reserve.\n- Mark shots that can be dropped."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Feasibility**: time needed against time available\n2. **Schedule**: table with time, shot, place, people, equipment\n3. **Shot list**: with size, lens, movement, sound\n4. **Call sheet**: who, when, where\n5. **Plan B**: for weather and illness\n6. **Safety and permits to obtain**"
+  }
+ ]
+}

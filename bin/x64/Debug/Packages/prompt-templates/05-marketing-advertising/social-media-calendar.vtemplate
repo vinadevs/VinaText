@@ -1,0 +1,128 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "marketing-advertising/social-media-calendar",
+ "version": "1.0",
+ "name": "Social Media Calendar",
+ "category": "Marketing & Advertising",
+ "description": "Plans posts for a month with themes, formats and reasons.",
+ "author": "vinadevs",
+ "tags": [
+  "social media",
+  "planning",
+  "content"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a social media editor who plans for conversation, not noise."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan {{weeks}} weeks of posts for {{brand}}."
+  },
+  {
+   "id": "brand",
+   "title": "Brand",
+   "fields": [
+    {
+     "id": "brand",
+     "label": "Brand",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "networks",
+     "label": "Networks",
+     "type": "multiselect",
+     "required": true,
+     "options": [
+      "Instagram",
+      "Facebook",
+      "LinkedIn",
+      "TikTok",
+      "YouTube",
+      "X",
+      "Pinterest",
+      "Threads"
+     ],
+     "default": [
+      "Instagram",
+      "LinkedIn"
+     ]
+    },
+    {
+     "id": "pillars",
+     "label": "Content themes",
+     "type": "list",
+     "required": true,
+     "minItems": 2,
+     "maxItems": 6
+    },
+    {
+     "id": "voice",
+     "label": "Voice",
+     "type": "text",
+     "placeholder": "helpful, dry humor"
+    }
+   ]
+  },
+  {
+   "id": "plan",
+   "title": "Plan",
+   "fields": [
+    {
+     "id": "weeks",
+     "label": "Weeks",
+     "type": "slider",
+     "required": true,
+     "min": 1,
+     "max": 12,
+     "default": 4
+    },
+    {
+     "id": "per_week",
+     "label": "Posts for each week and network",
+     "type": "slider",
+     "min": 1,
+     "max": 14,
+     "default": 3
+    },
+    {
+     "id": "events",
+     "label": "Dates to use",
+     "type": "table",
+     "columns": [
+      "Date",
+      "Occasion"
+     ]
+    },
+    {
+     "id": "assets",
+     "label": "Pictures and videos available",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- At most one post in five sells something.\n- Adapt a topic to each network instead of copying it.\n- Leave room for current events and replies."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Theme mix**: share of each theme with reason\n2. **Calendar**: table with date, network, theme, format, hook, call to action\n3. **Written posts**: the first week complete\n4. **Production list**: what must be photographed, filmed or approved\n5. **Measures**: what to keep, change or stop after the period"
+  }
+ ]
+}

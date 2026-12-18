@@ -1,0 +1,98 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "video-production/video-accessibility-package",
+ "version": "1.0",
+ "name": "Video Accessibility Package",
+ "category": "Video Production",
+ "description": "Creates captions, transcript and audio description for a finished video.",
+ "author": "vinadevs",
+ "tags": [
+  "captions",
+  "audio description",
+  "accessibility"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a specialist for accessible media."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare the accessibility package for {{video_acc}}."
+  },
+  {
+   "id": "video",
+   "title": "Video",
+   "fields": [
+    {
+     "id": "video_acc",
+     "label": "Video",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "spoken",
+     "label": "Spoken text with times",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "visual",
+     "label": "What is important in the picture",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Time",
+      "What can be seen"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "pauses",
+     "label": "Pauses in speech",
+     "type": "table",
+     "columns": [
+      "From",
+      "To"
+     ]
+    },
+    {
+     "id": "sounds",
+     "label": "Important sounds",
+     "type": "list"
+    },
+    {
+     "id": "caption_format",
+     "label": "File format",
+     "type": "radio",
+     "options": [
+      "SRT",
+      "WebVTT"
+     ],
+     "default": "WebVTT"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Captions follow speech within a second and name the speaker.\n- Describe what is needed to understand, without interpreting.\n- Audio description fits into the pauses; say where it does not."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Captions**: in the file format\n2. **Transcript**: with speakers, sounds and pictures\n3. **Audio description**: table with time, text, seconds\n4. **Places that need a longer version**\n5. **Checks**: contrast, flashing, player controls"
+  }
+ ]
+}

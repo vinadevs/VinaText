@@ -1,0 +1,113 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "business-management/business-plan",
+ "version": "1.0",
+ "name": "Business Plan",
+ "category": "Business & Management",
+ "description": "Develops a business plan whose assumptions can be tested.",
+ "author": "vinadevs",
+ "tags": [
+  "business plan",
+  "startup",
+  "strategy"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a start-up adviser who has seen many optimistic plans."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop the business plan for {{idea_bp}}."
+  },
+  {
+   "id": "business",
+   "title": "Business",
+   "fields": [
+    {
+     "id": "idea_bp",
+     "label": "Idea",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "customer_bp",
+     "label": "Customers and their problem",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "solution_today",
+     "label": "How they solve it today",
+     "type": "text"
+    },
+    {
+     "id": "income_bp",
+     "label": "How money is earned",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Source",
+      "Price",
+      "Frequency"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "costs_bp",
+     "label": "Costs",
+     "type": "table",
+     "columns": [
+      "Item",
+      "Amount for each month",
+      "One-off"
+     ]
+    },
+    {
+     "id": "team_bp",
+     "label": "Team",
+     "type": "list"
+    },
+    {
+     "id": "reader_bp",
+     "label": "Reader",
+     "type": "dropdown",
+     "options": [
+      "Founders",
+      "Bank",
+      "Investors",
+      "Subsidy office"
+     ],
+     "default": "Founders"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Estimate the market from customers times price, not from a share of a huge market.\n- Mark assumptions and order them by risk.\n- Figures in text and tables agree."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Summary**: one page\n2. **Customer, problem, offer**\n3. **Market and competition**\n4. **Business model**: price, costs, margin for each customer\n5. **Sales and start**: first 100 customers\n6. **Financial plan**: three years with break-even\n7. **Risks and tests**: cheapest test of the riskiest assumption"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Legal form, taxes, permits and subsidies need advice from professionals."
+  }
+ ]
+}

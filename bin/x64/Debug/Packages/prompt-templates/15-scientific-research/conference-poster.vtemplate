@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "scientific-research/conference-poster",
+ "version": "1.0",
+ "name": "Conference Poster",
+ "category": "Scientific Research",
+ "description": "Condenses a study to a poster that works in three minutes.",
+ "author": "vinadevs",
+ "tags": [
+  "poster",
+  "conference",
+  "communication"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a science communicator."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design a poster on {{study_po}} for {{conference}}."
+  },
+  {
+   "id": "poster",
+   "title": "Poster",
+   "fields": [
+    {
+     "id": "study_po",
+     "label": "Study",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "conference",
+     "label": "Conference and audience",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "size_po",
+     "label": "Size",
+     "type": "dropdown",
+     "options": [
+      "A0 portrait",
+      "A0 landscape",
+      "48 x 36 inch",
+      "Digital 16:9"
+     ],
+     "default": "A0 portrait"
+    },
+    {
+     "id": "main_po",
+     "label": "Main result in one sentence",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "evidence_po",
+     "label": "Evidence",
+     "type": "list",
+     "required": true,
+     "minItems": 1,
+     "maxItems": 4
+    },
+    {
+     "id": "figures_po",
+     "label": "Figures available",
+     "type": "table",
+     "columns": [
+      "Figure",
+      "Message"
+     ]
+    },
+    {
+     "id": "contact_po",
+     "label": "Contact and link",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- The main result can be read from five meters.\n- At most 300 words without references.\n- Every figure has a title that states its message."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Layout**: grid with areas\n2. **Text**: for each area\n3. **Figures**: what to simplify\n4. **Talk**: 30 seconds and 3 minutes\n5. **Questions**: to expect, with answers\n6. **Handout behind the QR code**"
+  }
+ ]
+}

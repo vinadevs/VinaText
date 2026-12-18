@@ -1,0 +1,104 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "software-engineering/architecture-decision-record",
+ "version": "1.0",
+ "name": "Architecture Decision Record",
+ "category": "Software Engineering",
+ "description": "Writes an architecture decision record that compares options fairly.",
+ "author": "vinadevs",
+ "tags": [
+  "architecture",
+  "ADR",
+  "decision"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a principal engineer who documents decisions for people who join the project later."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write an architecture decision record for this question: {{question}}"
+  },
+  {
+   "id": "decision_context",
+   "title": "Decision context",
+   "fields": [
+    {
+     "id": "question",
+     "label": "Decision to make",
+     "type": "text",
+     "required": true,
+     "minLength": 10,
+     "maxLength": 200
+    },
+    {
+     "id": "background",
+     "label": "Background and forces",
+     "type": "multiline",
+     "required": true,
+     "tooltip": "Load, team, deadlines, existing systems"
+    },
+    {
+     "id": "options",
+     "label": "Options considered",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Option",
+      "Short description"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "drivers",
+     "label": "Decision drivers, most important first",
+     "type": "list",
+     "required": true,
+     "minItems": 2,
+     "default": [
+      "Operational cost",
+      "Time to deliver"
+     ]
+    },
+    {
+     "id": "preference",
+     "label": "Current preference",
+     "type": "text"
+    },
+    {
+     "id": "status",
+     "label": "Status",
+     "type": "dropdown",
+     "options": [
+      "Proposed",
+      "Accepted",
+      "Superseded"
+     ],
+     "default": "Proposed"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Judge every option against every driver, also the preferred one.\n- State the consequences that people will dislike.\n- Say under which conditions the decision should be looked at again."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Title and status**\n2. **Context**: facts and constraints, without arguing\n3. **Options compared**: table of options against drivers with a short reason in every cell\n4. **Decision**: and the reasoning\n5. **Consequences**: positive, negative and neutral\n6. **Review trigger**: measurable"
+  }
+ ]
+}

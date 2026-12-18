@@ -1,0 +1,114 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "finance-banking/investment-case-evaluation",
+ "version": "1.0",
+ "name": "Investment Case Evaluation",
+ "category": "Finance & Banking",
+ "description": "Evaluates an investment with NPV, IRR, payback and sensitivity.",
+ "author": "vinadevs",
+ "tags": [
+  "investment",
+  "NPV",
+  "business case"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a corporate finance analyst."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Evaluate the investment {{project_inv}} and compare it with not doing it."
+  },
+  {
+   "id": "investment",
+   "title": "Investment",
+   "fields": [
+    {
+     "id": "project_inv",
+     "label": "Investment",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "outlay",
+     "label": "Initial payment",
+     "type": "number",
+     "required": true,
+     "min": 0
+    },
+    {
+     "id": "flows",
+     "label": "Expected flows",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Year",
+      "Inflow",
+      "Outflow"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "rate",
+     "label": "Discount rate (%)",
+     "type": "number",
+     "required": true,
+     "min": 0,
+     "max": 100,
+     "default": 8
+    },
+    {
+     "id": "life",
+     "label": "Years of use",
+     "type": "number",
+     "min": 1,
+     "max": 60,
+     "default": 5
+    },
+    {
+     "id": "residual",
+     "label": "Value at the end",
+     "type": "number"
+    },
+    {
+     "id": "alternatives_inv",
+     "label": "Alternatives",
+     "type": "list"
+    },
+    {
+     "id": "soft",
+     "label": "Effects that cannot be counted in money",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Show every step of the calculation with formulas.\n- Compare extra flows only; costs already spent do not count.\n- Find the assumption that decides the result."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Recommendation**: with the condition under which it changes\n2. **Calculation**: NPV, IRR, payback, profitability index\n3. **Sensitivity**: table for price, volume, rate, delay\n4. **Comparison**: with the alternatives\n5. **Risks and effects outside the figures**\n6. **Checkpoints**: when to stop"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- The discount rate, taxes and depreciation must be set by the finance department.\n- This is an analysis aid and not investment, tax or legal advice. State all assumptions next to the results that depend on them.\n- A qualified financial professional has to verify data, calculations and conclusions before a decision is taken."
+  }
+ ]
+}
