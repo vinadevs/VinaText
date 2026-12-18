@@ -1,0 +1,112 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "human-resources-recruitment/workforce-planning",
+ "version": "1.0",
+ "name": "Workforce Planning",
+ "category": "Human Resources & Recruitment",
+ "description": "Plans staff need from work, not from positions.",
+ "author": "vinadevs",
+ "tags": [
+  "workforce",
+  "planning",
+  "capacity"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a workforce planner."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the workforce of {{area_wp}} for {{horizon_wp}}."
+  },
+  {
+   "id": "area",
+   "title": "Area",
+   "fields": [
+    {
+     "id": "area_wp",
+     "label": "Area",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "horizon_wp",
+     "label": "Period",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "workload",
+     "label": "Workload",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Task",
+      "Volume",
+      "Hours each",
+      "Change (%)"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "present_wp",
+     "label": "Staff",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Role",
+      "Full-time equivalents",
+      "Expected leaving"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "absence",
+     "label": "Absence and training (%)",
+     "type": "slider",
+     "min": 5,
+     "max": 40,
+     "default": 18
+    },
+    {
+     "id": "scenarios_wp",
+     "label": "Scenarios",
+     "type": "list"
+    },
+    {
+     "id": "cost_wp",
+     "label": "Cost limit",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Calculate need from volume, time and net working hours.\n- Check whether work can end, be simplified, automated or moved.\n- Use age structure only as a sum, never for a person."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Calculation**: need and gap by role and quarter\n2. **Scenarios**: table\n3. **Options**: hire, train, move, outsource, stop, with cost and time\n4. **Recommendation**: with the latest date to decide\n5. **Critical roles**: and deputies\n6. **Figures to watch**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Decisions about people are made by people. Do not rank or reject candidates or employees automatically.\n- Employment and equal treatment law differ by country; HR or an employment lawyer has to check the result. Leave out names and personal data that are not needed."
+  }
+ ]
+}

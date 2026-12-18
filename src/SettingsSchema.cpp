@@ -9,6 +9,7 @@
 // no precompiled header: tests/settings builds this file alone
 #include <windows.h>
 #include "SettingsSchema.h"
+#include "Localization.h"
 #include "json\picojson.h"
 #include <algorithm>
 #include <cwctype>
@@ -37,6 +38,7 @@ namespace Settings
 			{ "AddHostPathToRecentList", Type::Bool, L"1", L"General", L"Recent files", L"Add host applications to the recent list", L"Remembers programs that were opened inside VinaText.", L"history embedded", 0, 0, L"", 0, 1, "" },
 			{ "UseInitialFilePickerPath", Type::Bool, L"0", L"General", L"Default folder", L"Open file dialogs in a fixed folder", L"Uses the folder below instead of the last used folder.", L"startup directory browse", 0, 0, L"", 0, 1, "" },
 			{ "InitialFilePickerPath", Type::Folder, L"C:\\", L"General", L"Default folder", L"Default folder", L"The folder that file dialogs open first.", L"startup directory browse", 0, 0, L"", Machine, 1, "UseInitialFilePickerPath" },
+			{ "DisplayLanguage", Type::Enum, L"en-US", L"Language", L"Application language", L"Display language", L"The change is applied at once: open documents, terminals and playback stay as they are.", L"language locale translation localization english vietnamese chinese japanese korean spanish french german russian", 0, 0, L"", Dynamic, 1, "" },
 			{ "EditorFontName", Type::Font, L"Courier New", L"Text Editor", L"Font", L"Font family", L"The font of the text editor.", L"typeface typography text", 0, 0, L"", 0, 1, "" },
 			{ "EditorFontPointSize", Type::Int, L"12", L"Text Editor", L"Font", L"Font size", L"Size in points.", L"typography text", 4, 72, L"", Slider, 1, "" },
 			{ "EditorFontIsBold", Type::Bool, L"0", L"Text Editor", L"Font", L"Bold", L"Uses bold text in the editor.", L"font weight typography", 0, 0, L"", 0, 1, "" },
@@ -92,7 +94,7 @@ namespace Settings
 			{ "CaretBlinkColor", Type::Color, L"RGB(235,245,0)", L"Text Editor", L"Display", L"Cursor color", L"", L"", 0, 0, L"", Hidden, 1, "" },
 			{ "IndicatorColor", Type::Color, L"RGB(20,135,226)", L"Text Editor", L"Display", L"Occurrence highlight color", L"", L"", 0, 0, L"", Hidden, 1, "" },
 			{ "EnableShowHideFoldingMargin", Type::Bool, L"0", L"Text Editor", L"Folding", L"Show and hide the folding margin", L"", L"", 0, 0, L"", Hidden, 1, "" },
-			{ "LanguageSpellCheck", Type::Enum, L"en-US", L"Text Editor", L"Spelling", L"Spell checking language", L"The language of Edit > Spelling > Check Spelling. The list shows the languages installed in Windows (Settings > Time & language > Language & region).", L"spelling spell check dictionary language", 0, 0, L"", Dynamic, 1, "" },
+			{ "LanguageSpellCheck", Type::Enum, L"en-US", L"Text Editor", L"Spelling", L"Spell checking language", L"The language of Document > Edit > Spelling > Check Spelling. The list shows the languages installed in Windows (Settings > Time & language > Language & region).", L"spelling spell check dictionary language", 0, 0, L"", Dynamic, 1, "" },
 			{ "EditorZoomFactor", Type::Int, L"0", L"Text Editor", L"Display", L"Zoom", L"", L"", -50, 100, L"", Runtime, 1, "" },
 			{ "ApplicationThemeColor", Type::Color, L"RGB(255,255,255)", L"Appearance", L"Theme", L"Background color", L"The background of the active theme (kept for older versions).", L"", 0, 0, L"", Runtime, 1, "" },
 			{ "ThemeMode", Type::Enum, L"0", L"Appearance", L"Theme", L"Color mode", L"Light, dark, or the same as Windows (Windows Settings > Personalization > Colors). When Windows high contrast is on, VinaText uses its colors.", L"dark mode light theme system follow windows", 0, 0, L"0=Light|1=Dark|2=Same as Windows", 0, 1, "" },
@@ -185,6 +187,40 @@ namespace Settings
 			{ "PdfPageSpacing", Type::Int, L"12", L"Viewers and Tools", L"PDF viewer", L"Space between PDF pages", L"In pixels.", L"gap", 0, 64, L"", 0, 1, "" },
 			{ "PdfViewerWheelScrollFactor", Type::Double, L"0.08", L"Viewers and Tools", L"PDF viewer", L"PDF scroll speed", L"Higher values scroll faster with the mouse wheel.", L"mouse", 0.001, 0.1, L"", 0, 100, "" },
 			{ "PdfSearchMatchCase", Type::Bool, L"0", L"Viewers and Tools", L"PDF viewer", L"Match case in PDF search", L"The state of Match Case when you open the search.", L"find", 0, 0, L"", 0, 1, "" },
+			{ "OfficeOpenInViewer", Type::Bool, L"1", L"Office Viewer", L"General", L"Open Word, Excel and PowerPoint files in VinaText", L"Shows .docx, .xlsx and .pptx files read-only in a tab. Windows file associations are not changed.", L"docx xlsx pptx office document", 0, 0, L"", 0, 1, "" },
+			{ "OfficeMaxFileSizeMB", Type::Int, L"256", L"Office Viewer", L"General", L"Largest document to open (MB)", L"Larger files are not opened.", L"limit size", 1, 512, L"", 0, 1, "OfficeOpenInViewer" },
+			{ "OfficeLargeFileMB", Type::Int, L"50", L"Office Viewer", L"General", L"Large document notice (MB)", L"A notice tells that some actions on documents above this size can take a moment.", L"warning size", 1, 512, L"", 0, 1, "OfficeOpenInViewer" },
+			{ "OfficeCacheMB", Type::Int, L"128", L"Office Viewer", L"General", L"Memory for slide thumbnails (MB)", L"Thumbnails beyond this are drawn again when you scroll to them.", L"cache memory", 16, 1024, L"", 0, 1, "OfficeOpenInViewer" },
+			{ "OfficeWordZoom", Type::Int, L"100", L"Office Viewer", L"Word documents", L"Zoom (percent)", L"The zoom of a Word document when it opens.", L"scale docx", 50, 300, L"", 0, 1, "OfficeOpenInViewer" },
+			{ "OfficeExcelZoom", Type::Int, L"100", L"Office Viewer", L"Excel workbooks", L"Zoom (percent)", L"The zoom of a workbook when it opens.", L"scale xlsx", 50, 400, L"", 0, 1, "OfficeOpenInViewer" },
+			{ "OfficeShowFormulaBar", Type::Bool, L"1", L"Office Viewer", L"Excel workbooks", L"Show the formula bar", L"The address and the formula or value of the selected cell.", L"xlsx cell", 0, 0, L"", 0, 1, "OfficeOpenInViewer" },
+			{ "OfficeShowGridLines", Type::Bool, L"1", L"Office Viewer", L"Excel workbooks", L"Show grid lines", L"Sheets saved without grid lines are shown without them.", L"xlsx lines", 0, 0, L"", 0, 1, "OfficeOpenInViewer" },
+			{ "OfficeShowThumbnails", Type::Bool, L"1", L"Office Viewer", L"PowerPoint presentations", L"Show slide thumbnails", L"", L"pptx sidebar", 0, 0, L"", 0, 1, "OfficeOpenInViewer" },
+			{ "OfficeShowNotes", Type::Bool, L"0", L"Office Viewer", L"PowerPoint presentations", L"Show speaker notes", L"", L"pptx notes", 0, 0, L"", 0, 1, "OfficeOpenInViewer" },
+			{ "ArchiveOpenInViewer", Type::Bool, L"1", L"Archive Viewer", L"General", L"Open ZIP, RAR and 7z files in VinaText", L"Shows the files in an archive read-only in a tab. Windows file associations are not changed.", L"zip rar 7z open compressed", 0, 0, L"", 0, 1, "" },
+			{ "ArchiveShowTree", Type::Bool, L"1", L"Archive Viewer", L"View", L"Show the folder tree", L"", L"sidebar folders", 0, 0, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveShowPreview", Type::Bool, L"1", L"Archive Viewer", L"View", L"Show the preview pane", L"Text and images of the selected entry. Only that entry is decompressed.", L"content", 0, 0, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveSortColumn", Type::Enum, L"0", L"Archive Viewer", L"View", L"Sort by", L"The order when an archive opens.", L"order column", 0, 0, L"0=Name|1=Type|2=Size|3=Compressed size|4=Saved|5=Modified|6=Attributes|7=Encrypted|8=CRC-32", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveSortDescending", Type::Bool, L"0", L"Archive Viewer", L"View", L"Sort in descending order", L"", L"order reverse", 0, 0, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveShowHidden", Type::Bool, L"1", L"Archive Viewer", L"View", L"Show hidden entries", L"Entries that the archive marks as hidden or as system files.", L"system dot", 0, 0, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveShowCompressed", Type::Bool, L"1", L"Archive Viewer", L"View", L"Show the compressed size", L"", L"column packed", 0, 0, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveShowRatio", Type::Bool, L"1", L"Archive Viewer", L"View", L"Show how much space is saved", L"", L"column ratio percent", 0, 0, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveRestoreFolder", Type::Bool, L"1", L"Archive Viewer", L"View", L"Return to the last folder", L"When an archive is opened again while VinaText runs. The folder is not saved on the disk.", L"remember", 0, 0, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveMaxPreviewMB", Type::Int, L"64", L"Archive Viewer", L"Limits", L"Largest entry to open (MB)", L"Larger entries are not decompressed. Audio and video have their own limit.", L"size memory", 1, 1024, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveMaxMediaMB", Type::Int, L"1024", L"Archive Viewer", L"Limits", L"Largest audio or video entry (MB)", L"They are decompressed to a private temporary file that is deleted when the tab is closed.", L"size disk temporary", 1, 8192, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveNestedDepth", Type::Int, L"3", L"Archive Viewer", L"Limits", L"Archives inside archives", L"How many levels can be opened. 0 does not open archives inside an archive.", L"nested depth", 0, 5, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveLargeEntries", Type::Int, L"100000", L"Archive Viewer", L"Limits", L"Large archive notice (entries)", L"A notice tells that some actions on archives with more entries can take a moment. 0 turns it off.", L"warning count", 0, 5000000, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveMemoryCacheMB", Type::Int, L"128", L"Archive Viewer", L"Temporary data", L"Memory for recently opened entries (MB)", L"Going back to an entry does not decompress it again. Encrypted entries are never kept.", L"cache", 0, 1024, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "ArchiveDiskCacheMB", Type::Int, L"1024", L"Archive Viewer", L"Temporary data", L"Disk space for recent audio and video (MB)", L"Deleted when VinaText closes.", L"cache temporary", 0, 16384, L"", 0, 1, "ArchiveOpenInViewer" },
+			{ "PromptFormat", Type::Enum, L"0", L"Prompt Studio", L"Output", L"Format of blank prompts", L"Templates have their own. It can be changed above the preview of every prompt.", L"markdown json text export", 0, 0, L"0=Markdown|1=JSON|2=Plain text", 0, 1, "" },
+			{ "PromptConfirmProblems", Type::Bool, L"1", L"Prompt Studio", L"Output", L"Ask before copying or exporting a prompt with errors", L"Also when the prompt may contain passwords, keys or other sensitive data.", L"confirm validation warning", 0, 0, L"", 0, 1, "" },
+			{ "PromptShowPreview", Type::Bool, L"1", L"Prompt Studio", L"View", L"Show the preview of the finished prompt", L"", L"panel", 0, 0, L"", 0, 1, "" },
+			{ "PromptSectionsWidth", Type::Int, L"230", L"Prompt Studio", L"View", L"Width of the section list (pixels)", L"", L"panel size", 140, 600, L"", 0, 1, "" },
+			{ "PromptPreviewWidth", Type::Int, L"460", L"Prompt Studio", L"View", L"Width of the preview (pixels)", L"", L"panel size", 140, 2000, L"", 0, 1, "PromptShowPreview" },
+			{ "PromptMaxTokens", Type::Int, L"100000", L"Prompt Studio", L"Size and context", L"New prompts: warn above this number of tokens", L"VinaText estimates the number; a model counts in its own way. Nothing is cut. 0 turns the warning off.", L"limit budget length", 0, 10000000, L"", 0, 1, "" },
+			{ "PromptMaxKB", Type::Int, L"1024", L"Prompt Studio", L"Size and context", L"New prompts: warn above this size (KB)", L"Nothing is cut. 0 turns the warning off.", L"limit file", 0, 1048576, L"", 0, 1, "" },
+			{ "PromptFileMB", Type::Int, L"20", L"Prompt Studio", L"Size and context", L"Largest context file (MB)", L"Larger files are not read. The prompt shows an error for them.", L"limit", 1, 200, L"", 0, 1, "" },
+			{ "PromptRedact", Type::Bool, L"0", L"Prompt Studio", L"Size and context", L"New prompts: replace sensitive data in the context", L"Keys, passwords, card numbers and e-mail addresses in known forms. Files are not changed. Check the result yourself.", L"redact secret password privacy", 0, 0, L"", 0, 1, "" },
 			{ "MarkdownLivePreview", Type::Bool, L"1", L"Markdown", L"General", L"Update the preview while typing", L"When off, the preview changes when you save or press F5.", L"live refresh", 0, 0, L"", 0, 1, "" },
 			{ "MarkdownPreviewDelay", Type::Int, L"250", L"Markdown", L"General", L"Update delay (ms)", L"How long the preview waits after the last change.", L"debounce live", 50, 3000, L"", 0, 1, "MarkdownLivePreview" },
 			{ "MarkdownSyncScroll", Type::Bool, L"1", L"Markdown", L"General", L"Synchronize scrolling", L"The preview follows the part of the source you scroll to.", L"scroll sync", 0, 0, L"", 0, 1, "" },
@@ -288,6 +324,7 @@ namespace Settings
 	{
 		static const std::vector<Category> categories = {
 			{ L"General", L"Messages, recent files and other general behavior.", "settings.general" },
+			{ L"Language", L"The language of the menus, dialogs, messages and viewers of VinaText. Your documents are never translated.", "settings.programming" },
 			{ L"Text Editor", L"Font, display, cursor and indentation of the text editor.", "settings.editor" },
 			{ L"Appearance", L"Theme, colors, icons and toolbars.", "app.syntax" },
 			{ L"Languages and Syntax", L"Programming languages and syntax highlighting.", "settings.programming" },
@@ -297,6 +334,9 @@ namespace Settings
 			{ L"Keyboard Shortcuts", L"Every menu command and its shortcut. Shortcuts cannot be changed in this version.", "help.keyboard" },
 			{ L"Viewers and Tools", L"Image viewer, PDF viewer, terminal and Output panel.", "image.adjust" },
 			{ L"Markdown", L"The Markdown preview: what it shows, how it looks and what it may load.", "file.open" },
+			{ L"Office Viewer", L"Word, Excel and PowerPoint documents shown read-only. Nothing in them is run and the files are never changed.", "file.open" },
+			{ L"Archive Viewer", L"ZIP, RAR and 7z archives shown read-only. Archives are never changed, and nothing in them is run.", "file.open" },
+			{ L"Prompt Studio", L"Prompts for AI models, written from templates. VinaText makes a file; it sends nothing to anyone.", "prompt.new" },
 			{ L"Text Compare", L"Comparisons of two texts: how they are shown and what they ignore by default.", "window.splitVertical" },
 			{ L"Backup and Recovery", L"How unsaved work is protected.", "file.save" },
 			{ L"Performance", L"Speed and memory limits. The default values suit most computers.", "tools.systemInfo" },
@@ -304,6 +344,19 @@ namespace Settings
 			{ L"Advanced", L"Settings storage, logs and troubleshooting. Most people never need these.", "settings.icons" },
 		};
 		return categories;
+	}
+
+	const wchar_t* Def::Name() const { return Loc::T(("setting." + std::string(id) + ".name").c_str(), name); }
+	const wchar_t* Def::Description() const { return *description ? Loc::T(("setting." + std::string(id) + ".description").c_str(), description) : description; }
+	const wchar_t* SectionText(const wchar_t* section) { return Loc::T(("settings.section." + Loc::Slug(section)).c_str(), section); }
+	const wchar_t* Def::Section() const { return SectionText(section); }
+	const wchar_t* Def::CategoryName() const { return CategoryText(category); }
+	const wchar_t* Category::Name() const { return Loc::T(("settings.category." + Loc::Slug(name) + ".name").c_str(), name); }
+	const wchar_t* Category::Description() const { return Loc::T(("settings.category." + Loc::Slug(name) + ".description").c_str(), description); }
+	const wchar_t* CategoryText(const std::wstring& name)
+	{
+		for (const Category& c : Categories()) if (name == c.name) return c.Name();
+		return L"";
 	}
 
 	std::vector<Choice> Def::Choices() const
@@ -315,7 +368,11 @@ namespace Settings
 			const size_t bar = s.find(L'|');
 			const std::wstring item = s.substr(0, bar);
 			const size_t eq = item.find(L'=');
-			if (eq != std::wstring::npos) out.push_back({ item.substr(0, eq), item.substr(eq + 1) });
+			if (eq != std::wstring::npos)
+			{
+				const std::wstring value = item.substr(0, eq);
+				out.push_back({ value, Loc::T(("setting." + std::string(id) + ".choice." + Loc::Slug(value.c_str())).c_str(), item.substr(eq + 1).c_str()) });
+			}
 			s = bar == std::wstring::npos ? std::wstring() : s.substr(bar + 1);
 		}
 		return out;
@@ -407,7 +464,7 @@ namespace Settings
 
 		std::wstring RangeText(const Def& def)
 		{
-			return L"Enter a number from " + Number(def.min * def.scale) + L" to " + Number(def.max * def.scale) + L".";
+			return Loc::W("settings.enter_a_number_from_to", L"Enter a number from {1} to {2}.", Number(def.min * def.scale), Number(def.max * def.scale));
 		}
 
 		std::string ScalarText(const picojson::value& v)
@@ -467,7 +524,7 @@ namespace Settings
 			const std::wstring s = Lower(Trim(input));
 			if (s == L"1" || s == L"true") canonical = L"1";
 			else if (s == L"0" || s == L"false") canonical = L"0";
-			else { error = L"This setting is either on or off."; return false; }
+			else { error = Loc::T("settings.this_setting_is_either_on_or_off", L"This setting is either on or off."); return false; }
 			return true;
 		}
 		case Type::Int:
@@ -488,7 +545,7 @@ namespace Settings
 		case Type::ColorInt:
 		{
 			unsigned long c = 0;
-			if (!ParseColor(input, c)) { error = L"This is not a valid color."; return false; }
+			if (!ParseColor(input, c)) { error = Loc::T("settings.this_is_not_a_valid_color", L"This is not a valid color."); return false; }
 			canonical = FormatColor(def.type, c);
 			return true;
 		}
@@ -500,33 +557,33 @@ namespace Settings
 			if (wcsncmp(def.def, L"RGB", 3) == 0 && ParseColor(s, c)) s = FormatColor(Type::Color, c);
 			for (const Choice& ch : def.Choices())
 				if (ch.value == s) { canonical = s; return true; }
-			error = L"Choose one of the listed values.";
+			error = Loc::T("settings.choose_one_of_the_listed_values", L"Choose one of the listed values.");
 			return false;
 		}
 		case Type::Font:
 			canonical = Trim(input);
-			if (canonical.empty() || canonical.size() > 31) { error = L"Choose a font."; return false; }
+			if (canonical.empty() || canonical.size() > 31) { error = Loc::T("settings.choose_a_font", L"Choose a font."); return false; }
 			return true;
 		case Type::Folder:
 		case Type::File:
 			canonical = Trim(input);
-			if (canonical.find_first_of(L"<>|?*\"") != std::wstring::npos) { error = L"A path cannot contain < > | ? * or quotation marks."; return false; }
+			if (canonical.find_first_of(L"<>|?*\"") != std::wstring::npos) { error = Loc::T("settings.a_path_cannot_contain_or_quotation_marks", L"A path cannot contain < > | ? * or quotation marks."); return false; }
 			return true;
 		default:
 			canonical = Trim(input);
-			if (canonical.size() > 32000) { error = L"The text is too long."; return false; }
+			if (canonical.size() > 32000) { error = Loc::T("settings.the_text_is_too_long", L"The text is too long."); return false; }
 			return true;
 		}
 	}
 
 	std::wstring DisplayValue(const Def& def, const std::wstring& value)
 	{
-		if (def.type == Type::Bool) return value == L"1" ? L"On" : L"Off";
+		if (def.type == Type::Bool) return value == L"1" ? Loc::T("settings.on", L"On") : Loc::T("settings.off", L"Off");
 		if (def.type == Type::Enum)
 			for (const Choice& c : def.Choices()) if (c.value == value) return c.label;
 		unsigned long c = 0;
 		if (def.type == Type::ColorInt && ParseColor(value, c)) return FormatColor(Type::Color, c);
-		return value.empty() ? L"(default)" : ToShown(def, value);
+		return value.empty() ? std::wstring(Loc::T("settings.default", L"(default)")) : ToShown(def, value);
 	}
 
 	ParseResult Parse(const std::string& raw, Document& out, std::wstring& error, bool bImport)
@@ -540,7 +597,7 @@ namespace Settings
 		picojson::parse(json, begin, begin + text.size(), &message);
 		if (!message.empty() || !json.is<picojson::object>())
 		{
-			error = L"The file is damaged or is not a settings file.";
+			error = Loc::T("settings.the_file_is_damaged_or_is_not_a_settings_file", L"The file is damaged or is not a settings file.");
 			return ParseResult::Malformed;
 		}
 		const picojson::object& root = json.get<picojson::object>();
@@ -548,7 +605,7 @@ namespace Settings
 		if (it == root.end() && bImport) it = root.find(EXPORT_ROOT);
 		if (it == root.end() || !it->second.is<picojson::object>())
 		{
-			error = L"The file does not contain VinaText settings.";
+			error = Loc::T("settings.the_file_does_not_contain_vinatext_settings", L"The file does not contain VinaText settings.");
 			return ParseResult::WrongFile;
 		}
 		const picojson::object& object = it->second.get<picojson::object>();
@@ -556,7 +613,7 @@ namespace Settings
 		if (version != object.end()) out.version = atoi(ScalarText(version->second).c_str());
 		if (bImport && out.version > FILE_VERSION)
 		{
-			error = L"The file was made by a newer version of VinaText.";
+			error = Loc::T("settings.the_file_was_made_by_a_newer_version_of_vinat", L"The file was made by a newer version of VinaText.");
 			return ParseResult::NewerVersion;
 		}
 		for (const auto& kv : object)
@@ -660,7 +717,10 @@ namespace Settings
 
 	std::wstring SearchText(const Def& def)
 	{
-		return std::wstring(def.name) + L"\n" + def.description + L"\n" + def.category + L"\n" + def.section + L"\n" + def.keywords;
+		// the texts as shown, and the English ones: both find the setting
+		std::wstring s = std::wstring(def.Name()) + L"\n" + def.Description() + L"\n" + def.CategoryName() + L"\n" + def.Section() + L"\n" + def.keywords;
+		if (def.Name() != def.name) s += std::wstring(L"\n") + def.name + L"\n" + def.description;
+		return s;
 	}
 
 	bool Matches(const std::wstring& query, const std::wstring& text)

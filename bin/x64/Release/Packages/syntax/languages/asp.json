@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "asp",
+  "displayName": "ASP",
+  "aliases": [
+    "asp"
+  ],
+  "category": "Web",
+  "description": "ASP",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "hypertext"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".asp",
+    ".aspx",
+    ".ascx",
+    ".asa"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "blockComment": [
+      "<!--",
+      "-->"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "<",
+      ">"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null
+}

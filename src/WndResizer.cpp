@@ -39,12 +39,6 @@ BOOL CWndResizer::GetAutoHandlePaint()
 {
 	return m_bAutoHandlePaint;
 }
-BOOL CWndResizer::SetAutoHandlePaint(BOOL bHandle)
-{
-	m_bAutoHandlePaint = bHandle;
-	return TRUE;
-}
-
 void CWndResizer::GetTrueClientRect(CWnd * pWnd, CRect * prc)
 {
 	int nMin = 0;
@@ -864,22 +858,6 @@ BOOL CWndResizer::GetMaximumSize(  UINT uID, CSize & size)
 	size = pPanel->MaxSize;
 	return TRUE;
 }
-void CWndResizer::SetShowResizeGrip(BOOL show)
-{
-	CGripperPanel * pPanel = (CGripperPanel *)FindPanelByName(&root, _T("_resizeGrip"));
-	ASSERT(pPanel != NULL);
-	if ( pPanel->m_bVisible != show )
-	{
-		pPanel->m_bVisible = show;
-		m_pHookedWnd->Invalidate(TRUE);
-	}
-}
-BOOL CWndResizer::GetShowResizeGrip()
-{
-	CGripperPanel * pPanel = (CGripperPanel *)FindPanelByName(&root, _T("_resizeGrip"));
-	ASSERT(pPanel != NULL);
-	return pPanel->m_bVisible ;
-}
 void CWndResizer::OnDestroy()
 {
 	if (m_pHookedWnd != NULL)
@@ -1184,73 +1162,6 @@ BOOL CWndResizer::GetFlowDirection(LPCTSTR flowPanelName, short &direction)
 	return TRUE;
 }
 
-BOOL CWndResizer::SetFlowItemSpacingX(LPCTSTR flowPanelName, int nSpacing)
-{
-	ASSERT(m_pHookedWnd != NULL);
-	CPanel * pPanel = NULL;
-	if ((pPanel = FindPanelByName(&root, flowPanelName)) == NULL)
-	{
-		return FALSE;
-	}
-	CFlowLayoutPanel * pFlowLayout = dynamic_cast<CFlowLayoutPanel *> ( pPanel);
-	if (pFlowLayout == NULL)
-	{
-		return FALSE;
-	}
-	pFlowLayout->SetItemSpacingX(nSpacing);
-	return TRUE;
-}
-BOOL CWndResizer::GetFlowItemSpacingX(LPCTSTR flowPanelName, int &nSpacing)
-{
-	ASSERT(m_pHookedWnd != NULL);
-	CPanel * pPanel = NULL;
-	if ((pPanel = FindPanelByName(&root, flowPanelName)) == NULL)
-	{
-		return FALSE;
-	}
-	CFlowLayoutPanel * pFlowLayout = dynamic_cast<CFlowLayoutPanel *> ( pPanel);
-	if (pFlowLayout == NULL)
-	{
-		return FALSE;
-	}
-	nSpacing = pFlowLayout->GetItemSpacingX();
-	return TRUE;
-}
-
-BOOL CWndResizer::SetFlowItemSpacingY(LPCTSTR flowPanelName, int nSpacing)
-{
-	ASSERT(m_pHookedWnd != NULL);
-	CPanel * pPanel = NULL;
-	if ((pPanel = FindPanelByName(&root, flowPanelName)) == NULL)
-	{
-		return FALSE;
-	}
-	CFlowLayoutPanel * pFlowLayout = dynamic_cast<CFlowLayoutPanel *> ( pPanel);
-	if (pFlowLayout == NULL)
-	{
-		return FALSE;
-	}
-	pFlowLayout->SetItemSpacingY(nSpacing);
-	return TRUE;
-}
-
-BOOL CWndResizer::GetFlowItemSpacingY(LPCTSTR flowPanelName, int &nSpacing)
-{
-	ASSERT(m_pHookedWnd != NULL);
-	CPanel * pPanel = NULL;
-	if ((pPanel = FindPanelByName(&root, flowPanelName)) == NULL)
-	{
-		return FALSE;
-	}
-	CFlowLayoutPanel * pFlowLayout = dynamic_cast<CFlowLayoutPanel *> ( pPanel);
-	if (pFlowLayout == NULL)
-	{
-		return FALSE;
-	}
-	nSpacing = pFlowLayout->GetItemSpacingY();
-	return TRUE;
-}
-
 BOOL CWndResizer::CreateFlowLayoutPanel(LPCTSTR panelName, const CRect * prcPanel)
 {
 	if (FindPanelByName(&root, panelName) != NULL)
@@ -1507,14 +1418,6 @@ CWndResizer::CUIPanel * CWndResizer::GetUIPanel(UINT uID)
 		}
 	}
 	return pPanel;
-}
-
-BOOL CWndResizer::InvokeOnResized()
-{
-	ASSERT(m_pHookedWnd != NULL);
-
-	OnSize(0, 0, 0);
-	return TRUE;
 }
 
 CString CWndResizer::GetDebugInfo()

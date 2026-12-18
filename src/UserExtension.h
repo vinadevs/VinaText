@@ -29,7 +29,7 @@ namespace UserExtensions
 	struct Variable
 	{
 		LPCTSTR token;
-		LPCTSTR label;
+		Loc::Item label;
 		bool editor;          // needs an editor (text) document
 	};
 	const std::vector<Variable>& Variables();

@@ -28,7 +28,7 @@ namespace
 		{ IDC_COMPARE_IGNORE_CASE, &TextDiff::Options::ignoreCase },
 		{ IDC_COMPARE_IGNORE_EOL, &TextDiff::Options::ignoreLineEndings },
 	};
-	const TCHAR kDocPrefix[] = _T("Open document: ");
+	inline LPCTSTR DocumentPrefix() { return Loc::T("compare.open_document", L"Open document: "); }
 }
 
 CCompareFilesDlg::CCompareFilesDlg(CWnd* pParent) : CDlgBase(IDD, pParent) {}
@@ -53,7 +53,7 @@ BOOL CCompareFilesDlg::OnInitDialog()
 	for (CEditorDoc* d : m_docs)
 	{
 		TextCompare::Source s = TextCompare::FromDocument(d);
-		CString label = kDocPrefix + s.DisplayName();
+		CString label = DocumentPrefix() + s.DisplayName();
 		if (!s.strLabel.IsEmpty()) label += _T(" ") + s.strLabel;
 		if (!s.strPath.IsEmpty()) label += _T("  \x2014  ") + s.strPath;
 		m_docLabels.push_back(label);
@@ -95,13 +95,13 @@ bool CCompareFilesDlg::ReadSide(CComboBox& combo, TextCompare::Source& out, LPCT
 	{
 		if (text == m_docLabels[i])
 		{
-			if (!TextCompare::IsAliveEditorDocument(m_docs[i])) { ShowError(CString(side) + _T(": the document was closed.")); return false; }
+			if (!TextCompare::IsAliveEditorDocument(m_docs[i])) { ShowError(Loc::F("compare.the_document_was_closed", L"{1}: the document was closed.", CString(side))); return false; }
 			out = TextCompare::FromDocument(m_docs[i]);
 			return true;
 		}
 	}
 	text.Trim(_T("\""));
-	if (text.IsEmpty()) { ShowError(CString(_T("Choose the ")) + side + _T(" file or document.")); return false; }
+	if (text.IsEmpty()) { ShowError(Loc::F("compare.choose_the_file_or_document", L"Choose the {1} file or document.", side)); return false; }
 	TCHAR full[MAX_PATH * 4] = {};
 	if (::GetFullPathName(text, _countof(full), full, nullptr)) text = full;
 	const CString why = TextCompare::CheckFile(text);
@@ -113,8 +113,8 @@ bool CCompareFilesDlg::ReadSide(CComboBox& combo, TextCompare::Source& out, LPCT
 void CCompareFilesDlg::OnOK()
 {
 	TextCompare::Source a, b;
-	if (!ReadSide(m_comboOriginal, a, _T("Original")) || !ReadSide(m_comboModified, b, _T("Modified"))) return;
-	if (a.Identity() == b.Identity()) { ShowError(_T("The original and the modified text are the same source: choose two different ones.")); return; }
+	if (!ReadSide(m_comboOriginal, a, Loc::T("common.original", L"Original")) || !ReadSide(m_comboModified, b, Loc::T("compare.modified_side", L"Modified"))) return;
+	if (a.Identity() == b.Identity()) { ShowError(Loc::T("compare.the_original_and_the_modified_text_are_the", L"The original and the modified text are the same source: choose two different ones.")); return; }
 	m_original = a;
 	m_modified = b;
 	for (const OptionBox& o : kOptions) m_options.*o.member = IsDlgButtonChecked(o.id) == BST_CHECKED;
@@ -125,9 +125,9 @@ void CCompareFilesDlg::Browse(CComboBox& combo)
 {
 	CString current;
 	combo.GetWindowText(current);
-	CFileDialog dlg(TRUE, nullptr, nullptr, OFN_FILEMUSTEXIST | OFN_ENABLESIZING | OFN_HIDEREADONLY, _T("All Files (*.*)|*.*||"), this);
+	CFileDialog dlg(TRUE, nullptr, nullptr, OFN_FILEMUSTEXIST | OFN_ENABLESIZING | OFN_HIDEREADONLY, Loc::T("compare.all_files", L"All Files (*.*)|*.*||"), this);
 	CString folder;
-	if (!current.IsEmpty() && current.Find(kDocPrefix) != 0)
+	if (!current.IsEmpty() && current.Find(DocumentPrefix()) != 0)
 	{
 		folder = current;
 		::PathRemoveFileSpec(folder.GetBuffer());

@@ -1,0 +1,114 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "legal-compliance/privacy-policy-draft",
+ "version": "1.0",
+ "name": "Privacy Policy Draft",
+ "category": "Legal & Compliance",
+ "description": "Drafts a privacy notice that matches the real processing.",
+ "author": "vinadevs",
+ "tags": [
+  "privacy",
+  "GDPR",
+  "website"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a data protection lawyer who writes for readers."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Draft the privacy notice for {{service_pp}}."
+  },
+  {
+   "id": "service",
+   "title": "Service",
+   "fields": [
+    {
+     "id": "service_pp",
+     "label": "Website, app or service",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "controller",
+     "label": "Controller with address",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "countries_pp",
+     "label": "Countries of the users",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "processing_pp",
+     "label": "Processing",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Purpose",
+      "Data",
+      "Basis",
+      "Kept for"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "third",
+     "label": "Recipients",
+     "type": "table",
+     "columns": [
+      "Recipient",
+      "Country",
+      "Purpose"
+     ]
+    },
+    {
+     "id": "cookies",
+     "label": "Cookies and similar",
+     "type": "table",
+     "columns": [
+      "Name",
+      "Purpose",
+      "Lifetime"
+     ]
+    },
+    {
+     "id": "minors",
+     "label": "Used by children",
+     "type": "checkbox"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Describe only processing that really takes place.\n- Short sentences, no \"may possibly\".\n- List gaps instead of filling them with typical text."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Privacy notice**: with headings\n2. **Short version**: for a layered notice\n3. **Table of processing**\n4. **Gaps and contradictions in the information**\n5. **Duties**: consent, agreements with processors, records"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- The notice must be compared with the technical facts, for example by a scan of the website.\n- This is preparatory work and not legal advice. No client relationship arises from it.\n- A lawyer qualified in the jurisdiction has to review the result before anybody signs, sends or relies on it.\n- Never invent statutes, cases or citations. Mark every source that was not supplied with [verify]."
+  }
+ ]
+}

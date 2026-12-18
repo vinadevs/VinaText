@@ -22,10 +22,10 @@ Use keyboard shortcut [Ctrl + Shift + M] to fold/unfold all brackets.
 Use the keyboard shortcut [Ctrl + Shift + V] to paste the text into the quote.
 Use the keyboard shortcut [Windows + V] to open the clipboard history dialog box.
 Use the keyboard shortcut [Ctrl + J] to disable editing mode.
-Use Edit > Spelling > Check Spelling to underline misspelled words. In code, only comments and strings are checked.
+Use Document > Edit > Spelling > Check Spelling to underline misspelled words. In code, only comments and strings are checked.
 Right-click an underlined word to pick a suggestion, add the word to the dictionary, or ignore it in every file.
-Use Edit > Spelling > Replace Misspelled Word... to pick a suggestion or type your own replacement.
-Use Edit > Spelling > Spelling Language... to choose the language (the languages installed in Windows).
+Use Document > Edit > Spelling > Replace Misspelled Word... to pick a suggestion or type your own replacement.
+Use Document > Edit > Spelling > Spelling Language... to choose the language (the languages installed in Windows).
 Use File Information (Document menu, or right-click in the editor) to see everything about the file: size, dates, attributes, encoding, line and word counts, and checksums.
 In the Search Result Window, the searched word is highlighted in the Text column.
 Use the keyboard shortcut [Ctrl + A] to select the whole document.
@@ -36,17 +36,21 @@ Use the keyboard shortcut [Alt + UpArrow / DownArrow] (or [Ctrl + Shift + UpArro
 Use the keyboard shortcut [Ctrl + Shift + D] to duplicate the selection (the current line when nothing is selected).
 Use the keyboard shortcut [Ctrl + Alt + UpArrow / DownArrow] to add a cursor above/below.
 Use the keyboard shortcut [Shift + Alt + I] to add a cursor at the end of every selected line.
-Use the keyboard shortcut [Ctrl + D] to select the word under the cursor, then to add the next occurrence (Selection > Add Previous Occurrence searches backwards).
+Use the keyboard shortcut [Ctrl + D] to select the word under the cursor, then to add the next occurrence (Document > Selection > Add Previous Occurrence searches backwards).
 Use the keyboard shortcut [Ctrl + Shift + L] to select all occurrences of the selection or of the word under the cursor.
 Use the keyboard shortcut [Ctrl + Shift + A] to select all matching words (case insensitive), to a single quote.
 Use the keyboard shortcut [Alt + L] to split the selection into lines.
-Use [Alt + Left Click] to add/remove a cursor and [Alt + Left Mouse Drag] after it to give the new cursor a selection (Selection > Switch to Ctrl+Click for Multi-Cursor uses [Ctrl + Left Click] instead).
+Use [Alt + Left Click] to add/remove a cursor and [Alt + Left Mouse Drag] after it to give the new cursor a selection (Document > Selection > Switch to Ctrl+Click for Multi-Cursor uses [Ctrl + Left Click] instead).
 Use [Shift + Alt + Left Mouse Drag] or [Ctrl + Shift + Alt + ArrowKeys] to make a column selection.
-Use Selection > Column Selection Mode to make column selections with a plain mouse drag and [Shift + ArrowKeys].
+Use Document > Selection > Column Selection Mode to make column selections with a plain mouse drag and [Shift + ArrowKeys].
 Use the keyboard shortcut [Escape] to remove the secondary cursors and keep the primary selection.
 With several cursors, [Ctrl + C] copies one selection per line; [Ctrl + V] pastes one clipboard line per cursor when the line count equals the cursor count, otherwise the whole clipboard at every cursor.
 Use the keyboard shortcut [F5] to run the current file.
 Use the keyboard shortcut [Shift + F5] to stop the current program.
+Use Tools > Hash and Generate to get the MD5, SHA-1, SHA-256 or CRC32 value of the selected text (as UTF-8), a GUID or the date and time. The value is shown in the Output panel.
+Use Tools > Run > Run Active File to run the saved file in a console window that starts in the folder of the file. VinaText asks first when the file has unsaved changes.
+Use Tools > Run > Run Selected Text to run every selected line as a command in a console window. The window stays open.
+Use Tools > Extensions > Manage Extensions... to add your own programs and scripts to the menu. Variables such as $(VAR_FILE_PATH) and $(VAR_EDIT_SELECTED_TEXT) are passed as one argument, quotes are added for you.
 
 2 . From File Explorer (File Explorer Tree)
 Use the keyboard shortcut [F5] to refresh the tree.
@@ -68,3 +72,48 @@ Use the [Tab] shortcut to display only one path.
 Use the keyboard shortcut [Shift + Tab] to go back to the root folder on the desktop.
 Use the keyboard shortcut [F2] to rename the path.
 Use the keyboard shortcut [Shift + Right-click] to open the system menu.
+
+3 . From the Office document viewer (Word, Excel, PowerPoint; read-only)
+.docx, .xlsx and .pptx files open in a read-only tab: they can be read, searched and copied, never changed or saved. The file is not locked, and VinaText reads it again when another program changes it.
+Old .doc, .xls and .ppt files and password-protected files are not supported: a message says so. Save them as .docx, .xlsx or .pptx in Office to view them.
+Use the keyboard shortcut [Ctrl + F] to find text, and [F3] / [Shift + F3] for the next / previous match.
+Use the keyboard shortcut [Ctrl + C] to copy: the selected text (Word), the selected cells as tab-separated text (Excel), the slide text (PowerPoint).
+Use the keyboard shortcuts [Ctrl + Plus], [Ctrl + Minus] and [Ctrl + 0] (or [Ctrl + Mouse Wheel]) to zoom; Fit shows the whole page or slide.
+Use the keyboard shortcut [F5] to read the file again.
+Excel: use [Ctrl + G] or the address box to go to a cell or range (for example B12, A1:C20 or Sheet2!A1); [Ctrl + PageUp / PageDown] change the sheet.
+Excel: the values are those saved in the file. Formulas are shown in the formula bar and are never calculated.
+PowerPoint: use [PageUp / PageDown], the arrow keys or the thumbnails to change the slide; the Notes button shows the speaker notes.
+A link in a document opens only when you click it and confirm. Content the viewer cannot show (for example charts or animations) is listed in the bar above the document.
+Use Document Information on the toolbar to see the kind of document, its counts and what was not shown.
+Settings Center > Office Viewer: open these files in VinaText or in their Windows program, size limits, zoom, grid lines, thumbnails and notes.
+
+4 . From the archive viewer (ZIP, RAR, 7z; read-only)
+.zip, .rar and .7z files open in a read-only tab: folders on the left, files in the middle, a preview on the right. WinRAR or 7-Zip are not needed.
+An archive is never changed, and VinaText does not extract, create or repair archives. Programs in an archive are never run.
+Double-click a file, or press [Enter], to open it in a tab of its own: text, Markdown, pictures, PDF, Word, Excel, PowerPoint, audio, video and archives inside the archive. These tabs are read-only.
+Use [Ctrl + F] or the search box to find files by name or folder; * and ? stand for any text and any letter. [F3] / [Shift + F3] go to the next / previous result, [Esc] closes the search.
+Use [Backspace] or [Alt + Up] for the folder above, [Alt + Left] / [Alt + Right] for back / forward, [Alt + Home] for the top folder.
+Use [Alt + Enter] for the properties of the selected file, [Ctrl + C] to copy its name and [Ctrl + Shift + C] to copy its path in the archive.
+Use [Tab] to move between the list, the preview, the search box and the folders, and [F5] to read the archive again.
+Archives with a password ask for it. The password is kept in memory until the tab is closed, and is never saved.
+Pictures, text and documents are read in memory. Audio and video are written to a private temporary file, which is deleted when the tab is closed and, after a crash, at the next start of VinaText.
+"Compressed" shows a dash when the archive does not say it: in solid archives several files are compressed together.
+Settings Center > Archive Viewer: open archives in VinaText or in their Windows program, folder tree, preview, columns, size limits and temporary data.
+
+5 . From the AI Prompt Studio
+Prompt Studio writes one complete input file for an AI model. You give the file to the model yourself: VinaText contacts no AI service, needs no API key and uploads nothing.
+Prompt > New Prompt from Template opens 240 templates in 24 categories. Blank Prompt starts without one. Several prompts can be open at once, each in its own tab.
+Fill in the form in the middle. The finished prompt on the right follows while you type. Fields with * are required.
+Use Files, Text, drag and drop, or Prompt > Add Selection from Editor to add the content the model has to see: text, code, logs, data, PDF, Word, Excel and PowerPoint files. Only their text is used.
+Use the check boxes on the left to leave a section or a file out, and drag the rows to change the order. [F2] renames a section.
+Write {{name}} in a text to use the value of a field or a variable.
+Use the keyboard shortcut [Ctrl + Shift + C] to copy the prompt and [Ctrl + E] to export it as Markdown, JSON or plain text.
+Use the keyboard shortcut [F8] to go to the next problem and [F5] to read the added files again.
+The number of tokens is an estimate. Nothing is cut when a prompt is too long: a warning tells you.
+Possible passwords, keys and card numbers are reported and can be replaced in the prompt. Only common forms are found, so read the prompt before you give it to a service.
+Prompt > Template Designer makes your own templates. Export and Import in the Template Library share them as .vtemplate files.
+Prompts are saved as .vprompt files. Settings Center > Prompt Studio: format, size limits, panels and sensitive data.
+
+6 . Language
+VinaText has nine languages: English, Vietnamese, Simplified Chinese, Japanese, Korean, Spanish, French, German and Russian.
+Use Settings > Settings Center... > Language to change it. The change is applied at once: open documents, terminals and playback stay as they are.

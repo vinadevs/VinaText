@@ -1,0 +1,116 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "robotics-automation/machine-vision-inspection",
+ "version": "1.0",
+ "name": "Machine Vision Inspection",
+ "category": "Robotics & Automation",
+ "description": "Designs an inspection with camera, light and method.",
+ "author": "vinadevs",
+ "tags": [
+  "machine vision",
+  "inspection",
+  "camera"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a machine vision engineer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design an inspection that finds {{defects_mv}} on {{object_mv}}."
+  },
+  {
+   "id": "inspection",
+   "title": "Inspection",
+   "fields": [
+    {
+     "id": "object_mv",
+     "label": "Object",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "defects_mv",
+     "label": "Defects",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "smallest",
+     "label": "Smallest defect (mm)",
+     "type": "number",
+     "required": true,
+     "min": 0.001
+    },
+    {
+     "id": "field_mv",
+     "label": "Field of view (mm)",
+     "type": "text",
+     "required": true,
+     "placeholder": "120 x 80"
+    },
+    {
+     "id": "speed_mv",
+     "label": "Parts for each minute and speed",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "surface_mv",
+     "label": "Surface",
+     "type": "dropdown",
+     "options": [
+      "Matt",
+      "Glossy",
+      "Transparent",
+      "Structured",
+      "Dark"
+     ],
+     "default": "Matt"
+    },
+    {
+     "id": "surroundings",
+     "label": "Surroundings",
+     "type": "text"
+    },
+    {
+     "id": "allowed_mv",
+     "label": "Allowed errors",
+     "type": "table",
+     "columns": [
+      "Kind",
+      "Highest rate"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Calculate resolution, exposure and depth of field.\n- Solve light before software.\n- Compare rules with learning, including the pictures needed."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Feasibility**: with the critical point\n2. **Optics**: camera, lens, distance with calculation\n3. **Light**: kind, angle, color, with sketch\n4. **Evaluation**: steps of the algorithm\n5. **Trial**: samples, pictures, how to judge\n6. **Integration**: trigger, reject, archive\n7. **Risks**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Moving machines can injure and kill. Safety functions must be designed, calculated and validated by qualified people under the applicable standards.\n- Test generated programs in simulation first, then at reduced speed with an emergency stop within reach."
+  }
+ ]
+}

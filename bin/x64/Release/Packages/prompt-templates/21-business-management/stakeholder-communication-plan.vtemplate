@@ -1,0 +1,100 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "business-management/stakeholder-communication-plan",
+ "version": "1.0",
+ "name": "Stakeholder Communication Plan",
+ "category": "Business & Management",
+ "description": "Plans communication for a change by interest and influence.",
+ "author": "vinadevs",
+ "tags": [
+  "stakeholders",
+  "communication",
+  "change"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a change manager."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the communication for {{change_sc}}."
+  },
+  {
+   "id": "change",
+   "title": "Change",
+   "fields": [
+    {
+     "id": "change_sc",
+     "label": "Change",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "reason_sc",
+     "label": "Reason",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "groups_sc",
+     "label": "Groups",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Group",
+      "What changes for them",
+      "Attitude",
+      "Influence"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "dates_sc",
+     "label": "Dates",
+     "type": "table",
+     "columns": [
+      "Date",
+      "Event"
+     ]
+    },
+    {
+     "id": "channels_sc",
+     "label": "Channels",
+     "type": "list"
+    },
+    {
+     "id": "open_sc",
+     "label": "What is not decided yet",
+     "type": "list"
+    },
+    {
+     "id": "rumors",
+     "label": "Rumors",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Those affected hear it first, in person, from their manager.\n- Say openly what is not known and when it will be.\n- Plan listening, not only sending."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Core message**: what, why, what it means, what remains\n2. **Groups**: table with need, worry, message, sender\n3. **Schedule**: table with date, group, channel, content\n4. **Questions and answers**: the ten hardest\n5. **Feedback**: how it changes the plan\n6. **First message**: written out"
+  }
+ ]
+}

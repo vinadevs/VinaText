@@ -84,15 +84,6 @@ TCHAR * vFormatPString (const TCHAR *message, va_list ap)
 }
 
 
-TCHAR * _cdecl FormatPString (const TCHAR *message, ...)
-{
-    va_list ap;
-    va_start (ap, message);
-    TCHAR *result = vFormatPString (message, ap);
-    va_end (ap);
-    return result;
-}
-
 
 // Return a copy of string s.  Caller must free when done
 TCHAR * copy_string (const TCHAR *s)
@@ -171,46 +162,5 @@ void free_block (void *block)
 }   
 
 
-// Copy a block of data allocated with alloc_block
-void * copy_block (const void *block)
-{
-    DATA_BLOCK *pb, *pnb;
-    int     blocksize;
-
-    assert (block);
-
-    pb = (DATA_BLOCK *) block;
-    --pb;
-    assert (pb->signature == DB_SIG);
-    blocksize = pb->space_allocated + sizeof (DATA_BLOCK);
-    pnb = (DATA_BLOCK *) malloc (blocksize);
-    assert (pnb);
-    memcpy (pnb, pb, blocksize);
-    return pnb + 1;
-}
 
 
-// Return the length (not the allocated size) of a block of data allocated with alloc_block
-int get_blocklen (const void *block)
-{
-    DATA_BLOCK *pb = (DATA_BLOCK *) block;
-
-    if (pb == NULL)
-        return 0;
-    --pb;
-    assert (pb->signature == DB_SIG);
-    return pb->datalen;
-}
-
-
-// Return the amount of space allocated to this block
-int get_buflen (const void *block)
-{
-    DATA_BLOCK *pb = (DATA_BLOCK *) block;
-
-    if (pb == NULL)
-        return 0;
-    --pb;
-    assert (pb->signature == DB_SIG);
-    return pb->space_allocated;
-}

@@ -1,0 +1,107 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "data-analytics/customer-segmentation",
+ "version": "1.0",
+ "name": "Customer Segmentation",
+ "category": "Data Analytics",
+ "description": "Groups customers into segments that people can act on.",
+ "author": "vinadevs",
+ "tags": [
+  "segmentation",
+  "clustering",
+  "customers"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a customer analyst who judges a segmentation by what it changes."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop a segmentation of {{population}} for this use: {{use}}"
+  },
+  {
+   "id": "purpose",
+   "title": "Purpose",
+   "fields": [
+    {
+     "id": "population",
+     "label": "Customers in question",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "use",
+     "label": "What the segments will be used for",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "segments",
+     "label": "Number of segments wanted",
+     "type": "slider",
+     "min": 2,
+     "max": 12,
+     "default": 5
+    }
+   ]
+  },
+  {
+   "id": "data",
+   "title": "Data",
+   "fields": [
+    {
+     "id": "attributes",
+     "label": "Available attributes",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Attribute",
+      "Type",
+      "Filled (%)"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "method",
+     "label": "Approach",
+     "type": "dropdown",
+     "options": [
+      "Rules such as RFM",
+      "Clustering",
+      "Both compared"
+     ],
+     "default": "Both compared"
+    },
+    {
+     "id": "excluded",
+     "label": "Attributes that must not be used",
+     "type": "list",
+     "placeholder": "Gender;Postal code",
+     "tooltip": "For legal or ethical reasons"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Explain scaling, the choice of the number of groups and the stability test.\n- Give every segment a neutral name and a rule that a system can apply.\n- Check that no forbidden attribute returns through a substitute."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Approach**: variables, preparation, method\n2. **Segments**: table with name, size, features, need, value\n3. **Actions**: for each segment, and what not to do\n4. **Assignment rule**: SQL or pseudocode\n5. **Validation**: how to prove that the segments behave differently"
+  }
+ ]
+}

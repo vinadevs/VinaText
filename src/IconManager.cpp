@@ -313,16 +313,6 @@ namespace Icons
 		return s;
 	}
 
-	void CIconManager::SettingsToApp(const Settings& s)
-	{
-		AppSettingMgr.m_strIconTheme = s.iconTheme;
-		AppSettingMgr.m_nFileIconMode = static_cast<int>(s.fileIcons);
-		AppSettingMgr.m_nToolbarIconSize = s.toolbarIconSize;
-		AppSettingMgr.m_bShowToolbarTooltips = s.showTooltips;
-		AppSettingMgr.m_bCustomIconColor = s.customColor;
-		AppSettingMgr.m_clrIconColor = s.color;
-	}
-
 	int CIconManager::ScaleLogical(int logical) const
 	{
 		return MulDiv(logical, m_nDpi, 96);
@@ -378,15 +368,9 @@ namespace Icons
 			if (it != m_Themes.end()) r.push_back({ it->first, it->second.name });
 		}
 		for (const auto& kv : m_Themes)
-			if (!kv.second.builtin) r.push_back({ kv.first, kv.second.name + _T(" (custom)") });
-		r.push_back({ _T("classic"), _T("Classic (legacy bitmaps)") });
+			if (!kv.second.builtin) r.push_back({ kv.first, kv.second.name + _T(" ") + Loc::T("icons.custom", L"(custom)") });
+		r.push_back({ _T("classic"), Loc::T("icons.classic_legacy_bitmaps", L"Classic (legacy bitmaps)") });
 		return r;
-	}
-
-	std::vector<std::pair<FileIconMode, CString>> CIconManager::FileIconModes()
-	{
-		return { { FileIconMode::Material, _T("Material File Icons") }, { FileIconMode::Monochrome, _T("Monochrome File Icons") },
-			{ FileIconMode::System, _T("Windows System Icons") }, { FileIconMode::None, _T("No File Icons") } };
 	}
 
 	void CIconManager::LoadThemes()
@@ -791,11 +775,6 @@ namespace Icons
 	{
 		auto it = m_CommandToSemantic.find(nCommand);
 		return it == m_CommandToSemantic.end() ? std::string() : it->second;
-	}
-
-	bool CIconManager::HasCommandIcon(UINT nCommand) const
-	{
-		return m_CommandToSemantic.count(nCommand) > 0;
 	}
 
 	const Image* CIconManager::Get(const std::string& id, int px, COLORREF background, const Settings* pSettings)

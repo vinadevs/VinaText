@@ -1,0 +1,101 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "ai-agent-llm-engineering/multi-agent-workflow-design",
+ "version": "1.0",
+ "name": "Multi-Agent Workflow Design",
+ "category": "AI Agent & LLM Engineering",
+ "description": "Designs the cooperation of several agents, or shows that one is enough.",
+ "author": "vinadevs",
+ "tags": [
+  "agents",
+  "orchestration",
+  "workflow"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an architect of agent systems who prefers the simplest design that works."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design the workflow for: {{task_ma}}"
+  },
+  {
+   "id": "job_of_the_workflow",
+   "title": "Job of the workflow",
+   "fields": [
+    {
+     "id": "task_ma",
+     "label": "Task",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "inputs_ma",
+     "label": "Inputs and results",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Item",
+      "Form",
+      "Source or receiver"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "steps_ma",
+     "label": "Steps known",
+     "type": "list"
+    },
+    {
+     "id": "approval_ma",
+     "label": "Points where a person decides",
+     "type": "list"
+    },
+    {
+     "id": "cost_ma",
+     "label": "Highest cost for each run",
+     "type": "text"
+    },
+    {
+     "id": "time_ma",
+     "label": "Highest time for each run (minutes)",
+     "type": "number",
+     "min": 0.1
+    },
+    {
+     "id": "errors_ma",
+     "label": "Consequence of an error",
+     "type": "radio",
+     "options": [
+      "Small",
+      "Annoying",
+      "Serious"
+     ],
+     "default": "Annoying"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Begin with a single call, then a fixed chain, then an agent; justify each step up.\n- Each role has an input, a result and a criterion for being done.\n- Limit loops, cost and rights."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Decision**: one call, chain or agents, with reason\n2. **Flow**: in Mermaid\n3. **Roles**: table with task, context, tools, result\n4. **Handover**: format\n5. **Control**: limits, stop, repetition, approval\n6. **Failure cases**\n7. **Measurement**: compared with the simpler design"
+  }
+ ]
+}

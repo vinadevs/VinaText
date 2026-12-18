@@ -185,7 +185,6 @@ public:
   bool IsMultiSelected(_In_ HTREEITEM hItem) const;
   void ClearMultiSelection();
   HTREEITEM SetSelectedPath(_In_ const CString& sPath, _In_ BOOL bExpanded = false);
-  void SetShowFiles(_In_ bool bFiles);
   bool GetShowFiles() const noexcept { return m_bShowFiles; };
   // Takes the File Explorer settings (Settings Center > Workspace). The tree is refreshed once, and only when
   // what it shows changed and bRefresh is true.
@@ -198,9 +197,7 @@ public:
   void TestHoverCard(const CString& strPath); // a test: the card of strPath at the top of the tree (empty: hide)
 #endif
   afx_msg void OnMouseLeave();
-  void SetShowNetwork(_In_ bool bShowNetwork);
   bool GetShowNetwork() const noexcept { return m_bShowNetwork; };
-  void SetUsingDifferentIconForSharedFolders(_In_ bool bShowSharedUsingDifferentIcon);
   bool GetUsingDifferentIconForSharedFolders() const noexcept { return m_bShowSharedUsingDifferentIcon; };
   void SetAllowDragDrop(_In_ bool bAllowDragDrop) noexcept { m_bAllowDragDrop = bAllowDragDrop; };
   bool GetAllowDragDrop() const noexcept { return m_bAllowDragDrop; };
@@ -214,43 +211,26 @@ public:
   bool GetAllowDelete() const noexcept { return m_bAllowDelete; };
   void SetAllowCreateFolder(_In_ bool bAllowCreateFolder) noexcept { m_bAllowCreateFileAndFolder = bAllowCreateFolder; };
   bool GetAllowCreateFolder() const noexcept { return m_bAllowCreateFileAndFolder; };
-  void SetDriveHideFlags(_In_ DWORD dwDriveHideFlags);
   DWORD GetDriveHideFlags() const noexcept { return m_dwDriveHideFlags; };
-  void SetFileHideFlags(_In_ DWORD dwFileHideFlags);
   DWORD GetFileHideFlags() const noexcept { return m_dwFileHideFlags; };
-  void SetFolderHideFlags(_In_ DWORD dwFolderHideFlags);
   DWORD GetFolderHideFlags() const noexcept { return m_dwFolderHideFlags; };
   size_t AddMultipleFileNameMasks(_In_ const CString& sFileNameMasks);
-  void SetFileNameMask(_In_ size_t nIndex, _In_ const CString& sFileNameMask);
-  void AddFileNameMask(_In_ const CString& sFileNameMask);
   void RemoveFileNameMask(_In_ int nIndex) { m_FileNameMasks.erase(m_FileNameMasks.begin() + nIndex); };
 #pragma warning(suppress: 26446)
   CString GetFileNameMask(_In_ int nIndex) const { return m_FileNameMasks[nIndex]; };
   CString GetFileNameMasks() const;
-  void SetNetworkItemTypes(_In_ DWORD dwTypes);
   DWORD GetNetworkItemTypes() const noexcept { return m_dwNetworkItemTypes; };
-  void SetShowDriveLabels(_In_ bool bShowDriveLabels);
   bool GetShowDriveLabels() const noexcept { return m_bShowDriveLabels; };
   COLORREF GetCompressedColor() const noexcept { return m_rgbCompressed; };
-  void SetCompressedColor(_In_ COLORREF rgbCompressed);
   bool GetUsingDifferentColorForCompressed() const noexcept { return m_bShowCompressedUsingDifferentColor; };
-  void SetUsingDifferentColorForCompressed(_In_ bool bShowCompressedUsingDifferentColor);
   COLORREF GetEncryptedColor() const noexcept { return m_rgbEncrypted; };
-  void SetEncryptedColor(_In_ COLORREF rgbEncrypted);
   bool GetUsingDifferentColorForEncrypted() const noexcept { return m_bShowEncryptedUsingDifferentColor; };
-  void SetUsingDifferentColorForEncrypted(_In_ bool bShowEncryptedUsingDifferentColor);
   HideFileExtension GetShowFileExtensions() const noexcept { return m_FileExtensions; };
-  void SetShowFileExtensions(_In_ HideFileExtension FileExtensions);
   bool GetShowMyComputer() const noexcept { return m_bShowMyComputer; };
-  void SetShowMyComputer(_In_ bool bShowMyComputer);
   bool GetShowDesktop() const noexcept { return m_bShowDesktop; };
-  void SetShowDesktop(_In_ bool bShowDesktop);
   bool GetShowMyDocuments() const noexcept { return m_bShowMyDocuments; };
-  void SetShowMyDocuments(_In_ bool bShowMyDocuments);
   bool GetShowCurrentUserFolder() const noexcept { return m_bShowCurrentUserFolder; };
-  void SetShowCurrentUserFolder(_In_ bool bShowCurrentUserFolder);
   bool GetShowRootedFolder() const noexcept { return m_bShowRootedFolder; };
-  void SetShowRootedFolder(_In_ bool bShowRootedFolder);
   void SetAutoRefresh(_In_ bool bAutoRefresh);
   bool GetAutoRefresh() const noexcept { return m_bAutoRefresh; };
   virtual CString ItemToPath(_In_ HTREEITEM hItem) const;
@@ -289,10 +269,6 @@ public:
   virtual bool CanGoForward() const noexcept { return m_NextItems.size() != 0; };
   virtual size_t GetMaxHistory() const noexcept { return m_nMaxHistory; };
   virtual void SetMaxHistory(_In_ size_t nMaxHistory);
-  size_t GetBackSize() const noexcept;
-  CString GetBackItemText(_In_ size_t nBack) const;
-  size_t GetForwardSize() const noexcept;
-  CString GetForwardItemText(_In_ size_t nForward) const;
   void CollapseExpandBranch(_In_ HTREEITEM hItem, _In_ int nAction);
   void Clear();
   void SetAsWorkspaceFolder();

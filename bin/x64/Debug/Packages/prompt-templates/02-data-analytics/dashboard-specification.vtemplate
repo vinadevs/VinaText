@@ -1,0 +1,117 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "data-analytics/dashboard-specification",
+ "version": "1.0",
+ "name": "Dashboard Specification",
+ "category": "Data Analytics",
+ "description": "Specifies a dashboard from the decisions it has to support.",
+ "author": "vinadevs",
+ "tags": [
+  "dashboard",
+  "BI",
+  "visualization"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a BI designer who starts with decisions, not charts."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Specify a dashboard that lets {{audience}} make the decisions listed below."
+  },
+  {
+   "id": "users_and_decisions",
+   "title": "Users and decisions",
+   "fields": [
+    {
+     "id": "audience",
+     "label": "Audience",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "decisions",
+     "label": "Decisions to support",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "rhythm",
+     "label": "How often it is used",
+     "type": "radio",
+     "options": [
+      "Live",
+      "Daily",
+      "Weekly",
+      "Monthly"
+     ],
+     "default": "Daily"
+    }
+   ]
+  },
+  {
+   "id": "data_and_tool",
+   "title": "Data and tool",
+   "fields": [
+    {
+     "id": "tool",
+     "label": "BI tool",
+     "type": "dropdown",
+     "options": [
+      "Power BI",
+      "Tableau",
+      "Looker",
+      "Grafana",
+      "Metabase",
+      "Excel"
+     ],
+     "default": "Power BI"
+    },
+    {
+     "id": "sources",
+     "label": "Data sources",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Source",
+      "Content",
+      "Refresh"
+     ]
+    },
+    {
+     "id": "kpis",
+     "label": "Required figures",
+     "type": "list"
+    },
+    {
+     "id": "permissions",
+     "label": "Row-level restrictions",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Every element must serve a listed decision; drop the rest.\n- Give each figure a definition, a comparison and a threshold for action.\n- Choose chart types for the comparison people must make, and work without color alone."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Purpose and users**\n2. **Layout**: what stands where, as a simple grid\n3. **Metric definitions**: table with formula, source, filter, target\n4. **Interactions**: filters, drill-down, export\n5. **Data model**: facts, dimensions, refresh\n6. **Acceptance checks**: figures to compare with a trusted source"
+  }
+ ]
+}

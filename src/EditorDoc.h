@@ -42,12 +42,6 @@ public:
 	afx_msg void OnFileSaveAll();
 
 	// encoding...
-	afx_msg void OnUpdateFileOSaveUTFASCII(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateFileSaveUTF8(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateFileOSaveUTF16LE(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateFileSaveUTF16BE(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateFileSaveUTF32LE(CCmdUI * pCmdUI);
-	afx_msg void OnUpdateFileSaveUTF32BE(CCmdUI * pCmdUI);
 
 // Implementation
 public:

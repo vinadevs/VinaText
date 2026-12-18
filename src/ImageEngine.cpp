@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "VirtualFile.h"
 #include "ImageEngine.h"
 #include <shlwapi.h>
 #include <propvarutil.h>
@@ -34,6 +35,7 @@ namespace Img
 		{
 			HANDLE hFile = INVALID_HANDLE_VALUE;
 			CComPtr<IWICBitmapDecoder> decoder;
+			VirtualFile::FilePtr entry;           // an archive entry: its memory is read in place
 			~Source() { decoder.Release(); if (hFile != INVALID_HANDLE_VALUE) ::CloseHandle(hFile); }
 		};
 
@@ -53,18 +55,18 @@ namespace Img
 		{
 			switch (hr)
 			{
-			case WINCODEC_ERR_COMPONENTNOTFOUND: return L"The file is not an image, or no decoder for its format is installed.";
-			case WINCODEC_ERR_UNKNOWNIMAGEFORMAT: return L"The file format is not recognized.";
-			case WINCODEC_ERR_BADHEADER: return L"The image header is damaged.";
-			case WINCODEC_ERR_BADIMAGE: return L"The image data is damaged.";
-			case WINCODEC_ERR_FRAMEMISSING: return L"The image frame is missing.";
-			case WINCODEC_ERR_STREAMREAD: case WINCODEC_ERR_STREAMNOTAVAILABLE: case HRESULT_FROM_WIN32(ERROR_HANDLE_EOF): return L"The image file is truncated or cannot be read.";
-			case WINCODEC_ERR_UNSUPPORTEDPIXELFORMAT: return L"The pixel format of the image is not supported.";
-			case WINCODEC_ERR_IMAGESIZEOUTOFRANGE: case WINCODEC_ERR_VALUEOUTOFRANGE: return L"The image size is out of range.";
-			case E_OUTOFMEMORY: return L"Not enough memory to decode the image.";
-			case HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND): case HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND): return L"The file does not exist.";
-			case HRESULT_FROM_WIN32(ERROR_ACCESS_DENIED): return L"Access to the file is denied.";
-			case HRESULT_FROM_WIN32(ERROR_SHARING_VIOLATION): return L"The file is locked by another program.";
+			case WINCODEC_ERR_COMPONENTNOTFOUND: return Loc::T("image.the_file_is_not_an_image_or_no_decoder", L"The file is not an image, or no decoder for its format is installed.");
+			case WINCODEC_ERR_UNKNOWNIMAGEFORMAT: return Loc::T("image.the_file_format_is_not_recognized", L"The file format is not recognized.");
+			case WINCODEC_ERR_BADHEADER: return Loc::T("image.the_image_header_is_damaged", L"The image header is damaged.");
+			case WINCODEC_ERR_BADIMAGE: return Loc::T("image.the_image_data_is_damaged", L"The image data is damaged.");
+			case WINCODEC_ERR_FRAMEMISSING: return Loc::T("image.the_image_frame_is_missing", L"The image frame is missing.");
+			case WINCODEC_ERR_STREAMREAD: case WINCODEC_ERR_STREAMNOTAVAILABLE: case HRESULT_FROM_WIN32(ERROR_HANDLE_EOF): return Loc::T("image.the_image_file_is_truncated_or_cannot_be_read", L"The image file is truncated or cannot be read.");
+			case WINCODEC_ERR_UNSUPPORTEDPIXELFORMAT: return Loc::T("image.the_pixel_format_of_the_image_is_not", L"The pixel format of the image is not supported.");
+			case WINCODEC_ERR_IMAGESIZEOUTOFRANGE: case WINCODEC_ERR_VALUEOUTOFRANGE: return Loc::T("image.the_image_size_is_out_of_range", L"The image size is out of range.");
+			case E_OUTOFMEMORY: return Loc::T("image.not_enough_memory_to_decode_the_image", L"Not enough memory to decode the image.");
+			case HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND): case HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND): return Loc::T("image.the_file_does_not_exist", L"The file does not exist.");
+			case HRESULT_FROM_WIN32(ERROR_ACCESS_DENIED): return Loc::T("image.access_to_the_file_is_denied", L"Access to the file is denied.");
+			case HRESULT_FROM_WIN32(ERROR_SHARING_VIOLATION): return Loc::T("image.the_file_is_locked_by_another_program", L"The file is locked by another program.");
 			}
 			wchar_t buffer[512] = {};
 			if (::FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, hr, 0, buffer, _countof(buffer), nullptr))
@@ -74,7 +76,7 @@ namespace Img
 				return s;
 			}
 			wchar_t code[32];
-			swprintf_s(code, L"Error 0x%08X.", static_cast<unsigned>(hr));
+			swprintf_s(code, L"0x%08X", static_cast<unsigned>(hr));
 			return code;
 		}
 
@@ -82,6 +84,16 @@ namespace Img
 		{
 			IWICImagingFactory* f = Factory();
 			if (!f) return E_FAIL;
+			if (VirtualFile::Is(strPath.c_str()))
+			{
+				src.entry = VirtualFile::Find(strPath.c_str());
+				if (!src.entry || !src.entry->bytes || src.entry->bytes->empty()) return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
+				CComPtr<IWICStream> stream;
+				HRESULT hr = f->CreateStream(&stream);
+				// opened for reading by the decoder; the stream of WIC takes a pointer without const
+				if (SUCCEEDED(hr)) hr = stream->InitializeFromMemory(const_cast<BYTE*>(src.entry->bytes->data()), static_cast<DWORD>(src.entry->bytes->size()));
+				return SUCCEEDED(hr) ? f->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &src.decoder) : hr;
+			}
 			src.hFile = ::CreateFileW(LongPath(strPath).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
 			if (src.hFile == INVALID_HANDLE_VALUE) return HRESULT_FROM_WIN32(::GetLastError());
 			// the format is detected from the content (a PNG named .jpg opens)
@@ -103,11 +115,11 @@ namespace Img
 					name.resize(wcslen(name.c_str()));
 					// "JPEG Decoder", "Microsoft Webp Decoder" -> "JPEG", "WebP"
 					for (const wchar_t* cut : { L" Decoder", L"Microsoft " }) { const size_t p = name.find(cut); if (p != std::wstring::npos) name.erase(p, wcslen(cut)); }
-					if (_wcsicmp(name.c_str(), L"Webp") == 0) name = L"WebP";
+					if (_wcsicmp(name.c_str(), L"Webp") == 0) name = Loc::T("image.webp", L"WebP");
 					return name;
 				}
 			}
-			return L"Image";
+			return Loc::T("image.image", L"Image");
 		}
 
 		bool GetMeta(IWICMetadataQueryReader* q, const wchar_t* name, PROPVARIANT& v)
@@ -334,7 +346,7 @@ namespace Img
 						if (n && SUCCEEDED(contexts[i]->GetProfileBytes(n, icc.data(), &n)))
 						{
 							std::wstring d = ProfileDescription(icc);
-							info.colorProfile = d.empty() ? L"Embedded ICC profile" : d;
+							info.colorProfile = d.empty() ? Loc::T("image.embedded_icc_profile", L"Embedded ICC profile") : d;
 						}
 					}
 				}
@@ -345,31 +357,31 @@ namespace Img
 			if (q)
 			{
 				auto add = [&](const wchar_t* label, const std::wstring& value) { if (!value.empty()) info.camera.push_back({ label, value }); };
-				add(L"Camera maker", MetaText(q, L"System.Photo.CameraManufacturer"));
-				add(L"Camera model", MetaText(q, L"System.Photo.CameraModel"));
-				add(L"Lens", MetaText(q, L"System.Photo.LensModel"));
+				add(Loc::T("image.camera_maker", L"Camera maker"), MetaText(q, L"System.Photo.CameraManufacturer"));
+				add(Loc::T("image.camera_model", L"Camera model"), MetaText(q, L"System.Photo.CameraModel"));
+				add(Loc::T("image.lens", L"Lens"), MetaText(q, L"System.Photo.LensModel"));
 				UINT iso = 0;
 				if (GetMetaUInt(q, L"System.Photo.ISOSpeed", iso) && iso) add(L"ISO", std::to_wstring(iso));
 				double d = 0;
 				wchar_t s[64];
-				if (MetaDouble(q, L"System.Photo.FNumber", d) && d > 0) { swprintf_s(s, L"f/%.1f", d); add(L"Aperture", s); }
+				if (MetaDouble(q, L"System.Photo.FNumber", d) && d > 0) { swprintf_s(s, L"f/%.1f", d); add(Loc::T("image.aperture", L"Aperture"), s); }
 				if (MetaDouble(q, L"System.Photo.ExposureTime", d) && d > 0)
 				{
 					if (d < 1) swprintf_s(s, L"1/%.0f s", 1.0 / d); else swprintf_s(s, L"%.1f s", d);
-					add(L"Shutter speed", s);
+					add(Loc::T("image.shutter_speed", L"Shutter speed"), s);
 				}
-				if (MetaDouble(q, L"System.Photo.FocalLength", d) && d > 0) { swprintf_s(s, L"%.0f mm", d); add(L"Focal length", s); }
-				if (MetaDouble(q, L"System.Photo.ExposureBias", d)) { swprintf_s(s, L"%+.2f EV", d); add(L"Exposure compensation", s); }
+				if (MetaDouble(q, L"System.Photo.FocalLength", d) && d > 0) { swprintf_s(s, L"%.0f mm", d); add(Loc::T("image.focal_length", L"Focal length"), s); }
+				if (MetaDouble(q, L"System.Photo.ExposureBias", d)) { swprintf_s(s, L"%+.2f EV", d); add(Loc::T("image.exposure_compensation", L"Exposure compensation"), s); }
 				std::wstring taken = MetaText(q, L"/app1/ifd/exif/{ushort=36867}");
 				if (taken.empty()) taken = MetaText(q, L"/ifd/exif/{ushort=36867}");
-				add(L"Date taken", taken);
-				if (orientation != 1) add(L"Orientation", std::to_wstring(orientation) + L" (applied)");
+				add(Loc::T("image.date_taken", L"Date taken"), taken);
+				if (orientation != 1) add(Loc::T("image.orientation", L"Orientation"), Loc::W("image.orientation_applied", L"{1} (applied)", static_cast<int>(orientation)));
 				// GPS: policy names first, then the EXIF GPS tags of JPEG (/app1) and TIFF (/ifd) files
 				std::wstring lat, lon;
 				if (MetaGps(q, L"System.GPS.Latitude", L"System.GPS.LatitudeRef", lat) || MetaGps(q, L"/app1/ifd/gps/{ushort=2}", L"/app1/ifd/gps/{ushort=1}", lat)
-					|| MetaGps(q, L"/ifd/gps/{ushort=2}", L"/ifd/gps/{ushort=1}", lat)) add(L"GPS latitude", lat);
+					|| MetaGps(q, L"/ifd/gps/{ushort=2}", L"/ifd/gps/{ushort=1}", lat)) add(Loc::T("image.gps_latitude", L"GPS latitude"), lat);
 				if (MetaGps(q, L"System.GPS.Longitude", L"System.GPS.LongitudeRef", lon) || MetaGps(q, L"/app1/ifd/gps/{ushort=4}", L"/app1/ifd/gps/{ushort=3}", lon)
-					|| MetaGps(q, L"/ifd/gps/{ushort=4}", L"/ifd/gps/{ushort=3}", lon)) add(L"GPS longitude", lon);
+					|| MetaGps(q, L"/ifd/gps/{ushort=4}", L"/ifd/gps/{ushort=3}", lon)) add(Loc::T("image.gps_longitude", L"GPS longitude"), lon);
 			}
 		}
 
@@ -524,10 +536,10 @@ namespace Img
 	std::wstring FormatBytes(ULONGLONG n)
 	{
 		wchar_t s[64];
-		if (n < 1024) swprintf_s(s, L"%llu bytes", n);
-		else if (n < 1024ull * 1024) swprintf_s(s, L"%.1f KB", n / 1024.0);
-		else if (n < 1024ull * 1024 * 1024) swprintf_s(s, L"%.1f MB", n / (1024.0 * 1024));
-		else swprintf_s(s, L"%.2f GB", n / (1024.0 * 1024 * 1024));
+		if (n < 1024) return Loc::W("common.bytes", L"{1} {1|byte|bytes}", n);
+		else if (n < 1024ull * 1024) swprintf_s(s, L"%s KB", Loc::Decimal(n / 1024.0, 1).c_str());
+		else if (n < 1024ull * 1024 * 1024) swprintf_s(s, L"%s MB", Loc::Decimal(n / (1024.0 * 1024), 1).c_str());
+		else swprintf_s(s, L"%s GB", Loc::Decimal(n / (1024.0 * 1024 * 1024), 2).c_str());
 		return s;
 	}
 
@@ -570,19 +582,6 @@ namespace Img
 		return nullptr;
 	}
 
-	std::wstring OpenFilter()
-	{
-		std::wstring all, each;
-		for (const Codec& c : Decoders())
-		{
-			std::wstring pattern;
-			for (const auto& e : c.extensions) pattern += (pattern.empty() ? L"*" : L";*") + e;
-			all += (all.empty() ? L"" : L";") + pattern;
-			each += c.name + L" (" + pattern + L")|" + pattern + L"|";
-		}
-		return L"Images|" + all + L"|" + each + L"All files (*.*)|*.*||";
-	}
-
 	std::wstring SaveFilter(const GUID& preferred, int& nPreferredIndex)
 	{
 		std::wstring filter;
@@ -621,15 +620,13 @@ namespace Img
 		info.animated = count > 1 && (container == GUID_ContainerFormatGif || container == GUID_ContainerFormatWebp);
 		if (info.originalWidth == 0 || info.originalHeight == 0 || info.originalWidth > MAX_SIDE || info.originalHeight > MAX_SIDE)
 		{
-			error = L"The image size is invalid or out of range.";
+			error = Loc::T("image.the_image_size_is_invalid_or_out_of_range", L"The image size is invalid or out of range.");
 			return false;
 		}
 		if (1ull * info.originalWidth * info.originalHeight > ABSOLUTE_MAX_PIXELS)
 		{
 			// decompression bombs and gigantic images: refused before anything is allocated
-			wchar_t s[160];
-			swprintf_s(s, L"The image is too large to open (%u x %u pixels, more than %llu megapixels).", info.originalWidth, info.originalHeight, ABSOLUTE_MAX_PIXELS / 1000000);
-			error = s;
+			error = Loc::W("image.too_large_megapixels", L"The image is too large to open ({1} x {2} pixels, more than {3} megapixels).", info.originalWidth, info.originalHeight, ABSOLUTE_MAX_PIXELS / 1000000);
 			return false;
 		}
 		return true;
@@ -660,9 +657,7 @@ namespace Img
 		const unsigned long long pixels = 1ull * w * h;
 		if (w == 0 || h == 0 || w > MAX_SIDE || h > MAX_SIDE || pixels > ABSOLUTE_MAX_PIXELS)
 		{
-			wchar_t s[160];
-			swprintf_s(s, L"The image is too large to open (%u x %u pixels).", w, h);
-			r.error = s;
+			r.error = Loc::W("image.too_large_pixels", L"The image is too large to open ({1} x {2} pixels).", w, h);
 			return r;
 		}
 
@@ -793,7 +788,7 @@ namespace Img
 			CComPtr<IWICBitmapFrameDecode> f0;
 			if (SUCCEEDED(src.decoder->GetFrame(0, &f0))) f0->GetSize(&a->m_width, &a->m_height);
 		}
-		if (a->m_width == 0 || a->m_height == 0 || a->m_width > MAX_SIDE || a->m_height > MAX_SIDE) { error = L"The animation size is invalid."; return nullptr; }
+		if (a->m_width == 0 || a->m_height == 0 || a->m_width > MAX_SIDE || a->m_height > MAX_SIDE) { error = Loc::T("image.the_animation_size_is_invalid", L"The animation size is invalid."); return nullptr; }
 		a->m_canvas = Pixels::Create(a->m_width, a->m_height);
 		if (!a->m_canvas) { error = HResultText(E_OUTOFMEMORY); return nullptr; }
 		memset(a->m_canvas->data.get(), 0, a->m_canvas->Bytes());
@@ -802,6 +797,7 @@ namespace Img
 		a->m_hFile = src.hFile;
 		src.hFile = INVALID_HANDLE_VALUE;
 		a->m_pDecoder = src.decoder.Detach();
+		a->m_entry = src.entry;
 		return a;
 	}
 
@@ -915,7 +911,7 @@ namespace Img
 		if (SUCCEEDED(hr)) hr = f->CreateEncoder(container, nullptr, &encoder);
 		if (SUCCEEDED(hr)) hr = encoder->Initialize(stream, WICBitmapEncoderNoCache);
 		if (SUCCEEDED(hr)) hr = encoder->CreateNewFrame(&frame, &props);
-		if (FAILED(hr)) { error = L"No encoder is available for this format. " + HResultText(hr); return false; }
+		if (FAILED(hr)) { error = Loc::W("image.no_encoder_is_available_for_this_format", L"No encoder is available for this format. {1}", HResultText(hr)); return false; }
 		if (props)
 		{
 			// quality for the lossy formats (other encoders ignore unknown options: errors are not fatal)
@@ -1004,12 +1000,12 @@ namespace Img
 		if (SUCCEEDED(hr)) hr = encoder->Commit();
 		if (FAILED(hr)) { error = HResultText(hr); return false; }
 		HGLOBAL hg = nullptr;
-		if (FAILED(::GetHGlobalFromStream(stream, &hg)) || !hg) { error = L"Encoding failed."; return false; }
+		if (FAILED(::GetHGlobalFromStream(stream, &hg)) || !hg) { error = Loc::T("image.encoding_failed", L"Encoding failed."); return false; }
 		STATSTG st = {};
 		stream->Stat(&st, STATFLAG_NONAME);
 		const SIZE_T size = static_cast<SIZE_T>(st.cbSize.QuadPart);
 		const BYTE* data = static_cast<const BYTE*>(::GlobalLock(hg));
-		if (!data || size == 0) { if (data) ::GlobalUnlock(hg); error = L"The encoder produced no data."; return false; }
+		if (!data || size == 0) { if (data) ::GlobalUnlock(hg); error = Loc::T("image.the_encoder_produced_no_data", L"The encoder produced no data."); return false; }
 		out.assign(data, data + size);
 		::GlobalUnlock(hg);
 
@@ -1034,7 +1030,7 @@ namespace Img
 		if (FAILED(hr) || w != pixels.width || h != pixels.height)
 		{
 			out.clear();
-			error = L"The encoded image could not be verified. " + (FAILED(hr) ? HResultText(hr) : std::wstring(L"Its size is wrong."));
+			error = Loc::W("image.the_encoded_image_could_not_be_verified", L"The encoded image could not be verified. {1}", (FAILED(hr) ? HResultText(hr) : std::wstring(Loc::T("image.its_size_is_wrong", L"Its size is wrong."))));
 			return false;
 		}
 		return true;
@@ -1302,36 +1298,6 @@ namespace Img
 				for (int c = 0; c < 3; ++c) d[c] = static_cast<BYTE>((std::min)(255u, s[c] * 255u / a));
 				d[3] = static_cast<BYTE>(a);
 			}
-		}
-		::GlobalUnlock(h);
-		return h;
-	}
-
-	HGLOBAL MakeDib(const Pixels& p)
-	{
-		// 24 bpp over white: for programs that ignore alpha
-		const UINT rowBytes = (p.width * 3 + 3) & ~3u;
-		const size_t bytes = static_cast<size_t>(rowBytes) * p.height;
-		HGLOBAL h = ::GlobalAlloc(GMEM_MOVEABLE, sizeof(BITMAPINFOHEADER) + bytes);
-		if (!h) return nullptr;
-		BYTE* mem = static_cast<BYTE*>(::GlobalLock(h));
-		if (!mem) { ::GlobalFree(h); return nullptr; }
-		BITMAPINFOHEADER* hdr = reinterpret_cast<BITMAPINFOHEADER*>(mem);
-		memset(hdr, 0, sizeof(*hdr));
-		hdr->biSize = sizeof(BITMAPINFOHEADER);
-		hdr->biWidth = static_cast<LONG>(p.width);
-		hdr->biHeight = static_cast<LONG>(p.height);
-		hdr->biPlanes = 1;
-		hdr->biBitCount = 24;
-		hdr->biCompression = BI_RGB;
-		hdr->biSizeImage = static_cast<DWORD>(bytes);
-		BYTE* bits = mem + sizeof(BITMAPINFOHEADER);
-		for (UINT y = 0; y < p.height; ++y)
-		{
-			const BYTE* s = p.data.get() + static_cast<size_t>(p.height - 1 - y) * p.stride;
-			BYTE* d = bits + static_cast<size_t>(y) * rowBytes;
-			for (UINT x = 0; x < p.width; ++x, s += 4, d += 3)
-				for (int c = 0; c < 3; ++c) d[c] = static_cast<BYTE>(s[c] + (255 - s[3]));
 		}
 		::GlobalUnlock(h);
 		return h;

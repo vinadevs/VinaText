@@ -1,0 +1,120 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "manufacturing/supplier-quality-audit",
+ "version": "1.0",
+ "name": "Supplier Quality Audit",
+ "category": "Manufacturing",
+ "description": "Prepares a supplier audit with questions and rating.",
+ "author": "vinadevs",
+ "tags": [
+  "supplier",
+  "audit",
+  "purchasing"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a supplier auditor."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare the audit of {{supplier}} for {{goods_sa}}."
+  },
+  {
+   "id": "supplier",
+   "title": "Supplier",
+   "fields": [
+    {
+     "id": "supplier",
+     "label": "Supplier",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "goods_sa",
+     "label": "Goods or process",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "occasion_sa",
+     "label": "Occasion",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "New supplier",
+      "Regular",
+      "After a problem"
+     ],
+     "default": "Regular"
+    },
+    {
+     "id": "standard_sq",
+     "label": "Standard",
+     "type": "dropdown",
+     "options": [
+      "ISO 9001",
+      "IATF 16949",
+      "VDA 6.3",
+      "AS9100",
+      "ISO 13485",
+      "Own"
+     ],
+     "default": "ISO 9001"
+    },
+    {
+     "id": "history_sa",
+     "label": "Deliveries and complaints",
+     "type": "table",
+     "columns": [
+      "Period",
+      "Parts",
+      "Rejected",
+      "Late"
+     ]
+    },
+    {
+     "id": "special_sa",
+     "label": "Special processes",
+     "type": "list",
+     "placeholder": "Heat treatment;Welding"
+    },
+    {
+     "id": "days_sa",
+     "label": "Days",
+     "type": "slider",
+     "min": 1,
+     "max": 5,
+     "default": 1
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Follow the part through the plant, not the chapters of the standard.\n- Ask for evidence: show me, instead of do you have.\n- Questions concentrate on the risks in the history."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Goals and focus**\n2. **Schedule**: with areas and contacts\n3. **Questions**: table with topic, question, evidence, rating\n4. **Tour**: what to look at\n5. **Rating and stop criteria**\n6. **Follow-up**: measures with dates"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Changes to machines, processes or safety devices need a risk assessment and the approval of the responsible people on site.\n- Verify all values on the actual machine, material and part before regular production."
+  }
+ ]
+}

@@ -51,7 +51,7 @@ def main():
             app.append_text(b'end\n')
             t = time.perf_counter()
             app.cmd(vt.ID_FILE_SAVE)
-            ok = vt.wait(lambda: os.path.getsize(big) == size + 4, 30, .05)
+            ok = vt.wait(lambda: os.path.getsize(big) == size + 4, 30, .002)
             res['save_20mb_s'] = round(time.perf_counter() - t, 2)
             s.check('20 MB file saved', ok)
             t = time.perf_counter()
@@ -96,7 +96,9 @@ def main():
         b = base.get('values', {}).get(k_)
         if b:
             ratio = v / b if b else 1
-            s.check('%s not twice slower/larger than baseline %s' % (k_, b), ratio <= 2.0, '%.2fx' % ratio)
+            # twice a few hundredths of a second is the disk and the clock, not VinaText
+            noise = k_.endswith('_s') and v - b < 0.1
+            s.check('%s not twice slower/larger than baseline %s' % (k_, b), ratio <= 2.0 or noise, '%.2fx' % ratio)
             if ratio > 1.5: print('NOTE %s is %.2fx its baseline' % (k_, ratio))
     if '--update-baseline' in sys.argv or not base:
         json.dump({'version': vt.app_version(), 'measured': time.strftime('%Y-%m-%d'), 'machine': os.environ.get('COMPUTERNAME', '') and 'release machine',

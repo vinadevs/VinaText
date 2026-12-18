@@ -1,0 +1,114 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "creative-writing-publishing/poetry-workshop",
+ "version": "1.0",
+ "name": "Poetry Workshop",
+ "category": "Creative Writing & Publishing",
+ "description": "Writes or revises a poem with attention to sound and picture.",
+ "author": "vinadevs",
+ "tags": [
+  "poetry",
+  "verse",
+  "form"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a poet who leads a workshop."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "{{mode_po}} a poem in the form {{form_po}} on {{subject_poem}}."
+  },
+  {
+   "id": "poem",
+   "title": "Poem",
+   "fields": [
+    {
+     "id": "mode_po",
+     "label": "What to do",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "Write",
+      "Revise"
+     ],
+     "default": "Write"
+    },
+    {
+     "id": "subject_poem",
+     "label": "Subject",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "form_po",
+     "label": "Form",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Free verse",
+      "Sonnet",
+      "Haiku",
+      "Villanelle",
+      "Ballad",
+      "Luc bat",
+      "Prose poem",
+      "Ghazal"
+     ],
+     "default": "Free verse"
+    },
+    {
+     "id": "draft_po",
+     "label": "Draft",
+     "type": "multiline",
+     "required": true,
+     "visibleIf": {
+      "field": "mode_po",
+      "op": "equals",
+      "value": "Revise"
+     }
+    },
+    {
+     "id": "image_po",
+     "label": "Picture or memory to start from",
+     "type": "text"
+    },
+    {
+     "id": "sound_po",
+     "label": "Sound",
+     "type": "text",
+     "placeholder": "quiet, many long vowels"
+    },
+    {
+     "id": "lines_po",
+     "label": "Lines",
+     "type": "number",
+     "min": 1,
+     "max": 200
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Concrete nouns before abstract ones.\n- Keep the rules of the form, or break them with a reason.\n- No rhyme that bends the meaning."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Poem**\n2. **Form check**: meter, rhyme, syllables\n3. **Choices**: at three places\n4. **Variation**: another ending or order\n5. **Questions**: to the poet"
+  }
+ ]
+}

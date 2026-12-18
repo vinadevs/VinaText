@@ -76,8 +76,8 @@ BOOL CQuickReplace::OnInitDialog()
 	CDlgBase::OnInitDialog();
 
 	InitComboSearchOption();
-	m_comboSearchWhat.SetCueBanner(_T("target..."));
-	m_comboReplaceWith.SetCueBanner(_T("replace with..."));
+	m_comboSearchWhat.SetCueBanner(Loc::T("search.target", L"target..."));
+	m_comboReplaceWith.SetCueBanner(Loc::T("search.replace_with", L"replace with..."));
 	LoadDialogState();
 	m_comboReplaceWith.SetWindowTextW(g_strLatestReplace);
 	UpdateData(FALSE);
@@ -112,11 +112,11 @@ void CQuickReplace::InitComboSearchOption(unsigned int uiSearchOptions)
 void CQuickReplace::InitComboSearchOption()
 {
 	m_comboSearchOption.ResetContent();
-	m_comboSearchOption.AddString(_T("  Default Mode"));
-	m_comboSearchOption.AddString(_T("  Match Case Mode"));
-	m_comboSearchOption.AddString(_T("  Match Whole Word Mode"));
-	m_comboSearchOption.AddString(_T("  Match Case & Whole Word Mode"));
-	m_comboSearchOption.AddString(_T("  Use Regular Expressions"));
+	m_comboSearchOption.AddString(Loc::T("search.default_mode", L"  Default Mode"));
+	m_comboSearchOption.AddString(Loc::T("search.match_case_mode", L"  Match Case Mode"));
+	m_comboSearchOption.AddString(Loc::T("search.match_whole_word_mode", L"  Match Whole Word Mode"));
+	m_comboSearchOption.AddString(Loc::T("search.match_case_whole_word_mode", L"  Match Case & Whole Word Mode"));
+	m_comboSearchOption.AddString(Loc::T("search.use_regular_expressions", L"  Use Regular Expressions"));
 	m_comboSearchOption.SetCurSel(0);
 }
 
@@ -444,7 +444,7 @@ void CQuickReplace::OnBnClickedEditorQuickReplaceAll()
 					ResultSearchData._strSearchWhat = strSearchWhat;
 					ResultSearchData._bAppendResult = FALSE;
 					ResultSearchData._bShowFileNameOnly = FALSE;
-					ResultSearchData._strScope = _T("Current File");
+					ResultSearchData._strScope = Loc::T("search.current_file", L"Current File");
 					ResultSearchData._strReplaceWith = strReplaceWith;
 					ResultSearchData._bIsReplaceData = TRUE;
 					ResultSearchData._nTotalSearchFile = 1;

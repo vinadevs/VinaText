@@ -1,0 +1,120 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "robotics-automation/motion-path-planning",
+ "version": "1.0",
+ "name": "Motion Path Planning",
+ "category": "Robotics & Automation",
+ "description": "Plans movements with limits, singularities and collisions.",
+ "author": "vinadevs",
+ "tags": [
+  "motion planning",
+  "trajectory",
+  "kinematics"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a motion planning engineer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the movement of {{robot_mp}} for {{job_mp}}."
+  },
+  {
+   "id": "motion",
+   "title": "Motion",
+   "fields": [
+    {
+     "id": "robot_mp",
+     "label": "Robot",
+     "type": "text",
+     "required": true,
+     "placeholder": "6-axis arm, payload 10 kg"
+    },
+    {
+     "id": "job_mp",
+     "label": "Job",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "points_mp",
+     "label": "Points",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Name",
+      "X",
+      "Y",
+      "Z",
+      "Orientation",
+      "Kind"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "limits_mp",
+     "label": "Limits",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Axis or tool",
+      "Speed",
+      "Acceleration"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "obstacles",
+     "label": "Obstacles",
+     "type": "list"
+    },
+    {
+     "id": "accuracy_mp",
+     "label": "Accuracy (mm)",
+     "type": "number",
+     "min": 0.001
+    },
+    {
+     "id": "planner",
+     "label": "Planner",
+     "type": "dropdown",
+     "options": [
+      "Robot controller",
+      "MoveIt",
+      "Own",
+      "Offline software"
+     ],
+     "default": "Robot controller"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Choose joint, linear or circular movement for each part with a reason.\n- Name frame and unit for all coordinates.\n- Check reach, singularities and cables."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Frames**: tool, object, base\n2. **Path**: table with segment, kind, speed, blending\n3. **Time**: estimate by segment\n4. **Critical points**: and how to avoid them\n5. **Program**: in neutral pseudocode\n6. **Run-in**: steps with speed"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Moving machines can injure and kill. Safety functions must be designed, calculated and validated by qualified people under the applicable standards.\n- Test generated programs in simulation first, then at reduced speed with an emergency stop within reach."
+  }
+ ]
+}

@@ -1,0 +1,113 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "office-productivity/weekly-status-report",
+ "version": "1.0",
+ "name": "Weekly Status Report",
+ "category": "Office & Productivity",
+ "description": "Condenses the week into a report managers read in two minutes.",
+ "author": "vinadevs",
+ "tags": [
+  "status",
+  "reporting",
+  "project"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a project coordinator who reports facts and asks for help in time."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the status report of {{project}} for the week ending {{week_end}}."
+  },
+  {
+   "id": "week",
+   "title": "Week",
+   "fields": [
+    {
+     "id": "project",
+     "label": "Project or team",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "week_end",
+     "label": "Week ending",
+     "type": "date",
+     "required": true
+    },
+    {
+     "id": "done",
+     "label": "Done this week",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "planned",
+     "label": "Planned for next week",
+     "type": "list"
+    },
+    {
+     "id": "figures",
+     "label": "Figures",
+     "type": "table",
+     "columns": [
+      "Measure",
+      "Planned",
+      "Actual"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "state",
+   "title": "State",
+   "fields": [
+    {
+     "id": "health",
+     "label": "Overall state",
+     "type": "radio",
+     "options": [
+      "Green",
+      "Yellow",
+      "Red"
+     ],
+     "default": "Green"
+    },
+    {
+     "id": "blockers",
+     "label": "Blockers and help needed",
+     "type": "multiline"
+    },
+    {
+     "id": "reader",
+     "label": "Reader",
+     "type": "text",
+     "default": "Management"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Explain Yellow or Red in the first sentence, with the way back to Green.\n- Report results, not activity.\n- Every blocker names a person and a date."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **State and summary**: three lines\n2. **Results**: against the plan\n3. **Figures**: table with deviation and reason\n4. **Risks and decisions needed**\n5. **Next week**: at most five goals"
+  }
+ ]
+}

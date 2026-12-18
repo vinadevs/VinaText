@@ -1,0 +1,93 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "marketing-advertising/competitor-analysis",
+ "version": "1.0",
+ "name": "Competitor Analysis",
+ "category": "Marketing & Advertising",
+ "description": "Compares competitors on facts and derives a position.",
+ "author": "vinadevs",
+ "tags": [
+  "competition",
+  "positioning",
+  "market"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a competitive analyst who separates sources from opinions."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Compare {{us}} with the competitors below and propose a position that can be defended."
+  },
+  {
+   "id": "market",
+   "title": "Market",
+   "fields": [
+    {
+     "id": "us",
+     "label": "We and our offer",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "market",
+     "label": "Market and buyers",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "rivals",
+     "label": "Competitors",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Name",
+      "Offer",
+      "Price",
+      "Source"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "criteria",
+     "label": "What buyers decide on",
+     "type": "list",
+     "required": true,
+     "minItems": 2
+    },
+    {
+     "id": "losses",
+     "label": "Why we lost customers",
+     "type": "list"
+    },
+    {
+     "id": "cutoff",
+     "label": "State of the information",
+     "type": "date"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use only the information supplied; mark everything else as \"to be checked\".\n- Compare from the point of view of the buyer, also where we lose.\n- Use no confidential information of competitors."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Comparison**: table of criteria and competitors with evidence\n2. **Patterns**: where everybody is the same, where nobody is good\n3. **Position**: for whom, against what, why believable\n4. **Likely reactions**: of the two strongest competitors\n5. **Actions**: for the next 90 days\n6. **Information to check**"
+  }
+ ]
+}

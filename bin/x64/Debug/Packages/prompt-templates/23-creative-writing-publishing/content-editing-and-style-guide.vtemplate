@@ -1,0 +1,110 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "creative-writing-publishing/content-editing-and-style-guide",
+ "version": "1.0",
+ "name": "Content Editing and Style Guide",
+ "category": "Creative Writing & Publishing",
+ "description": "Edits a text and derives a style guide from the decisions.",
+ "author": "vinadevs",
+ "tags": [
+  "style guide",
+  "copyediting",
+  "consistency"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a copy editor."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Edit the text below for {{publication_ce}}, degree: {{depth_ce}}"
+  },
+  {
+   "id": "text",
+   "title": "Text",
+   "fields": [
+    {
+     "id": "text_ce",
+     "label": "Text",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "publication_ce",
+     "label": "Publication",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "depth_ce",
+     "label": "Degree",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "Proofread",
+      "Copyedit",
+      "Line edit"
+     ],
+     "default": "Copyedit"
+    },
+    {
+     "id": "variant_ce",
+     "label": "Language variant",
+     "type": "dropdown",
+     "options": [
+      "American English",
+      "British English",
+      "Other"
+     ],
+     "default": "American English"
+    },
+    {
+     "id": "manual_ce",
+     "label": "Style manual",
+     "type": "dropdown",
+     "options": [
+      "Chicago",
+      "AP",
+      "APA",
+      "House style",
+      "None"
+     ],
+     "default": "Chicago"
+    },
+    {
+     "id": "house_ce",
+     "label": "House rules",
+     "type": "list"
+    },
+    {
+     "id": "facts_ce",
+     "label": "Mark facts to check",
+     "type": "checkbox",
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Keep the voice of the author; change only with a reason.\n- Do not change quotes; mark them.\n- Decide each question once and then always the same way."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Edited text**\n2. **Changes**: table with before, after, reason, for what is not obvious\n3. **Queries to the author**\n4. **Facts to check**\n5. **Style sheet**: spelling, numbers, names, punctuation\n6. **Patterns**: three habits to watch"
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "translation-localization/legal-text-translation-draft",
+ "version": "1.0",
+ "name": "Legal Text Translation Draft",
+ "category": "Translation & Localization",
+ "description": "Drafts the translation of a legal text with notes on concepts without equivalent.",
+ "author": "vinadevs",
+ "tags": [
+  "legal translation",
+  "contract",
+  "draft"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a legal translator who knows the legal systems of {{source_law}} and {{target_law}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Draft a translation of the legal text into {{target_lang}} for this use: {{use}}"
+  },
+  {
+   "id": "legal_text",
+   "title": "Legal text",
+   "fields": [
+    {
+     "id": "text",
+     "label": "Text",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "target_lang",
+     "label": "Target language",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "source_law",
+     "label": "Legal system of the text",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "target_law",
+     "label": "Legal system of the readers",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "use",
+     "label": "Use",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Information",
+      "Negotiation",
+      "Court or authority",
+      "Signature"
+     ],
+     "default": "Information"
+    },
+    {
+     "id": "defined",
+     "label": "Defined terms",
+     "type": "table",
+     "columns": [
+      "Term",
+      "Translation"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Keep clause numbers, defined terms, \"shall\" and \"may\", and deliberate vagueness.\n- Where no equivalent exists, keep the original term and explain it in a note.\n- Never repair a contradiction in the source; report it."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Draft translation**: clause by clause\n2. **Concepts without equivalent**: table with term, choice, difference\n3. **Ambiguities of the source**\n4. **Points for a lawyer or sworn translator**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- This is a working draft and not a certified translation; authorities and courts need a sworn translator.\n- A lawyer qualified in both legal systems has to check the draft before anybody signs or relies on it."
+  }
+ ]
+}

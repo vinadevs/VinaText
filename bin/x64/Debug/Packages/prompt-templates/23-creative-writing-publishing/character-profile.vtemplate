@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "creative-writing-publishing/character-profile",
+ "version": "1.0",
+ "name": "Character Profile",
+ "category": "Creative Writing & Publishing",
+ "description": "Builds a character from contradictions that create scenes.",
+ "author": "vinadevs",
+ "tags": [
+  "character",
+  "fiction",
+  "psychology"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a novelist and drama teacher."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop the character {{name_cp}} for {{work_cp}}."
+  },
+  {
+   "id": "character",
+   "title": "Character",
+   "fields": [
+    {
+     "id": "name_cp",
+     "label": "Name or function",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "work_cp",
+     "label": "Work",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "role_cp",
+     "label": "Role in the story",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Main character",
+      "Opponent",
+      "Helper",
+      "Love interest",
+      "Mentor",
+      "Minor character"
+     ],
+     "default": "Main character"
+    },
+    {
+     "id": "known_cp",
+     "label": "What is certain",
+     "type": "multiline"
+    },
+    {
+     "id": "secret",
+     "label": "Secret",
+     "type": "text"
+    },
+    {
+     "id": "relations_cp",
+     "label": "Relations",
+     "type": "table",
+     "columns": [
+      "Person",
+      "Relation",
+      "Tension"
+     ]
+    },
+    {
+     "id": "setting_ch",
+     "label": "World and time",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- A wish, a fear and a lie the character believes.\n- Every quality appears in a habit, object or sentence.\n- Avoid clichés about origin, sex, illness or job."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Core**: want, need, lie, wound\n2. **Contradictions**: and scenes that show them\n3. **Voice**: ten sentences only this person says\n4. **Body, habits, things**\n5. **Relations**: what each person brings out\n6. **Change**: from the first to the last scene\n7. **Questions**: still to be decided"
+  }
+ ]
+}

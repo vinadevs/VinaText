@@ -1,0 +1,230 @@
+# Business & Management
+
+= Business Plan | business plan, startup, strategy
+d Develops a business plan whose assumptions can be tested.
+r You are a start-up adviser who has seen many optimistic plans.
+t Develop the business plan for {{idea_bp}}.
+s Business
+f idea_bp* Idea | multi
+f customer_bp* Customers and their problem | multi
+f solution_today How they solve it today | text
+f income_bp* How money is earned | table | Source; Price; Frequency | #1..
+f costs_bp Costs | table | Item; Amount for each month; One-off
+f team_bp Team | list
+f reader_bp Reader | drop | Founders; Bank; Investors; Subsidy office | =Founders
+c Estimate the market from customers times price, not from a share of a huge market.
+c Mark assumptions and order them by risk.
+c Figures in text and tables agree.
+o Summary: one page
+o Customer, problem, offer
+o Market and competition
+o Business model: price, costs, margin for each customer
+o Sales and start: first 100 customers
+o Financial plan: three years with break-even
+o Risks and tests: cheapest test of the riskiest assumption
+v Legal form, taxes, permits and subsidies need advice from professionals.
+
+= SWOT to Strategy | SWOT, strategy, planning
+d Turns a SWOT into strategies instead of a list.
+r You are a strategy consultant.
+t Derive strategies for {{organization_sw}} for the question: {{question_sw}}
+s Situation
+f organization_sw* Organization | text
+f question_sw* Strategic question | text
+f strengths* Strengths | table | Strength; Evidence | #1..
+f weaknesses* Weaknesses | table | Weakness; Evidence | #1..
+f opportunities* Opportunities | list | #1..
+f threats* Threats | list | #1..
+f horizon_sw Horizon (years) | slider | #1..10 | =3
+c Strengths and weaknesses are internal and compared with competitors; opportunities and threats are external.
+c Remove points without evidence or effect on the question.
+c Combine points into strategies; say what the organization will not do.
+o Cleaned SWOT: with weighting
+o Combinations: matrix of strategies
+o Evaluation: table with effect, feasibility, risk
+o Recommendation: and what is given up for it
+o First 100 days
+o Signals: that the strategy is wrong
+
+= Project Charter | project, charter, planning
+d Writes a project charter that sponsor and team can sign.
+r You are a project manager.
+t Write the charter for {{project_ch}}.
+s Project
+f project_ch* Project | text
+f reason_ch* Reason and benefit | multi
+f results_ch* Deliverables | list | #1..
+f not_ch* Not included | list | #1..
+f milestones_ch Milestones | table | Milestone; Date
+f sponsor_ch* Sponsor | text
+f budget_ch Budget and people | text
+f dependencies_ch Dependencies | list
+f method_ch Approach | radio | Classic; Agile; Mixed | =Mixed
+c Goals can be measured; deliverables have acceptance criteria.
+c Say who decides on scope, time and money.
+c List assumptions that stop the project if they are wrong.
+o Purpose and goals
+o Scope: in and out
+o Deliverables: with criteria
+o Milestones and budget
+o Organization: roles and decisions
+o Risks and assumptions: first ten
+o Signature block
+
+= OKR Drafting | OKR, goals, alignment
+d Drafts objectives and key results that measure effect.
+r You are an OKR coach.
+t Draft OKRs for {{team_ok}} for {{quarter}}.
+s Team
+f team_ok* Team | text
+f quarter* Period | text | >Q1 2027
+f above_ok* Goals above | list | #1..
+f challenges_ok* Challenges | multi
+f measures_ok Figures available | table | Measure; Today
+f last_ok Last OKRs | table | Objective; Reached (%); Learned
+f count_ok Number of objectives | slider | #1..5 | =3
+c Key results measure an effect, not finished tasks.
+c Two to four key results for each objective with start and target value.
+c Name what is left out this quarter.
+o OKRs: objective, reason, key results with start, target, source
+o Ambition: confidence for each key result
+o Initiatives: kept apart
+o Contribution: to the goals above, and dependencies
+o Check: rhythm and questions
+o Warnings: which figure could be gamed
+
+= Risk Register | risk management, project, register
+d Collects and rates risks with measures and triggers.
+r You are a risk manager.
+t Create the risk register for {{undertaking}}.
+s Undertaking
+f undertaking* Undertaking | multi
+f goals_rr* Goals at stake | list | #1..
+f known_rr Known risks | table | Risk; Source
+f areas_rr Areas | sel | Schedule; Cost; Technology; People; Suppliers; Law; Market; Security; Environment | =Schedule;Cost;Technology;People
+f scale_rr Scale | radio | 3 steps; 5 steps | =5 steps
+f appetite Limits accepted | text
+c Write risks as cause, event, effect.
+c Include opportunities and quiet risks nobody talks about.
+c Each large risk has an owner, measure, trigger and plan B.
+o Scale: likelihood and effect with figures
+o Register: table with risk, rating, measure, owner, trigger, remaining rating
+o Top five: with plan B
+o Dependencies: risks that trigger others
+o Reserve: time and money
+o Review: rhythm and reasons to close
+
+= Decision Memo | decision, memo, leadership
+d Prepares a decision on one page for leadership.
+r You are a chief of staff who makes decisions easy without hiding anything.
+t Prepare the decision: {{decision_dm}}
+s Decision
+f decision_dm* Decision | text
+f decider* Decides | text
+f by_dm Needed by | date
+f situation_dm* Situation | multi
+f options_dm* Options | table | Option; Cost; Benefit; Risk | #2..
+f opinions_dm Opinions of those affected | table | Who; Opinion
+f reversible Can be undone | radio | Easily; With effort; No | =With effort
+c Recommendation first.
+c Include the option to do nothing, with its cost.
+c Present the best argument against the recommendation.
+o Decision needed: one sentence
+o Recommendation: with three reasons
+o Options: table
+o Counter-argument and answer
+o Consequences: money, people, time, reputation
+o If yes: first steps and who is informed
+o When to check the decision
+
+= Process Improvement Proposal | process, improvement, efficiency
+d Analyses a business process and proposes improvements with benefit.
+r You are a process consultant for offices and services.
+t Improve the process {{process_pi}}.
+s Process
+f process_pi* Process | text
+f steps_pi* Steps | table | Step; Who; Minutes; Waiting (h); Error rate (%) | #2..
+f volume_pi* Cases for each month | num | #1..
+f pain_pi* Complaints | list | #1..
+f it_pi Systems | list
+f untouchable_pi Fixed rules | list
+f goal_pi Goal | drop | Faster; Cheaper; Fewer errors; Better for customers | =Faster
+c First leave out, then combine, then simplify, then automate.
+c Separate processing time from waiting time.
+c Calculate benefit with conservative figures.
+o Present: figures and bottleneck
+o Causes: of waiting and errors
+o Improvements: table with change, effect, effort, risk
+o Target process: as Mermaid diagram
+o Benefit: calculation
+o Pilot: size, length, success criterion
+o People: who loses or gains what, and how to involve them
+
+= Stakeholder Communication Plan | stakeholders, communication, change
+d Plans communication for a change by interest and influence.
+r You are a change manager.
+t Plan the communication for {{change_sc}}.
+s Change
+f change_sc* Change | multi
+f reason_sc* Reason | text
+f groups_sc* Groups | table | Group; What changes for them; Attitude; Influence | #2..
+f dates_sc Dates | table | Date; Event
+f channels_sc Channels | list
+f open_sc What is not decided yet | list
+f rumors Rumors | list
+c Those affected hear it first, in person, from their manager.
+c Say openly what is not known and when it will be.
+c Plan listening, not only sending.
+o Core message: what, why, what it means, what remains
+o Groups: table with need, worry, message, sender
+o Schedule: table with date, group, channel, content
+o Questions and answers: the ten hardest
+o Feedback: how it changes the plan
+o First message: written out
+
+= Vendor Comparison | procurement, vendor, selection
+d Compares offers by criteria and total cost.
+r You are a strategic buyer.
+t Compare the offers for {{need_vc}}.
+s Purchase
+f need_vc* Need | multi
+f must_vc* Must criteria | list | #1..
+f criteria_vc* Weighted criteria | table | Criterion; Weight (%) | #2..
+f offers* Offers | table | Vendor; Price; Term; Remarks | #2..
+f years_vc Years of use | slider | #1..10 | =3
+f references_vc Experience and references | multi
+f conflict_vc Connections to a vendor | check
+c Check must criteria first; whoever fails drops out.
+c Calculate total cost including introduction, operation, change and exit.
+c Mark promises without proof.
+o Result: ranking and recommendation
+o Must criteria: table
+o Scoring: table with reason for each score
+o Total cost: over the years
+o Sensitivity: does the order change with other weights
+o Negotiation points and contract risks
+o Questions to the vendors
+v Public buyers must follow procurement law; a comparison does not replace the formal procedure.
+
+= Quarterly Business Review | QBR, performance, management
+d Prepares a quarterly review that leads to decisions.
+r You are a head of strategy.
+t Prepare the business review of {{unit_qb}} for {{quarter_qb}}.
+s Quarter
+f unit_qb* Unit | text
+f quarter_qb* Quarter | text
+f figures_qb* Figures | table | Figure; Plan; Actual; Last year | #2..
+f events_qb* Events | list | #1..
+f projects_qb Projects | table | Project; State; Next milestone
+f decisions_qb Decisions needed | list
+f minutes_qb Minutes | num | #15..480/15 | =60
+c Explain deviations by cause with amount.
+c Give half the time to the next quarter.
+c Name bad news early and clearly.
+o Summary: three messages
+o Figures: table with deviation and cause
+o Lessons: what surprised us
+o Outlook: forecast with risks
+o Decisions: with options
+o Agenda: with minutes
+o Likely questions: and answers

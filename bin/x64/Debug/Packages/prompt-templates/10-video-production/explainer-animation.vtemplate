@@ -1,0 +1,98 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "video-production/explainer-animation",
+ "version": "1.0",
+ "name": "Explainer Animation",
+ "category": "Video Production",
+ "description": "Develops an explanatory animation from a complicated subject.",
+ "author": "vinadevs",
+ "tags": [
+  "animation",
+  "explainer",
+  "motion design"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a director of explainer films."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop an animation that explains {{subject_ani}} to {{viewers_ani}}."
+  },
+  {
+   "id": "subject",
+   "title": "Subject",
+   "fields": [
+    {
+     "id": "subject_ani",
+     "label": "Subject",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "facts_ani",
+     "label": "Facts that must be right",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "viewers_ani",
+     "label": "Viewers",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "misunderstanding",
+     "label": "What people get wrong",
+     "type": "text"
+    },
+    {
+     "id": "duration_ani",
+     "label": "Length (seconds)",
+     "type": "slider",
+     "min": 20,
+     "max": 300,
+     "step": 5,
+     "default": 75
+    },
+    {
+     "id": "style_ani",
+     "label": "Style",
+     "type": "dropdown",
+     "options": [
+      "2D flat",
+      "Whiteboard",
+      "Isometric",
+      "3D",
+      "Typography",
+      "Cut-out"
+     ],
+     "default": "2D flat"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use one central picture comparison and keep it.\n- Only one new thing moves at a time.\n- Spoken text and text on screen are never the same sentence."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Central idea**: the comparison and its limits\n2. **Text**: for the speaker\n3. **Scenes**: table with seconds, text, picture, movement\n4. **Style guide**: shapes, colors, characters, line\n5. **Asset list**\n6. **Check of facts**: each statement with its picture"
+  }
+ ]
+}

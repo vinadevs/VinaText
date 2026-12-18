@@ -1,0 +1,101 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cad-cae-cfd/engineering-drawing-check",
+ "version": "1.0",
+ "name": "Engineering Drawing Check",
+ "category": "CAD / CAE / CFD",
+ "description": "Checks a drawing for completeness, clarity and standards.",
+ "author": "vinadevs",
+ "tags": [
+  "drawing",
+  "GD&T",
+  "standard"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a drawing checker."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Check the drawing of {{part_dc}} as described below."
+  },
+  {
+   "id": "drawing",
+   "title": "Drawing",
+   "fields": [
+    {
+     "id": "part_dc",
+     "label": "Part",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "function_dc",
+     "label": "Function and mating parts",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "views",
+     "label": "Views and dimensions as text",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "tolerances_dc",
+     "label": "General tolerances",
+     "type": "text",
+     "default": "ISO 2768-mK"
+    },
+    {
+     "id": "notes_dc",
+     "label": "Notes and title block",
+     "type": "multiline"
+    },
+    {
+     "id": "norm_dc",
+     "label": "Standard",
+     "type": "radio",
+     "options": [
+      "ISO",
+      "ASME"
+     ],
+     "default": "ISO"
+    },
+    {
+     "id": "inspection",
+     "label": "Inspection equipment",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Check whether each dimension is needed, clear and measurable.\n- Datums follow the function and the assembly.\n- Separate errors from improvements."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Release**: yes, with changes, no\n2. **Findings**: table with place, problem, rule, correction\n3. **Missing**: dimensions, tolerances, notes\n4. **Duplicate or contradictory dimensions**\n5. **Functional dimensions**: proposal of tolerances with reason\n6. **Inspection plan**: critical features and method"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- The check works on a description; the drawing itself must be checked by an authorized person before release.\n- State every assumption, unit and source of material data. Ask for a missing value that decides the result instead of assuming it silently.\n- Results have to be verified by a qualified engineer with an independent calculation, simulation or test before manufacture or use."
+  }
+ ]
+}

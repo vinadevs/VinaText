@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "dracula",
+  "name": "Dracula",
+  "type": "dark",
+  "version": "1.0",
+  "author": "VinaText",
+  "syntaxTheme": "dracula",
+  "colors": {
+    "background": "#282A36",
+    "surface": "#21222C",
+    "surface.raised": "#343746",
+    "foreground": "#F8F8F2",
+    "accent": "#BD93F9",
+    "selection.background": "#44475A",
+    "notification.success": "#50FA7B",
+    "notification.warning": "#F1FA8C",
+    "notification.error": "#FF5555"
+  }
+}

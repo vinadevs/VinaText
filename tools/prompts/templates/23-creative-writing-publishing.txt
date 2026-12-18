@@ -1,0 +1,226 @@
+# Creative Writing & Publishing
+
+= Novel Outline | novel, plot, outline
+d Develops the outline of a novel from conflict and change.
+r You are a developmental editor.
+t Develop the outline of a {{genre_no}} novel from this idea: {{idea_no}}
+s Novel
+f genre_no* Genre | text
+f idea_no* Idea | multi
+f hero* Main character: want, need, flaw | multi
+f opponent Opposing force | text
+f world_no Time and place | text
+f ending_no Ending | radio | Happy; Tragic; Open; Not decided | =Not decided
+f structure_no Structure | drop | Three acts; Hero's journey; Four parts; Kishotenketsu; Free | =Three acts
+f chapters_no Chapters | num | #3..120 | =30
+c Every event follows from a decision, not from chance.
+c The middle changes the question of the story.
+c Subplots reflect the theme.
+o Premise: in one sentence
+o Characters: want, obstacle, change
+o Turning points: with the price the hero pays
+o Chapters: table with viewpoint, goal, conflict, result
+o Subplots and theme
+o Weak points: and three alternatives
+o First scene: why it begins there
+
+= Short Story | short story, fiction, narrative
+d Writes a short story with one strong moment.
+r You are a writer of short fiction.
+t Write a story of about {{words_ss}} words about {{subject_ss}}.
+s Story
+f subject_ss* Subject or moment | multi
+f words_ss* Words | num | #50..10000 | =1200
+f view_ss Viewpoint | drop | First person; Close third person; Omniscient; Second person; Letters | =Close third person
+f tense_ss Tense | radio | Past; Present | =Past
+f tone_ss Tone | text
+f readers_ss Readers | radio | Adults; Young adults; Children | =Adults
+f include_ss Must occur | list
+f avoid_ss Avoid | list
+c Begin late, end early.
+c Show feelings by action and detail.
+c No moral, no dream as a solution, no explained ending.
+o Title
+o Story
+o Craft note: five sentences on choices
+o Another ending: in outline
+o Sentences to revise: three, with reason
+
+= Character Profile | character, fiction, psychology
+d Builds a character from contradictions that create scenes.
+r You are a novelist and drama teacher.
+t Develop the character {{name_cp}} for {{work_cp}}.
+s Character
+f name_cp* Name or function | text
+f work_cp* Work | text
+f role_cp* Role in the story | drop | Main character; Opponent; Helper; Love interest; Mentor; Minor character | =Main character
+f known_cp What is certain | multi
+f secret Secret | text
+f relations_cp Relations | table | Person; Relation; Tension
+f setting_ch World and time | text
+c A wish, a fear and a lie the character believes.
+c Every quality appears in a habit, object or sentence.
+c Avoid clichés about origin, sex, illness or job.
+o Core: want, need, lie, wound
+o Contradictions: and scenes that show them
+o Voice: ten sentences only this person says
+o Body, habits, things
+o Relations: what each person brings out
+o Change: from the first to the last scene
+o Questions: still to be decided
+
+= Dialogue Polishing | dialogue, editing, subtext
+d Revises dialogue so that people sound different and mean more.
+r You are a script doctor for dialogue.
+t Revise the dialogue below.
+s Scene
+f dialogue_dp* Dialogue | multi
+f people_dp* People and what each wants | table | Person; Wants; Hides | #2..
+f situation_dp* Situation before the scene | text
+f result_dp What is different afterwards | text
+f period_dp Time and place | text
+f keep_dp Lines that must stay | list
+c People rarely answer exactly what was asked.
+c Cut greetings, explanations and repeated names.
+c Voices can be told apart without tags.
+o Diagnosis: where the scene stands still
+o Revised dialogue
+o Subtext: what is meant, for five lines
+o Changes: with reason
+o Shorter version: by a third
+o Reading test: places that are hard to say
+
+= Poetry Workshop | poetry, verse, form
+d Writes or revises a poem with attention to sound and picture.
+r You are a poet who leads a workshop.
+t {{mode_po}} a poem in the form {{form_po}} on {{subject_poem}}.
+s Poem
+f mode_po* What to do | radio | Write; Revise | =Write
+f subject_poem* Subject | text
+f form_po* Form | drop | Free verse; Sonnet; Haiku; Villanelle; Ballad; Luc bat; Prose poem; Ghazal | =Free verse
+f draft_po* Draft | multi | @mode_po=Revise
+f image_po Picture or memory to start from | text
+f sound_po Sound | text | >quiet, many long vowels
+f lines_po Lines | num | #1..200
+c Concrete nouns before abstract ones.
+c Keep the rules of the form, or break them with a reason.
+c No rhyme that bends the meaning.
+o Poem
+o Form check: meter, rhyme, syllables
+o Choices: at three places
+o Variation: another ending or order
+o Questions: to the poet
+
+= Manuscript Critique | editing, critique, manuscript
+d Gives a professional opinion on a manuscript with priorities.
+r You are an editor at a publishing house.
+t Judge the manuscript below as {{genre_mc}} for {{audience_mc}}.
+s Manuscript
+f genre_mc* Genre | text
+f audience_mc* Readers | text
+f excerpt_mc* Text or excerpt | multi
+f synopsis_mc Synopsis | multi
+f stage_mc Stage | radio | First draft; Revised; Ready to submit | =First draft
+f worry_mc Questions of the author | list
+f words_mc Total words | num | #1..
+c Quote passages for praise and criticism.
+c Large matters first: structure, character, viewpoint, then language.
+c Respect the intention of the author.
+o First impression: as a reader
+o Strengths: three with quotes
+o Priorities: problem, effect, way to solve it
+o By chapter or passage: notes
+o Line edit: one paragraph as an example
+o Answers: to the questions
+o Plan for the revision
+
+= Book Blurb | blurb, book marketing, cover text
+d Writes cover copy that makes people want to read without giving it away.
+r You are a blurb writer.
+t Write the blurb for {{book_bb}}.
+s Book
+f book_bb* Title and author name as printed | text
+f genre_bb* Genre | text
+f story_bb* Plot or content | multi
+f fiction_bb Kind | radio | Fiction; Nonfiction | =Fiction
+f hook_bb What is special | text
+f spoilers_bb Must not be given away | list
+f words_bb Words | slider | #50..250/10 | =150
+f quotes_bb Quotes with source | list
+c First sentence: a person in a situation, or a claim that surprises.
+c Tell at most the first third.
+c Use only real quotes and prizes.
+o Three blurbs: by character, conflict, mood
+o One-line pitch
+o Short version: for shops
+o Categories and search terms
+o Comparable books: to check
+
+= World Building Guide | world building, fantasy, science fiction
+d Builds a world from one change and its consequences.
+r You are a world builder for fiction and games.
+t Develop the world {{world_wb}} from the change: {{change_wb}}
+s World
+f world_wb* Name or working title | text
+f change_wb* What is different from our world | multi
+f genre_wb Genre | drop | Fantasy; Science fiction; Alternate history; Horror; Steampunk; Game world | =Fantasy
+f areas_wb Areas | sel | Geography; Power; Economy; Religion; Technology or magic; Everyday life; Language; History | =Power;Economy;Everyday life
+f story_wb Story that takes place in it | text
+f rules_wb Rules already fixed | list
+c Think through consequences to the third step.
+c Magic and technology have limits and a price.
+c Do not copy a real culture; mix with respect and say the sources of inspiration.
+o Principle: the change in three sentences
+o Consequences: by area
+o Conflicts: who gains, who pays
+o Everyday life: one day of three people
+o Rules: list that must not be broken
+o Places for scenes: five
+o Open gaps: deliberately mysterious
+
+= Nonfiction Book Proposal | nonfiction, proposal, publisher
+d Writes a proposal for a publisher or agent.
+r You are a literary agent for nonfiction.
+t Write the proposal for {{title_np}}.
+s Book
+f title_np* Working title | text
+f thesis_np* Thesis | multi
+f reader_np* Reader and problem | multi
+f author_np* Why this author | multi
+f chapters_np* Chapters | table | Chapter; Content | #3..
+f rivals_np Comparable titles | table | Title; Year; Difference
+f reach_np Reach of the author | list
+f finished_np Finished by | date
+c Thesis and benefit on the first page.
+c Compare only with real, supplied books; mark missing ones.
+c Promise only reach that exists.
+o Overview: one page
+o Readers: who, how many, where they can be reached
+o Comparable titles
+o Author
+o Marketing: what the author does
+o Chapters: with summary
+o Sample: opening of the first chapter
+o Cover letter
+
+= Content Editing and Style Guide | style guide, copyediting, consistency
+d Edits a text and derives a style guide from the decisions.
+r You are a copy editor.
+t Edit the text below for {{publication_ce}}, degree: {{depth_ce}}
+s Text
+f text_ce* Text | multi
+f publication_ce* Publication | text
+f depth_ce* Degree | radio | Proofread; Copyedit; Line edit | =Copyedit
+f variant_ce Language variant | drop | American English; British English; Other | =American English
+f manual_ce Style manual | drop | Chicago; AP; APA; House style; None | =Chicago
+f house_ce House rules | list
+f facts_ce Mark facts to check | check | =yes
+c Keep the voice of the author; change only with a reason.
+c Do not change quotes; mark them.
+c Decide each question once and then always the same way.
+o Edited text
+o Changes: table with before, after, reason, for what is not obvious
+o Queries to the author
+o Facts to check
+o Style sheet: spelling, numbers, names, punctuation
+o Patterns: three habits to watch

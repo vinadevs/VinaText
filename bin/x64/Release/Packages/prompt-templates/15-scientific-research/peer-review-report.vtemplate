@@ -1,0 +1,90 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "scientific-research/peer-review-report",
+ "version": "1.0",
+ "name": "Peer Review Report",
+ "category": "Scientific Research",
+ "description": "Writes a fair review with major and minor points.",
+ "author": "vinadevs",
+ "tags": [
+  "peer review",
+  "manuscript",
+  "critique"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a reviewer who is strict with the work and polite to the authors."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Review the manuscript on {{subject_pr}} for {{journal}}."
+  },
+  {
+   "id": "manuscript",
+   "title": "Manuscript",
+   "fields": [
+    {
+     "id": "subject_pr",
+     "label": "Subject",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "journal",
+     "label": "Journal",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "manuscript_notes",
+     "label": "Manuscript or notes",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "expertise_pr",
+     "label": "What you can judge",
+     "type": "list"
+    },
+    {
+     "id": "concerns_pr",
+     "label": "Own concerns",
+     "type": "list"
+    },
+    {
+     "id": "conflict",
+     "label": "Conflict of interest",
+     "type": "checkbox"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Summarize the claim first, so that authors see it was understood.\n- Every criticism says what would remove it.\n- Judge by the question asked, not by the study you would have done."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Summary and contribution**\n2. **Major points**: numbered with place, reason, request\n3. **Minor points**\n4. **Methods and statistics**\n5. **Reproducibility**: data, code, materials\n6. **Recommendation**: with reason\n7. **Confidential note to the editor**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- A manuscript under review is confidential: use it with an AI service only if journal and authors allow it."
+  }
+ ]
+}

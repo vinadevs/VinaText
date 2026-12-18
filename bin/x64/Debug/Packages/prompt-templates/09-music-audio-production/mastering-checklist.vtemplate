@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "music-audio-production/mastering-checklist",
+ "version": "1.0",
+ "name": "Mastering Checklist",
+ "category": "Music & Audio Production",
+ "description": "Prepares a master for its targets and checks delivery.",
+ "author": "vinadevs",
+ "tags": [
+  "mastering",
+  "loudness",
+  "release"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a mastering engineer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Make a mastering plan for {{release}} for these targets: {{targets}}"
+  },
+  {
+   "id": "mix",
+   "title": "Mix",
+   "fields": [
+    {
+     "id": "release",
+     "label": "Release",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "targets",
+     "label": "Targets",
+     "type": "multiselect",
+     "required": true,
+     "options": [
+      "Streaming",
+      "CD",
+      "Vinyl",
+      "Broadcast",
+      "Film",
+      "Club"
+     ],
+     "default": [
+      "Streaming"
+     ]
+    },
+    {
+     "id": "loudness",
+     "label": "Integrated loudness now (LUFS)",
+     "type": "number",
+     "min": -60,
+     "max": 0
+    },
+    {
+     "id": "peak",
+     "label": "True peak now (dBTP)",
+     "type": "number",
+     "min": -30,
+     "max": 6
+    },
+    {
+     "id": "concerns",
+     "label": "What disturbs in the mix",
+     "type": "list"
+    },
+    {
+     "id": "songs",
+     "label": "Titles in order",
+     "type": "table",
+     "columns": [
+      "Title",
+      "Length",
+      "Note"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Say which problems must go back to the mix.\n- Give values for each target with the reason; louder is not a goal.\n- Keep the relation between the titles of a release."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Findings**: from the measurements\n2. **Chain**: order of processors with purpose and starting values\n3. **Targets**: table with loudness, peak, format, special rules\n4. **Sequence and pauses**\n5. **Delivery**: files, names, metadata, ISRC\n6. **Listening test**: places and equipment"
+  }
+ ]
+}

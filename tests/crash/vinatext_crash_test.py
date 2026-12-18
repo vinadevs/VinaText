@@ -102,6 +102,7 @@ def pixel(h, x, y):
 def settings(**values):
     F = os.path.join(AD, 'vinatext-app-settings.json')
     doc = json.load(open(F, encoding='utf-8')); v = doc['VinaText Setting']
+    v['DisplayLanguage'] = 'en-US'          # the checks look for English texts; the user's own choice comes back afterwards
     v.update({k: str(x) for k, x in values.items()})
     json.dump(doc, open(F, 'w', encoding='utf-8'), indent=4)
 

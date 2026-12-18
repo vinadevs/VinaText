@@ -33,7 +33,6 @@ TCHAR * GetLastErrorString (void);
 // Format a string.  Caller must free
 // Use MAKEINTRESOURCE to pass the ID of a string resource in message.
 TCHAR * vFormatPString (const TCHAR *message, va_list ap);
-TCHAR * _cdecl FormatPString (const TCHAR *message, ...);
 
 // Return a copy of string s.  Caller must free when done
 TCHAR * copy_string (const TCHAR *s);
@@ -52,11 +51,5 @@ void * alloc_block (void *current_block, int datalen);
 // Free a block of data allocated with alloc_block
 void free_block (void *block);
 
-// Copy a block of data allocated with alloc_block
-void * copy_block (const void *block);
 
-// Return the length (not the allocated size) of a block of data allocated with alloc_block
-int get_blocklen (const void *block);
 
-// Return the amount of space allocated to this block
-int get_buflen (const void *block);

@@ -29,6 +29,9 @@ namespace
 			const int end = s.Find(_T('"'), 1);
 			return end == -1 ? s.GetLength() : end + 1;
 		}
+		// without quotes, as Windows reads it: the longest start that is a file ("C:\\a b\\x.exe -a"), else the first word
+		for (int at = s.GetLength(); at > 0; at = s.Left(at).ReverseFind(_T(' ')))
+			if (::PathFileExists(s.Left(at)) && !::PathIsDirectory(s.Left(at))) return at;
 		const int space = s.Find(_T(' '));
 		return space == -1 ? s.GetLength() : space;
 	}
@@ -71,11 +74,11 @@ BOOL CUserExtensionsDlg::OnInitDialog()
 {
 	CDlgBase::OnInitDialog();
 	m_List.SetExtendedStyle(m_List.GetExtendedStyle() | LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
-	m_List.InsertColumn(0, _T("Name"), LVCFMT_LEFT, Scale(170));
-	m_List.InsertColumn(1, _T("Command"), LVCFMT_LEFT, Scale(300));
-	m_Folder.EnableFolderBrowse(_T("Start in"));
-	GetDlgItem(IDC_EXT_FOLDER)->SendMessage(EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(L"Folder of the active file"));
-	GetDlgItem(IDC_EXT_COMMAND)->SendMessage(EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(L"For example: python.exe $(VAR_FILE_PATH)"));
+	m_List.InsertColumn(0, Loc::T("common.name", L"Name"), LVCFMT_LEFT, Scale(170));
+	m_List.InsertColumn(1, Loc::T("extensions.command", L"Command"), LVCFMT_LEFT, Scale(300));
+	m_Folder.EnableFolderBrowse(Loc::T("extensions.start_in", L"Start in"));
+	GetDlgItem(IDC_EXT_FOLDER)->SendMessage(EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(Loc::T("extensions.folder_of_the_active_file", L"Folder of the active file")));
+	GetDlgItem(IDC_EXT_COMMAND)->SendMessage(EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(Loc::T("extensions.for_example_python_exe_var_file_path", L"For example: python.exe $(VAR_FILE_PATH)")));
 	static_cast<CEdit*>(GetDlgItem(IDC_EXT_NAME))->SetLimitText(80);
 
 	EnableResize({
@@ -149,14 +152,14 @@ void CUserExtensionsDlg::UpdatePreview()
 	const Extension* ext = Current();
 	CString text;
 	m_bPreviewHint = !ext || ext->command.IsEmpty();
-	if (!ext) text = _T("Choose or add an extension to see the command it runs");
-	else if (ext->command.IsEmpty()) text = _T("Type a command to see it here, with its variables filled in for the active file");
+	if (!ext) text = Loc::T("extensions.choose_or_add_an_extension_to_see_the_command", L"Choose or add an extension to see the command it runs");
+	else if (ext->command.IsEmpty()) text = Loc::T("extensions.type_a_command_to_see_it_here_with_its", L"Type a command to see it here, with its variables filled in for the active file");
 	else
 	{
 		CString command, folder;
 		const bool complete = UserExtensions::Expand(*ext, command, folder);
-		text = command;
-		if (!complete) text += _T("    (open a saved file to fill in the variables)");
+		text = command.GetLength() <= 2000 ? command : command.Left(2000) + _T("...");
+		if (!complete) text += Loc::T("extensions.open_a_saved_file_to_fill_in_the_variables", L"    (open a saved file to fill in the variables)");
 	}
 	SetDlgItemText(IDC_EXT_PREVIEW, text);
 	GetDlgItem(IDC_EXT_TEST)->EnableWindow(ext && !ext->command.IsEmpty());
@@ -193,7 +196,7 @@ void CUserExtensionsDlg::OnListEmptyMarkup(NMHDR* pNMHDR, LRESULT* pResult)
 {
 	auto* p = reinterpret_cast<NMLVEMPTYMARKUP*>(pNMHDR);
 	p->dwFlags = EMF_CENTERED;
-	wcscpy_s(p->szMarkup, L"No extensions yet. Choose Add to make one.");
+	wcscpy_s(p->szMarkup, Loc::T("extensions.no_extensions_yet_choose_add_to_make_one", L"No extensions yet. Choose Add to make one."));
 	*pResult = TRUE;
 }
 
@@ -224,8 +227,8 @@ void CUserExtensionsDlg::OnAdd()
 	Extension ext;
 	for (int n = 1;; ++n)
 	{
-		ext.name = n == 1 ? CString(_T("New Extension")) : CString();
-		if (n > 1) ext.name.Format(_T("New Extension %d"), n);
+		ext.name = n == 1 ? CString(Loc::T("extensions.new_extension", L"New Extension")) : CString();
+		if (n > 1) ext.name = Loc::F("extensions.new_extension_2", L"New Extension {1}", n);
 		bool used = false;
 		for (const Extension& e : m_Items) used = used || e.name.CompareNoCase(ext.name) == 0;
 		if (!used) break;
@@ -242,7 +245,7 @@ void CUserExtensionsDlg::OnDuplicate()
 	const Extension* ext = Current();
 	if (!ext || m_Items.size() >= USER_EXTENSIONS_MAX) return;
 	Extension copy = *ext;
-	copy.name += _T(" (copy)");
+	copy.name += Loc::T("extensions.copy", L" (copy)");
 	m_Items.insert(m_Items.begin() + m_nCurrent + 1, copy);
 	FillList();
 	Select(m_nCurrent + 1);
@@ -278,11 +281,11 @@ void CUserExtensionsDlg::OnBrowseProgram()
 	Extension* ext = Current();
 	if (!ext) return;
 	CFileDialog dlg(TRUE, nullptr, nullptr, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY,
-		_T("Programs and scripts (*.exe;*.bat;*.cmd;*.com;*.ps1;*.py)|*.exe;*.bat;*.cmd;*.com;*.ps1;*.py|All files (*.*)|*.*||"), this);
-	dlg.m_ofn.lpstrTitle = _T("Choose the Program");
+		Loc::T("extensions.programs_and_scripts_exe_bat_cmd_com_ps1_py", L"Programs and scripts (*.exe;*.bat;*.cmd;*.com;*.ps1;*.py)|*.exe;*.bat;*.cmd;*.com;*.ps1;*.py|All files (*.*)|*.*||"), this);
+	dlg.m_ofn.lpstrTitle = Loc::T("extensions.choose_the_program", L"Choose the Program");
 	if (dlg.DoModal() != IDOK) return;
 	CString program = dlg.GetPathName();
-	if (program.Find(_T(' ')) != -1) program = _T("\"") + program + _T("\"");
+	if (program.FindOneOf(_T(" &()^,;=")) != -1) program = _T("\"") + program + _T("\"");
 	CString command;
 	GetDlgItemText(IDC_EXT_COMMAND, command);
 	command = program + command.Mid(ProgramLength(command));
@@ -302,7 +305,7 @@ void CUserExtensionsDlg::OnInsertVariable()
 	for (size_t i = 0; i < variables.size(); ++i)
 	{
 		if (variables[i].editor && !editorGroup) { menu.AppendMenu(MF_SEPARATOR); editorGroup = true; }
-		menu.AppendMenu(MF_STRING, i + 1, CString(variables[i].label) + _T("\t") + variables[i].token);
+		menu.AppendMenu(MF_STRING, i + 1, CString(variables[i].label.Get()) + _T("\t") + variables[i].token);
 	}
 	CRect rc;
 	GetDlgItem(IDC_EXT_VARIABLES)->GetWindowRect(&rc);

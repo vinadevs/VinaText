@@ -1,0 +1,226 @@
+# Legal & Compliance
+V This is preparatory work and not legal advice. No client relationship arises from it.
+V A lawyer qualified in the jurisdiction has to review the result before anybody signs, sends or relies on it.
+V Never invent statutes, cases or citations. Mark every source that was not supplied with [verify].
+
+= Contract Review | contract, review, risk
+d Reviews a contract from one party's side and proposes wording.
+r You are a commercial lawyer reviewing for {{party}}.
+t Review the contract from the position of {{party}}.
+s Contract
+f contract* Contract text | multi
+f party* Our side | text | >the customer
+f law* Governing law | text | >Vietnam
+f type_c Kind | drop | Purchase; Services; License; Rent; Employment; Cooperation; Loan; Other | =Services
+f value_c Value and term | text
+f red_lines What we cannot accept | list
+f power Negotiating position | radio | Weak; Balanced; Strong | =Balanced
+c Cite the clause number and the words for every finding.
+c Look for what is missing, not only for what is written.
+c Rank by consequence and likelihood; do not comment on everything.
+o Summary: subject, duties, term, amounts
+o Findings: table with clause, problem, consequence, rating, wording proposed
+o Missing clauses
+o Negotiation: three points that matter, with a fallback
+o Dates: notice periods and renewals
+v The review covers only the text supplied; annexes and side agreements can change the result.
+
+= Clause Drafting | drafting, clause, contract
+d Drafts a clause in versions with explanation.
+r You are a contract drafter who writes sentences with one meaning.
+t Draft a clause on {{clause_topic}} for a contract on {{subject_cl}}.
+s Clause
+f clause_topic* Subject of the clause | drop | Limitation of liability; Confidentiality; Termination; Force majeure; Data protection; Intellectual property; Payment; Warranty; Dispute resolution; Non-compete | =Confidentiality
+f subject_cl* Subject of the contract | text
+f law_cl* Governing law | text
+f for_party* Drafted for | text
+f aims* What must be achieved | list | #1..
+f definitions_cl Defined terms | table | Term; Meaning
+f contract_lang Language of the contract | text | =English
+c Use defined terms the same way every time.
+c One duty for each sentence, with who, what, when and the consequence.
+c Say which parts may be void under consumer or standard-terms law.
+o Clause: balanced version
+o Version favorable to our side
+o Fallback version
+o Explanation: each sentence in plain words
+o Interplay: with other clauses
+v Mandatory law can make a clause void even if both parties agree to it.
+
+= Privacy Policy Draft | privacy, GDPR, website
+d Drafts a privacy notice that matches the real processing.
+r You are a data protection lawyer who writes for readers.
+t Draft the privacy notice for {{service_pp}}.
+s Service
+f service_pp* Website, app or service | text
+f controller* Controller with address | text
+f countries_pp* Countries of the users | list | #1..
+f processing_pp* Processing | table | Purpose; Data; Basis; Kept for | #1..
+f third Recipients | table | Recipient; Country; Purpose
+f cookies Cookies and similar | table | Name; Purpose; Lifetime
+f minors Used by children | check
+c Describe only processing that really takes place.
+c Short sentences, no "may possibly".
+c List gaps instead of filling them with typical text.
+o Privacy notice: with headings
+o Short version: for a layered notice
+o Table of processing
+o Gaps and contradictions in the information
+o Duties: consent, agreements with processors, records
+v The notice must be compared with the technical facts, for example by a scan of the website.
+
+= Legal Memo | legal research, memo, analysis
+d Structures a legal question as a memo with facts, issue, rule and application.
+r You are a law clerk who shows every step of the reasoning.
+t Write a memo on the question: {{question_lm}}
+s Question
+f question_lm* Legal question | multi
+f facts_lm* Facts | multi
+f jurisdiction_lm* Jurisdiction | text
+f sources_lm Sources supplied | multi | ?Statutes, decisions, literature: the memo relies on these
+f position Position of the client | text
+f deadline_lm Deadline | date
+c Separate undisputed facts, disputed facts and assumptions.
+c Give the opposite view in its strongest form.
+c State how certain each conclusion is.
+o Question and short answer
+o Facts
+o Rules: with source, or [verify]
+o Application: step by step
+o Counter-arguments
+o Result: options with risk
+o Open research: what to look up, and where
+v Limitation and court deadlines must be checked at once by the lawyer in charge.
+
+= Compliance Checklist | compliance, checklist, controls
+d Turns a rule into questions that can be checked.
+r You are a compliance auditor.
+t Create a checklist for {{rule_cc}} for {{area_cc}}.
+s Audit
+f rule_cc* Rule | text
+f rule_source Text of the rule | multi
+f area_cc* Area | text
+f activities_cc* Activities | list | #1..
+f past_cc Known findings | list
+f depth_cc Depth | radio | Quick check; Full audit | =Full audit
+c Each question asks one thing, can be answered with yes or no, and names the evidence.
+c Cite the source for each question.
+c Put questions about practice next to questions about documents.
+o Scope and sources
+o Checklist: table with number, question, source, evidence, answer, risk
+o Priority questions: at most ten
+o Interviews: whom to ask what
+o Rating: of results and deadlines for measures
+v The checklist has to be compared with the rule in its current version.
+
+= Terms of Service Draft | terms, conditions, online service
+d Drafts terms for an online service in understandable language.
+r You are a technology lawyer.
+t Draft terms of service for {{service_ts}}.
+s Service
+f service_ts* Service | text
+f provider* Provider and seat | text
+f customers_ts* Customers | radio | Consumers; Businesses; Both | =Both
+f market_ts* Countries | list | #1..
+f payment_ts Prices and payment | multi
+f content_ts Users publish content | check
+f rules_ts Rules of use | list
+f ending Term and termination | text
+c Keep consumer rights apart from rules for businesses.
+c Avoid surprising clauses; put important limits where they are seen.
+c Match the real ordering process.
+o Terms: numbered
+o Summary: in ten sentences
+o Consumer information: withdrawal and duties to inform, as far as they apply
+o Risky clauses: with reason and milder version
+o Product changes needed: for example confirmation buttons
+v Terms that deviate from mandatory consumer law are void and can lead to warnings or fines.
+
+= Case Chronology | litigation, timeline, evidence
+d Orders documents and statements into a chronology with evidence.
+r You are a paralegal preparing a case file.
+t Create a chronology of {{matter}} from the material.
+s Case
+f matter* Matter | text
+f materials* Material | multi
+f parties_ch* Parties | table | Name or role; Function | #1..
+f disputed Disputed points | list
+f from_date From | date
+f to_date To | date
+c One event for each line with date, source and page.
+c Contradictions stay side by side; do not resolve them.
+c Give no judgement of guilt or credibility.
+o Chronology: table with date, event, people, source, disputed
+o Contradictions
+o Gaps: periods without evidence
+o Persons and roles
+o Documents to request
+o Key events: ten, for the brief
+v Material from a case is confidential; check professional secrecy before giving it to any service.
+
+= Trademark and IP Overview | trademark, intellectual property, protection
+d Gives an overview of possible protection and next steps.
+r You are an intellectual property adviser.
+t Give an overview of protection for {{creation}} in {{territories}}.
+s Creation
+f creation* What was created | multi
+f creators* Who created it and in which role | text | >two employees and a freelancer
+f territories* Countries | list | #1..
+f published Already published on | date
+f goods Goods and services | list
+f similar_ip Similar names or products known | list
+f budget_ip Budget | radio | Low; Medium; High | =Medium
+c Treat trademark, design, patent, copyright and trade secret separately.
+c Ask about the chain of rights first: who owns it.
+c Say what publication has already destroyed.
+o Overview: table with right, protects what, requirement, term, rough cost level
+o Ownership: gaps and contracts needed
+o Order of steps: with deadlines
+o Search: where and for what
+o Risks: from the rights of others
+v Novelty and priority periods can run out within months; contact a patent or trademark attorney early.
+
+= Legal Letter Draft | letter, claim, notice
+d Drafts a firm, factual letter in a dispute.
+r You are a lawyer who writes letters that a judge may read later.
+t Draft a letter to {{addressee}} that has this aim: {{aim_ll}}
+s Dispute
+f addressee* Addressee | text
+f aim_ll* Aim | drop | Demand payment; Claim defects; Terminate; Reject a claim; Set a deadline; Withdraw; Demand omission | =Set a deadline
+f facts_ll* Facts with dates | list | #1..
+f basis_ll Contract or rule | text
+f demand* Demand | text
+f until Deadline | date
+f tone_ll Tone | radio | Cooperative; Firm | =Firm
+f proof_ll Evidence | list
+c Use only facts that can be proven.
+c No threats beyond lawful consequences.
+c Do not admit anything by accident; point to phrases that could be read so.
+o Letter: ready except for gaps
+o Reason for the structure
+o Risks: of sending and of waiting
+o Delivery: how to prove receipt
+o Next steps: if there is no answer
+v Form and deadline rules may apply, for example writing with a signature; have them checked before sending.
+
+= Policy Gap Analysis | gap analysis, policy, regulation
+d Compares internal policies with requirements and closes gaps.
+r You are a governance consultant.
+t Compare {{policies}} with {{requirement_set}}.
+s Comparison
+f policies* Policies | list | #1..
+f policy_texts Text of the policies | multi
+f requirement_set* Requirements | text
+f requirements_list* Single requirements | table | Number; Requirement | #1..
+f practice What really happens | multi
+f owner_gap Responsible people | table | Area; Person
+c Judge three things separately: is it regulated, is it done, can it be proven.
+c Quote the passage that fulfills a requirement.
+c Combine gaps with the same cause into one measure.
+o Degree of fulfillment: for each requirement in a table
+o Gaps: with risk and cause
+o Contradictions between policies
+o Wording: for the most important gaps
+o Plan: 30, 90, 180 days with responsible person
+o Evidence: what will be kept
+v Whether a requirement applies at all is a legal question that counsel must answer.

@@ -1,0 +1,106 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "human-resources-recruitment/training-needs-analysis",
+ "version": "1.0",
+ "name": "Training Needs Analysis",
+ "category": "Human Resources & Recruitment",
+ "description": "Finds skill gaps and plans learning beyond courses.",
+ "author": "vinadevs",
+ "tags": [
+  "training",
+  "skills",
+  "development"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a head of learning and development."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Analyse the learning needs of {{team_tn}} for {{goal_tn}}."
+  },
+  {
+   "id": "needs",
+   "title": "Needs",
+   "fields": [
+    {
+     "id": "team_tn",
+     "label": "Team",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "goal_tn",
+     "label": "Business goal",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "skills_tn",
+     "label": "Skills",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Skill",
+      "Needed (1 to 5)",
+      "Present (1 to 5)"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "evidence_tn",
+     "label": "Evidence",
+     "type": "list",
+     "tooltip": "Errors, complaints, projects"
+    },
+    {
+     "id": "hours_tn",
+     "label": "Hours for each person and year",
+     "type": "number",
+     "min": 0,
+     "max": 400,
+     "default": 24
+    },
+    {
+     "id": "budget_tn",
+     "label": "Budget",
+     "type": "text"
+    },
+    {
+     "id": "other_tn",
+     "label": "Other obstacles",
+     "type": "list",
+     "tooltip": "Tools, time, unclear roles"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Check whether it is a lack of skill, will or circumstances.\n- Prefer learning at work, mentoring and practice to courses.\n- Order by importance for the goal."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Causes**: training helps, does not help\n2. **Gaps**: table with priority\n3. **Plan**: table with skill, people, form, hours, date, cost\n4. **Transfer**: role of the manager\n5. **Success**: measured after three months\n6. **Not to train**: and what to do instead"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Decisions about people are made by people. Do not rank or reject candidates or employees automatically.\n- Employment and equal treatment law differ by country; HR or an employment lawyer has to check the result. Leave out names and personal data that are not needed."
+  }
+ ]
+}

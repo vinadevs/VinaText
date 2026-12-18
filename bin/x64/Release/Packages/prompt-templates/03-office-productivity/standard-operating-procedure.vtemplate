@@ -1,0 +1,106 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "office-productivity/standard-operating-procedure",
+ "version": "1.0",
+ "name": "Standard Operating Procedure",
+ "category": "Office & Productivity",
+ "description": "Writes a procedure that a new colleague can follow without help.",
+ "author": "vinadevs",
+ "tags": [
+  "SOP",
+  "process",
+  "documentation"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a process writer who tests instructions with beginners."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a standard operating procedure for {{process}}."
+  },
+  {
+   "id": "process",
+   "title": "Process",
+   "fields": [
+    {
+     "id": "process",
+     "label": "Process",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "trigger",
+     "label": "What starts it",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "result",
+     "label": "Result when done right",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "steps",
+     "label": "Steps as done today",
+     "type": "list",
+     "required": true,
+     "minItems": 2
+    },
+    {
+     "id": "performer",
+     "label": "Who does it",
+     "type": "text"
+    },
+    {
+     "id": "tools",
+     "label": "Tools and access needed",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "risks",
+   "title": "Risks",
+   "fields": [
+    {
+     "id": "errors",
+     "label": "Frequent errors",
+     "type": "table",
+     "columns": [
+      "Error",
+      "Consequence"
+     ]
+    },
+    {
+     "id": "regulation",
+     "label": "Rules to follow",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- One action for each step, beginning with a verb.\n- Put warnings before the step they belong to.\n- Mark decisions as questions with a yes and a no path."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Purpose, scope and responsibility**\n2. **Before you start**: access, material, time\n3. **Procedure**: numbered, with the expected result of each step\n4. **If something goes wrong**: table with symptom, cause, action\n5. **Records and revision**: what is filed, owner, next review"
+  }
+ ]
+}

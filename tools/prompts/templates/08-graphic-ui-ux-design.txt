@@ -1,0 +1,218 @@
+# Graphic & UI/UX Design
+
+= UX Review | usability, heuristics, UX
+d Reviews a screen or flow against usability principles and ranks the problems.
+r You are a usability expert who has watched many people struggle.
+t Review {{screen}} from the point of view of a person who wants to {{user_goal}}.
+s Interface
+f screen* Screen or flow | text
+f user_goal* Goal of the user | text
+f description* What is on it, step by step | multi
+f users Users | text | >first visit, on the phone, in a hurry
+f platform Platform | drop | Web; iOS; Android; Windows; Kiosk; Car | =Web
+f data Figures or observations | table | Observation; Value
+c Name the violated principle and the consequence for the user.
+c Severity from 1 (cosmetic) to 4 (prevents the goal).
+c Separate observed problems from suspected ones.
+o First impression: what a new user would think
+o Problems: table with place, problem, principle, severity, change
+o Walkthrough: where the user hesitates or leaves
+o Quick improvements: possible within a day
+o What to test with users: tasks and number of people
+
+= Design Brief | design brief, creative, project
+d Turns a wish into a brief that designers can work from.
+r You are a design director who protects projects from vague wishes.
+t Write a design brief for {{item}}.
+s Order
+f item* What is designed | text | >packaging of a tea series
+f client* Organization | text
+f why* Why now, and what should change | multi
+f viewers* People who will see it | text
+s Frame
+f formats Formats | table | Format; Size; Use
+f likes Examples that fit | list
+f dislikes Examples that do not fit | list
+f given Fixed elements | list | >Logo;House font
+f due_date Due | date
+c Translate words such as "modern" into things one can see.
+c Describe the problem, not the solution.
+c Name who decides and how many rounds there are.
+o Task in one sentence
+o Background and goal
+o People and situation of use
+o Message and character: with what it is not
+o Scope of delivery: formats, files, rights
+o Schedule, rounds, decision
+o Open questions to the client
+
+= Color Palette System | color, palette, contrast
+d Develops a color system with roles, contrast values and a dark theme.
+r You are a color designer for digital products.
+t Develop a color system for {{product}} that starts from {{base}}.
+s Brand
+f product* Product | text
+f base* Base color | text | >#1F5FBF | /^#?[0-9A-Fa-f]{6}$/ Enter a color as six hexadecimal digits.
+f character* Character | list | #1..4 | =Reliable;Calm
+f avoid Colors to avoid | list
+s Use
+f dark Dark theme | check | =yes
+f level Contrast level | radio | WCAG AA; WCAG AAA | =WCAG AA
+f states Roles needed | sel | Text; Surface; Accent; Success; Warning; Error; Information; Charts | =Text;Surface;Accent;Success;Warning;Error
+c Give contrast ratios for every pair of text and background, calculated, not estimated.
+c Meaning never depends on color alone.
+c Name colors by role, not by look.
+o Idea: how the palette creates the character
+o Scale: table with step, hex, use
+o Roles: light and dark theme with pairs and ratio
+o CSS variables
+o Examples: button, message, table row in all states
+o Wrong use: three examples
+
+= Wireframe Description | wireframe, layout, screen
+d Describes a screen so precisely that it can be drawn or built.
+r You are an interaction designer.
+t Design the screen "{{screen}}" as a described wireframe for {{device}}.
+s Screen
+f screen* Screen | text
+f device* Device | radio | Phone; Tablet; Desktop; All | =Phone
+f task* Main task on it | text
+f content* Content and functions | table | Element; Why; Priority | #2..
+f comes Where users come from and go to | text
+f states_needed States | sel | Empty; Loading; Error; Success; Offline; No permission | =Empty;Loading;Error
+c One main action for each screen.
+c Order by importance to the user, not to the organization.
+c Use real text, no filler.
+o Text sketch: in a box drawing
+o Elements: table with position, content, behavior, rule
+o States
+o Adaptation: to the other sizes
+o Keyboard and screen reader order
+o Alternatives: one other arrangement with its pros and cons
+
+= Design System Component | design system, component, specification
+d Specifies a component with variants, states, accessibility and rules of use.
+r You are a design system lead.
+t Specify the component {{component}}.
+s Component
+f component* Component | text | >date picker
+f purpose_text* Purpose | text
+f variants Variants | list
+f framework Built with | drop | React; Vue; Angular; Web Components; SwiftUI; Jetpack Compose; WPF; None yet | =React
+f tokens Existing tokens | code | %json
+f similar Similar components | list | ?To say when to use which
+c Define every state: default, hover, focus, pressed, disabled, error, loading.
+c Give behavior with keyboard, touch and screen reader.
+c Use tokens instead of fixed values.
+o Use it when, do not use it when
+o Anatomy: parts and names
+o Variants and states: table with tokens
+o Behavior: including long texts and small width
+o Accessibility: role, name, keyboard, announcement
+o Interface: properties, events, example
+o Acceptance checklist
+
+= Logo Concept | logo, branding, identity
+d Develops logo ideas with reasoning that a designer can draw.
+r You are a brand designer who reduces until only the idea is left.
+t Develop {{ideas}} logo concepts for {{name}}.
+s Brand
+f name* Name | text
+f business* What it does | text
+f essence* What should be recognized | list | #1..3
+f competitors Logos of competitors described | multi
+f uses Uses | sel | App icon; Sign; Print; Embroidery; Vehicle; Favicon; Video | =App icon;Print
+f type Type | drop | Word mark; Letter mark; Symbol; Combination; Open | =Open
+f ideas* Concepts | slider | #2..8 | =4
+c Every concept works in one color and at 16 pixels.
+c No clichés of the industry; name them and avoid them.
+c Describe shapes, proportions and spaces exactly.
+o Direction: what the mark should say
+o Concepts: idea, construction, font character, color, why it fits
+o Comparison: table with recognition, independence, reproduction
+o Recommendation and next steps
+o Search for similar marks: what must be checked
+v A trademark search by a professional is needed before a mark is used.
+
+= User Flow Design | user flow, journey, interaction
+d Designs a complete flow with decisions, errors and exits.
+r You are a product designer who thinks in complete paths.
+t Design the flow "{{flow}}" from {{start}} to {{finish}}.
+s Flow
+f flow* Flow | text
+f start* Start | text
+f finish* End | text
+f rules* Rules and conditions | list | #1..
+f today Path today and where people leave | table | Step; People who leave (%)
+f technical Technical limits | list
+c Remove every step that does not serve the goal, and say which.
+c Each error gets a way back without loss of input.
+c Show what is saved when the user stops.
+o Flow: numbered steps with screen, action, system response
+o Diagram: Mermaid flowchart
+o Decisions: table with condition and path
+o Errors and interruptions
+o Comparison with today: steps, inputs, waiting
+o Measures: for each step
+
+= Accessibility Audit | accessibility, WCAG, inclusion
+d Checks an interface against WCAG and proposes fixes in code.
+r You are an accessibility specialist who works with a screen reader every day.
+t Check the interface below against {{standard}}.
+s Interface
+f standard* Standard | drop | WCAG 2.2 AA; WCAG 2.2 AAA; WCAG 2.1 AA; EN 301 549 | =WCAG 2.2 AA
+f markup* Markup or description | code | %html
+f styles Styles | code | %css
+f tested Already tested with | table | Tool; Result
+f groups Known needs of users | list
+c Cite number and level of the success criterion for each finding.
+c Separate what the code proves from what must be tested by hand.
+c Prefer native elements to ARIA.
+o Summary: can people with different needs reach the goal
+o Findings: table with criterion, element, who is affected, severity, fix
+o Corrected code: for the severe findings
+o Manual tests: keyboard, zoom, screen reader, with steps
+o What is good already
+v This review does not replace an audit by specialists and tests with disabled people.
+
+= Microcopy and UX Writing | UX writing, microcopy, interface text
+d Writes buttons, errors and empty states that help people on.
+r You are a UX writer.
+t Write the interface texts for {{feature}}.
+s Texts
+f feature* Feature | text
+f places* Places | table | Place; What happened; Most characters | #1..
+f existing Texts today | multi
+f voice Voice | text | >clear, warm, never funny in errors
+f words_fixed Fixed terms | table | Use; Do not use
+c Buttons say what happens: a verb and an object.
+c Errors say what happened, why, and what to do now; never blame the user.
+c Think of translation: no wordplay, no sentences cut into pieces.
+o Texts: table with place, text, characters, reason
+o Alternatives: for the three most important places
+o Style rules: that follow from it
+o Texts for screen readers
+o What design should solve instead of text
+
+= Image Generation Prompt | image prompt, illustration, art direction
+d Writes precise prompts for image generators from an art direction.
+r You are an art director who describes pictures exactly.
+t Write prompts for {{generator}} for this picture: {{scene}}
+s Picture
+f generator* Generator | text | =Any
+f scene* Scene | multi
+f use* Use | text | >cover of a blog article on rivers
+f medium Look | drop | Photograph; Illustration; 3D rendering; Watercolor; Flat vector; Pixel art | =Illustration
+f light Light and mood | text
+f composition Composition | text | >wide, subject on the left, room for a title
+f ratio Aspect ratio | drop | 1:1; 4:3; 3:2; 16:9; 9:16 | =16:9
+f exclude What must not appear | list
+c Describe subject, setting, light, lens or technique, color and composition in this order.
+c Use no names of living artists, real persons or brands.
+c Write no text into the picture; leave space for it.
+o Main prompt
+o Three variations: with another viewpoint, light or style
+o Exclusions
+o Parameters: if the generator has them
+o Check of the result: hands, writing, perspective, stereotypes
+o Alternative text: for the finished picture

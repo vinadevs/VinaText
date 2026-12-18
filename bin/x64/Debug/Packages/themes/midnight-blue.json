@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "midnight-blue",
+  "name": "Midnight Blue",
+  "type": "dark",
+  "version": "1.0",
+  "author": "VinaText",
+  "colors": {
+    "background": "#0F1A2E",
+    "surface": "#0B1424",
+    "surface.raised": "#16233B",
+    "foreground": "#DCE6F5",
+    "accent": "#4C8DFF",
+    "selection.background": "#1D3A66"
+  }
+}

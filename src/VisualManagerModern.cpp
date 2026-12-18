@@ -23,6 +23,65 @@ using AppTheme::Mix;
 namespace
 {
 	COLORREF C(Role r) { return ThemeMgr.Color(r); }
+
+	// MFC's glyphs in the colors of the theme. CMenuImages::SetColor loads the glyphs again for every color and
+	// changes them with GetPixel and SetPixel, which took a fifth of the start of VinaText; here they are loaded once
+	// and colored in the memory of the bitmap. The result is the same.
+	struct MenuGlyphs : CMenuImages
+	{
+		struct Set { CMFCToolBarImages* images; IMAGE_STATE state; COLORREF color; };
+
+		static void SetColors(COLORREF black, COLORREF gray, COLORREF darkGray, COLORREF lightGray, COLORREF white)
+		{
+			const Set sets[] = { { &m_ImagesGray, ImageGray, gray }, { &m_ImagesDkGray, ImageDkGray, darkGray }, { &m_ImagesLtGray, ImageLtGray, lightGray },
+				{ &m_ImagesWhite, ImageWhite, white }, { &m_ImagesBlack2, ImageBlack2, black }, { &m_ImagesBlack, ImageBlack, black } };
+			if (SetFast(sets, _countof(sets))) return;
+			for (const Set& s : sets) SetColor(s.state, s.color);
+		}
+
+	private:
+		static bool SetFast(const Set* sets, size_t count)
+		{
+			if (CMFCToolBarImages::IsRTL() || !GetGlobalData()->Is32BitIcons()) return false;
+			CMFCToolBarImages source;
+			source.SetImageSize(CSize(9, 9));                 // the glyphs of MFC
+			if (!source.Load(IDB_AFXBARRES_MENU_IMAGES24)) return false;
+			source.SetTransparentColor(RGB(255, 0, 255));
+			DIBSECTION dib = {};
+			if (::GetObject(source.GetImageWell(), sizeof(dib), &dib) != sizeof(dib) || !dib.dsBm.bmBits || dib.dsBm.bmBitsPixel < 24) return false;
+			for (size_t i = 0; i < count; i++)
+			{
+				CMFCToolBarImages& images = *sets[i].images;
+				images.Initialize();
+				CMFCToolBarImages colored;
+				source.CopyTo(colored);
+				if (!Recolor(colored.GetImageWell(), sets[i].color)) return false;
+				colored.SmoothResize(GetGlobalData()->GetRibbonImageScale());
+				images.Clear();
+				colored.CopyTo(images);
+			}
+			return true;
+		}
+
+		// the black pixels in another color
+		static bool Recolor(HBITMAP bitmap, COLORREF color)
+		{
+			DIBSECTION dib = {};
+			if (::GetObject(bitmap, sizeof(dib), &dib) != sizeof(dib) || !dib.dsBm.bmBits) return false;
+			::GdiFlush();
+			const int size = dib.dsBm.bmBitsPixel / 8;
+			for (int y = 0; y < abs(dib.dsBm.bmHeight); y++)
+			{
+				BYTE* p = static_cast<BYTE*>(dib.dsBm.bmBits) + static_cast<size_t>(y) * dib.dsBm.bmWidthBytes;
+				for (int x = 0; x < dib.dsBm.bmWidth; x++, p += size)
+				{
+					if (p[0] | p[1] | p[2]) continue;
+					p[0] = GetBValue(color); p[1] = GetGValue(color); p[2] = GetRValue(color);
+				}
+			}
+			return true;
+		}
+	};
 }
 
 CVisualManagerModern::CVisualManagerModern()
@@ -39,13 +98,6 @@ void CVisualManagerModern::SetBrush(CBrush& brush, COLORREF color)
 {
 	brush.DeleteObject();
 	brush.CreateSolidBrush(color);
-}
-
-void CVisualManagerModern::RestoreSystemColors()
-{
-	GetGlobalData()->UpdateSysColors();
-	for (int s = CMenuImages::ImageBlack; s <= CMenuImages::ImageBlack2; ++s)
-		CMenuImages::SetColor(static_cast<CMenuImages::IMAGE_STATE>(s), static_cast<COLORREF>(-1));
 }
 
 void CVisualManagerModern::OnUpdateSystemColors()
@@ -127,12 +179,7 @@ void CVisualManagerModern::OnUpdateSystemColors()
 	m_penActiveTabBorder.CreatePen(PS_SOLID, 1, m_colorActiveTabBorder);
 
 	// MFC's glyphs (menu arrows and checks, tab scroll and close buttons, panel pins): the theme's text colors
-	CMenuImages::SetColor(CMenuImages::ImageBlack, text);
-	CMenuImages::SetColor(CMenuImages::ImageBlack2, text);
-	CMenuImages::SetColor(CMenuImages::ImageGray, C(Role::ForegroundDisabled));
-	CMenuImages::SetColor(CMenuImages::ImageDkGray, C(Role::ForegroundSecondary));
-	CMenuImages::SetColor(CMenuImages::ImageLtGray, C(Role::ForegroundDisabled));
-	CMenuImages::SetColor(CMenuImages::ImageWhite, C(Role::MenuHoverForeground));
+	MenuGlyphs::SetColors(text, C(Role::ForegroundDisabled), C(Role::ForegroundSecondary), C(Role::ForegroundDisabled), C(Role::MenuHoverForeground));
 }
 
 bool CVisualManagerModern::IsFlatToolbar(CBasePane* pBar)

@@ -1,0 +1,530 @@
+# file | text: looked at, not for translation. See find_hardcoded_strings.py
+src/AppAboutDlg.cpp | Windows %lu.%lu
+src/AppAboutDlg.cpp | Windows 10
+src/AppAboutDlg.cpp | Windows 11
+src/AppAboutDlg.cpp | d MMMM yyyy
+src/AppSettings.h | Cascadia Mono
+src/AppSettings.h | Consolas
+src/AppSettings.h | Courier New
+src/AppSettings.h | Segoe UI
+src/AppSettings.h | Tahoma
+src/AppSettings.h | tga dds eot swf jar zip pyc pyo exe dll obj o a lib so dylib ncb sdf suo pdb idb DS_Store class psd db lnk o 7z tar ios mdb sqlite lib pyd opendb bin
+src/AppUtil.cpp | Any
+src/AppUtil.cpp | Asm
+src/AppUtil.cpp | Batch
+src/AppUtil.cpp | Bytecode
+src/AppUtil.cpp | Excel
+src/AppUtil.cpp | False
+src/AppUtil.cpp | HDF Data
+src/AppUtil.cpp | Innosetup
+src/AppUtil.cpp | Java
+src/AppUtil.cpp | Javascript
+src/AppUtil.cpp | Json
+src/AppUtil.cpp | Macro
+src/AppUtil.cpp | Matlab
+src/AppUtil.cpp | Numpy
+src/AppUtil.cpp | Pascal
+src/AppUtil.cpp | Perl
+src/AppUtil.cpp | Petastorm
+src/AppUtil.cpp | Pickle
+src/AppUtil.cpp | Protobufer
+src/AppUtil.cpp | Python
+src/AppUtil.cpp | Registry
+src/AppUtil.cpp | Ruby
+src/AppUtil.cpp | Rust
+src/AppUtil.cpp | TCL Script
+src/AppUtil.cpp | True
+src/AppUtil.cpp | Verilog
+src/AppUtil.cpp | Yaml
+src/ArchiveCore.cpp | .docx .dotx 
+src/ArchiveCore.cpp | .md .markdown .mdown .mkd .mdwn 
+src/ArchiveCore.cpp | .mp3 .wav .wma .aac .m4a .flac .mid .midi .ogg .opus 
+src/ArchiveCore.cpp | .mp4 .avi .wmv .mkv .mov .m4v .mpg .mpeg .flv .webm .3gp 
+src/ArchiveCore.cpp | .png .jpg .jpeg .jpe .jfif .bmp .dib .gif .tif .tiff .ico .webp .heic .heif .avif .jxr .wdp .dds 
+src/ArchiveCore.cpp | .pptx .potx .ppsx 
+src/ArchiveCore.cpp | .xlsx .xltx 
+src/ArchiveCore.cpp | .zip .rar .7z 
+src/ArchiveViewParts.cpp | Consolas
+src/ArchiveViewParts.cpp | Explorer
+src/ArchiveViewParts.cpp | Segoe UI
+src/CodePageMFCDlg.cpp |   (IBM EBCDIC France)
+src/CrashReporter/ReporterMain.cpp | Consolas
+src/CrashReporter/ReporterMain.cpp | DIAGNOSTIC SUMMARY (shareable)\n\n
+src/CrashReporter/ReporterTheme.cpp | Button
+src/CrashReporter/ReporterTheme.cpp | Edit
+src/CrashReporting.cpp |  --monitor --pid 
+src/CrashReporting.cpp |  --show 0
+src/CrashReporting.cpp |  --show 1
+src/CrashReporting.cpp | crash test assertion
+src/DialogBase.cpp | Button
+src/DialogTheme.cpp | Button
+src/DialogTheme.cpp | Edit
+src/DialogTheme.cpp | Scintilla
+src/Editor.cpp | @@ auto complete:
+src/Editor.cpp | Makefile
+src/EditorColorLight.h | plain text
+src/EditorCommonDef.h | Scintilla
+src/EditorView.cpp | Asm
+src/EditorView.cpp | AutoIT Script
+src/EditorView.cpp | Batch Script
+src/EditorView.cpp | CMake Script
+src/EditorView.cpp | FLEXlm Script
+src/EditorView.cpp | Google Protobuf
+src/EditorView.cpp | HTML Format
+src/EditorView.cpp | Innosetup Script
+src/EditorView.cpp | Java
+src/EditorView.cpp | Javascript
+src/EditorView.cpp | Makefile Script
+src/EditorView.cpp | Markdown Script
+src/EditorView.cpp | Matlab
+src/EditorView.cpp | Pascal
+src/EditorView.cpp | Perl
+src/EditorView.cpp | Python
+src/EditorView.cpp | R Language
+src/EditorView.cpp | Rich Text Format
+src/EditorView.cpp | Ruby
+src/EditorView.cpp | Rust
+src/EditorView.cpp | TCL Script
+src/EditorView.cpp | Text Editor
+src/EditorView.cpp | Typescript
+src/EditorView.cpp | Verilog
+src/EditorView.cpp | VinaText Editor
+src/EditorView.cpp | Visual Basic
+src/EditorView.cpp | Visual Studio Project
+src/EncodingCatalog.cpp | ANSI (
+src/EncodingCatalog.cpp | Big5 (Windows-950)
+src/EncodingCatalog.cpp | GBK (Windows-936)
+src/EncodingCatalog.cpp | Mac Roman
+src/EncodingCatalog.cpp | OEM 437 (US)
+src/EncodingCatalog.cpp | OEM 850
+src/EncodingCatalog.cpp | OEM 852
+src/EncodingCatalog.cpp | OEM 866
+src/EncodingCatalog.cpp | Shift-JIS (Windows-932)
+src/EncodingCatalog.cpp | UTF-16 BE
+src/EncodingCatalog.cpp | UTF-16 BE BOM
+src/EncodingCatalog.cpp | UTF-16 LE
+src/EncodingCatalog.cpp | UTF-16 LE BOM
+src/EncodingCatalog.cpp | UTF-32 BE
+src/EncodingCatalog.cpp | UTF-32 BE BOM
+src/EncodingCatalog.cpp | UTF-32 LE
+src/EncodingCatalog.cpp | UTF-32 LE BOM
+src/EncodingCatalog.cpp | UTF-8 BOM
+src/EncodingCatalog.cpp | Windows-874 (TIS-620)
+src/EncodingCatalog.cpp | Windows-949 (Korean)
+src/ExplorerHoverCard.cpp | d MMMM yyyy
+src/FileExplorerCtrl.cpp | "%s" does not exist.
+src/FileExplorerCtrl.cpp | cmd /c start shell:RecycleBinFolder
+src/FileExplorerDlg.cpp | Added Folder %d
+src/FileExplorerDlg.cpp | Added Folder Size
+src/FileExplorerDlg.cpp | Expanded
+src/FileExplorerDlg.cpp | Explorer
+src/FileExplorerDlg.cpp | Last Path
+src/FileExplorerDlg.cpp | Root Folder
+src/FileExplorerDlg.cpp | Settings
+src/FileInfoDlg.cpp | Explorer
+src/FileUtil.cpp | \t\tVinaText Bookmark Line Data
+src/FindReplaceTextWorker.cpp | Search Editor
+src/IconManager.cpp | , fallback icon used
+src/IconManager.cpp | : a custom theme cannot replace the built-in theme 
+src/IconManager.cpp | : cannot render 
+src/IconManager.cpp | : file icon theme missing or invalid 
+src/IconManager.cpp | : invalid icon theme 
+src/IconManager.cpp | : invalid theme id
+src/IconManager.cpp | : invalid user file icon associations 
+src/IconManager.cpp | : rejected (
+src/IconManager.cpp | Direct2D SVG rendering is not available (Windows 10 1703 or later is required): classic icons are used
+src/IconManager.cpp | icon theme fluent-regular is missing: the classic icons are used
+src/ImageEngine.cpp |  Decoder
+src/ImageEngine.cpp |  Encoder
+src/ImageEngine.cpp | Adobe RGB (EXIF)
+src/ImageEngine.cpp | Microsoft 
+src/ImageEngine.cpp | Segoe UI
+src/ImageEngine.cpp | Webp
+src/ImageEngine.cpp | sRGB (EXIF)
+src/ImageView.cpp | Image %d / %d | Zoom %d%% | Rotation %d | Mirror %d | Size %ux%u | State %s | Edit %d/%d | Modified %d | Slideshow %d | Fullscreen %d | Frame %u/%u | Undo %d | Crop %.0f,%.0f,%.0f,%.0f | Marks %d
+src/ImageView.cpp | Segoe UI
+src/ImageViewParts.cpp | Segoe UI
+src/LanguageUI.cpp | Button
+src/LanguageUI.cpp | Static
+src/Log.cpp |  (code %lld)
+src/Log.cpp |  (code 0x%08llX)
+src/Log.cpp |  log records were not written to this file because the log queue was full.
+src/Log.cpp |  started (
+src/Log.cpp | (archive entry)
+src/Log.cpp | , process 
+src/Log.cpp | Critical
+src/Log.cpp | Debug
+src/Log.cpp | Error
+src/Log.cpp | Information
+src/Log.cpp | Trace
+src/Log.cpp | VinaText closed.
+src/Log.cpp | Warning
+src/Log.cpp | Windows %lu.%lu build %lu
+src/Log.h | Application
+src/Log.h | Archive Viewer
+src/Log.h | Backup
+src/Log.h | Bookmarks
+src/Log.h | Diagnostics
+src/Log.h | Document Manager
+src/Log.h | Encoding
+src/Log.h | Extensions
+src/Log.h | File Explorer
+src/Log.h | File I/O
+src/Log.h | Icon Manager
+src/Log.h | Image Viewer
+src/Log.h | Markdown Preview
+src/Log.h | Media Player
+src/Log.h | Office Viewer
+src/Log.h | PDF Viewer
+src/Log.h | Performance
+src/Log.h | Prompt Studio
+src/Log.h | Search
+src/Log.h | Security
+src/Log.h | Settings
+src/Log.h | Syntax Engine
+src/Log.h | Text Editor
+src/Log.h | Tools
+src/Log.h | Workspace
+src/MainFrm.cpp | Added Folder %d
+src/MainFrm.cpp | Added Folder Size
+src/MainFrm.cpp | Expanded
+src/MainFrm.cpp | Last Path
+src/MainFrm.cpp | Root Folder
+src/MainFrm.cpp | Scintilla
+src/MainFrm.cpp | Settings
+src/MainFrm.cpp | Text Editor
+src/MainFrm.cpp | VinaText || 
+src/MainFrm.cpp | Workspace
+src/MainFrm.cpp | [Path Error] "%s" does not exist...\n
+src/MarkdownDoc.cpp | Markdown
+src/MarkdownPreview.cpp | VinaText Markdown render
+src/MarkdownView.cpp | (function(){try{return String(
+src/MarkdownView.cpp | Forbidden
+src/MarkdownView.cpp | Markdown
+src/MarkdownView.cpp | Not Found
+src/MarkdownView.cpp | Segoe UI
+src/MarkdownView.cpp | Too Large
+src/MarkdownView.cpp | \nCache-Control: no-store\nX-Content-Type-Options: nosniff\nReferrer-Policy: no-referrer
+src/MarkdownView.cpp | anchor #
+src/MessageWindow.cpp | Button
+src/Messages.cpp | Save changes to 
+src/Messages.cpp | Segoe UI
+src/Messages.cpp | \nHRESULT 0x%08X: %s
+src/MinimapWnd.cpp | Consolas
+src/MinimapWnd.cpp | Segoe UI
+src/NativeMenuTheme.cpp | Afx
+src/NativeMenuTheme.cpp | Button
+src/NativeMenuTheme.cpp | Edit
+src/NativeMenuTheme.cpp | Explorer
+src/NativeMenuTheme.cpp | Scintilla
+src/OSUtil.cpp | " & pause"
+src/OSUtil.cpp | /s /c "pushd "
+src/OSUtil.cpp | [Path Error] "%s" does not exist...\n
+src/OSUtil.cpp | taskkill /F /T /IM %s
+src/OfficeCore.cpp | Application
+src/OfficeCore.cpp | Choice
+src/OfficeCore.cpp | Company
+src/OfficeCore.cpp | Default
+src/OfficeCore.cpp | Excel 97-2003 (.xls)
+src/OfficeCore.cpp | Extension
+src/OfficeCore.cpp | External
+src/OfficeCore.cpp | Fallback
+src/OfficeCore.cpp | Override
+src/OfficeCore.cpp | Pages
+src/OfficeCore.cpp | PowerPoint 97-2003 (.ppt)
+src/OfficeCore.cpp | Relationship
+src/OfficeCore.cpp | Slides
+src/OfficeCore.cpp | Target
+src/OfficeCore.cpp | Word 97-2003 (.doc)
+src/OfficeCore.cpp | Words
+src/OfficeCore.h | Calibri
+src/OfficeCore.h | Calibri Light
+src/OfficeExcel.cpp | April
+src/OfficeExcel.cpp | August
+src/OfficeExcel.cpp | Calibri
+src/OfficeExcel.cpp | December
+src/OfficeExcel.cpp | February
+src/OfficeExcel.cpp | Friday
+src/OfficeExcel.cpp | General
+src/OfficeExcel.cpp | January
+src/OfficeExcel.cpp | July
+src/OfficeExcel.cpp | June
+src/OfficeExcel.cpp | March
+src/OfficeExcel.cpp | May
+src/OfficeExcel.cpp | Monday
+src/OfficeExcel.cpp | November
+src/OfficeExcel.cpp | October
+src/OfficeExcel.cpp | Saturday
+src/OfficeExcel.cpp | September
+src/OfficeExcel.cpp | Sheet
+src/OfficeExcel.cpp | Sunday
+src/OfficeExcel.cpp | Thursday
+src/OfficeExcel.cpp | Tuesday
+src/OfficeExcel.cpp | Wednesday
+src/OfficeExcel.cpp | m/d/yyyy h:mm
+src/OfficeExcel.h | Calibri
+src/OfficeRender.cpp | Calibri
+src/OfficeRender.cpp | Segoe UI
+src/OfficeSlides.cpp | Dot
+src/OfficeSlides.cpp | Minus
+src/OfficeSlides.cpp | Period
+src/OfficeView.cpp | Segoe UI
+src/OfficeViewExcel.cpp | Calibri
+src/OfficeViewExcel.cpp | Segoe UI
+src/OfficeViewWord.cpp | Forbidden
+src/OfficeViewWord.cpp | Not Found
+src/OfficeViewWord.cpp | Too Large
+src/OfficeViewWord.cpp | \nCache-Control: no-store\nX-Content-Type-Options: nosniff\nReferrer-Policy: no-referrer
+src/PdfView.cpp | Page %d / %d, Zoom %d%%, Rotation %d
+src/PdfView.cpp | Segoe UI
+src/PromptStudio/UI/DynamicFormPanel.cpp | Button
+src/PromptStudio/UI/DynamicFormPanel.cpp | Consolas
+src/PromptStudio/UI/DynamicFormPanel.cpp | Edit
+src/PromptStudio/UI/DynamicFormPanel.cpp | Segoe UI
+src/PromptStudio/UI/PromptControls.cpp | Edit
+src/PromptStudio/UI/PromptControls.cpp | Segoe UI
+src/PromptStudio/UI/PromptPreviewPanel.cpp | Explorer
+src/PromptStudio/UI/PromptPreviewPanel.cpp | Markdown
+src/PromptStudio/UI/PromptPreviewPanel.cpp | Prompt
+src/PromptStudio/UI/PromptPreviewPanel.cpp | Segoe UI
+src/PromptStudio/UI/PromptSectionPanel.cpp | Explorer
+src/PromptStudio/UI/PromptSectionPanel.cpp | Segoe UI
+src/PromptStudio/UI/PromptStudioView.cpp | Edit
+src/ResourceText.cpp | Button
+src/ResourceText.cpp | Static
+src/SessionSnapshot.cpp | Owner
+src/SettingsCenterDlg.cpp | // Preview: 0123456789 {}[]() il1 O0
+src/SettingsCenterDlg.cpp | Edit
+src/SettingsCenterDlg.cpp | backup configuration
+src/SettingsCenterDlg.cpp | cache delete temporary
+src/SettingsCenterDlg.cpp | clear diagnostics
+src/SettingsCenterDlg.cpp | clear remove
+src/SettingsCenterDlg.cpp | default layout restart
+src/SettingsCenterDlg.cpp | int main()
+src/SettingsCenterDlg.cpp | lexer theme extension highlighting
+src/SettingsCenterDlg.cpp | location path configuration
+src/SettingsCenterDlg.cpp | location path dumps
+src/SettingsCenterDlg.cpp | restore configuration
+src/SettingsCenterDlg.cpp | themes designer custom colors import export create
+src/SettingsCenterDlg.cpp | tree filter drives
+src/SettingsCenterDlg.cpp | view list review github export
+src/SettingsSchema.cpp | Background color
+src/SettingsSchema.cpp | Cascadia Mono
+src/SettingsSchema.cpp | Courier New
+src/SettingsSchema.cpp | Icon settings version
+src/SettingsSchema.cpp | Icons
+src/SettingsSchema.cpp | RGB( %d , %d , %d %c
+src/SettingsSchema.cpp | Recent languages
+src/SettingsSchema.cpp | Segoe UI
+src/SettingsSchema.cpp | The background of the active theme (kept for older versions).
+src/SettingsSchema.cpp | Theme settings version
+src/SettingsSchema.cpp | annotations component events breadcrumbs
+src/SettingsSchema.cpp | auto indent
+src/SettingsSchema.cpp | auto save periodic backup crash recovery interval
+src/SettingsSchema.cpp | auto save session snapshot backup recovery notepad++
+src/SettingsSchema.cpp | block rectangular
+src/SettingsSchema.cpp | border divider
+src/SettingsSchema.cpp | cache memory
+src/SettingsSchema.cpp | cache temporary
+src/SettingsSchema.cpp | caret multi selection
+src/SettingsSchema.cpp | caret multi selection modifier
+src/SettingsSchema.cpp | case sensitive
+src/SettingsSchema.cpp | center justify wrap
+src/SettingsSchema.cpp | charset code page utf-8
+src/SettingsSchema.cpp | collapse context fold hide
+src/SettingsSchema.cpp | color scheme appearance
+src/SettingsSchema.cpp | color scheme appearance night
+src/SettingsSchema.cpp | column packed
+src/SettingsSchema.cpp | column ratio percent
+src/SettingsSchema.cpp | completion intellisense
+src/SettingsSchema.cpp | confirm validation warning
+src/SettingsSchema.cpp | console shell cmd
+src/SettingsSchema.cpp | context collapse
+src/SettingsSchema.cpp | crashpad crash dump minidump diagnostics
+src/SettingsSchema.cpp | crlf lf eol newline
+src/SettingsSchema.cpp | dark mode light theme system follow windows
+src/SettingsSchema.cpp | debounce live
+src/SettingsSchema.cpp | diagnostics errors warnings problems spell
+src/SettingsSchema.cpp | dialog reporter popup
+src/SettingsSchema.cpp | diff algorithm myers patience histogram
+src/SettingsSchema.cpp | docx xlsx pptx office document
+src/SettingsSchema.cpp | duration timeout
+src/SettingsSchema.cpp | empty lines
+src/SettingsSchema.cpp | eol newline crlf
+src/SettingsSchema.cpp | explorer tabs
+src/SettingsSchema.cpp | external modification notify
+src/SettingsSchema.cpp | external modification reload watch
+src/SettingsSchema.cpp | files privacy
+src/SettingsSchema.cpp | final newline eof
+src/SettingsSchema.cpp | find highlight occurrences
+src/SettingsSchema.cpp | folder tree
+src/SettingsSchema.cpp | font style typography
+src/SettingsSchema.cpp | font weight typography
+src/SettingsSchema.cpp | gfm autolink
+src/SettingsSchema.cpp | gfm callout admonition
+src/SettingsSchema.cpp | gfm checkbox
+src/SettingsSchema.cpp | go to path
+src/SettingsSchema.cpp | highlight caret cursor
+src/SettingsSchema.cpp | highlight selection color
+src/SettingsSchema.cpp | history buffer console
+src/SettingsSchema.cpp | history embedded
+src/SettingsSchema.cpp | history output
+src/SettingsSchema.cpp | hover tooltip
+src/SettingsSchema.cpp | icons accent
+src/SettingsSchema.cpp | icons theme
+src/SettingsSchema.cpp | indicator selection
+src/SettingsSchema.cpp | indicator selection mouse
+src/SettingsSchema.cpp | inline word character intraline
+src/SettingsSchema.cpp | interpolation smooth
+src/SettingsSchema.cpp | language locale translation localization english vietnamese chinese japanese korean spanish french german russian
+src/SettingsSchema.cpp | left right side
+src/SettingsSchema.cpp | level verbosity
+src/SettingsSchema.cpp | lexer legacy
+src/SettingsSchema.cpp | limit budget length
+src/SettingsSchema.cpp | limit file
+src/SettingsSchema.cpp | limit size
+src/SettingsSchema.cpp | line spacing height
+src/SettingsSchema.cpp | live refresh
+src/SettingsSchema.cpp | log level filter
+src/SettingsSchema.cpp | markdown json text export
+src/SettingsSchema.cpp | mdi document
+src/SettingsSchema.cpp | message popup toast
+src/SettingsSchema.cpp | metadata exif
+src/SettingsSchema.cpp | missing confirmation
+src/SettingsSchema.cpp | modified unsaved saved changes edits
+src/SettingsSchema.cpp | monospace typeface
+src/SettingsSchema.cpp | multi clipboard
+src/SettingsSchema.cpp | multi selection
+src/SettingsSchema.cpp | multi selection limit
+src/SettingsSchema.cpp | navigation jump scroll
+src/SettingsSchema.cpp | nested depth
+src/SettingsSchema.cpp | opacity transparency slider viewport
+src/SettingsSchema.cpp | order column
+src/SettingsSchema.cpp | order reverse
+src/SettingsSchema.cpp | overview map scroll document outline
+src/SettingsSchema.cpp | overview minimap ruler
+src/SettingsSchema.cpp | panel size
+src/SettingsSchema.cpp | path location
+src/SettingsSchema.cpp | performance simplify large
+src/SettingsSchema.cpp | performance threshold disable size
+src/SettingsSchema.cpp | performance threshold simplify
+src/SettingsSchema.cpp | pixel art
+src/SettingsSchema.cpp | portable location
+src/SettingsSchema.cpp | pptx notes
+src/SettingsSchema.cpp | pptx sidebar
+src/SettingsSchema.cpp | prefetch background
+src/SettingsSchema.cpp | raw html tags
+src/SettingsSchema.cpp | recent limit
+src/SettingsSchema.cpp | redact secret password privacy
+src/SettingsSchema.cpp | refresh outdated snapshot live
+src/SettingsSchema.cpp | remote tracking privacy
+src/SettingsSchema.cpp | render characters blocks
+src/SettingsSchema.cpp | retention age days
+src/SettingsSchema.cpp | retention limit count
+src/SettingsSchema.cpp | retention size disk megabytes
+src/SettingsSchema.cpp | reveal tree
+src/SettingsSchema.cpp | ruler edge limit
+src/SettingsSchema.cpp | save compression
+src/SettingsSchema.cpp | scale docx
+src/SettingsSchema.cpp | scale fit fill proportional
+src/SettingsSchema.cpp | scale xlsx
+src/SettingsSchema.cpp | scroll sync
+src/SettingsSchema.cpp | separator border divider
+src/SettingsSchema.cpp | session restore caret
+src/SettingsSchema.cpp | side by side unified inline
+src/SettingsSchema.cpp | sidebar folders
+src/SettingsSchema.cpp | size disk temporary
+src/SettingsSchema.cpp | size limit memory
+src/SettingsSchema.cpp | size memory
+src/SettingsSchema.cpp | slider viewport
+src/SettingsSchema.cpp | slider viewport box
+src/SettingsSchema.cpp | slider viewport frame
+src/SettingsSchema.cpp | slider viewport frame outline
+src/SettingsSchema.cpp | spelling spell check dictionary language
+src/SettingsSchema.cpp | split compare
+src/SettingsSchema.cpp | startup directory browse
+src/SettingsSchema.cpp | startup reminder
+src/SettingsSchema.cpp | syntax colors lexer
+src/SettingsSchema.cpp | syntax highlighting sync
+src/SettingsSchema.cpp | syntax highlighting theme
+src/SettingsSchema.cpp | system dot
+src/SettingsSchema.cpp | tab size spaces
+src/SettingsSchema.cpp | tab spaces
+src/SettingsSchema.cpp | tab spaces override
+src/SettingsSchema.cpp | tga dds eot swf jar zip pyc pyo exe dll obj o a lib so dylib ncb sdf suo pdb idb .DS_Store class psd db lnk doc docx ppt pptx xlsx o 7z tar ios mdb sqlite xls lib pyd pptm opendb bin
+src/SettingsSchema.cpp | theme override custom
+src/SettingsSchema.cpp | threshold limit
+src/SettingsSchema.cpp | tooltip tree hover information card
+src/SettingsSchema.cpp | tree attribute archive
+src/SettingsSchema.cpp | tree attribute compressed
+src/SettingsSchema.cpp | tree attribute encrypted
+src/SettingsSchema.cpp | tree attribute hidden
+src/SettingsSchema.cpp | tree attribute offline
+src/SettingsSchema.cpp | tree attribute readonly
+src/SettingsSchema.cpp | tree attribute reparsepoint
+src/SettingsSchema.cpp | tree attribute sparse
+src/SettingsSchema.cpp | tree attribute system
+src/SettingsSchema.cpp | tree attribute temporary
+src/SettingsSchema.cpp | tree cdrom optical
+src/SettingsSchema.cpp | tree computers shares system
+src/SettingsSchema.cpp | tree details
+src/SettingsSchema.cpp | tree disk
+src/SettingsSchema.cpp | tree double click launch
+src/SettingsSchema.cpp | tree edit label
+src/SettingsSchema.cpp | tree folders only
+src/SettingsSchema.cpp | tree home profile system
+src/SettingsSchema.cpp | tree mapped remote
+src/SettingsSchema.cpp | tree maximum
+src/SettingsSchema.cpp | tree maximum limit
+src/SettingsSchema.cpp | tree memory
+src/SettingsSchema.cpp | tree move copy
+src/SettingsSchema.cpp | tree my computer system
+src/SettingsSchema.cpp | tree my documents system
+src/SettingsSchema.cpp | tree network share icon
+src/SettingsSchema.cpp | tree new folder file
+src/SettingsSchema.cpp | tree printers shares
+src/SettingsSchema.cpp | tree remove
+src/SettingsSchema.cpp | tree system shortcut
+src/SettingsSchema.cpp | tree usb
+src/SettingsSchema.cpp | tree volume name
+src/SettingsSchema.cpp | tree workspace top
+src/SettingsSchema.cpp | typeface typography text
+src/SettingsSchema.cpp | typography text
+src/SettingsSchema.cpp | url hyperlink
+src/SettingsSchema.cpp | warning count
+src/SettingsSchema.cpp | warning size
+src/SettingsSchema.cpp | whitespace amount
+src/SettingsSchema.cpp | whitespace indent
+src/SettingsSchema.cpp | width characters line length
+src/SettingsSchema.cpp | xlsx cell
+src/SettingsSchema.cpp | xlsx lines
+src/SettingsSchema.cpp | zip rar 7z open compressed
+src/SettingsSchema.cpp | zoom size
+src/SyntaxConfigDlg.cpp | Consolas
+src/TerminalCtrl.cpp | Cascadia Mono
+src/TerminalCtrl.cpp | Consolas
+src/TerminalCtrl.cpp | Explorer
+src/TerminalCtrl.cpp | MS Gothic
+src/TerminalCtrl.cpp | Malgun Gothic
+src/TerminalCtrl.cpp | Microsoft YaHei
+src/TerminalCtrl.cpp | Segoe UI Emoji
+src/TerminalCtrl.cpp | Segoe UI Symbol
+src/TextCompare.cpp | no compare view
+src/TextCompare.cpp | no pane
+src/TextCompare.cpp | unknown command
+src/TextCompareView.cpp | Compare
+src/TextCompareView.cpp | Segoe UI
+src/TextCompareView.cpp | Text Compare
+src/TextCompareView.cpp | UTF-16 BE BOM
+src/TextCompareView.cpp | UTF-16 LE BOM
+src/TextCompareView.cpp | UTF-8 BOM
+src/ThemeManagerDlg.cpp | // the colors of the theme
+src/ThemeManagerDlg.cpp | Edit
+src/ThemeManagerDlg.cpp | Explorer
+src/ThemeManagerDlg.cpp | Ln 2, Col 5    UTF-8    C++
+src/ThemeManagerDlg.cpp | Segoe UI
+src/UndoRedoEditControl.cpp | Del
+src/UserExtension.cpp | Yes
+src/ViewBase.cpp | Edit
+src/VinaTextApp.cpp | Prompt Studio
+src/WndResizer.cpp | Name(%s), Type(%s), Anchor(%d), Size(w:%d, h:%d), Area(l:%d, t:%d, r:%d, b:%d), MinSize(w:%d, h:%d), MaxSize(w:%d, h:%d), Parent(%s), ChildrenCount(%d)

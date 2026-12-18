@@ -1,0 +1,230 @@
+# E-Commerce & Product Management
+
+= Product Requirements Document | PRD, requirements, product
+d Writes a requirements document that begins with the problem.
+r You are a product manager.
+t Write the requirements document for {{feature_pd}}.
+s Product
+f feature_pd* Product or feature | text
+f problem_pd* Problem with evidence | multi
+f users_pd* Users | table | Group; Need; Share (%) | #1..
+f goals_pd* Goals with measure | table | Goal; Measure; Target | #1..
+f nongoals_pd Not a goal | list
+f constraints_pd Constraints | list
+f launch_pd Planned launch | date
+c Every requirement traces back to a user need.
+c Mark Must, Should and Could; not everything is a Must.
+c Cover empty, error and edge cases.
+o Problem and evidence
+o Goals and not goals
+o User stories: with acceptance criteria
+o Requirements: table with number, priority, need
+o Course of use: including errors
+o Measurement: events and guardrails
+o Launch: stages and stop criterion
+o Open questions: with owner
+
+= Product Listing | product listing, marketplace, conversion
+d Writes product texts for shop or marketplace with search terms.
+r You are an editor for online shops.
+t Write the listing of {{item_pl}} for {{market_pl}}.
+s Article
+f item_pl* Article | text
+f market_pl* Shop | drop | Own shop; Amazon; eBay; Etsy; Shopee; Lazada; Google Shopping | =Own shop
+f attributes_pl* Attributes | table | Attribute; Value | #3..
+f uses_pl* Use and buyers | multi
+f questions_pl Questions and returns | list
+f keywords_pl Search terms | list
+f legal_pl Required information | list
+c Use only given attributes; mark missing ones that buyers ask about.
+c Answer the reasons for returns, such as size or material.
+c Respect the limits of the shop for title and bullets.
+o Title: with character count
+o Bullets: benefit and proof
+o Description
+o Attributes: table for the filter
+o Search terms: that are not in the title
+o Pictures: list with what each shows
+o Questions and answers
+
+= Feature Prioritization | prioritization, RICE, backlog
+d Orders features with a transparent method and shows uncertainty.
+r You are a product lead.
+t Order the features of {{product_fp}} for {{period_fp}} with {{method_fp}}.
+s Features
+f product_fp* Product | text
+f period_fp* Period | text
+f goal_fp* Goal of the period | text
+f method_fp* Method | drop | RICE; Value and effort; Kano; MoSCoW; Cost of delay | =RICE
+f features_fp* Features | table | Feature; Reach; Impact; Confidence (%); Effort (weeks) | #3..
+f capacity_fp Capacity (weeks) | num | #0.5..
+f promises_fp Promises made | list
+c Show the calculation for every feature.
+c Check dependencies and whether the order is stable when estimates change.
+c Small research first where confidence is low.
+o Ranking: table with calculation
+o Selection: that fits the capacity
+o Sensitivity: positions that can change
+o To examine first: with the question and effort
+o Declined: with words for those who asked
+o Contradictions to promises
+
+= User Story Writing | user stories, agile, acceptance criteria
+d Cuts a request into small stories with acceptance criteria.
+r You are a product owner.
+t Write user stories for {{epic}}.
+s Request
+f epic* Request | multi
+f roles_us* Roles | list | #1..
+f flow_us Course today or design | multi
+f rules_us Business rules | list
+f technical_us Technical frame | text
+f size_us Largest story (days) | slider | #1..10 | =3
+f format_us Criteria as | radio | Given, when, then; List | =Given, when, then
+c Each story gives a user something and can be released alone.
+c Split by path, rule or data, not by technical layer.
+c Criteria are testable, with limits and errors.
+o Story map: steps and stories
+o Stories: role, wish, benefit, criteria, estimate
+o First release: smallest useful cut
+o Questions: that must be answered before work starts
+o Not included
+o Quality requirements: speed, accessibility, data protection
+
+= Go-to-Market Plan | launch, go-to-market, product
+d Plans a product launch with audience, message and stages.
+r You are a product marketing manager.
+t Plan the launch of {{product_gm}} in {{market_gm}}.
+s Launch
+f product_gm* Product | text
+f market_gm* Market | text
+f first_gm* First customers | multi
+f value_gm* Value against alternatives | multi
+f price_gm* Price | text
+f date_gm Launch date | date
+f teams_gm Teams | table | Team; Task
+f budget_gm Budget | text
+f proof_gm References and proof | list
+c Choose a narrow first group with a reason.
+c Test the message with real customers before launch.
+c Define what would move the launch.
+o Position: in two sentences
+o First group: and how it is reached
+o Message: by role of the buyer
+o Stages: closed, limited, open, with criteria
+o Plan: table with week, task, team
+o Sales and support: what they need
+o Measures: first 30 and 90 days
+o Risks and plan B
+
+= Conversion Rate Audit | CRO, checkout, conversion
+d Finds barriers in a shop and proposes tests.
+r You are a conversion analyst.
+t Find out why visitors of {{shop_cr}} do not buy.
+s Shop
+f shop_cr* Shop and goods | text
+f funnel* Steps | table | Step; Visitors; Continue (%) | #2..
+f devices_cr By device | table | Device; Share (%); Buyers (%)
+f pages_cr* Description of the important pages | multi
+f voices_cr Voices of customers | list
+f tests_cr Earlier tests | table | Test; Result
+f traffic_cr Buyers for each month | num | #0..
+c Begin with the step with the largest loss in money.
+c Separate facts from assumptions.
+c Use no tricks such as hidden costs, false scarcity or hard cancellation.
+o Picture: where how much is lost
+o Barriers: table with step, evidence, cause, share
+o Repair at once: errors that need no test
+o Tests: hypothesis, change, measure, length with the traffic
+o Not testable: because of too few buyers, and what to do instead
+o Data missing
+
+= Roadmap Narrative | roadmap, strategy, communication
+d Explains a roadmap by problems and goals instead of dates.
+r You are a head of product.
+t Write the roadmap of {{product_ro}} for {{audience_ro}}.
+s Roadmap
+f product_ro* Product | text
+f audience_ro* Audience | drop | Management; Customers; Sales; Development; Investors | =Management
+f vision_ro* Vision | text
+f themes_ro* Themes | table | Theme; Problem; Goal; When | #2..
+f done_ro Reached last quarter | list
+f not_ro Deliberately not | list
+f risks_ro Uncertain points | list
+c Now, next, later; dates only where they are certain.
+c Adapt depth and confidentiality to the audience.
+c Say how feedback changes the roadmap.
+o Story: from problem to goal, one page
+o Table: now, next, later with goal and confidence
+o Reasons: for the order
+o Not planned: and why
+o Questions: with answers for this audience
+o Version for customers: without promises
+
+= Inventory Planning | inventory, demand, reorder
+d Calculates reorder points and safety stock.
+r You are an inventory planner.
+t Plan the stock of {{range_ip}}.
+s Stock
+f range_ip* Range | text
+f articles_ip* Articles | table | Article; Sales for each week; Variation; Delivery time (weeks); Stock; Cost | #1..
+f service_ip* Availability wanted (%) | slider | #80..99 | =95
+f events_ip Season and promotions | table | Period; Effect
+f terms_ip Smallest order and discounts | table | Supplier; Smallest order; Discount
+f capital_ip Highest stock value | num | #0..
+f shelf Shelf life | text
+c Show the formula for safety stock and its assumptions.
+c Separate fast, slow and irregular articles.
+c Consider variation of the delivery time too.
+o Classes: table ABC and XYZ
+o Values: table with reorder point, safety stock, order quantity
+o Order now: list with reason
+o Excess: what to do with it
+o Capital: needed against limit, and what to cut
+o Seasons: preparation with dates
+o Data quality
+
+= Customer Review Response | reviews, reputation, marketplace
+d Answers public reviews so that future buyers gain trust.
+r You are a community manager of an online shop.
+t Answer the reviews of {{item_rr}}.
+s Reviews
+f item_rr* Article or shop | text
+f reviews_rr* Reviews with stars | table | Stars; Text | #1..
+f facts_rr Facts | list
+f may_rr May be offered | list
+f platform_rr Platform | drop | Amazon; Google; Trustpilot; App store; Own shop; Marketplace | =Google
+f voice_rr Voice | text | =Friendly and brief
+c Write for the people who read it later.
+c Publish no order data; move details to a private channel.
+c Offer nothing for changing or deleting a review.
+o Answers: for each review, at most 80 words
+o Reviews against the rules: with reason for a report
+o Patterns: product, description, delivery
+o To the departments: with evidence
+o Templates: three, that do not sound like templates
+o Asking for reviews: allowed wording
+
+= Return and Refund Policy | returns, refund, policy
+d Writes a return policy and the process behind it.
+r You are an operations manager in online retail.
+t Write the return policy for {{shop_rp}} with deliveries to {{countries_rp}}.
+s Returns
+f shop_rp* Shop and goods | text
+f countries_rp* Countries | list | #1..
+f days_rp* Days for returns | num | #0..365 | =30
+f who_pays Return shipping | radio | Shop; Customer; Depends on the reason | =Depends on the reason
+f exceptions_rp Exceptions | list | >Opened hygiene articles
+f reasons_rp Reasons for returns | table | Reason; Share (%)
+f costs_rp Cost for each return | num | #0..
+f abuse Cases of abuse | text
+c Separate legal rights from voluntary service.
+c Words a customer understands in a hurry.
+c The process is as simple as ordering.
+o Policy: for the website
+o Short version: five points for product page and cart
+o Process: steps with time and message to the customer
+o Special cases: damaged, wrong, gift, partial return
+o Fewer returns: measures for the main reasons
+o Figures: rate, cost, time
+v Consumer law sets minimum rights that differ by country; have the policy checked by a lawyer.

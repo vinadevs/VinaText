@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "ruby",
+  "displayName": "Ruby",
+  "aliases": [
+    "ruby"
+  ],
+  "category": "Scripting",
+  "description": "Ruby (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "ruby",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "ruby"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".rb"
+  ],
+  "filenames": [
+    "Rakefile",
+    "Gemfile",
+    "Podfile",
+    "Vagrantfile"
+  ],
+  "filenamePatterns": [],
+  "firstLine": [
+    "^#!.*\\bruby\\b"
+  ],
+  "priority": 50,
+  "keywords": {
+    "0": "ARGF ARGV BEGIN END ENV FALSE DATA NIL RUBY_PATCHLEVEL RUBY_PLATFORM RUBY_RELEASE_DATE RUBY_VERSION PLATFORM RELEASE_DATE STDERR STDIN STDOUT TOPLEVEL_BINDING TRUE __ENCODING__ __END__ __FILE__ __LINE__ alias and begin break case class def defined? do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield"
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": "samples/ruby.rb"
+}

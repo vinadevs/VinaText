@@ -1,0 +1,94 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "ai-agent-llm-engineering/dataset-annotation-guideline",
+ "version": "1.0",
+ "name": "Dataset Annotation Guideline",
+ "category": "AI Agent & LLM Engineering",
+ "description": "Writes guidelines by which people label data the same way.",
+ "author": "vinadevs",
+ "tags": [
+  "annotation",
+  "dataset",
+  "labels"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a lead for data annotation."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the guideline for labelling {{data_an}} for {{use_an}}."
+  },
+  {
+   "id": "annotation",
+   "title": "Annotation",
+   "fields": [
+    {
+     "id": "data_an",
+     "label": "Data",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "use_an",
+     "label": "Use",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "labels_an",
+     "label": "Labels",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Label",
+      "Meaning"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "samples_an",
+     "label": "Examples",
+     "type": "multiline"
+    },
+    {
+     "id": "unclear_an",
+     "label": "Known difficult cases",
+     "type": "list"
+    },
+    {
+     "id": "several",
+     "label": "Several labels allowed",
+     "type": "checkbox"
+    },
+    {
+     "id": "annotators",
+     "label": "Annotators",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Define each label by a test question and a limit to its neighbor.\n- Show typical, borderline and wrong examples.\n- Regulate \"cannot be decided\" and harmful contents."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Purpose and unit**: what is labelled\n2. **Labels**: definition, test, examples\n3. **Decision tree**: for difficult cases\n4. **Procedure**: pilot, double labelling, agreement with target value\n5. **Quality control**\n6. **Data protection and care for annotators**"
+  }
+ ]
+}

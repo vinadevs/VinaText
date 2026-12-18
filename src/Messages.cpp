@@ -7,11 +7,13 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "ResourceText.h"
 #include "Messages.h"
 #include "Log.h"
 #include "AppSettings.h"
 #include "PathUtil.h"
 #include "IconManager.h"
+#include "VirtualFile.h"
 #include <unordered_map>
 #include <set>
 
@@ -62,11 +64,17 @@ namespace Msg
 			return unknown;
 		}
 
-		CString Localize(const wchar_t* s)
+		// the texts of a message in the current language: tools/localization reads the keys from MessageCatalog.inc.
+		// A translation that lost a parameter is not used.
+		CString Localize(const std::string& key, const wchar_t* s)
 		{
 			if (!s || !*s) return CString();
-			return s;
+			const wchar_t* text = Loc::T(key.c_str(), s);
+			return text == s || Loc::Placeholders(text) == Loc::Placeholders(s) ? text : s;
 		}
+		CString TitleOf(const Def& d) { return d.title && *d.title ? Localize("message.title." + Loc::Slug(d.title), d.title) : CString(); }
+		CString InstructionOf(const Def& d) { return Localize(std::string("message.") + d.id + ".instruction", d.instruction); }
+		CString DescriptionOf(const Def& d) { return Localize(std::string("message.") + d.id + ".description", d.description); }
 
 		CString Sanitize(const CString& v)
 		{
@@ -105,11 +113,15 @@ namespace Msg
 				}
 				else if (bar >= 0)
 				{
-					const CString forms = token.Mid(bar + 1);
-					const int bar2 = forms.Find(L'|');
-					const bool singular = arg->hasNumber ? arg->number == 1 : arg->value == L"1";
-					out += bar2 >= 0 ? (singular ? forms.Left(bar2) : forms.Mid(bar2 + 1)) : forms;
+					// as many forms as the grammar of the language needs (Loc::PluralIndex)
+					std::vector<CString> forms;
+					CString rest = token.Mid(bar + 1);
+					for (int at; (at = rest.Find(L'|')) >= 0; rest = rest.Mid(at + 1)) forms.push_back(rest.Left(at));
+					forms.push_back(rest);
+					const size_t form = Loc::PluralIndex(Loc::CurrentLanguage(), arg->hasNumber ? arg->number : _wtoi64(arg->value));
+					out += forms[(std::min)(form, forms.size() - 1)];
 				}
+				else if (VirtualFile::Is(arg->value)) out += Sanitize(CString(VirtualFile::DisplayPath(arg->value).c_str()));   // "D:\\a.zip!/src/main.cpp"
 				else out += Sanitize(arg->value);
 				i = close + 1;
 			}
@@ -133,7 +145,7 @@ namespace Msg
 			{
 				{ "File.", Log::Component::FileIO }, { "Editor.", Log::Component::Editor }, { "Encoding.", Log::Component::Encoding },
 				{ "Search.", Log::Component::Search }, { "Replace.", Log::Component::Search }, { "Explorer.", Log::Component::Explorer },
-				{ "Path.", Log::Component::Explorer }, { "Image.", Log::Component::Image }, { "Pdf.", Log::Component::Pdf }, { "Markdown.", Log::Component::Markdown },
+				{ "Path.", Log::Component::Explorer }, { "Image.", Log::Component::Image }, { "Pdf.", Log::Component::Pdf }, { "Markdown.", Log::Component::Markdown }, { "Office.", Log::Component::Office }, { "Archive.", Log::Component::Archive }, { "Prompt.", Log::Component::Prompt },
 				{ "Media.", Log::Component::Media }, { "Settings.", Log::Component::Settings }, { "Bookmark.", Log::Component::Bookmarks },
 				{ "Syntax.", Log::Component::Syntax }, { "Security.", Log::Component::Security }, { "Tools.", Log::Component::Tools },
 				{ "Extension.", Log::Component::Extensions }, { "Output.", Log::Component::Diagnostics }, { "Workspace.", Log::Component::Workspace },
@@ -162,7 +174,8 @@ namespace Msg
 			while (!item.IsEmpty())
 			{
 				const int eq = item.Find(L'=');
-				buttons.push_back({ ButtonId(eq >= 0 ? item.Left(eq) : item), Localize(eq >= 0 ? static_cast<LPCWSTR>(item.Mid(eq + 1)) : L"OK") });
+				const CString label = eq >= 0 ? item.Mid(eq + 1) : CString(L"OK");
+				buttons.push_back({ ButtonId(eq >= 0 ? item.Left(eq) : item), Localize("message.button." + Loc::Slug(label), label) });
 				item = s.Tokenize(L"|", pos);
 			}
 			return buttons;
@@ -171,13 +184,13 @@ namespace Msg
 		CString DetailsText(const char* id, const Details& d)
 		{
 			CString s;
-			s.Format(L"Message: %s", static_cast<LPCWSTR>(CString(id)));
+			s = Loc::F("notification.message", L"Message: {1}", static_cast<LPCWSTR>(CString(id)));
 			if (!d.text.IsEmpty()) s += L"\n" + d.text;
-			if (d.win32) { CString e; e.Format(L"\nError %lu: %s", d.win32, static_cast<LPCWSTR>(SystemErrorText(d.win32))); s += e; }
+			if (d.win32) { CString e; e = Loc::F("notification.error", L"\nError {1}: {2}", d.win32, static_cast<LPCWSTR>(SystemErrorText(d.win32))); s += e; }
 			if (d.hr != S_OK) { CString e; e.Format(L"\nHRESULT 0x%08X: %s", static_cast<unsigned>(d.hr), static_cast<LPCWSTR>(HResultText(d.hr))); s += e; }
 			FILETIME now;
 			::GetSystemTimeAsFileTime(&now);
-			s += L"\nTime: " + CString(Log::FormatLocalTime(now, true).c_str());
+			s += Loc::F("notification.time", L"\nTime: {1}", CString(Log::FormatLocalTime(now, true).c_str()));
 			return s;
 		}
 
@@ -186,6 +199,9 @@ namespace Msg
 			CString text = instruction;
 			if (!description.IsEmpty()) text += L" " + description;
 			if (!d.text.IsEmpty()) text += L"\n" + d.text;
+			// the names of what is in an archive are private to it: the log only says which message was shown
+			if (strncmp(id, "Archive.", 8) == 0) text = Loc::T("notification.a_message_about_an_archive_was_shown", L"A message about an archive was shown.");
+			if (strncmp(id, "Prompt.", 7) == 0) text = Loc::T("notification.a_message_about_a_prompt_was_shown", L"A message about a prompt was shown.");   // so is what somebody writes in a prompt
 			long long code = d.win32 ? static_cast<long long>(d.win32) : (d.hr != S_OK ? static_cast<long long>(static_cast<unsigned>(d.hr)) : 0);
 			if (d.win32) text += L"\n" + SystemErrorText(d.win32);
 			Log::Write(LevelOf(def.severity), ComponentOf(id), static_cast<LPCWSTR>(text), CA2W(id).m_psz, code);
@@ -263,7 +279,7 @@ namespace Msg
 			std::vector<TASKDIALOG_BUTTON> tdButtons;
 			for (const auto& b : buttons) tdButtons.push_back({ b.id, b.label });
 			const bool bDetails = !details.IsEmpty() || def.severity == Severity::Error || def.severity == Severity::Critical;
-			const CString copyLabel = Localize(L"Copy Details");
+			const CString copyLabel = Loc::T("notification.copy_details", L"Copy Details");
 			if (bDetails) tdButtons.insert(tdButtons.begin(), TASKDIALOG_BUTTON{ ID_COPY_DETAILS, copyLabel });
 			DialogContext ctx;
 			const CString detailsText = bDetails ? DetailsText(id, details) : CString();
@@ -280,7 +296,7 @@ namespace Msg
 			cfg.pButtons = tdButtons.data();
 			cfg.cButtons = static_cast<UINT>(tdButtons.size());
 			cfg.nDefaultButton = defaultId;
-			const CString showDetails = Localize(L"Show technical details"), hideDetails = Localize(L"Hide technical details");
+			const CString showDetails = Loc::T("notification.show_technical_details", L"Show technical details"), hideDetails = Loc::T("notification.hide_technical_details", L"Hide technical details");
 			if (bDetails)
 			{
 				cfg.pszExpandedInformation = detailsText;
@@ -402,13 +418,13 @@ namespace Msg
 			CRect r(0, 0, textW, 0);
 			CString title = m_note.title;
 			if (m_note.count > 1) title.AppendFormat(L" (%d)", m_note.count);
-			dc.DrawText(title, r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+			dc.DrawText(title, r, DT_CALCRECT | DT_WORDBREAK | ResourceText::WrapFlag(title) | DT_NOPREFIX);
 			int h = r.Height();
 			if (!m_note.text.IsEmpty())
 			{
 				dc.SelectObject(&NoteFont(false));
 				CRect t(0, 0, textW, 0);
-				dc.DrawText(m_note.text, t, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL);
+				dc.DrawText(m_note.text, t, DT_CALCRECT | DT_WORDBREAK | ResourceText::WrapFlag(m_note.text) | DT_NOPREFIX | DT_EDITCONTROL);
 				h += static_cast<int>(4 * k) + (std::min)(t.Height(), static_cast<int>(120 * k));
 			}
 			if (!m_note.actionLabel.IsEmpty()) h += static_cast<int>(34 * k);
@@ -450,14 +466,14 @@ namespace Msg
 			CString title = m_note.title;
 			if (m_note.count > 1) title.AppendFormat(L" (%d)", m_note.count);
 			CRect r(left, static_cast<int>(12 * k), right - static_cast<int>(10 * k), rc.bottom);
-			const int th = dc.DrawText(title, r, DT_WORDBREAK | DT_NOPREFIX);
+			const int th = dc.DrawText(title, r, DT_WORDBREAK | ResourceText::WrapFlag(title) | DT_NOPREFIX);
 			int y = r.top + th + static_cast<int>(4 * k);
 			if (!m_note.text.IsEmpty())
 			{
 				dc.SelectObject(&NoteFont(false));
 				dc.SetTextColor(sub);
 				CRect t(left, y, right, (std::min)(static_cast<int>(rc.bottom - (m_note.actionLabel.IsEmpty() ? 10 * k : 44 * k)), static_cast<int>(y + 120 * k)));
-				dc.DrawText(m_note.text, t, DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL | DT_END_ELLIPSIS);
+				dc.DrawText(m_note.text, t, DT_WORDBREAK | ResourceText::WrapFlag(m_note.text) | DT_NOPREFIX | DT_EDITCONTROL | DT_END_ELLIPSIS);
 			}
 			// close (x) and action button
 			m_rcClose = CRect(rc.right - static_cast<int>(26 * k), static_cast<int>(8 * k), rc.right - static_cast<int>(8 * k), static_cast<int>(26 * k));
@@ -601,9 +617,9 @@ namespace Msg
 
 	bool Exists(const char* id) { return Find(id) != nullptr; }
 
-	CString Title(const char* id, Args args) { const Def& d = Lookup(id); return Format(Localize(d.title), args, id); }
-	CString Instruction(const char* id, Args args) { const Def& d = Lookup(id); return Format(Localize(d.instruction), args, id); }
-	CString Description(const char* id, Args args) { const Def& d = Lookup(id); return Format(Localize(d.description), args, id); }
+	CString Title(const char* id, Args args) { const Def& d = Lookup(id); return Format(TitleOf(d), args, id); }
+	CString Instruction(const char* id, Args args) { const Def& d = Lookup(id); return Format(InstructionOf(d), args, id); }
+	CString Description(const char* id, Args args) { const Def& d = Lookup(id); return Format(DescriptionOf(d), args, id); }
 
 	CString SystemErrorText(DWORD error)
 	{
@@ -612,7 +628,7 @@ namespace Msg
 		CString s = n && buffer ? CString(buffer) : CString();
 		if (buffer) ::LocalFree(buffer);
 		s.TrimRight(L"\r\n ");
-		if (s.IsEmpty()) s.Format(L"Unknown error %lu.", error);
+		if (s.IsEmpty()) s = Loc::F("notification.unknown_error", L"Unknown error {1}.", error);
 		return s;
 	}
 
@@ -624,9 +640,9 @@ namespace Msg
 	int Show(const char* id, Args args, const Details& details)
 	{
 		const Def& def = Lookup(id);
-		const CString title = Format(Localize(def.title), args, id);
-		const CString instruction = Format(Localize(def.instruction), args, id);
-		const CString description = Format(Localize(def.description), args, id);
+		const CString title = Format(TitleOf(def), args, id);
+		const CString instruction = Format(InstructionOf(def), args, id);
+		const CString description = Format(DescriptionOf(def), args, id);
 		switch (def.presentation)
 		{
 		case Presentation::Notification: Notify(id, args, details); return IDOK;
@@ -639,8 +655,8 @@ namespace Msg
 	void Notify(const char* id, Args args, const Details& details, std::function<void()> action, const CString& actionLabel)
 	{
 		const Def& def = Lookup(id);
-		const CString instruction = Format(Localize(def.instruction), args, id);
-		const CString description = Format(Localize(def.description), args, id);
+		const CString instruction = Format(InstructionOf(def), args, id);
+		const CString description = Format(DescriptionOf(def), args, id);
 		LogMessage(def, id, instruction, description, details);
 		// the settings can turn off routine notifications (errors and warnings always show)
 		if (def.severity == Severity::Information && !AppSettingMgr.m_bNotifyInformation) return;
@@ -659,8 +675,8 @@ namespace Msg
 	void Status(const char* id, Args args)
 	{
 		const Def& def = Lookup(id);
-		CString text = Format(Localize(def.instruction), args, id);
-		const CString description = Format(Localize(def.description), args, id);
+		CString text = Format(InstructionOf(def), args, id);
+		const CString description = Format(DescriptionOf(def), args, id);
 		Log::Write(LevelOf(def.severity), ComponentOf(id), static_cast<LPCWSTR>(description.IsEmpty() ? text : text + L" " + description), CA2W(id).m_psz);
 		if (!OnUiThread()) return;
 		if (CFrameWnd* frame = dynamic_cast<CFrameWnd*>(AfxGetMainWnd())) frame->SetMessageText(text);
@@ -690,12 +706,12 @@ namespace Msg
 		const int brk = s.Find(L"\n\n");
 		if (brk > 0) { instruction = s.Left(brk); description = s.Mid(brk + 2); }
 		Details d;
-		if (idPrompt) d.text.Format(L"Framework prompt %u", idPrompt);
+		if (idPrompt) d.text = Loc::F("notification.framework_prompt", L"Framework prompt {1}", idPrompt);
 		const UINT icon = type & MB_ICONMASK;
 		const Def& def = Lookup(id);
 		Def copy = def;
 		copy.severity = icon == MB_ICONERROR ? Severity::Error : (icon == MB_ICONWARNING ? Severity::Warning : (icon == MB_ICONQUESTION ? Severity::Question : copy.severity));
-		return ShowDialog(copy, id, Localize(def.title), instruction, description, d);
+		return ShowDialog(copy, id, TitleOf(def), instruction, description, d);
 	}
 
 	void ApplyLogSettings(bool bStart)
@@ -734,5 +750,4 @@ namespace Msg
 		g_notes.clear();
 	}
 
-	int VisibleNotifications() { return static_cast<int>(g_notes.size()); }
 }

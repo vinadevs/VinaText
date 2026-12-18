@@ -1,0 +1,21 @@
+diff --git a/CPP/7zip/Archive/Zip/ZipCompressionMode.h b/CPP/7zip/Archive/Zip/ZipCompressionMode.h
+index 8974261..d2c9c4f 100644
+--- a/CPP/7zip/Archive/Zip/ZipCompressionMode.h
++++ b/CPP/7zip/Archive/Zip/ZipCompressionMode.h
+@@ -17,6 +17,16 @@ namespace NZip {
+ const CMethodId kMethodId_ZipBase = 0x040100;
+ const CMethodId kMethodId_BZip2   = 0x040202;
+ 
++#ifdef Z7_EXTRACT_ONLY
++// VinaText change (2026): CMultiMethodProps is not declared in an extract-only build, so the zip handler could not
++// be compiled without the encoders. Only the thread and memory limits of the base class are needed to read.
++class CMultiMethodProps: public CCommonMethodProps
++{
++public:
++  void Init() { InitCommon(); }
++};
++#endif
++
+ struct CBaseProps: public CMultiMethodProps
+ {
+   bool IsAesMode;

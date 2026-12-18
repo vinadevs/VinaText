@@ -14,6 +14,7 @@
 #include "EditorView.h"
 #include "EditWithXDlg.h"
 #include "AppSettings.h"
+#include "LanguageUI.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -43,8 +44,12 @@ namespace
 		IDC_SC_ADV_JSON, IDC_SC_ADV_DIAG, IDC_SC_ADV_VALIDATE, IDC_SC_ADV_APPLY,
 		IDC_SC_PREV_EDITABLE, IDC_SC_PREV_RELOAD, IDC_SC_PREV_INFO,
 	};
-	const TCHAR* TAB_NAMES[] = { _T("General"), _T("Lexer"), _T("Syntax Styles"), _T("Keywords"), _T("File Associations"),
-		_T("Comments && Brackets"), _T("Indentation"), _T("Code Folding"), _T("Advanced"), _T("Preview") };
+	LPCTSTR TabName(int n)
+	{
+		const LPCTSTR names[] = { Loc::T("common.general", L"General"), Loc::T("syntax.lexer", L"Lexer"), Loc::T("syntax.syntax_styles", L"Syntax Styles"), Loc::T("syntax.keywords", L"Keywords"), Loc::T("syntax.file_associations", L"File Associations"),
+		Loc::T("syntax.comments_brackets", L"Comments && Brackets"), Loc::T("syntax.indentation", L"Indentation"), Loc::T("syntax.code_folding", L"Code Folding"), Loc::T("syntax.advanced", L"Advanced"), Loc::T("syntax.preview", L"Preview") };
+		return names[n];
+	}
 	COLORREF g_CustomColors[16] = {}; // "recently used colors" of the color picker (session)
 
 	CString GetText(const CWnd& wnd) { CString s; wnd.GetWindowText(s); return s; }
@@ -89,7 +94,25 @@ namespace
 		}
 		return picojson::value(a);
 	}
-	CString ColorText(int c) { return c < 0 ? CString(_T("(inherit)")) : FromUtf8(ColorToHex(c)); }
+	// the words of the language files ("supportLevel", where a definition comes from), for people
+	CString LevelText(const std::string& s)
+	{
+		if (s == "native") return Loc::T("syntax.level_native", L"native");
+		if (s == "shared") return Loc::T("syntax.level_shared", L"shared");
+		if (s == "approximate") return Loc::T("syntax.approximate", L"approximate");
+		if (s == "plain") return Loc::T("syntax.level_plain", L"plain");
+		if (s == "native-generic") return Loc::T("syntax.level_native_generic", L"native-generic");
+		return FromUtf8(s);
+	}
+	CString SourceText(const std::string& s)
+	{
+		if (s == "built-in") return Loc::T("syntax.source_built_in", L"built-in");
+		if (s == "user") return Loc::T("syntax.source_user", L"user");
+		if (s == "user-override") return Loc::T("syntax.source_user_override", L"user-override");
+		if (s == "lexilla-auto") return Loc::T("syntax.source_lexilla_auto", L"lexilla-auto");
+		return FromUtf8(s);
+	}
+	CString ColorText(int c) { return c < 0 ? CString(Loc::T("syntax.inherited", L"(inherit)")) : FromUtf8(ColorToHex(c)); }
 }
 
 BEGIN_MESSAGE_MAP(CSyntaxConfigDlg, CDlgBase)
@@ -171,35 +194,35 @@ BOOL CSyntaxConfigDlg::OnInitDialog()
 
 	// left: language explorer
 	MakeEdit(m_Search, -1, IDC_SC_SEARCH);
-	m_Search.SetCueBanner(_T("Search languages..."));
-	MakeList(m_LanguageList, -1, IDC_SC_LANGLIST, { { _T("Language"), 150 }, { _T("Lexer"), 80 }, { _T("Support"), 80 }, { _T("Source"), 80 } });
-	MakeButton(m_BtnLangAdd, -1, IDC_SC_LANG_ADD, _T("Add..."));
-	MakeButton(m_BtnLangImport, -1, IDC_SC_LANG_IMPORT, _T("Import..."));
-	MakeButton(m_BtnLangDuplicate, -1, IDC_SC_LANG_DUP, _T("Duplicate"));
-	MakeButton(m_BtnLangRemove, -1, IDC_SC_LANG_REMOVE, _T("Remove"));
-	MakeButton(m_BtnLangReset, -1, IDC_SC_LANG_RESET, _T("Reset"));
+	m_Search.SetCueBanner(Loc::T("syntax.search_languages", L"Search languages..."));
+	MakeList(m_LanguageList, -1, IDC_SC_LANGLIST, { { Loc::T("syntax.language", L"Language"), 150 }, { Loc::T("syntax.lexer", L"Lexer"), 80 }, { Loc::T("syntax.support", L"Support"), 80 }, { Loc::T("syntax.source", L"Source"), 80 } });
+	MakeButton(m_BtnLangAdd, -1, IDC_SC_LANG_ADD, Loc::T("common.add", L"Add..."));
+	MakeButton(m_BtnLangImport, -1, IDC_SC_LANG_IMPORT, Loc::T("common.import", L"Import..."));
+	MakeButton(m_BtnLangDuplicate, -1, IDC_SC_LANG_DUP, Loc::T("common.duplicate", L"Duplicate"));
+	MakeButton(m_BtnLangRemove, -1, IDC_SC_LANG_REMOVE, Loc::T("common.remove", L"Remove"));
+	MakeButton(m_BtnLangReset, -1, IDC_SC_LANG_RESET, Loc::T("common.reset", L"Reset"));
 	// top: themes
-	m_pThemeLabel = MakeLabel(-1, _T("Theme:"));
+	m_pThemeLabel = MakeLabel(-1, Loc::T("syntax.theme", L"Theme:"));
 	MakeCombo(m_ThemeCombo, -1, IDC_SC_THEME);
-	MakeButton(m_BtnThemeNew, -1, IDC_SC_THEME_NEW, _T("New..."));
-	MakeButton(m_BtnThemeDuplicate, -1, IDC_SC_THEME_DUP, _T("Duplicate"));
-	MakeButton(m_BtnThemeRename, -1, IDC_SC_THEME_RENAME, _T("Rename..."));
-	MakeButton(m_BtnThemeImport, -1, IDC_SC_THEME_IMPORT, _T("Import..."));
-	MakeButton(m_BtnThemeExport, -1, IDC_SC_THEME_EXPORT, _T("Export..."));
-	MakeButton(m_BtnThemeDelete, -1, IDC_SC_THEME_DELETE, _T("Delete"));
-	MakeButton(m_BtnThemeReset, -1, IDC_SC_THEME_RESET, _T("Reset"));
+	MakeButton(m_BtnThemeNew, -1, IDC_SC_THEME_NEW, Loc::T("syntax.new", L"New..."));
+	MakeButton(m_BtnThemeDuplicate, -1, IDC_SC_THEME_DUP, Loc::T("common.duplicate", L"Duplicate"));
+	MakeButton(m_BtnThemeRename, -1, IDC_SC_THEME_RENAME, Loc::T("syntax.rename", L"Rename..."));
+	MakeButton(m_BtnThemeImport, -1, IDC_SC_THEME_IMPORT, Loc::T("common.import", L"Import..."));
+	MakeButton(m_BtnThemeExport, -1, IDC_SC_THEME_EXPORT, Loc::T("common.export", L"Export..."));
+	MakeButton(m_BtnThemeDelete, -1, IDC_SC_THEME_DELETE, Loc::T("common.delete", L"Delete"));
+	MakeButton(m_BtnThemeReset, -1, IDC_SC_THEME_RESET, Loc::T("common.reset", L"Reset"));
 	// tabs + preview
 	m_Tabs.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | TCS_MULTILINE, CRect(0, 0, 1, 1), this, IDC_SC_TABS);
 	m_Tabs.SetFont(&m_Font);
-	for (int i = 0; i < TAB_COUNT; ++i) m_Tabs.InsertItem(i, TAB_NAMES[i]);
+	for (int i = 0; i < TAB_COUNT; ++i) m_Tabs.InsertItem(i, TabName(i));
 	m_Preview.Create(_T("SyntaxPreview"), WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN, CRect(0, 0, 1, 1), this, IDC_SC_PREVIEW);
 	// bottom
-	MakeButton(m_BtnDefaults, -1, IDC_SC_DEFAULTS, _T("Reset to Defaults"));
-	MakeButton(m_BtnImport, -1, IDC_SC_IMPORT, _T("Import..."));
-	MakeButton(m_BtnExport, -1, IDC_SC_EXPORT, _T("Export..."));
-	MakeButton(m_BtnOK, -1, IDOK, _T("OK"), BS_DEFPUSHBUTTON);
-	MakeButton(m_BtnCancel, -1, IDCANCEL, _T("Cancel"));
-	MakeButton(m_BtnApply, -1, IDC_SC_APPLY, _T("Apply"));
+	MakeButton(m_BtnDefaults, -1, IDC_SC_DEFAULTS, Loc::T("syntax.reset_to_defaults", L"Reset to Defaults"));
+	MakeButton(m_BtnImport, -1, IDC_SC_IMPORT, Loc::T("common.import", L"Import..."));
+	MakeButton(m_BtnExport, -1, IDC_SC_EXPORT, Loc::T("common.export", L"Export..."));
+	MakeButton(m_BtnOK, -1, IDOK, Loc::T("common.ok", L"OK"), BS_DEFPUSHBUTTON);
+	MakeButton(m_BtnCancel, -1, IDCANCEL, Loc::T("common.cancel", L"Cancel"));
+	MakeButton(m_BtnApply, -1, IDC_SC_APPLY, Loc::T("common.apply", L"Apply"));
 	m_Status.Create(_T(""), WS_CHILD | WS_VISIBLE | SS_LEFT | SS_CENTERIMAGE | SS_ENDELLIPSIS, CRect(0, 0, 1, 1), this, IDC_SC_STATUS);
 	m_Status.SetFont(&m_Font);
 
@@ -215,7 +238,19 @@ BOOL CSyntaxConfigDlg::OnInitDialog()
 	m_Tabs.SetCurSel(TAB_STYLES);
 	CRect rc;
 	GetWindowRect(&rc);
-	int width = (std::max)(rc.Width(), Scale(1180)), height = (std::max)(rc.Height(), Scale(760));
+	// the dialog is wider when the names of the tabs or of the buttons of the themes are longer
+	int tabsWidth = Scale(60);
+	{
+		CClientDC dc(this);
+		CFont* pOld = dc.SelectObject(&m_Font);
+		for (int i = 0; i < TAB_COUNT; ++i) tabsWidth += dc.GetTextExtent(CString(TabName(i))).cx + Scale(16);
+		dc.SelectObject(pOld);
+	}
+	int themesWidth = Scale(260), leftNeeded = Scale(70);
+	for (CButton* b : { &m_BtnThemeNew, &m_BtnThemeDuplicate, &m_BtnThemeRename, &m_BtnThemeImport, &m_BtnThemeExport, &m_BtnThemeDelete, &m_BtnThemeReset }) themesWidth += (std::max)(Scale(66), LanguageUI::ButtonWidth(*b)) + Scale(4);
+	for (CButton* b : { &m_BtnLangAdd, &m_BtnLangImport, &m_BtnLangDuplicate, &m_BtnLangRemove, &m_BtnLangReset }) leftNeeded += LanguageUI::ButtonWidth(*b);
+	const int needed = (std::max)(tabsWidth, themesWidth) + (std::max)(Scale(400), leftNeeded);
+	int width = (std::max)((std::max)(rc.Width(), Scale(1180)), needed), height = (std::max)(rc.Height(), Scale(760));
 	// never larger than the work area of the monitor, otherwise OK/Cancel/Apply end up off screen
 	MONITORINFO mi = { sizeof(mi) };
 	if (::GetMonitorInfo(::MonitorFromWindow(GetParent() ? GetParent()->GetSafeHwnd() : m_hWnd, MONITOR_DEFAULTTONEAREST), &mi))
@@ -242,13 +277,13 @@ void CSyntaxConfigDlg::BuildTabs()
 	MakeEdit(m_GenAliases, TAB_GENERAL, IDC_SC_GEN_ALIASES);
 	MakeEdit(m_GenDescription, TAB_GENERAL, IDC_SC_GEN_DESC);
 	MakeEdit(m_GenCategory, TAB_GENERAL, IDC_SC_GEN_CATEGORY);
-	MakeButton(m_GenHighlight, TAB_GENERAL, IDC_SC_GEN_HIGHLIGHT, _T("Syntax highlighting enabled"), BS_AUTOCHECKBOX);
+	MakeButton(m_GenHighlight, TAB_GENERAL, IDC_SC_GEN_HIGHLIGHT, Loc::T("syntax.syntax_highlighting_enabled", L"Syntax highlighting enabled"), BS_AUTOCHECKBOX);
 	MakeEdit(m_GenInfo, TAB_GENERAL, IDC_SC_GEN_INFO, ES_MULTILINE | ES_READONLY | WS_VSCROLL | ES_AUTOVSCROLL);
-	AddRow(TAB_GENERAL, { { MakeLabel(TAB_GENERAL, _T("Language ID:")), LW }, { &m_GenId, 0 } });
-	AddRow(TAB_GENERAL, { { MakeLabel(TAB_GENERAL, _T("Display name:")), LW }, { &m_GenName, 0 } });
-	AddRow(TAB_GENERAL, { { MakeLabel(TAB_GENERAL, _T("Aliases:")), LW }, { &m_GenAliases, 0 } });
-	AddRow(TAB_GENERAL, { { MakeLabel(TAB_GENERAL, _T("Description:")), LW }, { &m_GenDescription, 0 } });
-	AddRow(TAB_GENERAL, { { MakeLabel(TAB_GENERAL, _T("Category:")), LW }, { &m_GenCategory, 0 } });
+	AddRow(TAB_GENERAL, { { MakeLabel(TAB_GENERAL, Loc::T("syntax.language_id", L"Language ID:")), LW }, { &m_GenId, 0 } });
+	AddRow(TAB_GENERAL, { { MakeLabel(TAB_GENERAL, Loc::T("syntax.display_name", L"Display name:")), LW }, { &m_GenName, 0 } });
+	AddRow(TAB_GENERAL, { { MakeLabel(TAB_GENERAL, Loc::T("syntax.aliases", L"Aliases:")), LW }, { &m_GenAliases, 0 } });
+	AddRow(TAB_GENERAL, { { MakeLabel(TAB_GENERAL, Loc::T("syntax.description", L"Description:")), LW }, { &m_GenDescription, 0 } });
+	AddRow(TAB_GENERAL, { { MakeLabel(TAB_GENERAL, Loc::T("syntax.category", L"Category:")), LW }, { &m_GenCategory, 0 } });
 	AddRow(TAB_GENERAL, { { MakeLabel(TAB_GENERAL, _T("")), LW }, { &m_GenHighlight, 0 } });
 	AddRow(TAB_GENERAL, { { &m_GenInfo, 0 } }, 0);
 
@@ -259,72 +294,72 @@ void CSyntaxConfigDlg::BuildTabs()
 	MakeCombo(m_LexName, TAB_LEXER, IDC_SC_LEX_NAME, CBS_DROPDOWNLIST | CBS_SORT);
 	for (const auto& name : SyntaxEngineMgr.LexerNames()) m_LexName.AddString(FromUtf8(name));
 	MakeEdit(m_LexInfo, TAB_LEXER, IDC_SC_LEX_INFO, ES_READONLY);
-	MakeList(m_LexProps, TAB_LEXER, IDC_SC_LEX_PROPS, { { _T("Property"), 200 }, { _T("Type"), 60 }, { _T("Value"), 90 }, { _T("Source"), 70 }, { _T("Description"), 420 } });
+	MakeList(m_LexProps, TAB_LEXER, IDC_SC_LEX_PROPS, { { Loc::T("syntax.property", L"Property"), 200 }, { Loc::T("common.type", L"Type"), 60 }, { Loc::T("common.value", L"Value"), 90 }, { Loc::T("syntax.source", L"Source"), 70 }, { Loc::T("common.description", L"Description"), 420 } });
 	MakeEdit(m_LexValue, TAB_LEXER, IDC_SC_LEX_VALUE);
-	MakeButton(m_BtnPropSet, TAB_LEXER, IDC_SC_LEX_SET, _T("Set Value"));
-	MakeButton(m_BtnPropReset, TAB_LEXER, IDC_SC_LEX_RESET, _T("Reset Property"));
-	MakeButton(m_BtnPropResetAll, TAB_LEXER, IDC_SC_LEX_RESETALL, _T("Reset All"));
-	AddRow(TAB_LEXER, { { MakeLabel(TAB_LEXER, _T("Lexer provider:")), LW }, { &m_LexProvider, 160 }, { MakeLabel(TAB_LEXER, _T("   Lexer:")), 70 }, { &m_LexName, 200 }, { MakeLabel(TAB_LEXER, _T("")), 0 } });
-	AddRow(TAB_LEXER, { { MakeLabel(TAB_LEXER, _T("Lexer information:")), LW }, { &m_LexInfo, 0 } });
+	MakeButton(m_BtnPropSet, TAB_LEXER, IDC_SC_LEX_SET, Loc::T("syntax.set_value", L"Set Value"));
+	MakeButton(m_BtnPropReset, TAB_LEXER, IDC_SC_LEX_RESET, Loc::T("syntax.reset_property", L"Reset Property"));
+	MakeButton(m_BtnPropResetAll, TAB_LEXER, IDC_SC_LEX_RESETALL, Loc::T("syntax.reset_all", L"Reset All"));
+	AddRow(TAB_LEXER, { { MakeLabel(TAB_LEXER, Loc::T("syntax.lexer_provider", L"Lexer provider:")), LW }, { &m_LexProvider, 160 }, { MakeLabel(TAB_LEXER, Loc::T("syntax.lexer_2", L"   Lexer:")), 70 }, { &m_LexName, 200 }, { MakeLabel(TAB_LEXER, _T("")), 0 } });
+	AddRow(TAB_LEXER, { { MakeLabel(TAB_LEXER, Loc::T("syntax.lexer_information", L"Lexer information:")), LW }, { &m_LexInfo, 0 } });
 	AddRow(TAB_LEXER, { { &m_LexProps, 0 } }, 0);
-	AddRow(TAB_LEXER, { { MakeLabel(TAB_LEXER, _T("Value:")), 60 }, { &m_LexValue, 0 }, { &m_BtnPropSet, 100 }, { &m_BtnPropReset, 110 }, { &m_BtnPropResetAll, 90 } });
+	AddRow(TAB_LEXER, { { MakeLabel(TAB_LEXER, Loc::T("syntax.value", L"Value:")), 60 }, { &m_LexValue, 0 }, { &m_BtnPropSet, 100 }, { &m_BtnPropReset, 110 }, { &m_BtnPropResetAll, 90 } });
 
 	// Syntax styles
 	MakeEdit(m_StyleFilter, TAB_STYLES, IDC_SC_STY_FILTER);
-	m_StyleFilter.SetCueBanner(_T("Filter styles by name..."));
+	m_StyleFilter.SetCueBanner(Loc::T("syntax.filter_styles_by_name", L"Filter styles by name..."));
 	MakeCombo(m_StyleCategoryFilter, TAB_STYLES, IDC_SC_STY_CATFILTER);
-	m_StyleCategoryFilter.AddString(_T("(all token categories)"));
+	m_StyleCategoryFilter.AddString(Loc::T("syntax.all_token_categories", L"(all token categories)"));
 	for (const auto& c : TokenCategories()) m_StyleCategoryFilter.AddString(FromUtf8(c));
 	m_StyleCategoryFilter.SetCurSel(0);
-	MakeList(m_StyleList, TAB_STYLES, IDC_SC_STY_LIST, { { _T("ID"), 40 }, { _T("Style"), 190 }, { _T("Token category"), 120 }, { _T("Foreground"), 80 }, { _T("Background"), 80 }, { _T("Font"), 90 }, { _T("Resolved from"), 170 }, { _T("Description"), 260 } });
+	MakeList(m_StyleList, TAB_STYLES, IDC_SC_STY_LIST, { { _T("ID"), 40 }, { Loc::T("syntax.style", L"Style"), 190 }, { Loc::T("syntax.token_category", L"Token category"), 120 }, { Loc::T("syntax.foreground", L"Foreground"), 80 }, { Loc::T("syntax.background", L"Background"), 80 }, { Loc::T("syntax.font", L"Font"), 90 }, { Loc::T("syntax.resolved_from", L"Resolved from"), 170 }, { Loc::T("common.description", L"Description"), 260 } });
 	MakeCombo(m_StyleTarget, TAB_STYLES, IDC_SC_STY_TARGET);
-	for (LPCTSTR t : { _T("My override: this language"), _T("My override: token category (all languages)"), _T("My override: this lexer (all languages using it)"), _T("Theme: token category"), _T("Theme: this language") })
+	for (LPCTSTR t : { Loc::T("syntax.my_override_this_language", L"My override: this language"), Loc::T("syntax.my_override_token_category_all_languages", L"My override: token category (all languages)"), Loc::T("syntax.my_override_this_lexer_all_languages_using_it", L"My override: this lexer (all languages using it)"), Loc::T("syntax.theme_token_category", L"Theme: token category"), Loc::T("syntax.theme_this_language", L"Theme: this language") })
 		m_StyleTarget.AddString(t);
 	m_StyleTarget.SetCurSel(0);
 	MakeEdit(m_StyleFore, TAB_STYLES, IDC_SC_STY_FORE);
 	MakeEdit(m_StyleBack, TAB_STYLES, IDC_SC_STY_BACK);
-	MakeButton(m_BtnForePick, TAB_STYLES, IDC_SC_STY_FOREPICK, _T("Pick..."));
-	MakeButton(m_BtnBackPick, TAB_STYLES, IDC_SC_STY_BACKPICK, _T("Pick..."));
-	MakeButton(m_BtnForeSet, TAB_STYLES, IDC_SC_STY_FORESET, _T("Set"));
-	MakeButton(m_BtnBackSet, TAB_STYLES, IDC_SC_STY_BACKSET, _T("Set"));
-	MakeButton(m_StyleBold, TAB_STYLES, IDC_SC_STY_BOLD, _T("Bold"), BS_AUTO3STATE);
-	MakeButton(m_StyleItalic, TAB_STYLES, IDC_SC_STY_ITALIC, _T("Italic"), BS_AUTO3STATE);
-	MakeButton(m_StyleUnderline, TAB_STYLES, IDC_SC_STY_UNDERLINE, _T("Underline"), BS_AUTO3STATE);
+	MakeButton(m_BtnForePick, TAB_STYLES, IDC_SC_STY_FOREPICK, Loc::T("syntax.pick", L"Pick..."));
+	MakeButton(m_BtnBackPick, TAB_STYLES, IDC_SC_STY_BACKPICK, Loc::T("syntax.pick", L"Pick..."));
+	MakeButton(m_BtnForeSet, TAB_STYLES, IDC_SC_STY_FORESET, Loc::T("syntax.set", L"Set"));
+	MakeButton(m_BtnBackSet, TAB_STYLES, IDC_SC_STY_BACKSET, Loc::T("syntax.set", L"Set"));
+	MakeButton(m_StyleBold, TAB_STYLES, IDC_SC_STY_BOLD, Loc::T("syntax.bold", L"Bold"), BS_AUTO3STATE);
+	MakeButton(m_StyleItalic, TAB_STYLES, IDC_SC_STY_ITALIC, Loc::T("syntax.italic", L"Italic"), BS_AUTO3STATE);
+	MakeButton(m_StyleUnderline, TAB_STYLES, IDC_SC_STY_UNDERLINE, Loc::T("syntax.underline", L"Underline"), BS_AUTO3STATE);
 	MakeEdit(m_StyleFont, TAB_STYLES, IDC_SC_STY_FONT);
 	MakeEdit(m_StyleSize, TAB_STYLES, IDC_SC_STY_SIZE, ES_NUMBER);
-	MakeButton(m_BtnFontSet, TAB_STYLES, IDC_SC_STY_FONTSET, _T("Set Font"));
-	MakeButton(m_BtnStyleReset, TAB_STYLES, IDC_SC_STY_RESET, _T("Reset Style"));
-	MakeButton(m_BtnStyleResetAll, TAB_STYLES, IDC_SC_STY_RESETALL, _T("Reset All Language Styles"));
-	MakeButton(m_BtnStyleCopy, TAB_STYLES, IDC_SC_STY_COPY, _T("Copy"));
-	MakeButton(m_BtnStylePaste, TAB_STYLES, IDC_SC_STY_PASTE, _T("Paste"));
-	MakeButton(m_BtnStyleRelated, TAB_STYLES, IDC_SC_STY_RELATED, _T("Apply to Related Languages"));
+	MakeButton(m_BtnFontSet, TAB_STYLES, IDC_SC_STY_FONTSET, Loc::T("syntax.set_font", L"Set Font"));
+	MakeButton(m_BtnStyleReset, TAB_STYLES, IDC_SC_STY_RESET, Loc::T("syntax.reset_style", L"Reset Style"));
+	MakeButton(m_BtnStyleResetAll, TAB_STYLES, IDC_SC_STY_RESETALL, Loc::T("syntax.reset_all_language_styles", L"Reset All Language Styles"));
+	MakeButton(m_BtnStyleCopy, TAB_STYLES, IDC_SC_STY_COPY, Loc::T("common.copy", L"Copy"));
+	MakeButton(m_BtnStylePaste, TAB_STYLES, IDC_SC_STY_PASTE, Loc::T("syntax.paste", L"Paste"));
+	MakeButton(m_BtnStyleRelated, TAB_STYLES, IDC_SC_STY_RELATED, Loc::T("syntax.apply_to_related_languages", L"Apply to Related Languages"));
 	AddRow(TAB_STYLES, { { &m_StyleFilter, 0 }, { &m_StyleCategoryFilter, 220 } });
 	AddRow(TAB_STYLES, { { &m_StyleList, 0 } }, 0);
-	AddRow(TAB_STYLES, { { MakeLabel(TAB_STYLES, _T("Edit:")), 50 }, { &m_StyleTarget, 330 }, { MakeLabel(TAB_STYLES, _T("")), 0 } });
-	AddRow(TAB_STYLES, { { MakeLabel(TAB_STYLES, _T("Foreground:")), 80 }, { &m_StyleFore, 90 }, { &m_BtnForePick, 55 }, { &m_BtnForeSet, 45 },
-		{ MakeLabel(TAB_STYLES, _T("  Background:")), 85 }, { &m_StyleBack, 90 }, { &m_BtnBackPick, 55 }, { &m_BtnBackSet, 45 }, { MakeLabel(TAB_STYLES, _T("")), 0 } });
-	AddRow(TAB_STYLES, { { &m_StyleBold, 60 }, { &m_StyleItalic, 60 }, { &m_StyleUnderline, 85 }, { MakeLabel(TAB_STYLES, _T("  Font:")), 45 }, { &m_StyleFont, 0 },
-		{ MakeLabel(TAB_STYLES, _T("  Size:")), 45 }, { &m_StyleSize, 50 }, { &m_BtnFontSet, 75 } });
+	AddRow(TAB_STYLES, { { MakeLabel(TAB_STYLES, Loc::T("syntax.edit", L"Edit:")), 50 }, { &m_StyleTarget, 330 }, { MakeLabel(TAB_STYLES, _T("")), 0 } });
+	AddRow(TAB_STYLES, { { MakeLabel(TAB_STYLES, Loc::T("syntax.foreground_2", L"Foreground:")), 80 }, { &m_StyleFore, 90 }, { &m_BtnForePick, 55 }, { &m_BtnForeSet, 45 },
+		{ MakeLabel(TAB_STYLES, Loc::T("syntax.background_2", L"  Background:")), 85 }, { &m_StyleBack, 90 }, { &m_BtnBackPick, 55 }, { &m_BtnBackSet, 45 }, { MakeLabel(TAB_STYLES, _T("")), 0 } });
+	AddRow(TAB_STYLES, { { &m_StyleBold, 60 }, { &m_StyleItalic, 60 }, { &m_StyleUnderline, 85 }, { MakeLabel(TAB_STYLES, Loc::T("syntax.font_2", L"  Font:")), 45 }, { &m_StyleFont, 0 },
+		{ MakeLabel(TAB_STYLES, Loc::T("syntax.size", L"  Size:")), 45 }, { &m_StyleSize, 50 }, { &m_BtnFontSet, 75 } });
 	AddRow(TAB_STYLES, { { &m_BtnStyleCopy, 55 }, { &m_BtnStylePaste, 55 }, { &m_BtnStyleRelated, 175 }, { MakeLabel(TAB_STYLES, _T("")), 0 }, { &m_BtnStyleReset, 90 }, { &m_BtnStyleResetAll, 170 } });
 
 	// Keywords
 	MakeCombo(m_KwSet, TAB_KEYWORDS, IDC_SC_KW_SET);
 	MakeEdit(m_KwSearch, TAB_KEYWORDS, IDC_SC_KW_SEARCH);
-	m_KwSearch.SetCueBanner(_T("Search a keyword..."));
+	m_KwSearch.SetCueBanner(Loc::T("syntax.search_a_keyword", L"Search a keyword..."));
 	MakeEdit(m_KwInfo, TAB_KEYWORDS, IDC_SC_KW_INFO, ES_READONLY);
 	MakeEdit(m_KwBuiltin, TAB_KEYWORDS, IDC_SC_KW_BUILTIN, ES_MULTILINE | ES_READONLY | WS_VSCROLL | ES_AUTOVSCROLL);
 	MakeEdit(m_KwAdd, TAB_KEYWORDS, IDC_SC_KW_ADD, ES_MULTILINE | WS_VSCROLL | ES_AUTOVSCROLL | ES_WANTRETURN);
 	MakeEdit(m_KwRemove, TAB_KEYWORDS, IDC_SC_KW_REMOVE, ES_MULTILINE | WS_VSCROLL | ES_AUTOVSCROLL | ES_WANTRETURN);
-	MakeButton(m_BtnKwSort, TAB_KEYWORDS, IDC_SC_KW_SORT, _T("Sort"));
-	MakeButton(m_BtnKwDedupe, TAB_KEYWORDS, IDC_SC_KW_DEDUPE, _T("Remove Duplicates"));
-	MakeButton(m_BtnKwImport, TAB_KEYWORDS, IDC_SC_KW_IMPORT, _T("Import..."));
-	MakeButton(m_BtnKwExport, TAB_KEYWORDS, IDC_SC_KW_EXPORT, _T("Export..."));
-	MakeButton(m_BtnKwReplace, TAB_KEYWORDS, IDC_SC_KW_REPLACE, _T("Replace Built-in Set"));
-	MakeButton(m_BtnKwReset, TAB_KEYWORDS, IDC_SC_KW_RESET, _T("Reset Set"));
-	AddRow(TAB_KEYWORDS, { { MakeLabel(TAB_KEYWORDS, _T("Keyword set:")), 90 }, { &m_KwSet, 300 }, { MakeLabel(TAB_KEYWORDS, _T("")), 10 }, { &m_KwSearch, 160 }, { &m_KwInfo, 0 } });
-	AddRow(TAB_KEYWORDS, { { MakeLabel(TAB_KEYWORDS, _T("Built-in keywords (read-only):")), 0 } }, 20);
+	MakeButton(m_BtnKwSort, TAB_KEYWORDS, IDC_SC_KW_SORT, Loc::T("syntax.sort", L"Sort"));
+	MakeButton(m_BtnKwDedupe, TAB_KEYWORDS, IDC_SC_KW_DEDUPE, Loc::T("syntax.remove_duplicates", L"Remove Duplicates"));
+	MakeButton(m_BtnKwImport, TAB_KEYWORDS, IDC_SC_KW_IMPORT, Loc::T("common.import", L"Import..."));
+	MakeButton(m_BtnKwExport, TAB_KEYWORDS, IDC_SC_KW_EXPORT, Loc::T("common.export", L"Export..."));
+	MakeButton(m_BtnKwReplace, TAB_KEYWORDS, IDC_SC_KW_REPLACE, Loc::T("syntax.replace_built_in_set", L"Replace Built-in Set"));
+	MakeButton(m_BtnKwReset, TAB_KEYWORDS, IDC_SC_KW_RESET, Loc::T("syntax.reset_set", L"Reset Set"));
+	AddRow(TAB_KEYWORDS, { { MakeLabel(TAB_KEYWORDS, Loc::T("syntax.keyword_set", L"Keyword set:")), 90 }, { &m_KwSet, 300 }, { MakeLabel(TAB_KEYWORDS, _T("")), 10 }, { &m_KwSearch, 160 }, { &m_KwInfo, 0 } });
+	AddRow(TAB_KEYWORDS, { { MakeLabel(TAB_KEYWORDS, Loc::T("syntax.built_in_keywords_read_only", L"Built-in keywords (read-only):")), 0 } }, 20);
 	AddRow(TAB_KEYWORDS, { { &m_KwBuiltin, 0 } }, 0);
-	AddRow(TAB_KEYWORDS, { { MakeLabel(TAB_KEYWORDS, _T("My additional keywords:")), 0 }, { MakeLabel(TAB_KEYWORDS, _T("My removed keywords:")), 0 } }, 20);
+	AddRow(TAB_KEYWORDS, { { MakeLabel(TAB_KEYWORDS, Loc::T("syntax.my_additional_keywords", L"My additional keywords:")), 0 }, { MakeLabel(TAB_KEYWORDS, Loc::T("syntax.my_removed_keywords", L"My removed keywords:")), 0 } }, 20);
 	AddRow(TAB_KEYWORDS, { { &m_KwAdd, 0 }, { &m_KwRemove, 0 } }, 0);
 	AddRow(TAB_KEYWORDS, { { &m_BtnKwSort, 60 }, { &m_BtnKwDedupe, 130 }, { &m_BtnKwImport, 80 }, { &m_BtnKwExport, 80 }, { MakeLabel(TAB_KEYWORDS, _T("")), 0 }, { &m_BtnKwReplace, 150 }, { &m_BtnKwReset, 90 } });
 
@@ -334,25 +369,25 @@ void CSyntaxConfigDlg::BuildTabs()
 	MakeEdit(m_FilePatterns, TAB_FILES, IDC_SC_FILE_PATTERNS);
 	MakeEdit(m_FileFirstLine, TAB_FILES, IDC_SC_FILE_FIRSTLINE);
 	MakeEdit(m_FilePriority, TAB_FILES, IDC_SC_FILE_PRIORITY, ES_NUMBER);
-	MakeButton(m_BtnFileApply, TAB_FILES, IDC_SC_FILE_APPLY, _T("Apply Rules"));
+	MakeButton(m_BtnFileApply, TAB_FILES, IDC_SC_FILE_APPLY, Loc::T("syntax.apply_rules", L"Apply Rules"));
 	MakeEdit(m_FileConflicts, TAB_FILES, IDC_SC_FILE_CONFLICTS, ES_READONLY);
-	MakeList(m_FileAssocList, TAB_FILES, IDC_SC_FILE_ASSOCLIST, { { _T("My association (extension, file name or pattern)"), 300 }, { _T("Language"), 200 } });
+	MakeList(m_FileAssocList, TAB_FILES, IDC_SC_FILE_ASSOCLIST, { { Loc::T("syntax.my_association_extension_file_name_or_pattern", L"My association (extension, file name or pattern)"), 300 }, { Loc::T("syntax.language", L"Language"), 200 } });
 	MakeEdit(m_FileAssocPattern, TAB_FILES, IDC_SC_FILE_ASSOCPATTERN);
-	m_FileAssocPattern.SetCueBanner(_T(".ext, FileName or pattern like *.conf"));
-	MakeButton(m_BtnAssocAdd, TAB_FILES, IDC_SC_FILE_ASSOCADD, _T("Associate With This Language"));
-	MakeButton(m_BtnAssocRemove, TAB_FILES, IDC_SC_FILE_ASSOCREMOVE, _T("Remove"));
+	m_FileAssocPattern.SetCueBanner(Loc::T("syntax.ext_filename_or_pattern_like_conf", L".ext, FileName or pattern like *.conf"));
+	MakeButton(m_BtnAssocAdd, TAB_FILES, IDC_SC_FILE_ASSOCADD, Loc::T("syntax.associate_with_this_language", L"Associate With This Language"));
+	MakeButton(m_BtnAssocRemove, TAB_FILES, IDC_SC_FILE_ASSOCREMOVE, Loc::T("common.remove", L"Remove"));
 	MakeEdit(m_FileTest, TAB_FILES, IDC_SC_FILE_TEST);
-	m_FileTest.SetCueBanner(_T("Type a file name to test detection, e.g. Dockerfile or main.h"));
+	m_FileTest.SetCueBanner(Loc::T("syntax.type_a_file_name_to_test_detection_e_g", L"Type a file name to test detection, e.g. Dockerfile or main.h"));
 	MakeEdit(m_FileTestResult, TAB_FILES, IDC_SC_FILE_TESTRESULT, ES_READONLY);
-	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, _T("Extensions:")), LW }, { &m_FileExt, 0 } });
-	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, _T("Exact file names:")), LW }, { &m_FileNames, 0 } });
-	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, _T("File name patterns:")), LW }, { &m_FilePatterns, 0 } });
-	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, _T("First-line regex:")), LW }, { &m_FileFirstLine, 0 } });
-	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, _T("Detection priority:")), LW }, { &m_FilePriority, 60 }, { MakeLabel(TAB_FILES, _T("")), 0 }, { &m_BtnFileApply, 110 } });
-	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, _T("Conflicts:")), LW }, { &m_FileConflicts, 0 } });
+	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, Loc::T("syntax.extensions", L"Extensions:")), LW }, { &m_FileExt, 0 } });
+	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, Loc::T("syntax.exact_file_names", L"Exact file names:")), LW }, { &m_FileNames, 0 } });
+	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, Loc::T("syntax.file_name_patterns", L"File name patterns:")), LW }, { &m_FilePatterns, 0 } });
+	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, Loc::T("syntax.first_line_regex", L"First-line regex:")), LW }, { &m_FileFirstLine, 0 } });
+	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, Loc::T("syntax.detection_priority", L"Detection priority:")), LW }, { &m_FilePriority, 60 }, { MakeLabel(TAB_FILES, _T("")), 0 }, { &m_BtnFileApply, 110 } });
+	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, Loc::T("syntax.conflicts", L"Conflicts:")), LW }, { &m_FileConflicts, 0 } });
 	AddRow(TAB_FILES, { { &m_FileAssocList, 0 } }, 0);
 	AddRow(TAB_FILES, { { &m_FileAssocPattern, 0 }, { &m_BtnAssocAdd, 200 }, { &m_BtnAssocRemove, 80 } });
-	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, _T("Test detection:")), LW }, { &m_FileTest, 260 }, { &m_FileTestResult, 0 } });
+	AddRow(TAB_FILES, { { MakeLabel(TAB_FILES, Loc::T("syntax.test_detection", L"Test detection:")), LW }, { &m_FileTest, 260 }, { &m_FileTestResult, 0 } });
 
 	// Comments & brackets
 	MakeEdit(m_ComLine, TAB_COMMENTS, IDC_SC_COM_LINE);
@@ -362,53 +397,53 @@ void CSyntaxConfigDlg::BuildTabs()
 	MakeEdit(m_ComAutoClose, TAB_COMMENTS, IDC_SC_COM_AUTOCLOSE);
 	MakeEdit(m_ComSurround, TAB_COMMENTS, IDC_SC_COM_SURROUND);
 	MakeEdit(m_ComWordChars, TAB_COMMENTS, IDC_SC_COM_WORDCHARS);
-	MakeButton(m_BtnComApply, TAB_COMMENTS, IDC_SC_COM_APPLY, _T("Apply"));
-	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, _T("Line comment:")), LW }, { &m_ComLine, 120 }, { MakeLabel(TAB_COMMENTS, _T("")), 0 } });
-	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, _T("Block comment:")), LW }, { &m_ComBlockStart, 120 }, { &m_ComBlockEnd, 120 }, { MakeLabel(TAB_COMMENTS, _T("")), 0 } });
-	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, _T("Bracket pairs:")), LW }, { &m_ComBrackets, 0 } });
-	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, _T("Auto-closing pairs:")), LW }, { &m_ComAutoClose, 0 } });
-	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, _T("Surrounding pairs:")), LW }, { &m_ComSurround, 0 } });
-	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, _T("Word characters:")), LW }, { &m_ComWordChars, 0 } });
-	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, _T("Pairs: one token per pair, e.g.  {} [] () \"\"  (a token is split in the middle). Word characters: empty = editor default. Comment commands, auto-closing and the language database use these settings.")), 0 } }, 40);
+	MakeButton(m_BtnComApply, TAB_COMMENTS, IDC_SC_COM_APPLY, Loc::T("common.apply", L"Apply"));
+	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, Loc::T("syntax.line_comment", L"Line comment:")), LW }, { &m_ComLine, 120 }, { MakeLabel(TAB_COMMENTS, _T("")), 0 } });
+	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, Loc::T("syntax.block_comment", L"Block comment:")), LW }, { &m_ComBlockStart, 120 }, { &m_ComBlockEnd, 120 }, { MakeLabel(TAB_COMMENTS, _T("")), 0 } });
+	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, Loc::T("syntax.bracket_pairs", L"Bracket pairs:")), LW }, { &m_ComBrackets, 0 } });
+	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, Loc::T("syntax.auto_closing_pairs", L"Auto-closing pairs:")), LW }, { &m_ComAutoClose, 0 } });
+	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, Loc::T("syntax.surrounding_pairs", L"Surrounding pairs:")), LW }, { &m_ComSurround, 0 } });
+	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, Loc::T("syntax.word_characters", L"Word characters:")), LW }, { &m_ComWordChars, 0 } });
+	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, Loc::T("syntax.pairs_one_token_per_pair_e_g_a_token", L"Pairs: one token per pair, e.g.  {} [] () \"\"  (a token is split in the middle). Word characters: empty = editor default. Comment commands, auto-closing and the language database use these settings.")), 0 } }, 40);
 	AddRow(TAB_COMMENTS, { { MakeLabel(TAB_COMMENTS, _T("")), 0 }, { &m_BtnComApply, 90 } });
 
 	// Indentation
 	MakeEdit(m_IndTab, TAB_INDENT, IDC_SC_IND_TAB, ES_NUMBER);
 	MakeCombo(m_IndSpaces, TAB_INDENT, IDC_SC_IND_SPACES);
-	m_IndSpaces.AddString(_T("Keep file / application setting"));
-	m_IndSpaces.AddString(_T("Insert spaces"));
-	m_IndSpaces.AddString(_T("Insert tabs"));
-	MakeButton(m_BtnIndApply, TAB_INDENT, IDC_SC_IND_APPLY, _T("Apply"));
+	m_IndSpaces.AddString(Loc::T("syntax.keep_file_application_setting", L"Keep file / application setting"));
+	m_IndSpaces.AddString(Loc::T("syntax.insert_spaces", L"Insert spaces"));
+	m_IndSpaces.AddString(Loc::T("syntax.insert_tabs", L"Insert tabs"));
+	MakeButton(m_BtnIndApply, TAB_INDENT, IDC_SC_IND_APPLY, Loc::T("common.apply", L"Apply"));
 	MakeEdit(m_IndInfo, TAB_INDENT, IDC_SC_IND_INFO, ES_MULTILINE | ES_READONLY);
-	AddRow(TAB_INDENT, { { MakeLabel(TAB_INDENT, _T("Tab size:")), LW }, { &m_IndTab, 60 }, { MakeLabel(TAB_INDENT, _T("(0 = application default)")), 0 } });
-	AddRow(TAB_INDENT, { { MakeLabel(TAB_INDENT, _T("Indentation:")), LW }, { &m_IndSpaces, 240 }, { MakeLabel(TAB_INDENT, _T("")), 0 }, { &m_BtnIndApply, 90 } });
+	AddRow(TAB_INDENT, { { MakeLabel(TAB_INDENT, Loc::T("syntax.tab_size", L"Tab size:")), LW }, { &m_IndTab, 60 }, { MakeLabel(TAB_INDENT, Loc::T("syntax.0_application_default", L"(0 = application default)")), 0 } });
+	AddRow(TAB_INDENT, { { MakeLabel(TAB_INDENT, Loc::T("syntax.indentation_2", L"Indentation:")), LW }, { &m_IndSpaces, 240 }, { MakeLabel(TAB_INDENT, _T("")), 0 }, { &m_BtnIndApply, 90 } });
 	AddRow(TAB_INDENT, { { &m_IndInfo, 0 } }, 0);
 
 	// Folding
-	MakeButton(m_FoldEnabled, TAB_FOLDING, IDC_SC_FOLD_ENABLED, _T("Enable code folding for this language"), BS_AUTOCHECKBOX);
+	MakeButton(m_FoldEnabled, TAB_FOLDING, IDC_SC_FOLD_ENABLED, Loc::T("syntax.enable_code_folding_for_this_language", L"Enable code folding for this language"), BS_AUTOCHECKBOX);
 	MakeCombo(m_FoldMethod, TAB_FOLDING, IDC_SC_FOLD_METHOD);
 	m_FoldMethod.AddString(_T("lexer"));
 	m_FoldMethod.AddString(_T("indentation"));
-	MakeList(m_FoldProps, TAB_FOLDING, IDC_SC_FOLD_PROPS, { { _T("Folding property of the lexer"), 230 }, { _T("Value"), 60 }, { _T("Description"), 460 } });
+	MakeList(m_FoldProps, TAB_FOLDING, IDC_SC_FOLD_PROPS, { { Loc::T("syntax.folding_property_of_the_lexer", L"Folding property of the lexer"), 230 }, { Loc::T("common.value", L"Value"), 60 }, { Loc::T("common.description", L"Description"), 460 } });
 	m_FoldProps.SetExtendedStyle(m_FoldProps.GetExtendedStyle() | LVS_EX_CHECKBOXES);
-	AddRow(TAB_FOLDING, { { &m_FoldEnabled, 300 }, { MakeLabel(TAB_FOLDING, _T("   Folding method:")), 120 }, { &m_FoldMethod, 140 }, { MakeLabel(TAB_FOLDING, _T("")), 0 } });
-	AddRow(TAB_FOLDING, { { MakeLabel(TAB_FOLDING, _T("Only folding properties exposed by the selected Lexilla lexer are listed (check = 1). Indentation folding is used by lexers that fold by indentation (e.g. Python).")), 0 } }, 36);
+	AddRow(TAB_FOLDING, { { &m_FoldEnabled, 300 }, { MakeLabel(TAB_FOLDING, Loc::T("syntax.folding_method", L"   Folding method:")), 120 }, { &m_FoldMethod, 140 }, { MakeLabel(TAB_FOLDING, _T("")), 0 } });
+	AddRow(TAB_FOLDING, { { MakeLabel(TAB_FOLDING, Loc::T("syntax.only_folding_properties_exposed_by_the", L"Only folding properties exposed by the selected Lexilla lexer are listed (check = 1). Indentation folding is used by lexers that fold by indentation (e.g. Python).")), 0 } }, 36);
 	AddRow(TAB_FOLDING, { { &m_FoldProps, 0 } }, 0);
 
 	// Advanced
 	MakeEdit(m_AdvJson, TAB_ADVANCED, IDC_SC_ADV_JSON, ES_MULTILINE | WS_VSCROLL | WS_HSCROLL | ES_AUTOVSCROLL | ES_WANTRETURN);
 	MakeEdit(m_AdvDiagnostics, TAB_ADVANCED, IDC_SC_ADV_DIAG, ES_MULTILINE | ES_READONLY | WS_VSCROLL | ES_AUTOVSCROLL);
-	MakeButton(m_BtnAdvValidate, TAB_ADVANCED, IDC_SC_ADV_VALIDATE, _T("Validate"));
-	MakeButton(m_BtnAdvApply, TAB_ADVANCED, IDC_SC_ADV_APPLY, _T("Apply JSON"));
-	AddRow(TAB_ADVANCED, { { MakeLabel(TAB_ADVANCED, _T("My override of this language (raw JSON, top level keys replace the built-in definition):")), 0 } }, 20);
+	MakeButton(m_BtnAdvValidate, TAB_ADVANCED, IDC_SC_ADV_VALIDATE, Loc::T("syntax.validate", L"Validate"));
+	MakeButton(m_BtnAdvApply, TAB_ADVANCED, IDC_SC_ADV_APPLY, Loc::T("syntax.apply_json", L"Apply JSON"));
+	AddRow(TAB_ADVANCED, { { MakeLabel(TAB_ADVANCED, Loc::T("syntax.my_override_of_this_language_raw_json_top", L"My override of this language (raw JSON, top level keys replace the built-in definition):")), 0 } }, 20);
 	AddRow(TAB_ADVANCED, { { &m_AdvJson, 0 } }, 0);
 	AddRow(TAB_ADVANCED, { { MakeLabel(TAB_ADVANCED, _T("")), 0 }, { &m_BtnAdvValidate, 90 }, { &m_BtnAdvApply, 100 } });
-	AddRow(TAB_ADVANCED, { { MakeLabel(TAB_ADVANCED, _T("Diagnostics:")), 0 } }, 20);
+	AddRow(TAB_ADVANCED, { { MakeLabel(TAB_ADVANCED, Loc::T("syntax.diagnostics", L"Diagnostics:")), 0 } }, 20);
 	AddRow(TAB_ADVANCED, { { &m_AdvDiagnostics, 0 } }, 120);
 
 	// Preview
-	MakeButton(m_PrevEditable, TAB_PREVIEW, IDC_SC_PREV_EDITABLE, _T("Allow editing the preview sample (never saved)"), BS_AUTOCHECKBOX);
-	MakeButton(m_BtnPrevReload, TAB_PREVIEW, IDC_SC_PREV_RELOAD, _T("Reload Sample"));
+	MakeButton(m_PrevEditable, TAB_PREVIEW, IDC_SC_PREV_EDITABLE, Loc::T("syntax.allow_editing_the_preview_sample_never_saved", L"Allow editing the preview sample (never saved)"), BS_AUTOCHECKBOX);
+	MakeButton(m_BtnPrevReload, TAB_PREVIEW, IDC_SC_PREV_RELOAD, Loc::T("syntax.reload_sample", L"Reload Sample"));
 	MakeEdit(m_PrevInfo, TAB_PREVIEW, IDC_SC_PREV_INFO, ES_MULTILINE | ES_READONLY);
 	AddRow(TAB_PREVIEW, { { &m_PrevEditable, 320 }, { MakeLabel(TAB_PREVIEW, _T("")), 0 }, { &m_BtnPrevReload, 110 } });
 	AddRow(TAB_PREVIEW, { { &m_PrevInfo, 0 } }, 0);
@@ -416,6 +451,12 @@ void CSyntaxConfigDlg::BuildTabs()
 
 //////////////////////////////////////////////////////////////////////////////////////////
 // layout
+
+// the width of a button or a label: at least that of its text, which is longer in some languages
+int CSyntaxConfigDlg::CellWidth(const Cell& c)
+{
+	return (std::max)(Scale(c.width), LanguageUI::ButtonWidth(*c.wnd));
+}
 
 void CSyntaxConfigDlg::LayoutRows(std::vector<Row>& rows, const CRect& rc)
 {
@@ -429,13 +470,13 @@ void CSyntaxConfigDlg::LayoutRows(std::vector<Row>& rows, const CRect& rc)
 	{
 		const int h = r.height > 0 ? Scale(r.height) : flexHeight;
 		int fixedWidth = 0, flexibleCells = 0;
-		for (const Cell& c : r.cells) { if (c.width > 0) fixedWidth += Scale(c.width); else ++flexibleCells; }
+		for (const Cell& c : r.cells) { if (c.width > 0) fixedWidth += CellWidth(c); else ++flexibleCells; }
 		fixedWidth += gap * (static_cast<int>(r.cells.size()) - 1);
 		const int flexWidth = flexibleCells ? (std::max)(Scale(20), (rc.Width() - fixedWidth) / flexibleCells) : 0;
 		int x = rc.left;
 		for (const Cell& c : r.cells)
 		{
-			const int w = c.width > 0 ? Scale(c.width) : flexWidth;
+			const int w = c.width > 0 ? CellWidth(c) : flexWidth;
 			// combo boxes need their drop-down height
 			CRect cell(x, y, x + w, y + h);
 			TCHAR cls[32] = {};
@@ -455,36 +496,57 @@ void CSyntaxConfigDlg::Layout()
 	GetClientRect(&rc);
 	rc.DeflateRect(Scale(8), Scale(8));
 	const int h = Scale(24), gap = Scale(6);
-	const int leftWidth = Scale(380);
+	CButton* left[] = { &m_BtnLangAdd, &m_BtnLangImport, &m_BtnLangDuplicate, &m_BtnLangRemove, &m_BtnLangReset };
+	int leftNeeded = 4 * gap;
+	for (CButton* b : left) leftNeeded += LanguageUI::ButtonWidth(*b);
+	const int leftWidth = (std::max)(Scale(380), leftNeeded);
 	// bottom buttons
 	const int bottom = rc.bottom - h;
-	m_BtnDefaults.MoveWindow(rc.left, bottom, Scale(130), h);
-	m_BtnImport.MoveWindow(rc.left + Scale(136), bottom, Scale(80), h);
-	m_BtnExport.MoveWindow(rc.left + Scale(222), bottom, Scale(80), h);
-	m_Status.MoveWindow(rc.left + Scale(310), bottom, rc.Width() - Scale(310) - Scale(3 * 86), h);
-	m_BtnApply.MoveWindow(rc.right - Scale(80), bottom, Scale(80), h);
-	m_BtnCancel.MoveWindow(rc.right - Scale(166), bottom, Scale(80), h);
-	m_BtnOK.MoveWindow(rc.right - Scale(252), bottom, Scale(80), h);
+	auto width = [this](CButton& b, int least) { return (std::max)(Scale(least), LanguageUI::ButtonWidth(b)); };
+	int at = rc.left, to = rc.right;
+	for (CButton* b : { &m_BtnDefaults, &m_BtnImport, &m_BtnExport })
+	{
+		const int w = width(*b, b == &m_BtnDefaults ? 130 : 80);
+		b->MoveWindow(at, bottom, w, h);
+		at += w + gap;
+	}
+	for (CButton* b : { &m_BtnApply, &m_BtnCancel, &m_BtnOK })
+	{
+		const int w = width(*b, 80);
+		b->MoveWindow(to - w, bottom, w, h);
+		to -= w + gap;
+	}
+	m_Status.MoveWindow(at + gap, bottom, (std::max)(0, to - at - 2 * gap), h);
 	const int contentBottom = bottom - gap;
 	// left panel
 	m_Search.MoveWindow(rc.left, rc.top, leftWidth, h);
 	const int listBottom = contentBottom - h - gap;
 	m_LanguageList.MoveWindow(rc.left, rc.top + h + gap, leftWidth, listBottom - (rc.top + h + gap));
-	const int bw = (leftWidth - 4 * gap) / 5;
-	CButton* left[] = { &m_BtnLangAdd, &m_BtnLangImport, &m_BtnLangDuplicate, &m_BtnLangRemove, &m_BtnLangReset };
-	for (int i = 0; i < 5; ++i) left[i]->MoveWindow(rc.left + i * (bw + gap), contentBottom - h, bw, h);
+	const int spare = (leftWidth - leftNeeded) / 5;
+	at = rc.left;
+	for (CButton* b : left)
+	{
+		const int w = LanguageUI::ButtonWidth(*b) + spare;
+		b->MoveWindow(at, contentBottom - h, w, h);
+		at += w + gap;
+	}
 	// top theme bar
 	const int x0 = rc.left + leftWidth + Scale(10);
-	m_pThemeLabel->MoveWindow(x0, rc.top, Scale(50), h);
+	const int labelWidth = (std::max)(Scale(50), LanguageUI::ButtonWidth(*m_pThemeLabel));
+	m_pThemeLabel->MoveWindow(x0, rc.top, labelWidth, h);
 	// theme combo takes the space left by the 7 buttons
-	const int buttonWidth = Scale(66), buttonStep = Scale(70);
-	const int comboWidth = (std::max)(Scale(150), static_cast<int>(rc.right) - (x0 + Scale(52)) - 7 * buttonStep - gap);
-	m_ThemeCombo.MoveWindow(x0 + Scale(52), rc.top, comboWidth, Scale(400));
-	int x = x0 + Scale(52) + comboWidth + gap;
-	for (CButton* b : { &m_BtnThemeNew, &m_BtnThemeDuplicate, &m_BtnThemeRename, &m_BtnThemeImport, &m_BtnThemeExport, &m_BtnThemeDelete, &m_BtnThemeReset })
+	CButton* const themes[] = { &m_BtnThemeNew, &m_BtnThemeDuplicate, &m_BtnThemeRename, &m_BtnThemeImport, &m_BtnThemeExport, &m_BtnThemeDelete, &m_BtnThemeReset };
+	int themeWidth = 0;
+	for (CButton* b : themes) themeWidth += width(*b, 66) + Scale(4);
+	int x = x0 + labelWidth + Scale(2);
+	const int comboWidth = (std::max)(Scale(120), static_cast<int>(rc.right) - x - themeWidth - gap);
+	m_ThemeCombo.MoveWindow(x, rc.top, comboWidth, Scale(400));
+	x += comboWidth + gap;
+	for (CButton* b : themes)
 	{
-		b->MoveWindow(x, rc.top, buttonWidth, h);
-		x += buttonStep;
+		const int w = width(*b, 66);
+		b->MoveWindow(x, rc.top, w, h);
+		x += w + Scale(4);
 	}
 	// tabs (60%) and preview (40%)
 	const int top = rc.top + h + gap;
@@ -578,14 +640,14 @@ void CSyntaxConfigDlg::RebuildCurrent()
 	std::string error;
 	if (!Engine::BuildLanguage(builtin, CurrentUserJson(), source, rebuilt, error))
 	{
-		m_Status.SetWindowText(_T("Invalid configuration: ") + FromUtf8(error));
+		m_Status.SetWindowText(Loc::F("syntax.invalid_configuration", L"Invalid configuration: {1}", FromUtf8(error)));
 		return;
 	}
 	if (bAutomatic) rebuilt.builtinJson.clear(); // keep the "no shipped file" marker
 	SyntaxEngineMgr.FinalizeLanguage(rebuilt);
 	*d = rebuilt;
 	m_DirtyLanguages.insert(m_CurrentId);
-	m_Status.SetWindowText(_T("Unapplied changes (Apply or OK saves them, Cancel discards them)"));
+	m_Status.SetWindowText(Loc::T("syntax.unapplied_changes_apply_or_ok_saves_them", L"Unapplied changes (Apply or OK saves them, Cancel discards them)"));
 }
 
 void CSyntaxConfigDlg::SetUserKey(const char* key, const picojson::value& value)
@@ -673,9 +735,9 @@ void CSyntaxConfigDlg::FillLanguageList()
 	for (const LanguageDefinition* d : list)
 	{
 		const int i = m_LanguageList.InsertItem(static_cast<int>(m_ListIds.size()), FromUtf8(d->displayName));
-		m_LanguageList.SetItemText(i, 1, d->lexer.empty() ? _T("(none)") : FromUtf8(d->lexer));
-		m_LanguageList.SetItemText(i, 2, FromUtf8(d->supportLevel));
-		CString source = FromUtf8(d->source);
+		m_LanguageList.SetItemText(i, 1, d->lexer.empty() ? CString(Loc::T("syntax.none", L"(none)")) : FromUtf8(d->lexer));
+		m_LanguageList.SetItemText(i, 2, LevelText(d->supportLevel));
+		CString source = SourceText(d->source);
 		if (m_DirtyLanguages.count(d->id)) source += _T(" *");
 		m_LanguageList.SetItemText(i, 3, source);
 		m_ListIds.push_back(d->id);
@@ -695,7 +757,7 @@ void CSyntaxConfigDlg::FillThemeCombo()
 	m_bUpdatingUI = true;
 	m_ThemeCombo.ResetContent();
 	const std::string autoId = SyntaxEngineMgr.AutomaticThemeId();
-	m_ThemeCombo.AddString(_T("Automatic (") + FromUtf8(m_Themes.count(autoId) ? m_Themes[autoId].name : autoId) + _T(")"));
+	m_ThemeCombo.AddString(Loc::F("syntax.automatic", L"Automatic ({1})", FromUtf8(m_Themes.count(autoId) ? m_Themes[autoId].name : autoId)));
 	int select = 0, index = 1;
 	std::vector<const Theme*> sorted;
 	for (const auto& kv : m_Themes) if (!m_DeletedThemes.count(kv.first)) sorted.push_back(&kv.second);
@@ -749,12 +811,7 @@ void CSyntaxConfigDlg::RefreshGeneral()
 	m_GenCategory.SetWindowText(FromUtf8(d->category));
 	m_GenHighlight.SetCheck(d->highlightingEnabled ? BST_CHECKED : BST_UNCHECKED);
 	CString info;
-	info.Format(_T("Configuration source: %s\r\nLexer provider: %s   Effective lexer: %s\r\nSupport level: %s\r\n%s%s\r\n\r\n")
-		_T("Support levels: native = Lexilla lexer of this language; shared = language family lexer with the keywords of this language; ")
-		_T("approximate = related lexer, partial highlighting; plain = no lexer provider (detection and editor settings only); native-generic = Lexilla lexer without curated keywords.\r\n")
-		_T("Built-in definitions are never modified: your changes are stored as an override in AppData\\syntax\\user\\languages."),
-		FromUtf8(d->source).GetString(), FromUtf8(d->provider).GetString(), d->lexer.empty() ? _T("(plain text)") : FromUtf8(d->lexer).GetString(),
-		FromUtf8(d->supportLevel).GetString(), d->supportNote.empty() ? _T("") : _T("Note: "), FromUtf8(d->supportNote).GetString());
+	info = Loc::F("syntax.configuration_source_lexer_provider_effective", L"Configuration source: {1}\r\nLexer provider: {2}   Effective lexer: {3}\r\nSupport level: {4}\r\n{5}\r\n\r\nSupport levels: native = Lexilla lexer of this language; shared = language family lexer with the keywords of this language; approximate = related lexer, partial highlighting; plain = no lexer provider (detection and editor settings only); native-generic = Lexilla lexer without curated keywords.\r\nBuilt-in definitions are never modified: your changes are stored as an override in AppData\\syntax\\user\\languages.", SourceText(d->source).GetString(), FromUtf8(d->provider).GetString(), d->lexer.empty() ? Loc::T("syntax.plain_text_2", L"(plain text)") : FromUtf8(d->lexer).GetString(), LevelText(d->supportLevel).GetString(), d->supportNote.empty() ? CString() : CString(Loc::F("syntax.note", L"Note: {1}", FromUtf8(d->supportNote))));
 	m_GenInfo.SetWindowText(info);
 }
 
@@ -768,14 +825,12 @@ void CSyntaxConfigDlg::RefreshLexer()
 	m_LexProps.DeleteAllItems();
 	if (d->lexer.empty())
 	{
-		m_LexInfo.SetWindowText(_T("Plain text: no lexer"));
+		m_LexInfo.SetWindowText(Loc::T("syntax.plain_text_no_lexer", L"Plain text: no lexer"));
 		return;
 	}
 	const LexerInfo& info = SyntaxEngineMgr.GetLexerInfo(d->lexer);
 	CString text;
-	text.Format(_T("Lexilla 5.0.1 lexer \"%s\": %d properties, %d keyword sets, %d styles (%s)"), FromUtf8(d->lexer).GetString(),
-		static_cast<int>(info.properties.size()), static_cast<int>(info.keywordSets.size()), static_cast<int>(info.styles.size()),
-		info.hasNamedStyles ? _T("style metadata from the lexer") : _T("style names from SciLexer.h"));
+	text = Loc::F("syntax.lexilla_5_0_1_lexer_properties_keyword_sets", L"Lexilla 5.0.1 lexer \"{1}\": {2} properties, {3} keyword sets, {4} styles ({5})", FromUtf8(d->lexer).GetString(), static_cast<int>(info.properties.size()), static_cast<int>(info.keywordSets.size()), static_cast<int>(info.styles.size()), info.hasNamedStyles ? Loc::T("syntax.style_metadata_from_the_lexer", L"style metadata from the lexer") : Loc::T("syntax.style_names_from_scilexer_h", L"style names from SciLexer.h"));
 	m_LexInfo.SetWindowText(text);
 	Scintilla::ILexer5* pLexer = static_cast<Scintilla::ILexer5*>(SyntaxEngineMgr.CreateLexer(d->lexer)); // defaults
 	for (const auto& p : info.properties)
@@ -907,13 +962,13 @@ void CSyntaxConfigDlg::LoadStyleEditor()
 	if (!s) s = &empty;
 	m_StyleFore.SetWindowText(s->fore >= 0 ? FromUtf8(ColorToHex(s->fore)) : CString());
 	m_StyleBack.SetWindowText(s->back >= 0 ? FromUtf8(ColorToHex(s->back)) : CString());
-	m_StyleFore.SetCueBanner(_T("inherit"));
-	m_StyleBack.SetCueBanner(_T("inherit"));
+	m_StyleFore.SetCueBanner(Loc::T("syntax.inherit", L"inherit"));
+	m_StyleBack.SetCueBanner(Loc::T("syntax.inherit", L"inherit"));
 	m_StyleBold.SetCheck(s->bold < 0 ? BST_INDETERMINATE : s->bold ? BST_CHECKED : BST_UNCHECKED);
 	m_StyleItalic.SetCheck(s->italic < 0 ? BST_INDETERMINATE : s->italic ? BST_CHECKED : BST_UNCHECKED);
 	m_StyleUnderline.SetCheck(s->underline < 0 ? BST_INDETERMINATE : s->underline ? BST_CHECKED : BST_UNCHECKED);
 	m_StyleFont.SetWindowText(FromUtf8(s->font));
-	m_StyleFont.SetCueBanner(_T("inherit"));
+	m_StyleFont.SetCueBanner(Loc::T("syntax.inherit", L"inherit"));
 	CString size;
 	if (s->size > 0) size.Format(_T("%d"), s->size);
 	m_StyleSize.SetWindowText(size);
@@ -933,7 +988,7 @@ void CSyntaxConfigDlg::OnStylesChanged(bool bThemeChanged)
 	RefreshStyles();
 	m_bUpdatingUI = false;
 	RefreshPreview(false);
-	m_Status.SetWindowText(_T("Unapplied changes (Apply or OK saves them, Cancel discards them)"));
+	m_Status.SetWindowText(Loc::T("syntax.unapplied_changes_apply_or_ok_saves_them", L"Unapplied changes (Apply or OK saves them, Cancel discards them)"));
 }
 
 void CSyntaxConfigDlg::OnStyleColor(bool bForeground, bool bPick)
@@ -1030,7 +1085,7 @@ void CSyntaxConfigDlg::OnStyleCopyPaste(bool bPaste)
 		if (!d || style < 0) return;
 		m_StyleClipboard = SyntaxEngineMgr.ResolveStyle(*d, style, SelectedStyleCategory(), WorkingContext());
 		m_bHasStyleClipboard = true;
-		m_Status.SetWindowText(_T("Style copied"));
+		m_Status.SetWindowText(Loc::T("syntax.style_copied", L"Style copied"));
 		return;
 	}
 	if (!m_bHasStyleClipboard) return;
@@ -1057,7 +1112,7 @@ void CSyntaxConfigDlg::OnStyleApplyRelated()
 		if (kv.first != d->id && kv.second.lexer == d->lexer) { m_Overrides.languages[kv.first][style] = own->second[style]; ++count; }
 	OnStylesChanged(false);
 	CString msg;
-	msg.Format(_T("Style applied to %d other languages using the \"%s\" lexer"), count, FromUtf8(d->lexer).GetString());
+	msg = Loc::F("syntax.style_applied_to_other_languages_using_the", L"Style applied to {1} other languages using the \"{2}\" lexer", count, FromUtf8(d->lexer).GetString());
 	m_Status.SetWindowText(msg);
 }
 
@@ -1074,7 +1129,7 @@ void CSyntaxConfigDlg::RefreshKeywords()
 	for (int i = 0; i < count && i < 9; ++i)
 	{
 		CString label;
-		label.Format(_T("%d: %s"), i, i < static_cast<int>(names.size()) ? FromUtf8(names[i]).GetString() : _T("Keywords"));
+		label.Format(_T("%d: %s"), i, i < static_cast<int>(names.size()) ? FromUtf8(names[i]).GetString() : Loc::T("syntax.keywords", L"Keywords"));
 		m_KwSet.AddString(label);
 	}
 	if (set >= m_KwSet.GetCount()) set = 0;
@@ -1090,14 +1145,14 @@ void CSyntaxConfigDlg::RefreshKeywords()
 	const std::string effective = d->EffectiveKeywords(set);
 	const size_t n = SplitTokens(FromUtf8(effective)).size();
 	CString info;
-	info.Format(_T("%d effective keywords%s"), static_cast<int>(n), bReplaced ? _T(" (built-in sets replaced by your definition)") : _T(""));
+	info = bReplaced ? Loc::F("syntax.keywords_replaced", L"{1} effective {1|keyword|keywords} (built-in sets replaced by your definition)", static_cast<int>(n)) : Loc::F("syntax.keyword_count", L"{1} effective {1|keyword|keywords}", static_cast<int>(n));
 	const CString search = GetText(m_KwSearch).Trim();
 	if (!search.IsEmpty())
 	{
 		const std::string w = ToUtf8(search);
 		bool found = false;
 		for (const auto& k : SplitTokens(FromUtf8(effective))) if (k == w) { found = true; break; }
-		info += found ? _T(" - \"") + search + _T("\" is a keyword") : _T(" - \"") + search + _T("\" is not a keyword");
+		info += found ? Loc::F("syntax.is_a_keyword", L" - \"{1}\" is a keyword", search) : Loc::F("syntax.is_not_a_keyword", L" - \"{1}\" is not a keyword", search);
 	}
 	m_KwInfo.SetWindowText(info);
 	m_BtnKwSort.EnableWindow(!d->lexer.empty());
@@ -1139,7 +1194,7 @@ void CSyntaxConfigDlg::OnKeywordAction(UINT id)
 	}
 	case IDC_SC_KW_IMPORT:
 	{
-		CFileDialog dlg(TRUE, _T("txt"), NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, _T("Keyword list (*.txt)|*.txt|All files (*.*)|*.*||"), this);
+		CFileDialog dlg(TRUE, _T("txt"), NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, Loc::T("syntax.keyword_list_txt_txt_all_files", L"Keyword list (*.txt)|*.txt|All files (*.*)|*.*||"), this);
 		if (dlg.DoModal() != IDOK) return;
 		std::string text;
 		if (!ReadTextFile(dlg.GetPathName(), 4 * 1024 * 1024, text)) { Msg::Show("Syntax.File.ReadFailed"); return; }
@@ -1150,7 +1205,7 @@ void CSyntaxConfigDlg::OnKeywordAction(UINT id)
 	}
 	case IDC_SC_KW_EXPORT:
 	{
-		CFileDialog dlg(FALSE, _T("txt"), FromUtf8(d->id) + _T("-keywords.txt"), OFN_OVERWRITEPROMPT, _T("Keyword list (*.txt)|*.txt||"), this);
+		CFileDialog dlg(FALSE, _T("txt"), FromUtf8(d->id) + _T("-keywords.txt"), OFN_OVERWRITEPROMPT, Loc::T("syntax.keyword_list_txt_txt", L"Keyword list (*.txt)|*.txt||"), this);
 		if (dlg.DoModal() != IDOK) return;
 		std::string text = d->EffectiveKeywords(set);
 		std::replace(text.begin(), text.end(), ' ', '\n');
@@ -1206,7 +1261,7 @@ void CSyntaxConfigDlg::RefreshFiles()
 			if (std::find(kv.second.extensions.begin(), kv.second.extensions.end(), e) != kv.second.extensions.end())
 			{
 				CString c;
-				c.Format(_T("%s also claimed by %s (priority %d vs %d); "), FromUtf8(e).GetString(), FromUtf8(kv.second.displayName).GetString(), kv.second.priority, d->priority);
+				c = Loc::F("syntax.also_claimed_by_priority_vs", L"{1} also claimed by {2} (priority {3} vs {4}); ", FromUtf8(e).GetString(), FromUtf8(kv.second.displayName).GetString(), kv.second.priority, d->priority);
 				conflicts += c;
 			}
 	}
@@ -1216,7 +1271,7 @@ void CSyntaxConfigDlg::RefreshFiles()
 	{
 		const int i = m_FileAssocList.InsertItem(m_FileAssocList.GetItemCount(), FromUtf8(kv.first));
 		auto lang = m_Working.find(kv.second);
-		m_FileAssocList.SetItemText(i, 1, lang != m_Working.end() ? FromUtf8(lang->second.displayName) : FromUtf8(kv.second) + _T(" (unknown)"));
+		m_FileAssocList.SetItemText(i, 1, lang != m_Working.end() ? FromUtf8(lang->second.displayName) : FromUtf8(kv.second) + Loc::T("syntax.unknown", L" (unknown)"));
 	}
 	UpdateDetectionTest();
 }
@@ -1228,7 +1283,7 @@ void CSyntaxConfigDlg::UpdateDetectionTest()
 	std::string reason;
 	const std::string id = SyntaxEngineMgr.DetectWith(name, std::string(), m_Assoc, &m_Working, &reason);
 	auto lang = m_Working.find(id);
-	m_FileTestResult.SetWindowText((lang != m_Working.end() ? FromUtf8(lang->second.displayName) : CString(_T("(none)"))) + _T("  -  ") + FromUtf8(reason));
+	m_FileTestResult.SetWindowText((lang != m_Working.end() ? FromUtf8(lang->second.displayName) : CString(Loc::T("syntax.none", L"(none)"))) + _T("  -  ") + FromUtf8(reason));
 }
 
 void CSyntaxConfigDlg::CommitFileRules()
@@ -1285,7 +1340,7 @@ void CSyntaxConfigDlg::OnAssociationAction(bool bAdd)
 	m_bUpdatingUI = true;
 	RefreshFiles();
 	m_bUpdatingUI = false;
-	m_Status.SetWindowText(_T("Unapplied changes (Apply or OK saves them, Cancel discards them)"));
+	m_Status.SetWindowText(Loc::T("syntax.unapplied_changes_apply_or_ok_saves_them", L"Unapplied changes (Apply or OK saves them, Cancel discards them)"));
 }
 
 void CSyntaxConfigDlg::RefreshComments()
@@ -1329,13 +1384,7 @@ void CSyntaxConfigDlg::RefreshIndent()
 	CString tab; tab.Format(_T("%d"), d->tabSize);
 	m_IndTab.SetWindowText(tab);
 	m_IndSpaces.SetCurSel(d->insertSpaces < 0 ? 0 : d->insertSpaces ? 1 : 2);
-	m_IndInfo.SetWindowText(_T("Precedence (highest first):\r\n")
-		_T("1. Settings > Application Settings > user indentation settings (when enabled)\r\n")
-		_T("2. Indentation detected in the opened file\r\n")
-		_T("3. This language: tab size and spaces/tabs\r\n")
-		_T("4. Application default (tab width 4)\r\n\r\n")
-		_T("Auto-indentation on Enter uses the indentation of the previous line (and adds one level after an opening bracket). ")
-		_T("Indentation guides and whitespace visualization are global editor settings."));
+	m_IndInfo.SetWindowText(Loc::T("syntax.precedence_highest_first_1_settings", L"Precedence (highest first):\r\n1. Settings > Application Settings > user indentation settings (when enabled)\r\n2. Indentation detected in the opened file\r\n3. This language: tab size and spaces/tabs\r\n4. Application default (tab width 4)\r\n\r\nAuto-indentation on Enter uses the indentation of the previous line (and adds one level after an opening bracket). Indentation guides and whitespace visualization are global editor settings."));
 }
 
 void CSyntaxConfigDlg::CommitIndent()
@@ -1402,8 +1451,8 @@ void CSyntaxConfigDlg::RefreshAdvanced()
 	m_AdvJson.SetWindowText(FromUtf8(JsonPretty(picojson::value(CurrentUserJson()))).IsEmpty() ? _T("{}") : FromUtf8(JsonPretty(picojson::value(CurrentUserJson()))));
 	CString diag = FromUtf8(SyntaxEngineMgr.StartupInfo()) + _T("\r\n");
 	for (const auto& dg : SyntaxEngineMgr.Diagnostics()) diag += FromUtf8(dg.file) + _T(": ") + FromUtf8(dg.message) + _T("\r\n");
-	if (SyntaxEngineMgr.Diagnostics().empty()) diag += _T("No configuration problems.\r\n");
-	diag += _T("\r\nLarge files: syntax highlighting follows the existing large-file edit mode. TextMate grammars, semantic highlighting and embedded grammar injection are not available with the Lexilla provider (embedded languages are supported where the Lexilla lexer supports them, e.g. HTML with JavaScript/CSS/PHP).");
+	if (SyntaxEngineMgr.Diagnostics().empty()) diag += Loc::T("syntax.no_configuration_problems", L"No configuration problems.\r\n");
+	diag += Loc::T("syntax.large_files_syntax_highlighting_follows_the", L"\r\nLarge files: syntax highlighting follows the existing large-file edit mode. TextMate grammars, semantic highlighting and embedded grammar injection are not available with the Lexilla provider (embedded languages are supported where the Lexilla lexer supports them, e.g. HTML with JavaScript/CSS/PHP).");
 	m_AdvDiagnostics.SetWindowText(diag);
 }
 
@@ -1432,7 +1481,7 @@ void CSyntaxConfigDlg::OnAdvancedApplyJson(bool bValidateOnly)
 		try { std::regex r(pattern); }
 		catch (const std::exception&) { Msg::Show("Syntax.Regex.Invalid", { { L"pattern", FromUtf8(pattern) } }); return; }
 	}
-	if (bValidateOnly) { m_Status.SetWindowText(_T("JSON is valid")); return; }
+	if (bValidateOnly) { m_Status.SetWindowText(Loc::T("syntax.json_is_valid", L"JSON is valid")); return; }
 	CurrentUserJson() = user;
 	RebuildCurrent();
 	RefreshAllTabs();
@@ -1453,8 +1502,7 @@ void CSyntaxConfigDlg::RefreshPreview(bool bReloadSample)
 		m_Preview.SetTextToEditor(FromUtf8(SyntaxEngineMgr.ReadSample(*d)));
 		m_Preview.DoCommand(SCI_EMPTYUNDOBUFFER);
 		m_Preview.DoCommand(SCI_SETSAVEPOINT);
-		m_PrevInfo.SetWindowText(_T("Sample: ") + (d->previewFile.empty() ? CString(_T("generated from the language keywords")) : FromUtf8(d->previewFile)) +
-			_T("\r\nThe preview is a real VinaText editor using the syntax engine with the unsaved settings of this dialog."));
+		m_PrevInfo.SetWindowText(Loc::F("syntax.sample_the_preview_is_a_real_vinatext_editor", L"Sample: {1}\r\nThe preview is a real VinaText editor using the syntax engine with the unsaved settings of this dialog.", (d->previewFile.empty() ? CString(Loc::T("syntax.generated_from_the_language_keywords", L"generated from the language keywords")) : FromUtf8(d->previewFile))));
 	}
 	m_Preview.DoCommand(SCI_SETREADONLY, m_PrevEditable.GetCheck() ? 0 : 1);
 	m_Preview.DoCommand(SCI_COLOURISE, 0, -1);
@@ -1535,8 +1583,8 @@ void CSyntaxConfigDlg::OnLanguageAction(UINT id)
 	case IDC_SC_LANG_DUP:
 	{
 		CEditWithXDlg dlg(this);
-		dlg.m_strDlgCaption = id == IDC_SC_LANG_ADD ? _T("New Language - Display Name") : _T("Duplicate Language - Display Name");
-		if (id == IDC_SC_LANG_DUP && d) dlg.m_sXInput = FromUtf8(d->displayName) + _T(" (Copy)");
+		dlg.m_strDlgCaption = id == IDC_SC_LANG_ADD ? Loc::T("syntax.new_language_display_name", L"New Language - Display Name") : Loc::T("syntax.duplicate_language_display_name", L"Duplicate Language - Display Name");
+		if (id == IDC_SC_LANG_DUP && d) dlg.m_sXInput = Loc::F("syntax.copy", L"{1} (Copy)", FromUtf8(d->displayName));
 		if (dlg.DoModal() != IDOK || dlg.m_sXInput.Trim().IsEmpty()) return;
 		const std::string name = ToUtf8(dlg.m_sXInput.Trim());
 		const std::string newId = NewUniqueId(name, true);
@@ -1613,7 +1661,7 @@ void CSyntaxConfigDlg::OnThemeSelected()
 	RefreshStyles();
 	m_bUpdatingUI = false;
 	RefreshPreview(false);
-	m_Status.SetWindowText(_T("Unapplied changes (Apply or OK saves them, Cancel discards them)"));
+	m_Status.SetWindowText(Loc::T("syntax.unapplied_changes_apply_or_ok_saves_them", L"Unapplied changes (Apply or OK saves them, Cancel discards them)"));
 }
 
 void CSyntaxConfigDlg::OnThemeAction(UINT id)
@@ -1627,8 +1675,8 @@ void CSyntaxConfigDlg::OnThemeAction(UINT id)
 	{
 		if (it == m_Themes.end()) return;
 		CEditWithXDlg dlg(this);
-		dlg.m_strDlgCaption = _T("Theme Name");
-		dlg.m_sXInput = FromUtf8(it->second.name) + (id == IDC_SC_THEME_NEW ? _T(" (New)") : _T(" (Copy)"));
+		dlg.m_strDlgCaption = Loc::T("syntax.theme_name", L"Theme Name");
+		dlg.m_sXInput = FromUtf8(it->second.name) + (id == IDC_SC_THEME_NEW ? Loc::T("syntax.new_2", L" (New)") : Loc::T("syntax.copy_2", L" (Copy)"));
 		if (dlg.DoModal() != IDOK || dlg.m_sXInput.Trim().IsEmpty()) return;
 		Theme t;
 		if (id == IDC_SC_THEME_DUP) t = it->second;
@@ -1645,7 +1693,7 @@ void CSyntaxConfigDlg::OnThemeAction(UINT id)
 	{
 		if (it == m_Themes.end() || it->second.source != "user") { Msg::Show("Syntax.Theme.RenameCustomOnly"); return; }
 		CEditWithXDlg dlg(this);
-		dlg.m_strDlgCaption = _T("Rename Theme");
+		dlg.m_strDlgCaption = Loc::T("syntax.rename_theme", L"Rename Theme");
 		dlg.m_sXInput = FromUtf8(it->second.name);
 		if (dlg.DoModal() != IDOK || dlg.m_sXInput.Trim().IsEmpty()) return;
 		it->second.name = ToUtf8(dlg.m_sXInput.Trim());
@@ -1654,7 +1702,7 @@ void CSyntaxConfigDlg::OnThemeAction(UINT id)
 	}
 	case IDC_SC_THEME_IMPORT:
 	{
-		CFileDialog dlg(TRUE, _T("json"), NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, _T("Theme (*.json)|*.json|All files (*.*)|*.*||"), this);
+		CFileDialog dlg(TRUE, _T("json"), NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, Loc::T("syntax.theme_json_json_all_files", L"Theme (*.json)|*.json|All files (*.*)|*.*||"), this);
 		if (dlg.DoModal() != IDOK) return;
 		std::string text, error, report;
 		picojson::value v;
@@ -1682,7 +1730,7 @@ void CSyntaxConfigDlg::OnThemeAction(UINT id)
 	case IDC_SC_THEME_EXPORT:
 	{
 		if (it == m_Themes.end()) return;
-		CFileDialog dlg(FALSE, _T("json"), FromUtf8(it->second.id) + _T(".json"), OFN_OVERWRITEPROMPT, _T("VinaText theme (*.json)|*.json||"), this);
+		CFileDialog dlg(FALSE, _T("json"), FromUtf8(it->second.id) + _T(".json"), OFN_OVERWRITEPROMPT, Loc::T("syntax.vinatext_theme_json_json", L"VinaText theme (*.json)|*.json||"), this);
 		if (dlg.DoModal() != IDOK) return;
 		if (!SyntaxEngineMgr.ExportTheme(it->second, dlg.GetPathName())) Msg::Show("Syntax.File.WriteFailed", {}, Msg::Details(dlg.GetPathName()));
 		return;
@@ -1707,12 +1755,12 @@ void CSyntaxConfigDlg::OnThemeAction(UINT id)
 	RefreshStyles();
 	m_bUpdatingUI = false;
 	RefreshPreview(false);
-	m_Status.SetWindowText(_T("Unapplied changes (Apply or OK saves them, Cancel discards them)"));
+	m_Status.SetWindowText(Loc::T("syntax.unapplied_changes_apply_or_ok_saves_them", L"Unapplied changes (Apply or OK saves them, Cancel discards them)"));
 }
 
 void CSyntaxConfigDlg::ImportFile()
 {
-	CFileDialog dlg(TRUE, _T("json"), NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, _T("Language or theme (*.json)|*.json|All files (*.*)|*.*||"), this);
+	CFileDialog dlg(TRUE, _T("json"), NULL, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, Loc::T("syntax.language_or_theme_json_json_all_files", L"Language or theme (*.json)|*.json|All files (*.*)|*.*||"), this);
 	if (dlg.DoModal() != IDOK) return;
 	std::string text, error;
 	picojson::value v;
@@ -1752,7 +1800,7 @@ void CSyntaxConfigDlg::ExportCurrentLanguage()
 	if (!d) return;
 	picojson::object merged = d->builtinJson.empty() ? Engine::SynthesizeBuiltinJson(*d) : d->builtinJson;
 	for (const auto& kv : CurrentUserJson()) merged[kv.first] = kv.second;
-	CFileDialog dlg(FALSE, _T("json"), FromUtf8(d->id) + _T(".json"), OFN_OVERWRITEPROMPT, _T("Language definition (*.json)|*.json||"), this);
+	CFileDialog dlg(FALSE, _T("json"), FromUtf8(d->id) + _T(".json"), OFN_OVERWRITEPROMPT, Loc::T("syntax.language_definition_json_json", L"Language definition (*.json)|*.json||"), this);
 	if (dlg.DoModal() != IDOK) return;
 	if (!WriteTextFileAtomic(dlg.GetPathName(), JsonPretty(picojson::value(merged)))) Msg::Show("Syntax.File.WriteFailed", {}, Msg::Details(dlg.GetPathName()));
 }
@@ -1820,8 +1868,8 @@ bool CSyntaxConfigDlg::ApplyChanges()
 		auto it = m_Themes.find(id);
 		if (it != m_Themes.end() && !SyntaxEngineMgr.SaveUserTheme(it->second, error)) errors += FromUtf8(id) + _T(": ") + FromUtf8(error) + _T("\n");
 	}
-	if (m_bOverridesDirty && !SyntaxEngineMgr.SaveOverrides(m_Overrides)) errors += _T("Cannot save syntax-overrides.json\n");
-	if (m_bAssocDirty && !SyntaxEngineMgr.SaveUserAssociations(m_Assoc)) errors += _T("Cannot save file-associations.json\n");
+	if (m_bOverridesDirty && !SyntaxEngineMgr.SaveOverrides(m_Overrides)) errors += Loc::T("syntax.cannot_save_syntax_overrides_json", L"Cannot save syntax-overrides.json\n");
+	if (m_bAssocDirty && !SyntaxEngineMgr.SaveUserAssociations(m_Assoc)) errors += Loc::T("syntax.cannot_save_file_associations_json", L"Cannot save file-associations.json\n");
 	AppSettingMgr.m_strSyntaxThemeId = FromUtf8(m_ThemeId);
 	SyntaxEngineMgr.SetActiveThemeId(m_ThemeId);
 	SyntaxEngineMgr.ReloadConfiguration();
@@ -1838,7 +1886,7 @@ bool CSyntaxConfigDlg::ApplyChanges()
 		Msg::Show("Syntax.Apply.Partial", { { L"errors", errors } });
 		return false;
 	}
-	m_Status.SetWindowText(_T("Configuration saved and applied to the open editors"));
+	m_Status.SetWindowText(Loc::T("syntax.configuration_saved_and_applied_to_the_open", L"Configuration saved and applied to the open editors"));
 	return true;
 }
 

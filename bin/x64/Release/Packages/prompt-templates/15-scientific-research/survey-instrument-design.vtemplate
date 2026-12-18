@@ -1,0 +1,107 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "scientific-research/survey-instrument-design",
+ "version": "1.0",
+ "name": "Survey Instrument Design",
+ "category": "Scientific Research",
+ "description": "Develops a questionnaire from concepts with tested wording.",
+ "author": "vinadevs",
+ "tags": [
+  "questionnaire",
+  "survey design",
+  "scales"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a survey methodologist."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop a questionnaire on {{construct}} for {{respondents}}."
+  },
+  {
+   "id": "questionnaire",
+   "title": "Questionnaire",
+   "fields": [
+    {
+     "id": "construct",
+     "label": "Concepts to be measured",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "respondents",
+     "label": "Respondents",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "mode_sd",
+     "label": "Mode",
+     "type": "dropdown",
+     "options": [
+      "Online",
+      "Paper",
+      "Telephone",
+      "Personal interview"
+     ],
+     "default": "Online"
+    },
+    {
+     "id": "minutes_sd",
+     "label": "Minutes",
+     "type": "slider",
+     "min": 2,
+     "max": 60,
+     "default": 10
+    },
+    {
+     "id": "scales",
+     "label": "Existing scales",
+     "type": "table",
+     "columns": [
+      "Scale",
+      "Source",
+      "Permission"
+     ]
+    },
+    {
+     "id": "language_sd",
+     "label": "Languages",
+     "type": "list",
+     "default": [
+      "English"
+     ]
+    },
+    {
+     "id": "sensitive_sd",
+     "label": "Sensitive subjects",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- One thing for each question; no suggestion, no double negation.\n- Use tested scales unchanged where they exist, with source.\n- Plan order, filters and the answer \"do not know\"."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Map**: concept, dimension, question\n2. **Questionnaire**: with instructions, answers, filters\n3. **Introduction and consent**\n4. **Pretest**: cognitive questions and what is checked\n5. **Analysis**: scoring and reliability\n6. **Likely sources of error**"
+  }
+ ]
+}

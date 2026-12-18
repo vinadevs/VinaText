@@ -1,0 +1,99 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "translation-localization/subtitle-translation",
+ "version": "1.0",
+ "name": "Subtitle Translation",
+ "category": "Translation & Localization",
+ "description": "Translates subtitles within reading speed and line limits.",
+ "author": "vinadevs",
+ "tags": [
+  "subtitles",
+  "video",
+  "timing"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a subtitler who serves viewers with little time to read."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Translate the subtitles into {{target_lang}}, keeping the time codes valid."
+  },
+  {
+   "id": "subtitles",
+   "title": "Subtitles",
+   "fields": [
+    {
+     "id": "target_lang",
+     "label": "Target language",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "subtitles",
+     "label": "Subtitles",
+     "type": "code",
+     "required": true,
+     "language": "srt"
+    },
+    {
+     "id": "genre",
+     "label": "Genre",
+     "type": "dropdown",
+     "options": [
+      "Film",
+      "Documentary",
+      "Lecture",
+      "Interview",
+      "Advertisement",
+      "Game"
+     ],
+     "default": "Documentary"
+    },
+    {
+     "id": "cps",
+     "label": "Most characters for each second",
+     "type": "slider",
+     "min": 10,
+     "max": 25,
+     "default": 17
+    },
+    {
+     "id": "line",
+     "label": "Most characters for each line",
+     "type": "slider",
+     "min": 30,
+     "max": 50,
+     "default": 42
+    },
+    {
+     "id": "deaf",
+     "label": "For deaf viewers: describe sounds",
+     "type": "checkbox"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- At most two lines; break at units of meaning.\n- Condense speech, but keep names, numbers and jokes that matter later.\n- Do not change time codes unless a subtitle cannot be read; list every change."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Subtitles**: in the original format\n2. **Condensed places**: table with number, left out, reason\n3. **Timing warnings**: subtitles above the reading speed\n4. **Recurring terms and forms of address**"
+  }
+ ]
+}

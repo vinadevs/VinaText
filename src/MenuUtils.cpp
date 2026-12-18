@@ -10,6 +10,7 @@
 #include "Resource.h"
 #include "MenuUtils.h"
 #include "IconManager.h"
+#include "LanguageUI.h"
 #include <algorithm>
 
 namespace MenuUtils
@@ -94,7 +95,7 @@ namespace MenuUtils
 	void ShowListMenu(CListCtrl* pList, UINT nMenuID, CPoint point)
 	{
 		CMenu menu;
-		if (!menu.LoadMenu(nMenuID)) return;
+		if (!LanguageUI::LoadMenu(menu, nMenuID)) return;
 		CMenu* pPopup = menu.GetSubMenu(0);
 		if (!pPopup) return;
 		const bool bRows = pList->GetItemCount() > 0;

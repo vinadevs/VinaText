@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "ResourceText.h"
 #include "resource.h"
 #include "ThemeManagerDlg.h"
 #include "AppSettings.h"
@@ -62,8 +63,8 @@ namespace
 
 	CString TypeText(const AppTheme::Definition& d)
 	{
-		CString s = d.highContrast ? _T("High contrast") : d.dark ? _T("Dark") : _T("Light");
-		return s + (d.builtIn ? _T(", built-in") : _T(", mine"));
+		CString s = d.highContrast ? Loc::T("theme.high_contrast", L"High contrast") : d.dark ? Loc::T("theme.dark", L"Dark") : Loc::T("theme.light", L"Light");
+		return d.builtIn ? Loc::F("theme.type_built_in", L"{1}, built-in", s) : Loc::F("theme.type_mine", L"{1}, mine", s);
 	}
 }
 
@@ -97,12 +98,12 @@ BOOL CThemeManagerDlg::OnInitDialog()
 	m_Colors.SubclassDlgItem(IDC_THEME_COLORS, this);
 	m_Themes.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
 	m_Colors.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
-	m_Themes.InsertColumn(0, _T("Theme"), LVCFMT_LEFT, Scale(130));
-	m_Themes.InsertColumn(1, _T("Type"), LVCFMT_LEFT, Scale(100));
-	m_Colors.InsertColumn(0, _T("Color"), LVCFMT_LEFT, Scale(190));
-	m_Colors.InsertColumn(1, _T("Group"), LVCFMT_LEFT, Scale(110));
-	m_Colors.InsertColumn(2, _T("Value"), LVCFMT_LEFT, Scale(150));
-	SendDlgItemMessage(IDC_THEME_SEARCH, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(L"Search colors (name, group or #value)"));
+	m_Themes.InsertColumn(0, Loc::T("theme.theme", L"Theme"), LVCFMT_LEFT, Scale(130));
+	m_Themes.InsertColumn(1, Loc::T("common.type", L"Type"), LVCFMT_LEFT, Scale(100));
+	m_Colors.InsertColumn(0, Loc::T("theme.color", L"Color"), LVCFMT_LEFT, Scale(190));
+	m_Colors.InsertColumn(1, Loc::T("theme.group", L"Group"), LVCFMT_LEFT, Scale(110));
+	m_Colors.InsertColumn(2, Loc::T("common.value", L"Value"), LVCFMT_LEFT, Scale(150));
+	SendDlgItemMessage(IDC_THEME_SEARCH, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(Loc::T("theme.search_colors_name_group_or_value", L"Search colors (name, group or #value)")));
 	SendDlgItemMessage(IDC_THEME_HEX, EM_SETLIMITTEXT, 20);
 
 	EnableResize({
@@ -203,7 +204,7 @@ bool CThemeManagerDlg::Save()
 	name.Trim();
 	if (name.IsEmpty())
 	{
-		Msg::Show("Theme.Failed", { { L"action", L"Saving the theme" }, { L"reason", L"The theme needs a name." } });
+		Msg::Show("Theme.Failed", { { L"action", Loc::T("theme.saving_the_theme", L"Saving the theme") }, { L"reason", Loc::T("theme.the_theme_needs_a_name", L"The theme needs a name.") } });
 		GotoDlgCtrl(GetDlgItem(IDC_THEME_NAME));
 		return false;
 	}
@@ -211,7 +212,7 @@ bool CThemeManagerDlg::Save()
 	std::wstring error;
 	if (!ThemeMgr.SaveUserTheme(m_Edit, error))
 	{
-		Msg::Show("Theme.Failed", { { L"action", L"Saving the theme" }, { L"reason", error } });
+		Msg::Show("Theme.Failed", { { L"action", Loc::T("theme.saving_the_theme", L"Saving the theme") }, { L"reason", error } });
 		return false;
 	}
 	Log::Writef(Log::Level::Info, Log::Component::Settings, _T("The theme \"%s\" was saved."), W(m_Edit.name).GetString());
@@ -237,11 +238,12 @@ void CThemeManagerDlg::FillColors()
 	for (const AppTheme::RoleInfo& r : AppTheme::Roles())
 	{
 		const CString hex = W(AppTheme::HexColor(m_bResolved ? m_Palette2[r.role] : 0));
-		CString haystack = CString(r.name) + _T(" ") + r.group + _T(" ") + W(r.key) + _T(" ") + hex + _T(" ") + r.description;
+		CString haystack = CString(r.name) + _T(" ") + r.group + _T(" ") + W(r.key) + _T(" ") + hex + _T(" ") + r.description
+			+ _T(" ") + AppTheme::RoleName(r.role) + _T(" ") + AppTheme::RoleGroup(r.role) + _T(" ") + AppTheme::RoleDescription(r.role);
 		haystack.MakeLower();
 		if (!filter.IsEmpty() && haystack.Find(filter) < 0) continue;
-		const int row = m_Colors.InsertItem(static_cast<int>(m_ColorRoles.size()), r.name);
-		m_Colors.SetItemText(row, 1, r.group);
+		const int row = m_Colors.InsertItem(static_cast<int>(m_ColorRoles.size()), AppTheme::RoleName(r.role));
+		m_Colors.SetItemText(row, 1, AppTheme::RoleGroup(r.role));
 		m_ColorRoles.push_back(static_cast<int>(r.role));
 		if (static_cast<int>(r.role) == keep) m_Colors.SetItemState(row, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
 	}
@@ -257,7 +259,7 @@ void CThemeManagerDlg::UpdateValues()
 	{
 		const AppTheme::RoleInfo& r = AppTheme::Roles()[m_ColorRoles[row]];
 		CString text = _T("      ") + W(AppTheme::HexColor(m_bResolved ? m_Palette2[r.role] : 0)); // room for the swatch
-		if (!m_Edit.colors.count(r.key)) text += _T("  (automatic)");
+		if (!m_Edit.colors.count(r.key)) text += Loc::T("theme.automatic", L"  (automatic)");
 		if (m_Colors.GetItemText(row, 2) != text) m_Colors.SetItemText(row, 2, text);
 	}
 	const int role = SelectedRole();
@@ -370,14 +372,13 @@ CString CThemeManagerDlg::ContrastNote() const
 		if (++count <= 2)
 		{
 			CString one;
-			one.Format(_T("%s%s on %s %.1f:1 (needs %.1f:1)"), list.IsEmpty() ? _T("") : _T("; "),
-				AppTheme::Info(c.text).name, AppTheme::Info(c.back).name, ratio, c.minimum);
-			list += one;
+			one = Loc::F("theme.contrast_item", L"{1} on {2} {3}:1 (needs {4}:1)", AppTheme::RoleName(c.text), AppTheme::RoleName(c.back), Loc::Decimal(ratio, 1), Loc::Decimal(c.minimum, 1));
+			list += (list.IsEmpty() ? _T("") : _T("; ")) + one;
 		}
 	}
-	if (count == 0) return _T("All text colors are easy to read on their backgrounds.");
+	if (count == 0) return Loc::T("theme.all_text_colors_are_easy_to_read_on_their", L"All text colors are easy to read on their backgrounds.");
 	CString note;
-	note.Format(_T("Hard to read: %s%s"), list.GetString(), count > 2 ? AfxCStringFormat(_T(" and %d more."), count - 2).GetString() : _T("."));
+	note = count > 2 ? Loc::F("theme.hard_to_read_more", L"Hard to read: {1} and {2} more.", list, count - 2) : Loc::F("theme.hard_to_read", L"Hard to read: {1}.", list);
 	return note;
 }
 
@@ -394,7 +395,7 @@ void CThemeManagerDlg::UpdateControls()
 	GetDlgItem(IDC_THEME_SAVE)->EnableWindow(editable && m_bDirty);
 	GetDlgItem(IDC_THEME_USE)->EnableWindow(m_bResolved);
 	GetDlgItem(IDC_THEME_EXPORT)->EnableWindow(!m_Edit.id.empty());
-	CString note = m_Edit.builtIn ? _T("Built-in theme: it cannot be changed. Choose Duplicate to make your own copy.\n") : _T("");
+	CString note = m_Edit.builtIn ? Loc::T("theme.built_in_theme_it_cannot_be_changed_choose", L"Built-in theme: it cannot be changed. Choose Duplicate to make your own copy.\n") : _T("");
 	note += ContrastNote();
 	CString old;
 	GetDlgItemText(IDC_THEME_NOTE, old);
@@ -440,7 +441,7 @@ void CThemeManagerDlg::OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct)
 		mem.SetTextColor(m_Palette.error);
 		mem.SetBkMode(TRANSPARENT);
 		CRect r(8, 8, rc.Width() - 8, rc.Height() - 8);
-		mem.DrawText(m_strResolveError, r, DT_WORDBREAK);
+		mem.DrawText(m_strResolveError, r, DT_WORDBREAK | ResourceText::WrapFlag(m_strResolveError));
 	}
 	pDC->BitBlt(rc.left, rc.top, rc.Width(), rc.Height(), &mem, 0, 0, SRCCOPY);
 	mem.SelectObject(pOld);
@@ -469,12 +470,12 @@ void CThemeManagerDlg::DrawPreview(CDC& dc, const CRect& rc, const AppTheme::Pal
 	int y = rc.top;
 	// title bar
 	dc.FillSolidRect(rc.left, y, rc.Width(), unit, p[Role::TitleBackground]);
-	text(rc.left + unit / 2, y, unit, p[Role::TitleForeground], _T("VinaText  \x2014  ") + strName);
+	text(rc.left + unit / 2, y, unit, p[Role::TitleForeground], Loc::F("theme.vinatext", L"VinaText  \x2014  {1}", strName));
 	y += unit;
 	// menu bar with an open menu
 	dc.FillSolidRect(rc.left, y, rc.Width(), unit, p[Role::MenuBarBackground]);
 	int x = rc.left + unit / 2;
-	const TCHAR* menus[] = { _T("File"), _T("Edit"), _T("View"), _T("Help") };
+	const TCHAR* menus[] = { Loc::T("common.file", L"File"), _T("Edit"), Loc::T("theme.view", L"View"), Loc::T("theme.help", L"Help") };
 	int editX = 0, editW = 0;
 	for (int i = 0; i < 4; ++i)
 	{
@@ -542,9 +543,9 @@ void CThemeManagerDlg::DrawPreview(CDC& dc, const CRect& rc, const AppTheme::Pal
 	dc.FillSolidRect(menu, p[Role::MenuBackground]);
 	dc.Draw3dRect(menu, p[Role::MenuBorder], p[Role::MenuBorder]);
 	dc.FillSolidRect(menu.left + 2, menu.top + 2 + unit, menu.Width() - 4, unit, p[Role::MenuHoverBackground]);
-	text(menu.left + unit / 2, menu.top + 2, unit, p[Role::MenuForeground], _T("Undo"));
-	text(menu.left + unit / 2, menu.top + 2 + unit, unit, p[Role::MenuHoverForeground], _T("Copy"));
-	text(menu.left + unit / 2, menu.top + 2 + unit * 2, unit, p[Role::MenuDisabledForeground], _T("Paste"));
+	text(menu.left + unit / 2, menu.top + 2, unit, p[Role::MenuForeground], Loc::T("theme.undo", L"Undo"));
+	text(menu.left + unit / 2, menu.top + 2 + unit, unit, p[Role::MenuHoverForeground], Loc::T("common.copy", L"Copy"));
+	text(menu.left + unit / 2, menu.top + 2 + unit * 2, unit, p[Role::MenuDisabledForeground], Loc::T("theme.paste", L"Paste"));
 	// status bar
 	dc.FillSolidRect(rc.left, statusY, rc.Width(), unit, p[Role::StatusBackground]);
 	text(rc.left + unit / 2, statusY, unit, p[Role::StatusForeground], _T("Ln 2, Col 5    UTF-8    C++"));
@@ -553,7 +554,7 @@ void CThemeManagerDlg::DrawPreview(CDC& dc, const CRect& rc, const AppTheme::Pal
 	dc.FillSolidRect(button, p[Role::ButtonPrimaryBackground]);
 	CRect br = button;
 	dc.SetTextColor(p[Role::ButtonPrimaryForeground]);
-	dc.DrawText(_T("OK"), br, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_NOPREFIX);
+	dc.DrawText(Loc::T("common.ok", L"OK"), br, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_NOPREFIX);
 	dc.SelectObject(pOldFont);
 }
 
@@ -607,7 +608,7 @@ void CThemeManagerDlg::OnDuplicate()
 	std::wstring error;
 	if (!ThemeMgr.SaveUserTheme(copy, error))
 	{
-		Msg::Show("Theme.Failed", { { L"action", L"Duplicating the theme" }, { L"reason", error } });
+		Msg::Show("Theme.Failed", { { L"action", Loc::T("theme.duplicating_the_theme", L"Duplicating the theme") }, { L"reason", error } });
 		return;
 	}
 	FillThemes(copy.id);
@@ -624,7 +625,7 @@ void CThemeManagerDlg::OnDelete()
 	std::wstring error;
 	if (!ThemeMgr.DeleteUserTheme(id, error))
 	{
-		Msg::Show("Theme.Failed", { { L"action", L"Deleting the theme" }, { L"reason", error } });
+		Msg::Show("Theme.Failed", { { L"action", Loc::T("theme.deleting_the_theme", L"Deleting the theme") }, { L"reason", error } });
 		return;
 	}
 	// a mode that used the deleted theme goes back to the default theme of that mode
@@ -647,13 +648,13 @@ void CThemeManagerDlg::OnDelete()
 void CThemeManagerDlg::OnImport()
 {
 	if (m_bDirty && !AskSave()) return;
-	CFileDialog dlg(TRUE, _T("json"), nullptr, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, _T("VinaText themes (*.json)|*.json|All files (*.*)|*.*||"), this);
+	CFileDialog dlg(TRUE, _T("json"), nullptr, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, Loc::T("theme.vinatext_themes_json_json_all_files", L"VinaText themes (*.json)|*.json|All files (*.*)|*.*||"), this);
 	if (dlg.DoModal() != IDOK) return;
 	std::string id;
 	std::wstring error;
 	if (!ThemeMgr.ImportTheme(dlg.GetPathName(), id, error))
 	{
-		Msg::Show("Theme.Failed", { { L"action", L"Importing the theme" }, { L"reason", std::wstring(dlg.GetPathName()) + L"\n\n" + error } });
+		Msg::Show("Theme.Failed", { { L"action", Loc::T("theme.importing_the_theme", L"Importing the theme") }, { L"reason", std::wstring(dlg.GetPathName()) + L"\n\n" + error } });
 		return;
 	}
 	const AppTheme::Definition* d = ThemeMgr.Find(id);
@@ -666,12 +667,12 @@ void CThemeManagerDlg::OnExport()
 {
 	if (m_Edit.id.empty()) return;
 	if (m_bDirty && !AskSave()) return;
-	CFileDialog dlg(FALSE, _T("json"), W(m_Edit.id) + _T(".json"), OFN_OVERWRITEPROMPT | OFN_HIDEREADONLY, _T("VinaText themes (*.json)|*.json||"), this);
+	CFileDialog dlg(FALSE, _T("json"), W(m_Edit.id) + _T(".json"), OFN_OVERWRITEPROMPT | OFN_HIDEREADONLY, Loc::T("theme.vinatext_themes_json_json", L"VinaText themes (*.json)|*.json||"), this);
 	if (dlg.DoModal() != IDOK) return;
 	std::wstring error;
 	if (!ThemeMgr.ExportTheme(m_Edit.id, dlg.GetPathName(), error))
 	{
-		Msg::Show("Theme.Failed", { { L"action", L"Exporting the theme" }, { L"reason", error } });
+		Msg::Show("Theme.Failed", { { L"action", Loc::T("theme.exporting_the_theme", L"Exporting the theme") }, { L"reason", error } });
 		return;
 	}
 	Msg::Show("Theme.Exported", { { L"file", std::wstring(dlg.GetPathName()) } });
@@ -706,7 +707,7 @@ void CThemeManagerDlg::OnUse()
 	if (!error.empty()) Msg::Show("Theme.Fallback", { { L"reason", error } });
 	CString note;
 	if (AppSettingMgr.m_nThemeMode == 2)
-		note.Format(_T("\"%s\" is used when Windows is in %s mode."), id.GetString(), m_Edit.dark ? _T("dark") : _T("light"));
+		note = Loc::F("theme.is_used_when_windows_is_in_mode", L"\"{1}\" is used when Windows is in {2} mode.", id.GetString(), m_Edit.dark ? _T("dark") : _T("light"));
 	if (!note.IsEmpty()) SetDlgItemText(IDC_THEME_NOTE, note);
 	Log::Writef(Log::Level::Info, Log::Component::Settings, _T("The theme \"%s\" is used in %s mode."), id.GetString(), m_Edit.dark ? _T("dark") : _T("light"));
 }

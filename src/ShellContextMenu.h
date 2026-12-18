@@ -23,7 +23,6 @@ public:
 	void SetObjects(const CString& strObject);
 	void SetObjects(CStringArray &strArray);
 	UINT ShowContextMenu(CWnd* pWnd, CPoint pt);
-	BOOL DoContextMenuCommand(CWnd* pWnd, const CString& strCommand);
 	CFileExlorerContextMenu();
 	virtual ~CFileExlorerContextMenu();
 

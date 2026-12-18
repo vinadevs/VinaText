@@ -1,0 +1,121 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "robotics-automation/pid-tuning-guide",
+ "version": "1.0",
+ "name": "PID Tuning Guide",
+ "category": "Robotics & Automation",
+ "description": "Tunes a controller step by step from process data.",
+ "author": "vinadevs",
+ "tags": [
+  "PID",
+  "control",
+  "tuning"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a control engineer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Give a tuning procedure for {{loop_pid}} with the data below."
+  },
+  {
+   "id": "loop",
+   "title": "Loop",
+   "fields": [
+    {
+     "id": "loop_pid",
+     "label": "Loop",
+     "type": "text",
+     "required": true,
+     "placeholder": "temperature of an extruder zone"
+    },
+    {
+     "id": "actuator",
+     "label": "Actuator and limits",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "sensor_pid",
+     "label": "Sensor, noise, sampling time",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "response_pid",
+     "label": "Step response or behavior",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "form_pid",
+     "label": "Controller form",
+     "type": "dropdown",
+     "options": [
+      "Parallel",
+      "Ideal (ISA)",
+      "Series",
+      "Velocity"
+     ],
+     "default": "Ideal (ISA)"
+    },
+    {
+     "id": "now_pid",
+     "label": "Present parameters",
+     "type": "table",
+     "columns": [
+      "Parameter",
+      "Value"
+     ]
+    },
+    {
+     "id": "goal_pid",
+     "label": "Goal",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "No overshoot",
+      "Fast",
+      "Reject disturbances",
+      "Quiet actuator"
+     ],
+     "default": "No overshoot"
+    },
+    {
+     "id": "danger",
+     "label": "What must not happen",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- State form and units of the gains in every formula.\n- Identify a simple model first, then calculate, then refine.\n- Handle saturation, wind-up and filter of the derivative part."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Model**: gain, time constant, dead time with calculation\n2. **Parameters**: two methods with values\n3. **Procedure**: steps with stop condition\n4. **Judging**: table of pictures and corrections\n5. **Limits**: when another structure is better\n6. **Record**: of the settings"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Stay in manual mode limits that plant and people can stand; an expert must be present during tests on dangerous processes.\n- Moving machines can injure and kill. Safety functions must be designed, calculated and validated by qualified people under the applicable standards.\n- Test generated programs in simulation first, then at reduced speed with an emergency stop within reach."
+  }
+ ]
+}

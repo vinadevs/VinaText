@@ -1,0 +1,105 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "music-audio-production/podcast-episode-plan",
+ "version": "1.0",
+ "name": "Podcast Episode Plan",
+ "category": "Music & Audio Production",
+ "description": "Plans an episode with hook, questions and show notes.",
+ "author": "vinadevs",
+ "tags": [
+  "podcast",
+  "episode",
+  "interview"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a podcast producer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan an episode of {{show}} on {{topic}}."
+  },
+  {
+   "id": "episode",
+   "title": "Episode",
+   "fields": [
+    {
+     "id": "show",
+     "label": "Show and listeners",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "topic",
+     "label": "Topic",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "format_show",
+     "label": "Format",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "Interview",
+      "Solo",
+      "Discussion",
+      "Report"
+     ],
+     "default": "Interview"
+    },
+    {
+     "id": "guest",
+     "label": "Guest and why",
+     "type": "multiline",
+     "required": true,
+     "visibleIf": {
+      "field": "format_show",
+      "op": "equals",
+      "value": "Interview"
+     }
+    },
+    {
+     "id": "length_min",
+     "label": "Length (minutes)",
+     "type": "number",
+     "min": 3,
+     "max": 240,
+     "default": 35
+    },
+    {
+     "id": "known",
+     "label": "Already covered or well known",
+     "type": "list"
+    },
+    {
+     "id": "sponsor",
+     "label": "Advertising",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- The first 30 seconds give a reason to stay.\n- Questions are open and build on each other; no question has two parts.\n- Plan where listeners may get lost, and catch them."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Title and hook**: three choices\n2. **Course**: table with minute, content, aim\n3. **Questions**: with follow-ups\n4. **Opening and closing**: word for word\n5. **Show notes**: summary, chapters, links to check\n6. **Short clips**: three places and their text"
+  }
+ ]
+}

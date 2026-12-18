@@ -1,9 +1,9 @@
-"""Generate doc/language_support_report.md from the shipped language definitions.
+"""Generate doc/dev/language_support_report.md from the shipped language definitions.
 
 usage: python tools/syntax/support_report.py <Packages/syntax dir> <output .md> [VinaTextLexer.dll]
 
 The "verified" column only lists checks that were actually executed against the running
-application (see doc/syntax_engine.md, section "Validation"); it is maintained by hand below.
+application (see doc/dev/syntax_engine.md, section "Validation"); it is maintained by hand below.
 """
 import json
 import os

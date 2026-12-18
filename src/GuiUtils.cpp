@@ -14,48 +14,6 @@
 //////////////////////////////////
 // Editor UI utils
 
-void GuiUtils::ShowToolTipOnScreen(HWND hwndTT, TOOLINFO ti, BOOL bShow, const CString & strText, int x, int y)
-{
-	if (bShow)
-	{
-		unsigned int uid = 0; // for ti initialization
-							  // CREATE A TOOLTIP WINDOW
-		hwndTT = CreateWindowEx(WS_EX_TOPMOST,
-			TOOLTIPS_CLASS,
-			NULL,
-			TTS_NOPREFIX | TTS_ALWAYSTIP,
-			CW_USEDEFAULT,
-			CW_USEDEFAULT,
-			CW_USEDEFAULT,
-			CW_USEDEFAULT,
-			NULL,
-			NULL,
-			NULL,
-			NULL
-		);
-		// INITIALIZE MEMBERS OF THE TOOLINFO STRUCTURE
-		ti.cbSize = TTTOOLINFO_V1_SIZE;
-		ti.uFlags = TTF_TRACK;
-		ti.hwnd = NULL;
-		ti.hinst = NULL;
-		ti.uId = uid;
-		ti.lpszText = (LPTSTR)(LPCTSTR)strText;
-		// ToolTip control will cover the whole window
-		ti.rect.left = 0;
-		ti.rect.top = 0;
-		ti.rect.right = 0;
-		ti.rect.bottom = 0;
-		// SEND AN ADDTOOL MESSAGE TO THE TOOLTIP CONTROL WINDOW
-		::SendMessage(hwndTT, TTM_ADDTOOL, 0, (LPARAM)(LPTOOLINFO)&ti);
-		::SendMessage(hwndTT, TTM_TRACKPOSITION, 0, (LPARAM)(DWORD)MAKELONG(x, y));
-		::SendMessage(hwndTT, TTM_TRACKACTIVATE, true, (LPARAM)(LPTOOLINFO)&ti);
-	}
-	else
-	{
-		::SendMessage(hwndTT, TTM_TRACKACTIVATE, false, (LPARAM)(LPTOOLINFO)&ti);
-	}
-}
-
 HICON GuiUtils::LoadIconWithSize(HINSTANCE hInstance, LPCWSTR lpIconName, int iconWidth, int iconHeight)
 {
 	if (iconWidth == 0)
@@ -294,32 +252,3 @@ void GuiUtils::FitControlsInGroupBox(CWnd* parent, int groupBoxID)
 	}
 }
 
-void GuiUtils::ResizeControlsHorizontally(CWnd* parentDialog, const std::vector<int>& controlIDs,
-	int cx, int cy, int padding, int spacing, int bolderOffsetLeft, int bolderOffsetRight)
-{
-	if (cx <= 0 || cy <= 0 || controlIDs.empty() || !parentDialog)
-		return;
-	// Calculate the total width available for buttons
-	const int totalWidth = cx - 2 * padding;  // Account for padding on both sides
-	// Number of controls (buttons) to resize
-	const int controlCount = static_cast<int>(controlIDs.size());
-	// Calculate the width of each control, considering the spacing between them
-	const int controlWidth = (totalWidth - (controlCount - 1) * spacing) / controlCount - bolderOffsetRight;
-	// Iterate through each control ID and resize it
-	for (int i = 0; i < controlCount; ++i)
-	{
-		// Get control by its ID
-		CWnd* pControl = parentDialog->GetDlgItem(controlIDs[i]);
-		if (pControl)
-		{
-			// Get the current position and size of the control
-			CRect rect;
-			pControl->GetWindowRect(&rect);
-			parentDialog->ScreenToClient(&rect);
-			// Calculate new left and right positions
-			const int newLeft = padding + i * (controlWidth + spacing) + bolderOffsetLeft;
-			// Resize the control, keeping the height unchanged
-			pControl->MoveWindow(newLeft, rect.top, controlWidth, rect.Height());
-		}
-	}
-}

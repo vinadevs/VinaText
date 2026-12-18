@@ -1,0 +1,4033 @@
+{
+  "schemaVersion": 1,
+  "id": "vinatext-classic-dark",
+  "name": "VinaText Classic Dark",
+  "type": "dark",
+  "editor": {},
+  "tokens": {
+    "default": {
+      "foreground": "#FFFFFF"
+    }
+  },
+  "extends": "dark-modern",
+  "languageStylesComplete": true,
+  "editorColors": "application",
+  "languages": {
+    "python": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#AAAAAA"
+      },
+      "2": {
+        "foreground": "#AE81FF"
+      },
+      "3": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "4": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#AAAAAA"
+      },
+      "7": {
+        "foreground": "#AAAAAA"
+      },
+      "8": {
+        "foreground": "#A6E22E",
+        "bold": true,
+        "italic": true
+      },
+      "9": {
+        "foreground": "#A6E22E",
+        "bold": true,
+        "italic": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#AAAAAA"
+      },
+      "13": {
+        "foreground": "#FFFFFF"
+      },
+      "14": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "15": {
+        "foreground": "#FFFFFF"
+      },
+      "16": {
+        "foreground": "#E69F66"
+      },
+      "17": {
+        "foreground": "#E69F66"
+      },
+      "18": {
+        "foreground": "#E69F66"
+      },
+      "19": {
+        "foreground": "#E69F66"
+      }
+    },
+    "cpp": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#00FF00",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#AAAAAA",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#924900"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#A6E22E"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "ada": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "asm": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#FF2878"
+      },
+      "3": {
+        "foreground": "#FF2878"
+      },
+      "4": {
+        "foreground": "#66D9EF"
+      },
+      "5": {
+        "foreground": "#FFFFFF",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FFFFFF",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#FF2878"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#FF2878"
+      },
+      "18": {
+        "foreground": "#FF2878"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#FF2878"
+      },
+      "21": {
+        "foreground": "#FF2878"
+      },
+      "22": {
+        "foreground": "#FF2878"
+      },
+      "23": {
+        "foreground": "#FF2878"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#FF2878"
+      },
+      "26": {
+        "foreground": "#FF2878"
+      },
+      "27": {
+        "foreground": "#FF2878"
+      }
+    },
+    "innosetup": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#FFFFFF"
+      },
+      "2": {
+        "foreground": "#FF2878"
+      },
+      "3": {
+        "foreground": "#FF2878"
+      },
+      "4": {
+        "foreground": "#66D9EF"
+      },
+      "5": {
+        "foreground": "#FFFFFF",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FFFFFF",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#FF2878"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#FF2878"
+      },
+      "18": {
+        "foreground": "#FF2878"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#FF2878"
+      },
+      "21": {
+        "foreground": "#FF2878"
+      },
+      "22": {
+        "foreground": "#FF2878"
+      },
+      "23": {
+        "foreground": "#FF2878"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#FF2878"
+      },
+      "26": {
+        "foreground": "#FF2878"
+      },
+      "27": {
+        "foreground": "#FF2878"
+      }
+    },
+    "shellscript": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "4": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "5": {
+        "foreground": "#E69F66"
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#AE81FF",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#FFFFFF"
+      },
+      "9": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "10": {
+        "foreground": "#924900"
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "bat": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "2": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "3": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "4": {
+        "foreground": "#FF2878"
+      },
+      "5": {
+        "foreground": "#FFFFFF"
+      },
+      "6": {
+        "foreground": "#FFFFFF"
+      },
+      "7": {
+        "foreground": "#66D9EF"
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#00FF00"
+      },
+      "10": {
+        "foreground": "#00FF00"
+      },
+      "11": {
+        "foreground": "#00FF00"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#00FF00"
+      },
+      "16": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "17": {
+        "foreground": "#00FF00"
+      },
+      "18": {
+        "foreground": "#00FF00"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#FFFFFF"
+      },
+      "21": {
+        "foreground": "#FFFFFF"
+      },
+      "22": {
+        "foreground": "#FFFFFF"
+      },
+      "23": {
+        "foreground": "#FFFFFF"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#FFFFFF"
+      },
+      "26": {
+        "foreground": "#FFFFFF"
+      },
+      "27": {
+        "foreground": "#FFFFFF"
+      }
+    },
+    "c": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#00FF00",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#AAAAAA",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#924900"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#A6E22E"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "cmake": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#AAAAAA"
+      },
+      "2": {
+        "foreground": "#E69F66"
+      },
+      "3": {
+        "foreground": "#E69F66"
+      },
+      "4": {
+        "foreground": "#E69F66"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#66D9EF",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#66D9EF",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#66D9EF"
+      },
+      "9": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#A6E22E"
+      },
+      "12": {
+        "foreground": "#A6E22E"
+      },
+      "13": {
+        "foreground": "#66D9EF"
+      },
+      "14": {
+        "foreground": "#AE81FF"
+      }
+    },
+    "csharp": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "css": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "2": {
+        "foreground": "#A6E22E",
+        "bold": true,
+        "italic": true
+      },
+      "3": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "4": {
+        "foreground": "#FFFFFF"
+      },
+      "5": {
+        "foreground": "#FFFFFF",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#66D9EF"
+      },
+      "7": {
+        "foreground": "#66D9EF"
+      },
+      "8": {
+        "foreground": "#AE81FF"
+      },
+      "9": {
+        "foreground": "#AAAAAA"
+      },
+      "10": {
+        "foreground": "#66D9EF"
+      },
+      "11": {
+        "foreground": "#FF4500",
+        "bold": true
+      },
+      "12": {
+        "foreground": "#FF2878"
+      },
+      "13": {
+        "foreground": "#E69F66"
+      },
+      "14": {
+        "foreground": "#E69F66"
+      },
+      "15": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "16": {
+        "foreground": "#FFC8B9"
+      },
+      "17": {
+        "foreground": "#FF2878"
+      },
+      "18": {
+        "foreground": "#FF2878"
+      },
+      "19": {
+        "foreground": "#FF2878"
+      },
+      "20": {
+        "foreground": "#FF2878"
+      },
+      "21": {
+        "foreground": "#FF2878"
+      },
+      "22": {
+        "foreground": "#FF2878"
+      },
+      "23": {
+        "foreground": "#FFFFFF"
+      }
+    },
+    "erlang": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "fortran": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "html": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "2": {
+        "foreground": "#FFFFFF"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#A6E22E"
+      },
+      "5": {
+        "foreground": "#AE81FF"
+      },
+      "6": {
+        "foreground": "#FFFFFF"
+      },
+      "7": {
+        "foreground": "#FFFFFF"
+      },
+      "8": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "9": {
+        "foreground": "#AAAAAA"
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FF2878"
+      },
+      "12": {
+        "foreground": "#FF8C00",
+        "bold": true
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#FF8C00"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#A6E22E"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#FF8C00"
+      },
+      "21": {
+        "foreground": "#FF8C00"
+      },
+      "22": {
+        "foreground": "#FF8C00"
+      },
+      "23": {
+        "foreground": "#FF8C00"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#FF8C00"
+      },
+      "26": {
+        "foreground": "#FF8C00"
+      },
+      "27": {
+        "foreground": "#FF8C00"
+      },
+      "28": {
+        "foreground": "#FF8C00"
+      },
+      "29": {
+        "foreground": "#FF8C00"
+      },
+      "30": {
+        "foreground": "#FF8C00"
+      },
+      "31": {
+        "foreground": "#FF8C00"
+      },
+      "40": {
+        "foreground": "#FF8C00"
+      },
+      "41": {
+        "foreground": "#FF8C00"
+      },
+      "42": {
+        "foreground": "#AAAAAA"
+      },
+      "43": {
+        "foreground": "#AAAAAA"
+      },
+      "44": {
+        "foreground": "#AAAAAA"
+      },
+      "45": {
+        "foreground": "#AE81FF"
+      },
+      "46": {
+        "foreground": "#FFFFFF"
+      },
+      "47": {
+        "foreground": "#FF2878"
+      },
+      "48": {
+        "foreground": "#E69F66"
+      },
+      "49": {
+        "foreground": "#E69F66"
+      },
+      "50": {
+        "foreground": "#66D9EF"
+      },
+      "51": {
+        "foreground": "#FFFFFF"
+      },
+      "52": {
+        "foreground": "#E69F66"
+      },
+      "55": {
+        "foreground": "#FF4500"
+      },
+      "56": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "57": {
+        "foreground": "#AAAAAA"
+      },
+      "58": {
+        "foreground": "#AAAAAA"
+      },
+      "59": {
+        "foreground": "#AAAAAA"
+      },
+      "60": {
+        "foreground": "#AE81FF"
+      },
+      "61": {
+        "foreground": "#FF2878"
+      },
+      "62": {
+        "foreground": "#FF2878"
+      },
+      "63": {
+        "foreground": "#E69F66"
+      },
+      "64": {
+        "foreground": "#E69F66"
+      },
+      "65": {
+        "foreground": "#A6E22E"
+      },
+      "66": {
+        "foreground": "#FFFFFF"
+      },
+      "67": {
+        "foreground": "#E69F66"
+      },
+      "70": {
+        "foreground": "#E69F66"
+      },
+      "71": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "72": {
+        "foreground": "#AAAAAA"
+      },
+      "73": {
+        "foreground": "#AE81FF"
+      },
+      "74": {
+        "foreground": "#A6E22E"
+      },
+      "75": {
+        "foreground": "#E69F66"
+      },
+      "76": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "77": {
+        "foreground": "#FFFFFF"
+      },
+      "80": {
+        "foreground": "#E69F66"
+      },
+      "81": {
+        "foreground": "#E69F66"
+      },
+      "82": {
+        "foreground": "#AAAAAA"
+      },
+      "83": {
+        "foreground": "#AE81FF"
+      },
+      "84": {
+        "foreground": "#A6E22E"
+      },
+      "85": {
+        "foreground": "#E69F66"
+      },
+      "86": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "87": {
+        "foreground": "#FFFFFF"
+      },
+      "90": {
+        "foreground": "#E69F66"
+      },
+      "91": {
+        "foreground": "#E69F66"
+      },
+      "92": {
+        "foreground": "#AAAAAA"
+      },
+      "93": {
+        "foreground": "#AE81FF"
+      },
+      "94": {
+        "foreground": "#E69F66"
+      },
+      "95": {
+        "foreground": "#E69F66"
+      },
+      "96": {
+        "foreground": "#A6E22E"
+      },
+      "97": {
+        "foreground": "#E69F66"
+      },
+      "98": {
+        "foreground": "#E69F66"
+      },
+      "99": {
+        "foreground": "#A6E22E"
+      },
+      "100": {
+        "foreground": "#A6E22E"
+      },
+      "101": {
+        "foreground": "#E69F66"
+      },
+      "102": {
+        "foreground": "#E69F66"
+      },
+      "104": {
+        "foreground": "#E69F66"
+      },
+      "105": {
+        "foreground": "#E69F66"
+      },
+      "106": {
+        "foreground": "#E69F66"
+      },
+      "107": {
+        "foreground": "#AAAAAA"
+      },
+      "108": {
+        "foreground": "#AE81FF"
+      },
+      "109": {
+        "foreground": "#E69F66"
+      },
+      "110": {
+        "foreground": "#E69F66"
+      },
+      "111": {
+        "foreground": "#A6E22E"
+      },
+      "112": {
+        "foreground": "#E69F66"
+      },
+      "113": {
+        "foreground": "#E69F66"
+      },
+      "114": {
+        "foreground": "#A6E22E"
+      },
+      "115": {
+        "foreground": "#E69F66"
+      },
+      "116": {
+        "foreground": "#A6E22E"
+      },
+      "117": {
+        "foreground": "#E69F66"
+      },
+      "118": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "119": {
+        "foreground": "#E69F66"
+      },
+      "120": {
+        "foreground": "#E69F66"
+      },
+      "121": {
+        "foreground": "#A6E22E"
+      },
+      "122": {
+        "foreground": "#AE81FF"
+      },
+      "123": {
+        "foreground": "#E69F66"
+      },
+      "124": {
+        "foreground": "#AAAAAA"
+      },
+      "125": {
+        "foreground": "#AAAAAA"
+      },
+      "126": {
+        "foreground": "#E69F66"
+      },
+      "127": {
+        "foreground": "#66D9EF",
+        "bold": true
+      }
+    },
+    "java": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "javascript": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "typescript": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "lua": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "matlab": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "pascal": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#FFFFFF"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#A6E22E"
+      },
+      "5": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "8": {
+        "foreground": "#AE81FF"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "11": {
+        "foreground": "#EBF500"
+      },
+      "12": {
+        "foreground": "#EBF500"
+      },
+      "13": {
+        "foreground": "#66D9EF"
+      },
+      "14": {
+        "foreground": "#FF0000"
+      }
+    },
+    "perl": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "php": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "powershell": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#AAAAAA",
+        "italic": true
+      },
+      "2": {
+        "foreground": "#AAAAAA",
+        "italic": true
+      },
+      "3": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "4": {
+        "foreground": "#AE81FF",
+        "bold": true
+      },
+      "5": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#FFFFFF"
+      },
+      "7": {
+        "foreground": "#FFFFFF"
+      },
+      "8": {
+        "foreground": "#00FF00",
+        "bold": true
+      },
+      "9": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#FFFFFF"
+      },
+      "16": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "17": {
+        "foreground": "#FFFFFF"
+      },
+      "18": {
+        "foreground": "#FFFFFF"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#FFFFFF"
+      },
+      "21": {
+        "foreground": "#FFFFFF"
+      },
+      "22": {
+        "foreground": "#FFFFFF"
+      },
+      "23": {
+        "foreground": "#FFFFFF"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#FFFFFF"
+      },
+      "26": {
+        "foreground": "#FFFFFF"
+      },
+      "27": {
+        "foreground": "#FFFFFF"
+      }
+    },
+    "ruby": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "rust": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#66D9EF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#FFFFFF"
+      },
+      "14": {
+        "foreground": "#66D9EF"
+      },
+      "15": {
+        "foreground": "#FFFFFF"
+      },
+      "16": {
+        "foreground": "#FFFFFF"
+      },
+      "17": {
+        "foreground": "#66D9EF"
+      },
+      "18": {
+        "foreground": "#FFFFFF"
+      },
+      "19": {
+        "foreground": "#66D9EF"
+      },
+      "20": {
+        "foreground": "#66D9EF"
+      },
+      "21": {
+        "foreground": "#66D9EF"
+      },
+      "22": {
+        "foreground": "#66D9EF"
+      },
+      "23": {
+        "foreground": "#66D9EF"
+      },
+      "24": {
+        "foreground": "#FFFFFF"
+      },
+      "25": {
+        "foreground": "#FFFFFF"
+      },
+      "26": {
+        "foreground": "#FFFFFF"
+      },
+      "27": {
+        "foreground": "#FFFFFF"
+      }
+    },
+    "sql": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "tcl": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "vb": {
+      "0": {
+        "foreground": "#66D9EF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#00FF00"
+      },
+      "3": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "4": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "5": {
+        "foreground": "#A6E22E"
+      },
+      "6": {
+        "foreground": "#FF4500"
+      },
+      "7": {
+        "foreground": "#FFFFFF"
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#A6E22E"
+      },
+      "10": {
+        "foreground": "#66D9EF"
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "verilog": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "vhdl": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "xml": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "2": {
+        "foreground": "#FFFFFF"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#A6E22E"
+      },
+      "5": {
+        "foreground": "#AE81FF"
+      },
+      "6": {
+        "foreground": "#FFFFFF"
+      },
+      "7": {
+        "foreground": "#FFFFFF"
+      },
+      "8": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "9": {
+        "foreground": "#AAAAAA"
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FF2878"
+      },
+      "12": {
+        "foreground": "#FF8C00"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#FF8C00"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#A6E22E"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#FF8C00"
+      },
+      "21": {
+        "foreground": "#FF8C00"
+      },
+      "22": {
+        "foreground": "#FF8C00"
+      },
+      "23": {
+        "foreground": "#FF8C00"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#FF8C00"
+      },
+      "26": {
+        "foreground": "#FF8C00"
+      },
+      "27": {
+        "foreground": "#FF8C00"
+      },
+      "28": {
+        "foreground": "#FF8C00"
+      },
+      "29": {
+        "foreground": "#FF8C00"
+      },
+      "30": {
+        "foreground": "#FF8C00"
+      },
+      "31": {
+        "foreground": "#FF8C00"
+      },
+      "40": {
+        "foreground": "#FF8C00"
+      },
+      "41": {
+        "foreground": "#FF8C00"
+      },
+      "42": {
+        "foreground": "#AAAAAA"
+      },
+      "43": {
+        "foreground": "#AAAAAA"
+      },
+      "44": {
+        "foreground": "#AAAAAA"
+      },
+      "45": {
+        "foreground": "#AE81FF"
+      },
+      "46": {
+        "foreground": "#FFFFFF"
+      },
+      "47": {
+        "foreground": "#FF2878"
+      },
+      "48": {
+        "foreground": "#E69F66"
+      },
+      "49": {
+        "foreground": "#E69F66"
+      },
+      "50": {
+        "foreground": "#66D9EF"
+      },
+      "51": {
+        "foreground": "#FFFFFF"
+      },
+      "52": {
+        "foreground": "#E69F66"
+      },
+      "55": {
+        "foreground": "#FF4500"
+      },
+      "56": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "57": {
+        "foreground": "#AAAAAA"
+      },
+      "58": {
+        "foreground": "#AAAAAA"
+      },
+      "59": {
+        "foreground": "#AAAAAA"
+      },
+      "60": {
+        "foreground": "#AE81FF"
+      },
+      "61": {
+        "foreground": "#FF2878"
+      },
+      "62": {
+        "foreground": "#FF2878"
+      },
+      "63": {
+        "foreground": "#E69F66"
+      },
+      "64": {
+        "foreground": "#E69F66"
+      },
+      "65": {
+        "foreground": "#A6E22E"
+      },
+      "66": {
+        "foreground": "#FFFFFF"
+      },
+      "67": {
+        "foreground": "#E69F66"
+      },
+      "70": {
+        "foreground": "#E69F66"
+      },
+      "71": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "72": {
+        "foreground": "#AAAAAA"
+      },
+      "73": {
+        "foreground": "#AE81FF"
+      },
+      "74": {
+        "foreground": "#A6E22E"
+      },
+      "75": {
+        "foreground": "#E69F66"
+      },
+      "76": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "77": {
+        "foreground": "#FFFFFF"
+      },
+      "80": {
+        "foreground": "#E69F66"
+      },
+      "81": {
+        "foreground": "#E69F66"
+      },
+      "82": {
+        "foreground": "#AAAAAA"
+      },
+      "83": {
+        "foreground": "#AE81FF"
+      },
+      "84": {
+        "foreground": "#A6E22E"
+      },
+      "85": {
+        "foreground": "#E69F66"
+      },
+      "86": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "87": {
+        "foreground": "#FFFFFF"
+      },
+      "90": {
+        "foreground": "#E69F66"
+      },
+      "91": {
+        "foreground": "#E69F66"
+      },
+      "92": {
+        "foreground": "#AAAAAA"
+      },
+      "93": {
+        "foreground": "#AE81FF"
+      },
+      "94": {
+        "foreground": "#E69F66"
+      },
+      "95": {
+        "foreground": "#E69F66"
+      },
+      "96": {
+        "foreground": "#A6E22E"
+      },
+      "97": {
+        "foreground": "#E69F66"
+      },
+      "98": {
+        "foreground": "#E69F66"
+      },
+      "99": {
+        "foreground": "#A6E22E"
+      },
+      "100": {
+        "foreground": "#A6E22E"
+      },
+      "101": {
+        "foreground": "#E69F66"
+      },
+      "102": {
+        "foreground": "#E69F66"
+      },
+      "104": {
+        "foreground": "#E69F66"
+      },
+      "105": {
+        "foreground": "#E69F66"
+      },
+      "106": {
+        "foreground": "#E69F66"
+      },
+      "107": {
+        "foreground": "#AAAAAA"
+      },
+      "108": {
+        "foreground": "#AE81FF"
+      },
+      "109": {
+        "foreground": "#E69F66"
+      },
+      "110": {
+        "foreground": "#E69F66"
+      },
+      "111": {
+        "foreground": "#A6E22E"
+      },
+      "112": {
+        "foreground": "#E69F66"
+      },
+      "113": {
+        "foreground": "#E69F66"
+      },
+      "114": {
+        "foreground": "#A6E22E"
+      },
+      "115": {
+        "foreground": "#E69F66"
+      },
+      "116": {
+        "foreground": "#A6E22E"
+      },
+      "117": {
+        "foreground": "#E69F66"
+      },
+      "118": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "119": {
+        "foreground": "#E69F66"
+      },
+      "120": {
+        "foreground": "#E69F66"
+      },
+      "121": {
+        "foreground": "#A6E22E"
+      },
+      "122": {
+        "foreground": "#AE81FF"
+      },
+      "123": {
+        "foreground": "#E69F66"
+      },
+      "124": {
+        "foreground": "#AAAAAA"
+      },
+      "125": {
+        "foreground": "#AAAAAA"
+      },
+      "126": {
+        "foreground": "#E69F66"
+      },
+      "127": {
+        "foreground": "#66D9EF",
+        "bold": true
+      }
+    },
+    "json": {
+      "0": {
+        "foreground": "#A6E22E",
+        "bold": true
+      },
+      "1": {
+        "foreground": "#AE81FF"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#FF2878"
+      },
+      "4": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#FFFFFF"
+      },
+      "7": {
+        "foreground": "#FFFFFF"
+      },
+      "8": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "9": {
+        "foreground": "#FFFFFF"
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#FFFFFF"
+      }
+    },
+    "go": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#FFFFFF"
+      },
+      "14": {
+        "foreground": "#FFFFFF"
+      },
+      "15": {
+        "foreground": "#FFFFFF"
+      },
+      "16": {
+        "foreground": "#FFFFFF"
+      },
+      "17": {
+        "foreground": "#FFFFFF"
+      },
+      "18": {
+        "foreground": "#FFFFFF"
+      },
+      "19": {
+        "foreground": "#FFFFFF"
+      },
+      "20": {
+        "foreground": "#FFFFFF"
+      },
+      "21": {
+        "foreground": "#FFFFFF"
+      },
+      "22": {
+        "foreground": "#FFFFFF"
+      },
+      "23": {
+        "foreground": "#FFFFFF"
+      },
+      "24": {
+        "foreground": "#FFFFFF"
+      },
+      "25": {
+        "foreground": "#FFFFFF"
+      },
+      "26": {
+        "foreground": "#FFFFFF"
+      },
+      "27": {
+        "foreground": "#FFFFFF"
+      }
+    },
+    "markdown": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#FF0000"
+      },
+      "2": {
+        "foreground": "#FF2878"
+      },
+      "3": {
+        "foreground": "#FF2878"
+      },
+      "4": {
+        "foreground": "#FF4500"
+      },
+      "5": {
+        "foreground": "#FF4500"
+      },
+      "6": {
+        "foreground": "#FF00FF"
+      },
+      "7": {
+        "foreground": "#66D9EF"
+      },
+      "8": {
+        "foreground": "#AE81FF"
+      },
+      "9": {
+        "foreground": "#FF4500"
+      },
+      "10": {
+        "foreground": "#FF0000"
+      },
+      "11": {
+        "foreground": "#9ACD32"
+      },
+      "12": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "13": {
+        "foreground": "#FF0000"
+      },
+      "15": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "16": {
+        "foreground": "#A6E22E",
+        "bold": true
+      },
+      "17": {
+        "foreground": "#FF4500"
+      },
+      "18": {
+        "foreground": "#A6E22E",
+        "bold": true
+      },
+      "19": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "20": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "21": {
+        "foreground": "#E69F66",
+        "italic": true
+      }
+    },
+    "proto": {
+      "0": {
+        "foreground": "#FF2878"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#66D9EF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#FF2878"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#FF2878"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#FF2878"
+      },
+      "18": {
+        "foreground": "#FF2878"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#FF2878"
+      },
+      "21": {
+        "foreground": "#FF2878"
+      },
+      "22": {
+        "foreground": "#FF2878"
+      },
+      "23": {
+        "foreground": "#FF2878"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#FF2878"
+      },
+      "26": {
+        "foreground": "#FF2878"
+      },
+      "27": {
+        "foreground": "#FF2878"
+      }
+    },
+    "r": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "3": {
+        "foreground": "#A6E22E",
+        "bold": true
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#AE81FF"
+      },
+      "6": {
+        "foreground": "#FFFFFF",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#FFFFFF",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#66D9EF"
+      },
+      "9": {
+        "foreground": "#FF8C00"
+      },
+      "10": {
+        "foreground": "#EBF500"
+      },
+      "11": {
+        "foreground": "#EBF500"
+      }
+    },
+    "flexlm": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#AAAAAA"
+      },
+      "2": {
+        "foreground": "#FFFFFF"
+      },
+      "3": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "4": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#AAAAAA"
+      },
+      "7": {
+        "foreground": "#AAAAAA"
+      },
+      "8": {
+        "foreground": "#A6E22E"
+      },
+      "9": {
+        "foreground": "#A6E22E"
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#AAAAAA"
+      },
+      "13": {
+        "foreground": "#E69F66"
+      },
+      "14": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "15": {
+        "foreground": "#FFFFFF"
+      },
+      "16": {
+        "foreground": "#E69F66"
+      },
+      "17": {
+        "foreground": "#E69F66"
+      },
+      "18": {
+        "foreground": "#E69F66"
+      },
+      "19": {
+        "foreground": "#E69F66"
+      }
+    },
+    "rc": {
+      "0": {
+        "foreground": "#FF2878"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#66D9EF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#FF2878"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#FF2878"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#FF2878"
+      },
+      "18": {
+        "foreground": "#FF2878"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#FF2878"
+      },
+      "21": {
+        "foreground": "#FF2878"
+      },
+      "22": {
+        "foreground": "#FF2878"
+      },
+      "23": {
+        "foreground": "#FF2878"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#FF2878"
+      },
+      "26": {
+        "foreground": "#FF2878"
+      },
+      "27": {
+        "foreground": "#FF2878"
+      }
+    },
+    "autoit": {
+      "0": {
+        "foreground": "#FF2878"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#66D9EF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#FF2878"
+      },
+      "9": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#FF2878"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#FF2878"
+      },
+      "18": {
+        "foreground": "#FF2878"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#FF2878"
+      },
+      "21": {
+        "foreground": "#FF2878"
+      },
+      "22": {
+        "foreground": "#FF2878"
+      },
+      "23": {
+        "foreground": "#FF2878"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#FF2878"
+      },
+      "26": {
+        "foreground": "#FF2878"
+      },
+      "27": {
+        "foreground": "#FF2878"
+      }
+    },
+    "freebasic": {
+      "0": {
+        "foreground": "#66D9EF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#AE81FF"
+      },
+      "3": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "4": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "5": {
+        "foreground": "#A6E22E"
+      },
+      "6": {
+        "foreground": "#FF4500"
+      },
+      "7": {
+        "foreground": "#FFFFFF"
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#A6E22E"
+      },
+      "10": {
+        "foreground": "#66D9EF"
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#FF4500"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#EBF500"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "msbuild": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#A6E22E"
+      },
+      "3": {
+        "foreground": "#A6E22E"
+      },
+      "4": {
+        "foreground": "#AE81FF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "6": {
+        "foreground": "#E69F66",
+        "italic": true
+      },
+      "7": {
+        "foreground": "#00FF00",
+        "italic": true
+      },
+      "8": {
+        "foreground": "#924900"
+      },
+      "9": {
+        "foreground": "#AAAAAA",
+        "bold": true
+      },
+      "10": {
+        "foreground": "#66D9EF",
+        "bold": true
+      },
+      "11": {
+        "foreground": "#FFFFFF"
+      },
+      "12": {
+        "foreground": "#FFFFFF"
+      },
+      "13": {
+        "foreground": "#EBF500"
+      },
+      "14": {
+        "foreground": "#EBF500"
+      },
+      "15": {
+        "foreground": "#A6E22E"
+      },
+      "16": {
+        "foreground": "#924900"
+      },
+      "17": {
+        "foreground": "#A6E22E"
+      },
+      "18": {
+        "foreground": "#A6E22E"
+      },
+      "19": {
+        "foreground": "#FF00FF"
+      },
+      "20": {
+        "foreground": "#A6E22E"
+      },
+      "21": {
+        "foreground": "#A6E22E"
+      },
+      "22": {
+        "foreground": "#A6E22E"
+      },
+      "23": {
+        "foreground": "#A6E22E"
+      },
+      "24": {
+        "foreground": "#A6E22E"
+      },
+      "25": {
+        "foreground": "#A6E22E"
+      },
+      "26": {
+        "foreground": "#A6E22E"
+      },
+      "27": {
+        "foreground": "#A6E22E"
+      }
+    },
+    "makefile": {
+      "0": {
+        "foreground": "#FFFFFF"
+      },
+      "1": {
+        "foreground": "#A6E22E"
+      },
+      "2": {
+        "foreground": "#E69F66"
+      },
+      "3": {
+        "foreground": "#FFFFFF"
+      },
+      "4": {
+        "foreground": "#66D9EF"
+      },
+      "5": {
+        "foreground": "#FF2878",
+        "bold": true
+      },
+      "9": {
+        "foreground": "#FFFFFF",
+        "bold": true
+      }
+    }
+  },
+  "description": "Exact colors of the legacy VinaText dark syntax tables for migrated languages; other languages use Dark Modern token colors."
+}

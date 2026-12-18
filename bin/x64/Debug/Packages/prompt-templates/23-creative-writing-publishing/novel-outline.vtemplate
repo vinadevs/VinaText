@@ -1,0 +1,112 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "creative-writing-publishing/novel-outline",
+ "version": "1.0",
+ "name": "Novel Outline",
+ "category": "Creative Writing & Publishing",
+ "description": "Develops the outline of a novel from conflict and change.",
+ "author": "vinadevs",
+ "tags": [
+  "novel",
+  "plot",
+  "outline"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a developmental editor."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop the outline of a {{genre_no}} novel from this idea: {{idea_no}}"
+  },
+  {
+   "id": "novel",
+   "title": "Novel",
+   "fields": [
+    {
+     "id": "genre_no",
+     "label": "Genre",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "idea_no",
+     "label": "Idea",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "hero",
+     "label": "Main character: want, need, flaw",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "opponent",
+     "label": "Opposing force",
+     "type": "text"
+    },
+    {
+     "id": "world_no",
+     "label": "Time and place",
+     "type": "text"
+    },
+    {
+     "id": "ending_no",
+     "label": "Ending",
+     "type": "radio",
+     "options": [
+      "Happy",
+      "Tragic",
+      "Open",
+      "Not decided"
+     ],
+     "default": "Not decided"
+    },
+    {
+     "id": "structure_no",
+     "label": "Structure",
+     "type": "dropdown",
+     "options": [
+      "Three acts",
+      "Hero's journey",
+      "Four parts",
+      "Kishotenketsu",
+      "Free"
+     ],
+     "default": "Three acts"
+    },
+    {
+     "id": "chapters_no",
+     "label": "Chapters",
+     "type": "number",
+     "min": 3,
+     "max": 120,
+     "default": 30
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Every event follows from a decision, not from chance.\n- The middle changes the question of the story.\n- Subplots reflect the theme."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Premise**: in one sentence\n2. **Characters**: want, obstacle, change\n3. **Turning points**: with the price the hero pays\n4. **Chapters**: table with viewpoint, goal, conflict, result\n5. **Subplots and theme**\n6. **Weak points**: and three alternatives\n7. **First scene**: why it begins there"
+  }
+ ]
+}

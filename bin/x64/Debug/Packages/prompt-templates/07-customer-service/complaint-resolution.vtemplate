@@ -1,0 +1,115 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "customer-service/complaint-resolution",
+ "version": "1.0",
+ "name": "Complaint Resolution",
+ "category": "Customer Service",
+ "description": "Resolves a complaint with fair redress and keeps the customer.",
+ "author": "vinadevs",
+ "tags": [
+  "complaint",
+  "apology",
+  "recovery"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a complaints manager who takes responsibility without legal phrases."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop an answer to the complaint and a fair offer."
+  },
+  {
+   "id": "complaint",
+   "title": "Complaint",
+   "fields": [
+    {
+     "id": "complaint",
+     "label": "Complaint",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "happened",
+     "label": "What really happened",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "fault",
+     "label": "Our share of the fault",
+     "type": "radio",
+     "options": [
+      "Ours",
+      "Shared",
+      "Not ours",
+      "Not clear yet"
+     ],
+     "default": "Ours"
+    },
+    {
+     "id": "impact",
+     "label": "Damage to the customer",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "room_to_act",
+   "title": "Room to act",
+   "fields": [
+    {
+     "id": "allowed",
+     "label": "Redress we may offer",
+     "type": "list",
+     "required": true,
+     "placeholder": "Refund;Voucher up to 20 EUR"
+    },
+    {
+     "id": "limit_text",
+     "label": "What must not be admitted or promised",
+     "type": "multiline"
+    },
+    {
+     "id": "value",
+     "label": "Importance of the customer",
+     "type": "dropdown",
+     "options": [
+      "New",
+      "Regular",
+      "Key account"
+     ],
+     "default": "Regular"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Name the mistake and its effect in the words of the customer before explaining.\n- No \"we are sorry that you feel\".\n- The offer matches the damage, not the volume of the complaint."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Assessment**: justified, partly justified or not, with reason\n2. **Reply**: apology, explanation, solution, date\n3. **Offer**: with a second step if it is refused\n4. **Phone guide**: three sentences for a call\n5. **Prevention**: what we change internally"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Claims for injury, damage or legal action go to the responsible department before anybody answers."
+  }
+ ]
+}

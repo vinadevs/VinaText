@@ -1,0 +1,110 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "business-management/risk-register",
+ "version": "1.0",
+ "name": "Risk Register",
+ "category": "Business & Management",
+ "description": "Collects and rates risks with measures and triggers.",
+ "author": "vinadevs",
+ "tags": [
+  "risk management",
+  "project",
+  "register"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a risk manager."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Create the risk register for {{undertaking}}."
+  },
+  {
+   "id": "undertaking",
+   "title": "Undertaking",
+   "fields": [
+    {
+     "id": "undertaking",
+     "label": "Undertaking",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "goals_rr",
+     "label": "Goals at stake",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "known_rr",
+     "label": "Known risks",
+     "type": "table",
+     "columns": [
+      "Risk",
+      "Source"
+     ]
+    },
+    {
+     "id": "areas_rr",
+     "label": "Areas",
+     "type": "multiselect",
+     "options": [
+      "Schedule",
+      "Cost",
+      "Technology",
+      "People",
+      "Suppliers",
+      "Law",
+      "Market",
+      "Security",
+      "Environment"
+     ],
+     "default": [
+      "Schedule",
+      "Cost",
+      "Technology",
+      "People"
+     ]
+    },
+    {
+     "id": "scale_rr",
+     "label": "Scale",
+     "type": "radio",
+     "options": [
+      "3 steps",
+      "5 steps"
+     ],
+     "default": "5 steps"
+    },
+    {
+     "id": "appetite",
+     "label": "Limits accepted",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Write risks as cause, event, effect.\n- Include opportunities and quiet risks nobody talks about.\n- Each large risk has an owner, measure, trigger and plan B."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Scale**: likelihood and effect with figures\n2. **Register**: table with risk, rating, measure, owner, trigger, remaining rating\n3. **Top five**: with plan B\n4. **Dependencies**: risks that trigger others\n5. **Reserve**: time and money\n6. **Review**: rhythm and reasons to close"
+  }
+ ]
+}

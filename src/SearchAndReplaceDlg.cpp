@@ -237,8 +237,8 @@ BOOL CSearchAndReplaceWindowDlg::OnInitDialog()
 	// themed icons: made for the tab background of the current theme (and again when it changes)
 	if (!IconMgr.IsClassic()) m_CTabCtrl.SetThemedIcons({ "search.inFiles", "search.replaceInFiles" }, 16);
 
-	m_CTabCtrl.InsertItem(0, _T("Search In Files"), 0);
-	m_CTabCtrl.InsertItem(1, _T("Replace In Files"), 1);
+	m_CTabCtrl.InsertItem(0, Loc::T("search.search_in_files", L"Search In Files"), 0);
+	m_CTabCtrl.InsertItem(1, Loc::T("search.replace_in_files", L"Replace In Files"), 1);
 
 
 	const CRect rect = m_CTabCtrl.PageRect();

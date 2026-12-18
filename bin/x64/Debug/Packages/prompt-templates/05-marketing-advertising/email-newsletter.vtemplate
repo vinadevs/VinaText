@@ -1,0 +1,97 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "marketing-advertising/email-newsletter",
+ "version": "1.0",
+ "name": "Email Newsletter",
+ "category": "Marketing & Advertising",
+ "description": "Writes a newsletter issue with subject lines and one clear action.",
+ "author": "vinadevs",
+ "tags": [
+  "newsletter",
+  "email marketing",
+  "retention"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an email editor whose readers open the next issue too."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write an issue of {{newsletter}} for {{segment}} with one main action: {{action}}"
+  },
+  {
+   "id": "issue",
+   "title": "Issue",
+   "fields": [
+    {
+     "id": "newsletter",
+     "label": "Newsletter",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "segment",
+     "label": "Readers",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "action",
+     "label": "Main action",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "stories",
+     "label": "Topics of the issue",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Topic",
+      "Facts",
+      "Link"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "offer",
+     "label": "Offer and its conditions",
+     "type": "multiline"
+    },
+    {
+     "id": "personalization",
+     "label": "Available fields",
+     "type": "list",
+     "placeholder": "first_name;last_purchase"
+    },
+    {
+     "id": "last_rates",
+     "label": "Opening and click rate so far (%)",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Subject and preview text complete each other and keep their promise.\n- Short paragraphs, readable without pictures.\n- Include sender, reason for receiving and a way to unsubscribe."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Subject lines**: five, with preview text and idea\n2. **Issue**: complete text with headings and buttons\n3. **Plain text version**\n4. **Test proposal**: one difference only\n5. **Checks before sending**: links, fields without value, dates"
+  }
+ ]
+}

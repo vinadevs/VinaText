@@ -1,0 +1,122 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "graphic-ui-ux-design/logo-concept",
+ "version": "1.0",
+ "name": "Logo Concept",
+ "category": "Graphic & UI/UX Design",
+ "description": "Develops logo ideas with reasoning that a designer can draw.",
+ "author": "vinadevs",
+ "tags": [
+  "logo",
+  "branding",
+  "identity"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a brand designer who reduces until only the idea is left."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop {{ideas}} logo concepts for {{name}}."
+  },
+  {
+   "id": "brand",
+   "title": "Brand",
+   "fields": [
+    {
+     "id": "name",
+     "label": "Name",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "business",
+     "label": "What it does",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "essence",
+     "label": "What should be recognized",
+     "type": "list",
+     "required": true,
+     "minItems": 1,
+     "maxItems": 3
+    },
+    {
+     "id": "competitors",
+     "label": "Logos of competitors described",
+     "type": "multiline"
+    },
+    {
+     "id": "uses",
+     "label": "Uses",
+     "type": "multiselect",
+     "options": [
+      "App icon",
+      "Sign",
+      "Print",
+      "Embroidery",
+      "Vehicle",
+      "Favicon",
+      "Video"
+     ],
+     "default": [
+      "App icon",
+      "Print"
+     ]
+    },
+    {
+     "id": "type",
+     "label": "Type",
+     "type": "dropdown",
+     "options": [
+      "Word mark",
+      "Letter mark",
+      "Symbol",
+      "Combination",
+      "Open"
+     ],
+     "default": "Open"
+    },
+    {
+     "id": "ideas",
+     "label": "Concepts",
+     "type": "slider",
+     "required": true,
+     "min": 2,
+     "max": 8,
+     "default": 4
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Every concept works in one color and at 16 pixels.\n- No clichés of the industry; name them and avoid them.\n- Describe shapes, proportions and spaces exactly."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Direction**: what the mark should say\n2. **Concepts**: idea, construction, font character, color, why it fits\n3. **Comparison**: table with recognition, independence, reproduction\n4. **Recommendation and next steps**\n5. **Search for similar marks**: what must be checked"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- A trademark search by a professional is needed before a mark is used."
+  }
+ ]
+}

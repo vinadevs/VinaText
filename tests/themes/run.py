@@ -16,7 +16,7 @@ found = glob.glob('C:/Program Files*/Microsoft Visual Studio/2022/*/VC/Auxiliary
 if not found:
     sys.exit('Visual Studio 2022 was not found')
 with tempfile.TemporaryDirectory() as out:
-    for name in ('AppThemeCore.cpp', 'AppTheme.h'):
+    for name in ('AppThemeCore.cpp', 'AppTheme.h', 'Localization.cpp', 'Localization.h'):
         shutil.copy(os.path.join(root, 'src', name), out)
     with open(os.path.join(out, 'stdafx.h'), 'w') as f:
         f.write('#pragma once\n#include <windows.h>\n')
@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as out:
     bat = os.path.join(out, 'b.bat')
     lines = ['@call "%s" >nul 2>&1' % found[0], '@cd /d "%s"' % out,
              '@cl /nologo /EHsc /W4 /wd4127 /utf-8 /std:c++14 /MTd /Od /RTC1 /DUNICODE /D_UNICODE /DAPPTHEME_STANDALONE '
-             '/I"%s" /I"%s" "%s" AppThemeCore.cpp /Fe:t.exe'
+             '/I"%s" /I"%s" "%s" AppThemeCore.cpp Localization.cpp /Fe:t.exe'
              % (out, os.path.join(root, 'include'), os.path.join(here, 'theme_test.cpp'))]
     with open(bat, 'w') as f:
         f.write('\n'.join(lines) + '\n')

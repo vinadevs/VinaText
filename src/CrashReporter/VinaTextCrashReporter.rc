@@ -65,7 +65,7 @@ BEGIN
     PUSHBUTTON      "Cancel", IDCANCEL, 344, 280, 68, 14
 END
 
-IDD_MANAGER DIALOGEX 0, 0, 470, 260
+IDD_MANAGER DIALOGEX 0, 0, 498, 260
 STYLE DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX
 EXSTYLE WS_EX_APPWINDOW
 CAPTION "VinaText Crash Reports"
@@ -73,21 +73,21 @@ FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
     LTEXT           "Crash reports stay on this computer. Nothing is sent anywhere unless you report a crash on GitHub yourself.", IDC_NOTE, 8, 6, 380, 18, SS_NOPREFIX
     CONTROL         "", IDC_LIST, "SysListView32", LVS_REPORT | LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP, 8, 26, 380, 212
-    PUSHBUTTON      "&Details...", IDC_DETAILS, 394, 26, 68, 14
-    PUSHBUTTON      "&Report on GitHub...", IDC_GITHUB, 394, 44, 68, 14
-    PUSHBUTTON      "&Mark as Reported", IDC_MARK, 394, 62, 68, 14
-    PUSHBUTTON      "&Copy Summary", IDC_COPY, 394, 80, 68, 14
-    PUSHBUTTON      "&Export...", IDC_SAVE, 394, 98, 68, 14
-    PUSHBUTTON      "De&lete", IDC_DELETE, 394, 122, 68, 14
-    PUSHBUTTON      "Delete &All...", IDC_DELETEALL, 394, 140, 68, 14
-    PUSHBUTTON      "Open &Folder", IDC_FOLDER, 394, 164, 68, 14
-    PUSHBUTTON      "Close", IDCANCEL, 394, 224, 68, 14
-    LTEXT           "", IDC_STATUS, 8, 243, 454, 10, SS_NOPREFIX | SS_ENDELLIPSIS
+    PUSHBUTTON      "&Details...", IDC_DETAILS, 394, 26, 96, 14
+    PUSHBUTTON      "&Report on GitHub...", IDC_GITHUB, 394, 44, 96, 14
+    PUSHBUTTON      "&Mark as Reported", IDC_MARK, 394, 62, 96, 14
+    PUSHBUTTON      "&Copy Summary", IDC_COPY, 394, 80, 96, 14
+    PUSHBUTTON      "&Export...", IDC_SAVE, 394, 98, 96, 14
+    PUSHBUTTON      "De&lete", IDC_DELETE, 394, 122, 96, 14
+    PUSHBUTTON      "Delete &All...", IDC_DELETEALL, 394, 140, 96, 14
+    PUSHBUTTON      "Open &Folder", IDC_FOLDER, 394, 164, 96, 14
+    PUSHBUTTON      "Close", IDCANCEL, 394, 224, 96, 14
+    LTEXT           "", IDC_STATUS, 8, 243, 482, 10, SS_NOPREFIX | SS_ENDELLIPSIS
 END
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 2,0,0,0
- PRODUCTVERSION 2,0,0,0
+ FILEVERSION 2,1,0,0
+ PRODUCTVERSION 2,1,0,0
  FILEFLAGSMASK 0x3fL
  FILEOS 0x40004L
  FILETYPE 0x1L
@@ -98,12 +98,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Vinadevs"
             VALUE "FileDescription", "VinaText Crash Reporter"
-            VALUE "FileVersion", "2.0.0.0"
+            VALUE "FileVersion", "2.1.0.0"
             VALUE "InternalName", "VinaTextCrashReporter.exe"
-            VALUE "LegalCopyright", "Copyright (C) 2023-2026 Vinadevs. MIT License."
+            VALUE "LegalCopyright", "Copyright (C) 2021-2026 Vinadevs. MIT License."
             VALUE "OriginalFilename", "VinaTextCrashReporter.exe"
             VALUE "ProductName", "VinaText"
-            VALUE "ProductVersion", "2.0"
+            VALUE "ProductVersion", "2.1"
         END
     END
     BLOCK "VarFileInfo"

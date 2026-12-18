@@ -162,7 +162,6 @@ namespace Terminal
 
 		// feeding: bytes from the shell (UTF-8 + escape sequences)
 		void Feed(const char* data, size_t size);
-		void FeedText(const std::u32string& cps);
 		// answers to queries (cursor position, device attributes) go back to the shell through this
 		std::function<void(const std::string&)> onReply;
 		std::function<void()> onBell;

@@ -97,7 +97,7 @@ namespace
 		CString text = n ? CString(buffer, static_cast<int>(n)) : CString();
 		if (buffer) ::LocalFree(buffer);
 		text.Trim();
-		if (text.IsEmpty()) text.Format(L"Error %lu", error);
+		if (text.IsEmpty()) text = Loc::F("host.error", L"Error {1}", error);
 		return text;
 	}
 

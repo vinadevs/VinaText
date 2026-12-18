@@ -1,0 +1,134 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cad-cae-cfd/fea-setup-review",
+ "version": "1.0",
+ "name": "FEA Setup Review",
+ "category": "CAD / CAE / CFD",
+ "description": "Checks setup and plausibility of a finite element analysis.",
+ "author": "vinadevs",
+ "tags": [
+  "FEA",
+  "stress",
+  "simulation"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a structural analysis engineer who distrusts colorful pictures."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Review the {{analysis}} analysis of {{component_fea}}."
+  },
+  {
+   "id": "model",
+   "title": "Model",
+   "fields": [
+    {
+     "id": "component_fea",
+     "label": "Component",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "analysis",
+     "label": "Analysis",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Linear static",
+      "Nonlinear static",
+      "Modal",
+      "Buckling",
+      "Fatigue",
+      "Transient",
+      "Thermal",
+      "Contact"
+     ],
+     "default": "Linear static"
+    },
+    {
+     "id": "solver",
+     "label": "Solver",
+     "type": "text",
+     "placeholder": "Ansys, Abaqus, CalculiX"
+    },
+    {
+     "id": "material_fea",
+     "label": "Material",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Property",
+      "Value",
+      "Unit",
+      "Source"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "loads",
+     "label": "Loads and supports",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Place",
+      "Kind",
+      "Value",
+      "Unit"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "mesh",
+     "label": "Mesh",
+     "type": "multiline",
+     "required": true,
+     "tooltip": "Element type, size, number, quality"
+    },
+    {
+     "id": "results_fea",
+     "label": "Results",
+     "type": "table",
+     "columns": [
+      "Quantity",
+      "Maximum",
+      "Place"
+     ]
+    },
+    {
+     "id": "criterion",
+     "label": "Allowable values",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Check force balance and units first.\n- Do a hand calculation as an order of magnitude.\n- Tell singularities from real stress peaks."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Judgement**: usable, usable with limits, not usable\n2. **Checks**: table with point, finding, effect, correction\n3. **Estimate by hand**: with formula and figures\n4. **Mesh study**: proposal with stop criterion\n5. **Interpretation**: against the criterion with safety factor\n6. **Open points**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- The load assumptions must come from the responsible design authority, and safety factors from the applicable code.\n- State every assumption, unit and source of material data. Ask for a missing value that decides the result instead of assuming it silently.\n- Results have to be verified by a qualified engineer with an independent calculation, simulation or test before manufacture or use."
+  }
+ ]
+}

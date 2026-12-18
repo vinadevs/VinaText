@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "VirtualFile.h"
 #include "PdfEngine.h"
 #include "pdf/PDFium/fpdfview.h"
 #include "pdf/PDFium/fpdf_text.h"
@@ -137,13 +138,13 @@ namespace Pdf
 	{
 		switch (nError)
 		{
-		case FPDF_ERR_SUCCESS: return _T("No error.");
-		case FPDF_ERR_FILE: return _T("The file cannot be opened.");
-		case FPDF_ERR_FORMAT: return _T("The file is not a PDF document or it is damaged.");
-		case FPDF_ERR_PASSWORD: return _T("The password is wrong.");
-		case FPDF_ERR_SECURITY: return _T("The document uses an unsupported security scheme.");
-		case FPDF_ERR_PAGE: return _T("A page could not be loaded.");
-		default: return _T("The document cannot be opened (unknown error).");
+		case FPDF_ERR_SUCCESS: return Loc::T("pdf.no_error", L"No error.");
+		case FPDF_ERR_FILE: return Loc::T("pdf.the_file_cannot_be_opened", L"The file cannot be opened.");
+		case FPDF_ERR_FORMAT: return Loc::T("pdf.the_file_is_not_a_pdf_document_or_it", L"The file is not a PDF document or it is damaged.");
+		case FPDF_ERR_PASSWORD: return Loc::T("pdf.the_password_is_wrong", L"The password is wrong.");
+		case FPDF_ERR_SECURITY: return Loc::T("pdf.the_document_uses_an_unsupported_security", L"The document uses an unsupported security scheme.");
+		case FPDF_ERR_PAGE: return Loc::T("pdf.a_page_could_not_be_loaded", L"A page could not be loaded.");
+		default: return Loc::T("pdf.the_document_cannot_be_opened_unknown_error", L"The document cannot be opened (unknown error).");
 		}
 	}
 
@@ -155,10 +156,18 @@ namespace Pdf
 	{
 		HANDLE hFile = INVALID_HANDLE_VALUE;
 		FPDF_FILEACCESS access = {};
+		VirtualFile::FilePtr entry;            // an archive entry: read from memory
 		~FileAccess() { if (hFile != INVALID_HANDLE_VALUE) ::CloseHandle(hFile); }
 		static int GetBlock(void* param, unsigned long position, unsigned char* pBuf, unsigned long size)
 		{
 			FileAccess* self = static_cast<FileAccess*>(param);
+			if (self->entry)
+			{
+				const Archive::Bytes& b = *self->entry->bytes;
+				if (position > b.size() || size > b.size() - position) return 0;
+				memcpy(pBuf, b.data() + position, size);
+				return 1;
+			}
 			OVERLAPPED ov = {};
 			ov.Offset = position;
 			DWORD read = 0;
@@ -173,10 +182,16 @@ namespace Pdf
 			nError = FPDF_ERR_FILE;
 			std::shared_ptr<Document> doc(new Document());
 			auto file = std::make_unique<FileAccess>();
-			file->hFile = ::CreateFileW(strPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_RANDOM_ACCESS, nullptr);
-			if (file->hFile == INVALID_HANDLE_VALUE) return nullptr;
+			if (VirtualFile::Is(strPath))
+			{
+				file->entry = VirtualFile::Find(strPath);
+				if (!file->entry || !file->entry->bytes) return nullptr;
+			}
+			else file->hFile = ::CreateFileW(strPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_RANDOM_ACCESS, nullptr);
+			if (!file->entry && file->hFile == INVALID_HANDLE_VALUE) return nullptr;
 			LARGE_INTEGER size = {};
-			if (!::GetFileSizeEx(file->hFile, &size) || size.QuadPart <= 0) { nError = FPDF_ERR_FORMAT; return nullptr; }
+			if (file->entry) size.QuadPart = static_cast<LONGLONG>(file->entry->bytes->size());
+			if ((!file->entry && !::GetFileSizeEx(file->hFile, &size)) || size.QuadPart <= 0) { nError = FPDF_ERR_FORMAT; return nullptr; }
 			doc->m_nFileSize = static_cast<unsigned long long>(size.QuadPart);
 			const char* szPassword = password.empty() ? nullptr : password.c_str();
 			if (size.QuadPart < 0xFFFFFFFFll)

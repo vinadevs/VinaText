@@ -1,0 +1,114 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "graphic-ui-ux-design/image-generation-prompt",
+ "version": "1.0",
+ "name": "Image Generation Prompt",
+ "category": "Graphic & UI/UX Design",
+ "description": "Writes precise prompts for image generators from an art direction.",
+ "author": "vinadevs",
+ "tags": [
+  "image prompt",
+  "illustration",
+  "art direction"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an art director who describes pictures exactly."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write prompts for {{generator}} for this picture: {{scene}}"
+  },
+  {
+   "id": "picture",
+   "title": "Picture",
+   "fields": [
+    {
+     "id": "generator",
+     "label": "Generator",
+     "type": "text",
+     "required": true,
+     "default": "Any"
+    },
+    {
+     "id": "scene",
+     "label": "Scene",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "use",
+     "label": "Use",
+     "type": "text",
+     "required": true,
+     "placeholder": "cover of a blog article on rivers"
+    },
+    {
+     "id": "medium",
+     "label": "Look",
+     "type": "dropdown",
+     "options": [
+      "Photograph",
+      "Illustration",
+      "3D rendering",
+      "Watercolor",
+      "Flat vector",
+      "Pixel art"
+     ],
+     "default": "Illustration"
+    },
+    {
+     "id": "light",
+     "label": "Light and mood",
+     "type": "text"
+    },
+    {
+     "id": "composition",
+     "label": "Composition",
+     "type": "text",
+     "placeholder": "wide, subject on the left, room for a title"
+    },
+    {
+     "id": "ratio",
+     "label": "Aspect ratio",
+     "type": "dropdown",
+     "options": [
+      "1:1",
+      "4:3",
+      "3:2",
+      "16:9",
+      "9:16"
+     ],
+     "default": "16:9"
+    },
+    {
+     "id": "exclude",
+     "label": "What must not appear",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Describe subject, setting, light, lens or technique, color and composition in this order.\n- Use no names of living artists, real persons or brands.\n- Write no text into the picture; leave space for it."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Main prompt**\n2. **Three variations**: with another viewpoint, light or style\n3. **Exclusions**\n4. **Parameters**: if the generator has them\n5. **Check of the result**: hands, writing, perspective, stereotypes\n6. **Alternative text**: for the finished picture"
+  }
+ ]
+}

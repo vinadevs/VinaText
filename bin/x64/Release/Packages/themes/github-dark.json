@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "github-dark",
+  "name": "GitHub Dark",
+  "type": "dark",
+  "version": "1.0",
+  "author": "VinaText",
+  "syntaxTheme": "github-dark",
+  "colors": {
+    "background": "#0D1117",
+    "surface": "#010409",
+    "surface.raised": "#161B22",
+    "foreground": "#E6EDF3",
+    "accent": "#2F81F7",
+    "border": "#30363D",
+    "selection.background": "#1F3A5F",
+    "notification.success": "#3FB950",
+    "notification.warning": "#D29922",
+    "notification.error": "#F85149"
+  }
+}

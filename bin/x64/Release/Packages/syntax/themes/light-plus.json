@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "light-plus",
+  "name": "Light+",
+  "type": "light",
+  "editor": {
+    "background": "#FFFFFF",
+    "foreground": "#000000"
+  },
+  "tokens": {
+    "default": {
+      "foreground": "#000000"
+    },
+    "keyword": {
+      "foreground": "#0000FF"
+    },
+    "keyword.control": {
+      "foreground": "#AF00DB"
+    },
+    "type": {
+      "foreground": "#267F99"
+    },
+    "function": {
+      "foreground": "#795E26"
+    },
+    "variable": {
+      "foreground": "#001080"
+    },
+    "constant": {
+      "foreground": "#0070C1"
+    },
+    "macro": {
+      "foreground": "#AF00DB"
+    },
+    "preprocessor": {
+      "foreground": "#AF00DB"
+    },
+    "operator": {
+      "foreground": "#3B3B3B"
+    },
+    "string": {
+      "foreground": "#A31515"
+    },
+    "string.character": {
+      "foreground": "#A31515"
+    },
+    "string.escape": {
+      "foreground": "#EE0000"
+    },
+    "string.regex": {
+      "foreground": "#811F3F"
+    },
+    "number": {
+      "foreground": "#098658"
+    },
+    "comment": {
+      "foreground": "#008000"
+    },
+    "comment.doc": {
+      "foreground": "#008000"
+    },
+    "tag": {
+      "foreground": "#800000"
+    },
+    "attribute": {
+      "foreground": "#E50000"
+    },
+    "attribute.value": {
+      "foreground": "#0000FF"
+    },
+    "css.selector": {
+      "foreground": "#800000"
+    },
+    "css.property": {
+      "foreground": "#E50000"
+    },
+    "json.property": {
+      "foreground": "#0451A5"
+    },
+    "markup.heading": {
+      "foreground": "#800000"
+    },
+    "markup.link": {
+      "foreground": "#0451A5"
+    },
+    "markup.code": {
+      "foreground": "#A31515"
+    },
+    "diff.added": {
+      "foreground": "#098658"
+    },
+    "diff.deleted": {
+      "foreground": "#A31515"
+    },
+    "diff.changed": {
+      "foreground": "#E2C08D"
+    },
+    "invalid": {
+      "foreground": "#CD3131"
+    },
+    "label": {
+      "foreground": "#000000"
+    }
+  },
+  "license": "Colors inspired by the public palette of the original theme; no theme files were copied."
+}

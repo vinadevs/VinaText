@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "dockercompose",
+  "displayName": "Docker Compose",
+  "aliases": [
+    "dockercompose"
+  ],
+  "category": "Build",
+  "description": "Docker Compose",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "yaml"
+  },
+  "supportLevel": "native",
+  "extensions": [],
+  "filenames": [
+    "docker-compose.yml",
+    "docker-compose.yaml",
+    "compose.yml",
+    "compose.yaml"
+  ],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 70,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 2,
+    "insertSpaces": true
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null
+}

@@ -2,7 +2,7 @@
 
 usage: python tools/icons/audit_icons.py <repo root> <output .json>
 The JSON is the input of tools/icons/build_inventory.py, which adds the replacement mapping and writes
-doc/icon_inventory.md.
+doc/dev/icon_inventory.md.
 """
 import glob
 import json
@@ -38,7 +38,7 @@ def bmp_size(path):
 def main(root, out):
     rc = open(os.path.join(root, 'src', 'VinaText.rc'), encoding='utf-8', errors='replace').read()
     sources = {}
-    for f in glob.glob(os.path.join(root, 'src', '*.cpp')) + glob.glob(os.path.join(root, 'src', '*.h')):
+    for f in glob.glob(os.path.join(root, 'src', '*.cpp')) + glob.glob(os.path.join(root, 'src', '*.h')) + glob.glob(os.path.join(root, 'src', 'PromptStudio', 'UI', '*.cpp')):
         name = os.path.basename(f)
         if name.lower() in ('resource.h',):
             continue

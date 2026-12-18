@@ -18,7 +18,7 @@ DIST = os.path.join(ROOT, 'dist')
 EXCLUDE_EXT = ('.pdb', '.ilk', '.exp', '.lib', '.iobj', '.ipdb', '.pem', '.pfx', '.p12', '.key', '.bak', '.log', '.tmp', '.dmp')
 EXCLUDE_DIRS = ('appdata',)
 TOP_FILES = ('VinaText.exe', 'VinaTextCrashReporter.exe', 'crashpad_handler.exe', 'VinaTextEditor.dll', 'VinaTextLexer.dll',
-             'pdfium.dll', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'mfc140u.dll')
+             'VinaTextArchive.dll', 'pdfium.dll', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'mfc140u.dll')
 TOP_DIRS = ('Packages', 'license')
 
 

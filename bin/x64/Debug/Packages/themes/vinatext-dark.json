@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "vinatext-dark",
+  "name": "VinaText Dark",
+  "type": "dark",
+  "version": "1.0",
+  "author": "VinaText",
+  "description": "The default dark theme, on the classic VinaText dark background.",
+  "colors": {
+    "background": "#272822",
+    "surface": "#1E1F1C",
+    "surface.raised": "#2E2F29",
+    "foreground": "#F8F8F2",
+    "accent": "#3794FF",
+    "menu.hoverBackground": "#094771",
+    "selection.background": "#264F78"
+  }
+}

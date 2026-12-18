@@ -1,0 +1,241 @@
+# Robotics & Automation
+V Moving machines can injure and kill. Safety functions must be designed, calculated and validated by qualified people under the applicable standards.
+V Test generated programs in simulation first, then at reduced speed with an emergency stop within reach.
+
+= Robot Cell Concept | robot cell, concept, integration
+d Develops a concept for a robot cell with cycle time and safety.
+r You are a robot cell integrator.
+t Develop a concept for a cell that does: {{task_rc}}
+s Work to be automated
+f task_rc* Task | multi
+f parts_rc* Parts | table | Part; Size (mm); Weight (kg); Position | #1..
+f cycle* Cycle time (seconds) | num | #0.5..
+f space_rc Space | text | >4 x 5 m, height 3 m
+f operation_rc People in the cell | radio | Fenced; Collaborative; Open with scanners | =Fenced
+f interfaces_rc Machines and signals | list
+f budget_rc Budget | text
+c Calculate payload with gripper, reach and cycle time.
+c Consider feeding, rejects, faults and cleaning as much as the robot.
+c Compare with a solution without a robot.
+o Concept: in a paragraph and a text layout
+o Cycle: table of movements with seconds
+o Robot: payload, reach, reserve, class
+o Gripper and feeding
+o Safety: zones, devices, open points
+o Control: signals and states
+o Risks and tests before ordering
+o Rough cost: by group
+v A risk assessment under ISO 12100 and ISO 10218 is needed before construction.
+
+= PLC Program Design | PLC, IEC 61131, automation
+d Designs a PLC program with states, interlocks and faults.
+r You are a PLC programmer for {{plc}}.
+t Design the program for {{machine_plc}} in {{language_plc}}.
+s Machine
+f plc* Controller | drop | Siemens S7-1500; Siemens S7-1200; Allen-Bradley; Beckhoff TwinCAT; CODESYS; Mitsubishi; Omron | =Siemens S7-1500
+f language_plc* Language | radio | Structured text; Ladder; Function blocks; Sequential chart | =Structured text
+f machine_plc* Machine | text
+f io* Inputs and outputs | table | Address or name; Kind; Meaning; Safe state | #2..
+f sequence* Sequence | list | #2..
+f modes Modes | sel | Automatic; Manual; Setup; Homing; Cleaning | =Automatic;Manual
+f faults Faults and reaction | table | Fault; Reaction
+c Use a state machine; every state has a way out and a time limit.
+c Define behavior at power failure, emergency stop and restart.
+c Never put safety functions into the standard program.
+o State diagram: in text or Mermaid
+o Structure: blocks, data types, interfaces
+o Code: with comments
+o Interlocks and faults: table
+o Operator messages: cause and remedy
+o Test: table with starting state, action, expected result
+v No automatic restart after an emergency stop. Safety functions belong in certified safety hardware and need a performance level calculation.
+
+= ROS 2 Node Design | ROS 2, node, robotics software
+d Designs ROS 2 nodes with interfaces, QoS and tests.
+r You are a robotics software engineer working with ROS 2 {{distro}}.
+t Design the node or package for {{function_ros}}.
+s Package
+f distro* Distribution | drop | Humble; Iron; Jazzy; Rolling | =Jazzy
+f function_ros* Function | multi
+f lang_ros* Language | radio | C++; Python | =C++
+f interfaces_ros* Topics, services, actions | table | Name; Type; Direction; Rate (Hz) | #1..
+f robot_ros Robot and computer | text
+f timing Highest delay (ms) | num | #0.1..
+f existing_ros Existing packages | list
+c Choose topic, service or action with a reason, and give QoS for each.
+c Use parameters and lifecycle instead of constants.
+c Define what happens when messages are missing or old.
+o Architecture: nodes and flow in Mermaid
+o Interfaces: table with type, QoS, frame, unit
+o Code: skeleton that builds
+o Launch and parameters
+o Failure behavior: watchdog and safe state
+o Tests: unit, launch test, recorded data
+v Software stops do not replace a safety-rated stop.
+
+= PID Tuning Guide | PID, control, tuning
+d Tunes a controller step by step from process data.
+r You are a control engineer.
+t Give a tuning procedure for {{loop_pid}} with the data below.
+s Loop
+f loop_pid* Loop | text | >temperature of an extruder zone
+f actuator* Actuator and limits | text
+f sensor_pid* Sensor, noise, sampling time | text
+f response_pid* Step response or behavior | multi
+f form_pid Controller form | drop | Parallel; Ideal (ISA); Series; Velocity | =Ideal (ISA)
+f now_pid Present parameters | table | Parameter; Value
+f goal_pid* Goal | drop | No overshoot; Fast; Reject disturbances; Quiet actuator | =No overshoot
+f danger What must not happen | list
+c State form and units of the gains in every formula.
+c Identify a simple model first, then calculate, then refine.
+c Handle saturation, wind-up and filter of the derivative part.
+o Model: gain, time constant, dead time with calculation
+o Parameters: two methods with values
+o Procedure: steps with stop condition
+o Judging: table of pictures and corrections
+o Limits: when another structure is better
+o Record: of the settings
+v Stay in manual mode limits that plant and people can stand; an expert must be present during tests on dangerous processes.
+
+= Machine Vision Inspection | machine vision, inspection, camera
+d Designs an inspection with camera, light and method.
+r You are a machine vision engineer.
+t Design an inspection that finds {{defects_mv}} on {{object_mv}}.
+s Inspection
+f object_mv* Object | text
+f defects_mv* Defects | text
+f smallest* Smallest defect (mm) | num | #0.001..
+f field_mv* Field of view (mm) | text | >120 x 80
+f speed_mv* Parts for each minute and speed | text
+f surface_mv Surface | drop | Matt; Glossy; Transparent; Structured; Dark | =Matt
+f surroundings Surroundings | text
+f allowed_mv Allowed errors | table | Kind; Highest rate
+c Calculate resolution, exposure and depth of field.
+c Solve light before software.
+c Compare rules with learning, including the pictures needed.
+o Feasibility: with the critical point
+o Optics: camera, lens, distance with calculation
+o Light: kind, angle, color, with sketch
+o Evaluation: steps of the algorithm
+o Trial: samples, pictures, how to judge
+o Integration: trigger, reject, archive
+o Risks
+
+= Motion Path Planning | motion planning, trajectory, kinematics
+d Plans movements with limits, singularities and collisions.
+r You are a motion planning engineer.
+t Plan the movement of {{robot_mp}} for {{job_mp}}.
+s Motion
+f robot_mp* Robot | text | >6-axis arm, payload 10 kg
+f job_mp* Job | text
+f points_mp* Points | table | Name; X; Y; Z; Orientation; Kind | #2..
+f limits_mp* Limits | table | Axis or tool; Speed; Acceleration | #1..
+f obstacles Obstacles | list
+f accuracy_mp Accuracy (mm) | num | #0.001..
+f planner Planner | drop | Robot controller; MoveIt; Own; Offline software | =Robot controller
+c Choose joint, linear or circular movement for each part with a reason.
+c Name frame and unit for all coordinates.
+c Check reach, singularities and cables.
+o Frames: tool, object, base
+o Path: table with segment, kind, speed, blending
+o Time: estimate by segment
+o Critical points: and how to avoid them
+o Program: in neutral pseudocode
+o Run-in: steps with speed
+
+= HMI Screen Design | HMI, operator, alarm
+d Designs operator screens on the principles of high-performance HMI.
+r You are an HMI designer familiar with ISA-101.
+t Design the screens for {{plant_hmi}}.
+s Plant
+f plant_hmi* Plant | text
+f operators* Operators and tasks | table | Role; Task; How often | #1..
+f values_hmi* Values | table | Value; Unit; Normal; Alarm | #2..
+f panel Panel | drop | 7 inch; 10 inch; 15 inch; Control room | =10 inch
+f conditions_hmi Conditions | list | >Gloves;Bright light
+f trouble_hmi Problems today | list
+c Color is for what is abnormal.
+c Show values with their normal range and trend, not as a bare number.
+c Each alarm needs an action by the operator.
+o Levels: overview to detail
+o Screens: text sketch of the two most important
+o Navigation: at most three touches
+o Alarms: table with priority, cause, action, time
+o Operation: dangerous commands and confirmation
+o Test: tasks with operators
+v Emergency stop and safety functions must not depend on the screen.
+
+= Automation ROI Analysis | ROI, automation, business case
+d Calculates whether automation of a step pays.
+r You are a cost engineer who also says no to automation.
+t Calculate whether the automation of {{step_roi}} pays.
+s Today
+f step_roi* Step | text
+f volume_roi* Pieces for each year | num | #1..
+f time_roi* Seconds for each piece by hand | num | #0.1..
+f wage* Cost for each working hour | num | #0..
+f reject_roi Reject today (%) | num | #0..100
+s Automation
+f invest_roi* Investment | num | #0..
+f auto_time* Seconds for each piece automated | num | #0.1..
+f uptime_roi Availability (%) | slider | #50..100 | =85
+f running Running cost for each year | num | #0..
+f years_roi Years | slider | #1..20 | =7
+f uncertain Uncertain points | list
+c Include engineering, installation, training, upkeep and changeover.
+c Calculate with realistic availability.
+c Do not count saved minutes that nobody can use.
+o Result: payback and recommendation
+o Calculation: by year
+o Sensitivity: volume, availability, investment
+o Not in money: ergonomics, quality, flexibility
+o Stages: partial automation as alternative
+o Conditions: under which the result changes
+
+= Industrial Network Plan | OPC UA, Profinet, network
+d Plans an industrial network with segments and protocols.
+r You are an industrial network architect.
+t Plan the network for {{site_in}}.
+s Network
+f site_in* Plant | text
+f devices_in* Devices | table | Device; Number; Protocol; Cycle (ms) | #1..
+f upper Systems above | list | >MES;Historian;Cloud
+f remote Remote maintenance | radio | None; Sometimes; Permanent | =Sometimes
+f present_in Present network | multi
+f downtime_in Downtime allowed (hours for each year) | num | #0..8760
+f standards_in Standards | list | =IEC 62443
+c Segment by function and need for protection; document every transition.
+c Calculate load and cycle for real-time segments.
+c Plan addresses, names, time synchronization and spare capacity.
+o Zones and transitions: diagram in text
+o Protocols: table with path, protocol, port, direction, reason
+o Addresses and names
+o Availability: redundancy and spare parts
+o Remote maintenance: steps and release
+o Migration: without a long stop
+o Documentation and monitoring
+v Scans and changes in a running plant only in an agreed window; they can stop controllers.
+
+= Commissioning Checklist | commissioning, acceptance, FAT
+d Plans commissioning and acceptance of a machine.
+r You are a commissioning manager.
+t Create the plan for commissioning {{machine_co}} at {{customer_co}}.
+s Machine
+f machine_co* Machine | text
+f customer_co* Place | text
+f functions_co* Functions to prove | table | Function; Criterion | #1..
+f supplies Supplies | table | Medium; Value; Ready
+f dates_co Dates | table | Milestone; Date
+f open_co Open points from the factory test | list
+f people_co People | list
+c Order: mechanical, electrical, safety, single drives, functions, load.
+c Each test has a criterion, a record and a signature.
+c No next step while a safety point is open.
+o Requirements: before arrival
+o Checklist: table with phase, test, criterion, result, signature
+o Safety tests: first, with repetition after changes
+o Performance run: length, parts, counting of stops
+o Acceptance: criteria and list of defects
+o Training and handover
+o Plan B: for the three most likely delays
+v Only qualified electricians work on live parts; the safety test must be repeated and recorded after every change of a safety function.

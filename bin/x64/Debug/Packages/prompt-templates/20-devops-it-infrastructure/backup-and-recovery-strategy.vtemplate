@@ -1,0 +1,109 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "devops-it-infrastructure/backup-and-recovery-strategy",
+ "version": "1.0",
+ "name": "Backup and Recovery Strategy",
+ "category": "DevOps & IT Infrastructure",
+ "description": "Develops backups from allowed loss and outage.",
+ "author": "vinadevs",
+ "tags": [
+  "backup",
+  "disaster recovery",
+  "RPO"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a specialist for backup and recovery."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop a backup and recovery strategy for {{organization_br}}."
+  },
+  {
+   "id": "systems",
+   "title": "Systems",
+   "fields": [
+    {
+     "id": "organization_br",
+     "label": "Organization",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "systems_br",
+     "label": "Systems",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "System",
+      "Data (GB)",
+      "Allowed loss",
+      "Allowed outage"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "present_br",
+     "label": "Backups today",
+     "type": "multiline"
+    },
+    {
+     "id": "places_br",
+     "label": "Places",
+     "type": "list",
+     "placeholder": "Server room;Cloud"
+    },
+    {
+     "id": "threats_br",
+     "label": "Threats",
+     "type": "multiselect",
+     "options": [
+      "Hardware failure",
+      "Ransomware",
+      "Deletion by mistake",
+      "Fire or water",
+      "Cloud failure",
+      "Insider"
+     ],
+     "default": [
+      "Hardware failure",
+      "Ransomware",
+      "Deletion by mistake"
+     ]
+    },
+    {
+     "id": "keep_br",
+     "label": "Duties to keep or delete data",
+     "type": "text"
+    },
+    {
+     "id": "budget_br",
+     "label": "Budget",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- At least one copy offline or unchangeable, and one at another place.\n- An untested backup does not count.\n- Calculate time for recovery from data size and speed."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Goals**: table by class of system\n2. **Plan**: what, how, how often, where, how long\n3. **Calculation**: space, time, network\n4. **Protection**: accounts, encryption, keys\n5. **Recovery**: order and steps\n6. **Tests**: calendar with criterion\n7. **Gaps against today**: by risk"
+  }
+ ]
+}

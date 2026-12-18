@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "github-dark",
+  "name": "GitHub Dark",
+  "type": "dark",
+  "editor": {
+    "background": "#0D1117",
+    "foreground": "#C9D1D9"
+  },
+  "tokens": {
+    "default": {
+      "foreground": "#C9D1D9"
+    },
+    "keyword": {
+      "foreground": "#FF7B72"
+    },
+    "keyword.control": {
+      "foreground": "#FF7B72"
+    },
+    "type": {
+      "foreground": "#FFA657"
+    },
+    "function": {
+      "foreground": "#D2A8FF"
+    },
+    "variable": {
+      "foreground": "#FFA657"
+    },
+    "constant": {
+      "foreground": "#79C0FF"
+    },
+    "macro": {
+      "foreground": "#FF7B72"
+    },
+    "preprocessor": {
+      "foreground": "#FF7B72"
+    },
+    "operator": {
+      "foreground": "#FF7B72"
+    },
+    "string": {
+      "foreground": "#A5D6FF"
+    },
+    "string.character": {
+      "foreground": "#A5D6FF"
+    },
+    "string.escape": {
+      "foreground": "#79C0FF"
+    },
+    "string.regex": {
+      "foreground": "#7EE787"
+    },
+    "number": {
+      "foreground": "#79C0FF"
+    },
+    "comment": {
+      "foreground": "#8B949E"
+    },
+    "comment.doc": {
+      "foreground": "#8B949E"
+    },
+    "tag": {
+      "foreground": "#7EE787"
+    },
+    "attribute": {
+      "foreground": "#79C0FF"
+    },
+    "attribute.value": {
+      "foreground": "#A5D6FF"
+    },
+    "css.selector": {
+      "foreground": "#7EE787"
+    },
+    "css.property": {
+      "foreground": "#79C0FF"
+    },
+    "json.property": {
+      "foreground": "#79C0FF"
+    },
+    "markup.heading": {
+      "foreground": "#79C0FF"
+    },
+    "markup.link": {
+      "foreground": "#A5D6FF"
+    },
+    "markup.code": {
+      "foreground": "#A5D6FF"
+    },
+    "diff.added": {
+      "foreground": "#7EE787"
+    },
+    "diff.deleted": {
+      "foreground": "#FFA198"
+    },
+    "diff.changed": {
+      "foreground": "#E2C08D"
+    },
+    "invalid": {
+      "foreground": "#FFA198"
+    },
+    "label": {
+      "foreground": "#C8C8C8"
+    }
+  },
+  "license": "Colors inspired by the public palette of the original theme; no theme files were copied."
+}

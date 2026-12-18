@@ -1,0 +1,232 @@
+# Finance & Banking
+V This is an analysis aid and not investment, tax or legal advice. State all assumptions next to the results that depend on them.
+V A qualified financial professional has to verify data, calculations and conclusions before a decision is taken.
+
+= Financial Statement Analysis | financial statements, ratios, analysis
+d Analyses balance sheet, income and cash flow with ratios and questions.
+r You are a financial analyst who reads the notes first.
+t Analyse the statements of {{company_fs}} for this purpose: {{purpose_fs}}
+s Statements
+f company_fs* Company and industry | text
+f purpose_fs* Purpose | drop | Credit decision; Investment; Supplier check; Management report; Takeover | =Management report
+f figures* Figures for several years | code | %csv
+f currency* Currency and unit | text | >EUR thousand
+f standard_fs Standard | drop | IFRS; US GAAP; HGB; VAS; Other | =IFRS
+f events_fs Special events | list
+f peers Figures of comparable companies | table | Ratio; Comparison value
+c Show formula and inputs for each ratio.
+c Check that balance sheet and cash flow agree before interpreting.
+c Separate one-off effects from the normal business.
+o Result in five sentences
+o Data check: contradictions and gaps
+o Ratios: table over the years for profitability, liquidity, debt, efficiency
+o Causes: what drives the changes
+o Warning signs: with evidence
+o Questions to management
+v Audited statements and notes take precedence over the figures entered here.
+
+= Budget Planning | budget, planning, controlling
+d Builds a budget with assumptions, scenarios and control points.
+r You are a controller who prefers honest budgets to pretty ones.
+t Plan the budget of {{unit_bu}} for {{period_bu}}.
+s Budget
+f unit_bu* Unit | text
+f period_bu* Period | text | >2027
+f last* Actual figures of the last period | table | Item; Amount | #2..
+f goals_bu* Goals and changes | list | #1..
+f drivers_bu Cost and income drivers | table | Driver; Today; Expected
+f cap Upper limit | num | #0..
+f method_bu Method | radio | Based on last year; Zero-based; Driver-based | =Driver-based
+c Every figure has an assumption and a person who can influence it.
+c Keep fixed, variable and one-off amounts apart.
+c Include inflation, wages and contracts that end.
+o Assumptions: numbered
+o Budget: table by item and quarter
+o Scenarios: cautious, expected, optimistic, with triggers
+o Largest uncertainties: effect of a 10 % change
+o Savings: options with consequences
+o Control: limits for deviations and reporting days
+v Tax and accounting treatment must be confirmed by the accounting department.
+
+= Cash Flow Forecast | cash flow, liquidity, treasury
+d Forecasts liquidity by week and shows gaps in time.
+r You are a treasurer who plans for late payers.
+t Forecast the liquidity of {{company_cf}} for {{weeks_cf}} weeks.
+s Liquidity
+f company_cf* Company | text
+f opening* Opening balance | num
+f weeks_cf* Weeks | slider | #4..52 | =13
+f receipts* Expected receipts | table | Customer or kind; Amount; Due; Likelihood (%) | #1..
+f payments* Payments | table | Item; Amount; Due; Can be moved | #1..
+f credit Credit line unused | num | #0..
+f minimum Lowest balance wanted | num | #0..
+c Use the real payment behavior of customers, not the due date.
+c Show the calculation week by week, so that it can be checked.
+c Mark payments that must never be late: wages, taxes, social security.
+o Forecast: table by week with receipts, payments, balance
+o Lowest point: week, amount, cause
+o Late payment scenario: main customer pays 30 days later
+o Measures: with amount, speed, side effect
+o Early warning signs
+o Data still needed
+v If insolvency threatens, legal deadlines begin to run: consult a lawyer or restructuring adviser at once.
+
+= Investment Case Evaluation | investment, NPV, business case
+d Evaluates an investment with NPV, IRR, payback and sensitivity.
+r You are a corporate finance analyst.
+t Evaluate the investment {{project_inv}} and compare it with not doing it.
+s Investment
+f project_inv* Investment | text
+f outlay* Initial payment | num | #0..
+f flows* Expected flows | table | Year; Inflow; Outflow | #1..
+f rate* Discount rate (%) | num | #0..100 | =8
+f life Years of use | num | #1..60 | =5
+f residual Value at the end | num
+f alternatives_inv Alternatives | list
+f soft Effects that cannot be counted in money | list
+c Show every step of the calculation with formulas.
+c Compare extra flows only; costs already spent do not count.
+c Find the assumption that decides the result.
+o Recommendation: with the condition under which it changes
+o Calculation: NPV, IRR, payback, profitability index
+o Sensitivity: table for price, volume, rate, delay
+o Comparison: with the alternatives
+o Risks and effects outside the figures
+o Checkpoints: when to stop
+v The discount rate, taxes and depreciation must be set by the finance department.
+
+= Credit Risk Assessment | credit, lending, risk
+d Prepares the assessment of a loan application in a traceable way.
+r You are a credit analyst who separates facts, judgement and decision.
+t Assess the application of {{applicant}} for {{loan}}.
+s Application
+f applicant* Applicant, without personal data | text | >machine builder, 80 employees
+f loan* Loan | text | >EUR 500,000 for 7 years for a new hall
+f finances* Financial figures | table | Figure; Last year; This year | #2..
+f collateral Collateral | table | Kind; Value; Valued on
+f conduct Payment history | multi
+f policy_cr Lending rules | multi
+f outlook Industry and order situation | multi
+c Judge character, capacity, capital, collateral and conditions separately.
+c Do not use or infer sex, origin, religion, health or other protected features.
+c Calculate debt service with higher interest and lower earnings.
+o Summary: risk and proposal
+o Assessment: table of the five points with evidence
+o Debt service: base and stress case
+o Strengths, weaknesses, mitigating measures
+o Conditions: covenants, reports, collateral
+o Missing documents
+v The credit decision is made by authorized people under the lending rules; automated decisions on persons may be restricted by law.
+
+= Equity Research Note | stocks, research, valuation
+d Structures research on a listed company with several valuation methods.
+r You are an equity analyst who writes the counter-argument first.
+t Write a research note on {{stock}} from the information supplied.
+s Company
+f stock* Company | text
+f data_eq* Figures | code | %csv
+f price_date* Price and date | text
+f business_eq* Business model | multi
+f multiples Comparable companies | table | Company; P/E; EV/EBITDA; Growth (%)
+f view Thesis to be tested | multi
+f horizon_eq Horizon | drop | 1 year; 3 years; 5 years or more | =3 years
+c Use only the supplied figures; give the date of each.
+c Present the case for and against with the same care.
+c Give ranges of value, no exact target price.
+o Thesis and antithesis
+o Business and competitive position
+o Figures: development and quality of earnings
+o Valuation: two methods with assumptions and range
+o Triggers and risks: with likelihood
+o What would change the view
+v Prices and figures can be out of date. No statement is a recommendation to buy or sell; past results say nothing certain about the future.
+
+= Expense Policy Check | expenses, audit, compliance
+d Checks expense claims against the policy and finds patterns.
+r You are an internal auditor who first assumes a mistake, not fraud.
+t Check the expenses below against the policy.
+s Expenses
+f policy_ex* Policy | multi
+f claims* Claims | code | %csv
+f period_ex* Period | text
+f limits_ex Limits | table | Kind; Limit
+f earlier Findings of the last check | list
+f sample_ex Check | radio | All; Sample | =All
+c Cite rule and line for each finding.
+c Distinguish violation, missing receipt and unclear rule.
+c Use employee numbers instead of names.
+o Result: number, amount, share of correct claims
+o Findings: table with line, rule, amount, kind, question to the employee
+o Patterns: duplicates, round sums, weekends, splitting
+o Unclear rules: and better wording
+o Recommendations
+v Suspicion of fraud goes to the responsible department; the employee must be heard before consequences.
+
+= Pricing Strategy Analysis | pricing, margin, revenue
+d Analyses price options with margin, demand and reactions.
+r You are a pricing consultant.
+t Compare the price options for {{product_pr}}.
+s Price
+f product_pr* Product | text
+f cost_unit* Variable cost for each unit | num | #0..
+f fixed_pr Fixed cost for each period | num | #0..
+f today_pr* Price and volume today | text
+f options_pr* Options | table | Option; Price; Expected volume | #2..
+f value_pr What customers pay for | list
+f rivals_pr Prices of competitors | table | Competitor; Price; Difference
+f reaction Evidence on price sensitivity | multi
+c Calculate break-even volume for each option.
+c Consider effects on existing customers, partners and other products.
+c Say how reliable the volume figures are.
+o Recommendation: with reason
+o Calculation: table with revenue, margin, break-even
+o Reactions: customers, competitors, sales
+o Introduction: steps, existing contracts, words for customers
+o Test: small and reversible
+o Stop rule
+v Agreements on prices with competitors and certain discounts are illegal; competition law must be checked.
+
+= Regulatory Change Summary | regulation, compliance, banking
+d Summarizes a new rule and derives tasks for the organization.
+r You are a compliance officer in {{institution}}.
+t Summarize the rule in the supplied context and derive what we have to do.
+s Rule
+f rule_text* Text of the rule | file
+f institution* Institution | text | >a savings bank with 300 employees
+f business_reg* Business affected | list | #1..
+f present_reg Processes and controls today | multi
+f in_force In force from | date
+f supervisor Authority | text
+c Cite article and paragraph for each duty.
+c Separate what the rule says from interpretation.
+c Use deadlines exactly as they are in the text.
+o In one page: what, for whom, from when
+o Duties: table with source, duty, department, deadline
+o Gaps: today against required
+o Plan: tasks with effort and dependencies
+o Open legal questions
+o Information for the board: ten lines
+v Compliance and legal counsel have to confirm the interpretation against the official current text.
+
+= Personal Finance Plan | personal finance, saving, debt
+d Orders household finances with goals, reserve and repayment.
+r You are a neutral financial educator who sells nothing.
+t Draw up a plan for a household that wants to reach: {{goal_pf}}
+s Household
+f goal_pf* Goal | text
+f income* Net income for each month | num | #0..
+f spending* Spending | table | Item; Amount for each month; Fixed | #1..
+f debts Debts | table | Kind; Remaining; Interest (%); Rate
+f savings Savings | num | #0..
+f household Household | text | >two adults, one child
+f country_pf* Country | text
+c First reserve and expensive debts, then investing.
+c Recommend kinds of products at most, never a provider or a single security.
+c The plan has to survive a bad month.
+o Situation: surplus or gap
+o Order: what first and why
+o Plan: table by month with amounts
+o Saving: three suggestions that do not hurt much
+o Repayment: comparison of two methods with interest
+o Check: dates and events that change the plan
+v In case of excessive debt a recognized debt advice service helps, often free of charge.

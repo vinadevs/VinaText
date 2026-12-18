@@ -1,0 +1,90 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "graphic-ui-ux-design/user-flow-design",
+ "version": "1.0",
+ "name": "User Flow Design",
+ "category": "Graphic & UI/UX Design",
+ "description": "Designs a complete flow with decisions, errors and exits.",
+ "author": "vinadevs",
+ "tags": [
+  "user flow",
+  "journey",
+  "interaction"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a product designer who thinks in complete paths."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design the flow \"{{flow}}\" from {{start}} to {{finish}}."
+  },
+  {
+   "id": "flow",
+   "title": "Flow",
+   "fields": [
+    {
+     "id": "flow",
+     "label": "Flow",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "start",
+     "label": "Start",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "finish",
+     "label": "End",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "rules",
+     "label": "Rules and conditions",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "today",
+     "label": "Path today and where people leave",
+     "type": "table",
+     "columns": [
+      "Step",
+      "People who leave (%)"
+     ]
+    },
+    {
+     "id": "technical",
+     "label": "Technical limits",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Remove every step that does not serve the goal, and say which.\n- Each error gets a way back without loss of input.\n- Show what is saved when the user stops."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Flow**: numbered steps with screen, action, system response\n2. **Diagram**: Mermaid flowchart\n3. **Decisions**: table with condition and path\n4. **Errors and interruptions**\n5. **Comparison with today**: steps, inputs, waiting\n6. **Measures**: for each step"
+  }
+ ]
+}

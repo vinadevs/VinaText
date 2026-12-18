@@ -66,6 +66,7 @@ Open it with **Settings > Settings Center...**. Nothing in VinaText changes unti
 | Add host applications to the recent list | `AddHostPathToRecentList` | `m_bAddHostPathToRecentList` | Bool | 1 |  | General > Recent files | at once |
 | Open file dialogs in a fixed folder | `UseInitialFilePickerPath` | `m_bUseInitialFilePickerPath` | Bool | 0 |  | General > Default folder | at once |
 | Default folder | `InitialFilePickerPath` | `m_strInitialFilePickerPath` | Folder | C:\ |  | General > Default folder | at once |
+| Display language | `DisplayLanguage` | `m_strApplicationLanguage` | Enum | en-US | en-US, vi-VN, zh-CN, ja-JP, ko-KR, es-ES, fr-FR, de-DE, ru-RU | Language > Application language | at once |
 | Font family | `EditorFontName` | `m_EditorFontSetting` | Font | Courier New |  | Text Editor > Font | at once |
 | Font size | `EditorFontPointSize` | `m_EditorFontSetting` | Int | 12 | 4 to 72 | Text Editor > Font | at once |
 | Bold | `EditorFontIsBold` | `m_EditorFontSetting` | Bool | 0 |  | Text Editor > Font | at once |
@@ -214,6 +215,40 @@ Open it with **Settings > Settings Center...**. Nothing in VinaText changes unti
 | Space between PDF pages | `PdfPageSpacing` | `m_nPdfPageSpacing` | Int | 12 | 0 to 64 | Viewers and Tools > PDF viewer | at once |
 | PDF scroll speed | `PdfViewerWheelScrollFactor` | `m_dPdfViewerWheelScrollFactor` | Double | 0.08 | 0.001 to 0.1 | Viewers and Tools > PDF viewer | at once |
 | Match case in PDF search | `PdfSearchMatchCase` | `m_bPdfSearchMatchCase` | Bool | 0 |  | Viewers and Tools > PDF viewer | at once |
+| Open Word, Excel and PowerPoint files in VinaText | `OfficeOpenInViewer` | `m_bOfficeOpenInViewer` | Bool | 1 |  | Office Viewer > General | at once |
+| Largest document to open (MB) | `OfficeMaxFileSizeMB` | `m_nOfficeMaxFileSizeMB` | Int | 256 | 1 to 512 | Office Viewer > General | at once |
+| Large document notice (MB) | `OfficeLargeFileMB` | `m_nOfficeLargeFileMB` | Int | 50 | 1 to 512 | Office Viewer > General | at once |
+| Memory for slide thumbnails (MB) | `OfficeCacheMB` | `m_nOfficeCacheMB` | Int | 128 | 16 to 1024 | Office Viewer > General | at once |
+| Zoom (percent) | `OfficeWordZoom` | `m_nOfficeWordZoom` | Int | 100 | 50 to 300 | Office Viewer > Word documents | at once |
+| Zoom (percent) | `OfficeExcelZoom` | `m_nOfficeExcelZoom` | Int | 100 | 50 to 400 | Office Viewer > Excel workbooks | at once |
+| Show the formula bar | `OfficeShowFormulaBar` | `m_bOfficeShowFormulaBar` | Bool | 1 |  | Office Viewer > Excel workbooks | at once |
+| Show grid lines | `OfficeShowGridLines` | `m_bOfficeShowGridLines` | Bool | 1 |  | Office Viewer > Excel workbooks | at once |
+| Show slide thumbnails | `OfficeShowThumbnails` | `m_bOfficeShowThumbnails` | Bool | 1 |  | Office Viewer > PowerPoint presentations | at once |
+| Show speaker notes | `OfficeShowNotes` | `m_bOfficeShowNotes` | Bool | 0 |  | Office Viewer > PowerPoint presentations | at once |
+| Open ZIP, RAR and 7z files in VinaText | `ArchiveOpenInViewer` | `m_bArchiveOpenInViewer` | Bool | 1 |  | Archive Viewer > General | at once |
+| Show the folder tree | `ArchiveShowTree` | `m_bArchiveShowTree` | Bool | 1 |  | Archive Viewer > View | at once |
+| Show the preview pane | `ArchiveShowPreview` | `m_bArchiveShowPreview` | Bool | 1 |  | Archive Viewer > View | at once |
+| Sort by | `ArchiveSortColumn` | `m_nArchiveSortColumn` | Enum | 0 | Name, Type, Size, Compressed size, Saved, Modified, Attributes, Encrypted, CRC-32 | Archive Viewer > View | at once |
+| Sort in descending order | `ArchiveSortDescending` | `m_bArchiveSortDescending` | Bool | 0 |  | Archive Viewer > View | at once |
+| Show hidden entries | `ArchiveShowHidden` | `m_bArchiveShowHidden` | Bool | 1 |  | Archive Viewer > View | at once |
+| Show the compressed size | `ArchiveShowCompressed` | `m_bArchiveShowCompressed` | Bool | 1 |  | Archive Viewer > View | at once |
+| Show how much space is saved | `ArchiveShowRatio` | `m_bArchiveShowRatio` | Bool | 1 |  | Archive Viewer > View | at once |
+| Return to the last folder | `ArchiveRestoreFolder` | `m_bArchiveRestoreFolder` | Bool | 1 |  | Archive Viewer > View | at once |
+| Largest entry to open (MB) | `ArchiveMaxPreviewMB` | `m_nArchiveMaxPreviewMB` | Int | 64 | 1 to 1024 | Archive Viewer > Limits | at once |
+| Largest audio or video entry (MB) | `ArchiveMaxMediaMB` | `m_nArchiveMaxMediaMB` | Int | 1024 | 1 to 8192 | Archive Viewer > Limits | at once |
+| Archives inside archives | `ArchiveNestedDepth` | `m_nArchiveNestedDepth` | Int | 3 | 0 to 5 | Archive Viewer > Limits | at once |
+| Large archive notice (entries) | `ArchiveLargeEntries` | `m_nArchiveLargeEntries` | Int | 100000 | 0 to 5000000 | Archive Viewer > Limits | at once |
+| Memory for recently opened entries (MB) | `ArchiveMemoryCacheMB` | `m_nArchiveMemoryCacheMB` | Int | 128 | 0 to 1024 | Archive Viewer > Temporary data | at once |
+| Disk space for recent audio and video (MB) | `ArchiveDiskCacheMB` | `m_nArchiveDiskCacheMB` | Int | 1024 | 0 to 16384 | Archive Viewer > Temporary data | at once |
+| Format of blank prompts | `PromptFormat` | `m_nPromptFormat` | Enum | 0 | Markdown, JSON, Plain text | Prompt Studio > Output | at once |
+| Ask before copying or exporting a prompt with errors | `PromptConfirmProblems` | `m_bPromptConfirmProblems` | Bool | 1 |  | Prompt Studio > Output | at once |
+| Show the preview of the finished prompt | `PromptShowPreview` | `m_bPromptShowPreview` | Bool | 1 |  | Prompt Studio > View | at once |
+| Width of the section list (pixels) | `PromptSectionsWidth` | `m_nPromptSectionsWidth` | Int | 230 | 140 to 600 | Prompt Studio > View | at once |
+| Width of the preview (pixels) | `PromptPreviewWidth` | `m_nPromptPreviewWidth` | Int | 460 | 140 to 2000 | Prompt Studio > View | at once |
+| New prompts: warn above this number of tokens | `PromptMaxTokens` | `m_nPromptMaxTokens` | Int | 100000 | 0 to 10000000 | Prompt Studio > Size and context | at once |
+| New prompts: warn above this size (KB) | `PromptMaxKB` | `m_nPromptMaxKB` | Int | 1024 | 0 to 1048576 | Prompt Studio > Size and context | at once |
+| Largest context file (MB) | `PromptFileMB` | `m_nPromptFileMB` | Int | 20 | 1 to 200 | Prompt Studio > Size and context | at once |
+| New prompts: replace sensitive data in the context | `PromptRedact` | `m_bPromptRedact` | Bool | 0 |  | Prompt Studio > Size and context | at once |
 | Update the preview while typing | `MarkdownLivePreview` | `m_bMarkdownLivePreview` | Bool | 1 |  | Markdown > General | at once |
 | Update delay (ms) | `MarkdownPreviewDelay` | `m_nMarkdownPreviewDelay` | Int | 250 | 50 to 3000 | Markdown > General | at once |
 | Synchronize scrolling | `MarkdownSyncScroll` | `m_bMarkdownSyncScroll` | Bool | 1 |  | Markdown > General | at once |
@@ -294,7 +329,7 @@ Open it with **Settings > Settings Center...**. Nothing in VinaText changes unti
 | Keep settings in the program folder | `UseInstallPathAsAppDataPath` | `m_bUseInstallPathAsAppDataPath` | Bool | 1 |  | Advanced > Settings storage | after a restart |
 | Write log files | `LogToFile` | `m_bLogToFile` | Bool | 1 |  | Advanced > Diagnostic log | at once |
 | Log file detail | `LogFileLevel` | `m_nLogFileLevel` | Enum | 2 | Trace and above, Debug and above, Information and above, Warnings and errors, Errors only, Critical only | Advanced > Diagnostic log | at once |
-| Log folder | `LogDirectory` | `m_strLogDirectory` | Folder | (empty: `logs` in the application data folder) |  | Advanced > Diagnostic log | at once |
+| Log folder | `LogDirectory` | `m_strLogDirectory` | Folder | (empty) |  | Advanced > Diagnostic log | at once |
 | Maximum log file size (MB) | `LogFileMB` | `m_nLogFileMB` | Int | 10 | 1 to 200 | Advanced > Diagnostic log | at once |
 | Log files to keep | `LogFileCount` | `m_nLogFileCount` | Int | 5 | 1 to 50 | Advanced > Diagnostic log | at once |
 | Delete logs older than (days) | `LogRetentionDays` | `m_nLogRetentionDays` | Int | 30 | 0 to 3650 | Advanced > Diagnostic log | at once |

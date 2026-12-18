@@ -176,7 +176,7 @@ END_MESSAGE_MAP()
 BOOL CTerminalCtrl::Create(CWnd* pParent, UINT nID)
 {
 	const CString cls = AfxRegisterWndClass(CS_DBLCLKS, ::LoadCursor(nullptr, IDC_IBEAM), nullptr, nullptr);
-	return CWnd::Create(cls, L"Terminal", WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_CLIPCHILDREN, CRect(0, 0, 100, 100), pParent, nID);
+	return CWnd::Create(cls, Loc::T("terminal.terminal", L"Terminal"), WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_CLIPCHILDREN, CRect(0, 0, 100, 100), pParent, nID);
 }
 
 int CTerminalCtrl::OnCreate(LPCREATESTRUCT lpCreateStruct)
@@ -1134,10 +1134,10 @@ void CTerminalCtrl::OnContextMenu(CWnd*, CPoint point)
 	}
 	CMenu menu;
 	if (!menu.CreatePopupMenu()) return;
-	menu.AppendMenu(MF_STRING | (CanCopy() ? 0 : MF_GRAYED), MENU_COPY, _T("&Copy\tCtrl+C"));
-	menu.AppendMenu(MF_STRING | (CanPaste() ? 0 : MF_GRAYED), MENU_PASTE, _T("&Paste\tCtrl+V"));
+	menu.AppendMenu(MF_STRING | (CanCopy() ? 0 : MF_GRAYED), MENU_COPY, Loc::T("terminal.copy", L"&Copy\tCtrl+C"));
+	menu.AppendMenu(MF_STRING | (CanPaste() ? 0 : MF_GRAYED), MENU_PASTE, Loc::T("terminal.paste", L"&Paste\tCtrl+V"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, MENU_SELECT_ALL, _T("Select &All"));
+	menu.AppendMenu(MF_STRING, MENU_SELECT_ALL, Loc::T("terminal.select_all", L"Select &All"));
 #ifdef _DEBUG
 	if (g_testMenuChoice >= 0)
 	{

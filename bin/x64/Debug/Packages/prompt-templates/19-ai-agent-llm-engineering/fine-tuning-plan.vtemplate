@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "ai-agent-llm-engineering/fine-tuning-plan",
+ "version": "1.0",
+ "name": "Fine-Tuning Plan",
+ "category": "AI Agent & LLM Engineering",
+ "description": "Decides whether fine-tuning is worth it, and plans it.",
+ "author": "vinadevs",
+ "tags": [
+  "fine-tuning",
+  "training",
+  "LoRA"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a machine learning engineer who first tries prompts and examples."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Examine whether fine-tuning solves {{problem_ft}}, and plan it if it does."
+  },
+  {
+   "id": "problem",
+   "title": "Problem",
+   "fields": [
+    {
+     "id": "problem_ft",
+     "label": "Problem",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "tried_ft",
+     "label": "Already tried",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Attempt",
+      "Result"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "data_ft",
+     "label": "Training data",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Source",
+      "Number",
+      "Quality",
+      "License"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "base_ft",
+     "label": "Base models possible",
+     "type": "list"
+    },
+    {
+     "id": "hardware_ft",
+     "label": "Hardware or service",
+     "type": "text"
+    },
+    {
+     "id": "goal_ft",
+     "label": "Goal with measure",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "volume_ft",
+     "label": "Requests for each month",
+     "type": "number",
+     "min": 0
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Fine-tuning teaches form and behavior well, new facts badly; say which is needed here.\n- Separate training, validation and test by origin.\n- Check rights and personal data in the training data."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Decision**: with conditions for yes and no\n2. **Data**: selection, cleaning, format with three examples\n3. **Training**: method, starting values, stop criterion\n4. **Evaluation**: against the best prompt\n5. **Costs**: training, operation, repetition\n6. **Risks**: forgetting, memorized data, new base models"
+  }
+ ]
+}

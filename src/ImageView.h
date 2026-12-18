@@ -62,6 +62,7 @@ protected:
 	afx_msg void OnLButtonUp(UINT nFlags, CPoint pt);
 	afx_msg void OnSize(UINT nType, int cx, int cy);
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
+	afx_msg LRESULT OnLanguageChanged(WPARAM wParam, LPARAM lParam);
 	DECLARE_MESSAGE_MAP()
 };
 
@@ -350,7 +351,6 @@ protected:
 	D2D1::Matrix3x2F OrientMatrix() const;       // image pixels -> oriented
 	D2D1::Matrix3x2F ScreenMatrix() const;       // oriented -> client
 	D2D1_POINT_2F ClientToOriented(CPoint pt) const;
-	D2D1_POINT_2F OrientedToClient(D2D1_POINT_2F pt) const;
 	CRect ViewportRect() const;
 	float FitZoom(ZoomMode mode) const;
 	void SetZoom(float zoom, ZoomMode mode, const CPoint* pAnchor = nullptr);
@@ -436,6 +436,7 @@ protected:
 	afx_msg void OnUpdateIndicatorLanguage(CCmdUI* pCmdUI);
 	afx_msg void OnUpdateIndicatorCaret(CCmdUI* pCmdUI);
 	afx_msg void OnUpdateIndicatorEmpty(CCmdUI* pCmdUI);
+	afx_msg LRESULT OnLanguageChanged(WPARAM wParam, LPARAM lParam);
 	DECLARE_MESSAGE_MAP()
 };
 

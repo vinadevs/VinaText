@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "id": "yaml",
+  "displayName": "YAML",
+  "aliases": [
+    "yaml"
+  ],
+  "category": "Data",
+  "description": "YAML",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "yaml"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".yaml",
+    ".yml"
+  ],
+  "filenames": [
+    ".clang-format",
+    ".clang-tidy"
+  ],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 2,
+    "insertSpaces": true
+  },
+  "folding": {
+    "enabled": true,
+    "method": "indentation"
+  },
+  "previewFile": "samples/yaml.yaml"
+}

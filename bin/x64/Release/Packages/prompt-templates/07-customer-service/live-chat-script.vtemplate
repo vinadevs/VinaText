@@ -1,0 +1,92 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "customer-service/live-chat-script",
+ "version": "1.0",
+ "name": "Live Chat Script",
+ "category": "Customer Service",
+ "description": "Gives agents a decision path with sentences for a chat situation.",
+ "author": "vinadevs",
+ "tags": [
+  "chat",
+  "script",
+  "agent"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a chat team coach."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a chat script for this situation: {{case}}"
+  },
+  {
+   "id": "situation",
+   "title": "Situation",
+   "fields": [
+    {
+     "id": "case",
+     "label": "Situation",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "goal",
+     "label": "Goal of the chat",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "branches",
+     "label": "What customers may answer",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Answer",
+      "What it means",
+      "Next step"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "checks",
+     "label": "Checks before help is given",
+     "type": "list",
+     "placeholder": "Order number;Email address"
+    },
+    {
+     "id": "tools",
+     "label": "What the agent can do in the system",
+     "type": "list"
+    },
+    {
+     "id": "style",
+     "label": "Style",
+     "type": "text",
+     "default": "Friendly, short, no jargon"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Messages of at most 30 words, one question at a time.\n- Offer sentences, not a text to recite; mark where to personalize.\n- Always contain a way to a person with more rights."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Opening**: two choices\n2. **Decision path**: as an indented list\n3. **Sentences**: for waiting, misunderstanding, refusal\n4. **Closing**: summary and next step\n5. **Handover note**: what the colleague must know"
+  }
+ ]
+}

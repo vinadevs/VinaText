@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "svelte",
+  "displayName": "Svelte",
+  "aliases": [
+    "svelte"
+  ],
+  "category": "Web",
+  "description": "Svelte",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "hypertext"
+  },
+  "supportLevel": "approximate",
+  "extensions": [
+    ".svelte"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "blockComment": [
+      "<!--",
+      "-->"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "<",
+      ">"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 2
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null
+}

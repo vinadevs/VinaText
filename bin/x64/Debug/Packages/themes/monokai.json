@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "monokai",
+  "name": "Monokai",
+  "type": "dark",
+  "version": "1.0",
+  "author": "VinaText",
+  "syntaxTheme": "monokai",
+  "colors": {
+    "background": "#272822",
+    "surface": "#1E1F1C",
+    "surface.raised": "#34352F",
+    "foreground": "#F8F8F2",
+    "accent": "#A6E22E",
+    "selection.background": "#49483E",
+    "notification.warning": "#E6DB74",
+    "notification.error": "#F92672"
+  }
+}

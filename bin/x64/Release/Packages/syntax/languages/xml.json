@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "id": "xml",
+  "displayName": "XML",
+  "aliases": [
+    "xml"
+  ],
+  "category": "Web",
+  "description": "XML (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "xml",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "xml"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".xml",
+    ".gcl",
+    ".xsl",
+    ".svg",
+    ".xul",
+    ".xsd",
+    ".dtd",
+    ".xslt",
+    ".axl"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [
+    "^<\\?xml"
+  ],
+  "priority": 50,
+  "keywords": {
+    "0": ""
+  },
+  "properties": {},
+  "comments": {
+    "blockComment": [
+      "<!--",
+      "-->"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "<",
+      ">"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 2
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": "samples/xml.xml"
+}

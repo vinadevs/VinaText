@@ -1,0 +1,115 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "manufacturing/work-instruction",
+ "version": "1.0",
+ "name": "Work Instruction",
+ "category": "Manufacturing",
+ "description": "Writes a visual work instruction for the workplace.",
+ "author": "vinadevs",
+ "tags": [
+  "work instruction",
+  "assembly",
+  "training"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a work instructor using the TWI method."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the work instruction for {{operation_wi}}."
+  },
+  {
+   "id": "operation",
+   "title": "Operation",
+   "fields": [
+    {
+     "id": "operation_wi",
+     "label": "Operation",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "workplace",
+     "label": "Workplace",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "steps_wi",
+     "label": "Steps",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Step",
+      "Key point",
+      "Reason"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "parts_wi",
+     "label": "Parts and tools",
+     "type": "list"
+    },
+    {
+     "id": "takt_wi",
+     "label": "Time (seconds)",
+     "type": "number",
+     "min": 1
+    },
+    {
+     "id": "defects_wi",
+     "label": "Typical errors",
+     "type": "list"
+    },
+    {
+     "id": "protective",
+     "label": "Protective equipment",
+     "type": "list",
+     "required": true,
+     "minItems": 1,
+     "default": [
+      "Safety shoes"
+     ]
+    },
+    {
+     "id": "languages_wi",
+     "label": "Languages",
+     "type": "list",
+     "default": [
+      "English"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- At most nine words for each step, one action.\n- Show right and wrong side by side.\n- The key point says how, the reason says why."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Header**: operation, product, version, time\n2. **Safety**: before starting\n3. **Instruction**: table with step, key point, reason, picture needed\n4. **Right and wrong**\n5. **Self-check**: before passing on\n6. **Training**: four steps and proof of skill"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- The safety officer has to release the instruction, and employees have to be instructed and the instruction recorded.\n- Changes to machines, processes or safety devices need a risk assessment and the approval of the responsible people on site.\n- Verify all values on the actual machine, material and part before regular production."
+  }
+ ]
+}

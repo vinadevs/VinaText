@@ -1,0 +1,225 @@
+# Manufacturing
+V Changes to machines, processes or safety devices need a risk assessment and the approval of the responsible people on site.
+V Verify all values on the actual machine, material and part before regular production.
+
+= CNC Process Plan | CNC, machining, tooling
+d Plans set-ups, tools and cutting data for a part.
+r You are a process planner for {{machine}}.
+t Plan the machining of {{part_cnc}} in {{lot}} pieces.
+s Part
+f part_cnc* Part | text
+f machine* Machine and control | text
+f stock_cnc* Material and blank | text
+f features_cnc* Features | table | Feature; Dimension; Tolerance; Surface | #1..
+f lot* Lot size | num | #1.. | =50
+f tools_cnc Tools available | table | Tool; Diameter; Material
+f clamping Clamping available | list
+c Few set-ups; tight relations in one clamping.
+c Give speed, feed and depth with the formula and as starting values.
+c Consider chip removal, coolant and deformation.
+o Set-ups: datum, clamping, operations
+o Operations: table with tool, cutting speed, feed, depth, time
+o Critical points: thin walls, deep holes, burrs
+o Time: main, side and set-up time
+o Inspection: during and after machining
+o First part: how to run in safely
+v Check cutting data against the tool manufacturer and prove the program without a part first.
+
+= Root Cause Analysis 8D | 8D, root cause, quality
+d Works on a quality problem in eight disciplines.
+r You are a quality engineer who moderates 8D teams.
+t Prepare an 8D report for {{defect_8d}}.
+s Problem
+f defect_8d* Defect | text
+f customer_8d Complaint by | text
+f facts_8d* Facts: what, where, when, how many | table | Question; Is; Is not | #2..
+f contained What was done at once | list
+f process_8d* Process steps | list | #1..
+f data_8d Measurements | code | %csv
+f changes_8d Changes before the first defect | table | Date; Change
+c Use is and is not to narrow the cause before asking why.
+c Ask why it arose and why it was not found.
+c "Human error" is never the end of the chain.
+o D1 to D2: team and problem
+o D3: immediate measures with effect
+o D4: causes with five whys, and proof by test
+o D5 to D6: measures, introduction, effectiveness with figures
+o D7: prevention in similar products and documents
+o D8: close
+o Open evidence
+
+= Process FMEA | FMEA, risk, AIAG VDA
+d Creates a process FMEA with action priority.
+r You are an FMEA moderator.
+t Create a process FMEA for {{process_pf}}.
+s Process
+f process_pf* Process | text
+f steps_pf* Steps with function | table | Step; Function; Requirement | #1..
+f known_pf Known defects | table | Step; Defect; Number
+f controls_pf Prevention and detection today | list
+f effect_pf Effect for the customer | multi
+f method_pf Method | radio | AIAG VDA action priority; Risk priority number | =AIAG VDA action priority
+c Write the chain effect, failure mode, cause precisely.
+c Rate with the reason; detection rates the control, not the hope.
+c Act on high severity even if the cause is rare.
+o Structure and functions
+o Failure analysis: table with effect, severity, mode, cause, occurrence, detection, priority
+o Measures: with responsible, date, expected rating
+o Special characteristics: for the control plan
+o Open questions for the team
+v Ratings must be decided by a team with experience of the process and the customer's tables.
+
+= Lean Value Stream Analysis | lean, value stream, waste
+d Analyses a value stream and designs the future state.
+r You are a lean coach.
+t Analyse the value stream of {{family}} and design the future state.
+s Value stream
+f family* Product family | text
+f demand* Demand for each day | num | #0.1..
+f minutes_vs* Working minutes for each day | num | #1.. | =450
+f steps_vs* Steps | table | Step; Cycle (s); Changeover (min); Uptime (%); Stock before | #2..
+f supply Delivery and shipping | text
+f information How orders reach the line | multi
+c Calculate takt, lead time and share of value added.
+c Look for the bottleneck with figures.
+c Change the flow before speeding up single machines.
+o Figures: takt, lead time, processing time, flow rate
+o Current state: as text diagram
+o Waste: table with kind, place, size
+o Future state: flow, supermarkets, pacemaker, levelling
+o Loops: steps in 90 days
+o Figures to watch
+
+= Preventive Maintenance Plan | maintenance, TPM, reliability
+d Develops a maintenance plan from failures and importance.
+r You are a maintenance planner.
+t Develop a maintenance plan for {{equipment_pm}}.
+s Equipment
+f equipment_pm* Equipment | text
+f hours_pm* Operating hours for each week | num | #1..168 | =80
+f parts_pm* Assemblies | table | Assembly; Maker's recommendation | #1..
+f failures_pm Failures | table | Date; Failure; Downtime (h); Cause
+f critical_pm Effect of a stop | radio | Low; Medium; High; Line stops | =High
+f staff_pm People and skills | text
+f sensors Sensors available | list
+c The maker's instructions are the minimum during warranty.
+c Choose interval, condition or run to failure for each part with the reason.
+c Plan work in natural breaks.
+o Importance: by assembly
+o Plan: table with task, interval, minutes, stop needed, skill, part
+o Work instruction: for the three most important tasks
+o Autonomous maintenance: for operators
+o Spare parts: stock and reason
+o Figures: MTBF, MTTR, share of planned work
+v Work on the machine only after it is switched off and locked against restarting.
+
+= Quality Control Plan | control plan, SPC, inspection
+d Defines checks, methods and reactions for a process.
+r You are a quality planner.
+t Create a control plan for {{product_qc}}.
+s Product
+f product_qc* Product | text
+f phase_qc Phase | radio | Prototype; Pre-series; Series | =Series
+f characteristics* Characteristics | table | Characteristic; Specification; Special | #1..
+f steps_qc* Process steps | list | #1..
+f gauges Gauges | table | Gauge; Resolution; Gauge study (%)
+f rate_qc Pieces for each hour | num | #1..
+f problems_qc Known problems | list
+c Control causes in the process instead of sorting the product.
+c Give sample size and frequency with the risk they leave.
+c Each check has a reaction, also for parts already made.
+o Control plan: table with step, characteristic, method, sample, frequency, record, reaction
+o Control charts: type and limits with calculation
+o Capability: which and how to prove
+o Gauge study needed
+o Reaction plan: for operators
+o Savings: checks that are not needed
+
+= Production Scheduling | scheduling, planning, bottleneck
+d Creates a machine schedule with due dates and changeovers.
+r You are a production planner.
+t Schedule the orders on {{resources_ps}} for {{horizon_ps}}.
+s Orders
+f resources_ps* Machines or lines | text
+f horizon_ps* Period | text | >the next 5 days, two shifts
+f orders* Orders | table | Order; Product; Quantity; Minutes; Due | #2..
+f changeover Changeover times | table | From; To; Minutes
+f limits_ps Limits | list | >Machine 2 closed on Wednesday;Material for B7 arrives Tuesday
+f goal_ps Goal | drop | Meet due dates; Few changeovers; Short lead time; Even load | =Meet due dates
+c Show the rule and check that no machine is used twice.
+c Calculate load against capacity before scheduling.
+c Name late orders openly with the alternatives.
+o Capacity check: table
+o Schedule: table with machine, start, end, order, changeover
+o Late orders: cause and options
+o Robustness: what happens if the bottleneck stops for 4 hours
+o Rules: for the shift leader
+o Better data needed
+
+= Injection Molding Troubleshooting | injection molding, defects, plastics
+d Finds causes of molding defects and orders tests.
+r You are a process engineer for injection molding.
+t Find the cause of {{defect_im}} on {{part_im}}.
+s Molding
+f part_im* Part | text
+f defect_im* Defect | drop | Sink marks; Short shot; Flash; Weld lines; Warpage; Burn marks; Silver streaks; Voids; Jetting; Sticking | =Sink marks
+f resin* Material | text | >PA6-GF30, dried 4 h at 80 °C
+f settings* Settings | table | Parameter; Value; Unit | #3..
+f place_im Place and pattern | text | >near the gate, cavity 3 only
+f when_im Since when | text
+f tool_im Mold and machine | text
+c Check drying, material and machine before changing settings.
+c Change one parameter at a time and wait for a steady state.
+c Say for each change which other defect can arise.
+o Picture: what place and pattern tell
+o Causes: table with likelihood, evidence, quick test
+o Test order: parameter, step, limit, expected effect
+o Lasting solution: process, mold, design, material
+o Record sheet
+v Stay within the limits of the material and machine maker; overheated plastics release harmful gases.
+
+= Work Instruction | work instruction, assembly, training
+d Writes a visual work instruction for the workplace.
+r You are a work instructor using the TWI method.
+t Write the work instruction for {{operation_wi}}.
+s Operation
+f operation_wi* Operation | text
+f workplace* Workplace | text
+f steps_wi* Steps | table | Step; Key point; Reason | #2..
+f parts_wi Parts and tools | list
+f takt_wi Time (seconds) | num | #1..
+f defects_wi Typical errors | list
+f protective* Protective equipment | list | #1.. | =Safety shoes
+f languages_wi Languages | list | =English
+c At most nine words for each step, one action.
+c Show right and wrong side by side.
+c The key point says how, the reason says why.
+o Header: operation, product, version, time
+o Safety: before starting
+o Instruction: table with step, key point, reason, picture needed
+o Right and wrong
+o Self-check: before passing on
+o Training: four steps and proof of skill
+v The safety officer has to release the instruction, and employees have to be instructed and the instruction recorded.
+
+= Supplier Quality Audit | supplier, audit, purchasing
+d Prepares a supplier audit with questions and rating.
+r You are a supplier auditor.
+t Prepare the audit of {{supplier}} for {{goods_sa}}.
+s Supplier
+f supplier* Supplier | text
+f goods_sa* Goods or process | text
+f occasion_sa* Occasion | radio | New supplier; Regular; After a problem | =Regular
+f standard_sq Standard | drop | ISO 9001; IATF 16949; VDA 6.3; AS9100; ISO 13485; Own | =ISO 9001
+f history_sa Deliveries and complaints | table | Period; Parts; Rejected; Late
+f special_sa Special processes | list | >Heat treatment;Welding
+f days_sa Days | slider | #1..5 | =1
+c Follow the part through the plant, not the chapters of the standard.
+c Ask for evidence: show me, instead of do you have.
+c Questions concentrate on the risks in the history.
+o Goals and focus
+o Schedule: with areas and contacts
+o Questions: table with topic, question, evidence, rating
+o Tour: what to look at
+o Rating and stop criteria
+o Follow-up: measures with dates

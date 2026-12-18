@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "hlsl",
+  "displayName": "HLSL",
+  "aliases": [
+    "hlsl"
+  ],
+  "category": "Graphics",
+  "description": "HLSL",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "cpp"
+  },
+  "supportLevel": "shared",
+  "extensions": [
+    ".hlsl",
+    ".fx",
+    ".fxh",
+    ".hlsli"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {
+    "0": "AppendStructuredBuffer asm bool break Buffer ByteAddressBuffer case cbuffer centroid class column_major compile const continue default discard do double else export extern false float float2 float3 float4 float4x4 for groupshared half if in inline inout int int2 int3 int4 interface line linear matrix min16float namespace nointerpolation noperspective out packoffset pass precise register return row_major RWBuffer RWTexture2D sample sampler SamplerState shared snorm static string struct switch tbuffer technique Texture2D Texture3D TextureCube true typedef uint uniform unorm unsigned vector void volatile while"
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": "//",
+    "blockComment": [
+      "/*",
+      "*/"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null,
+  "supportNote": "Uses the \"cpp\" lexer with the keywords of HLSL"
+}

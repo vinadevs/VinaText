@@ -1,0 +1,3 @@
+#include "../../../../C/7zVersion.rc"
+
+MY_VERSION_INFO_DLL("7-Zip archive reader (7z, zip, rar) for VinaText, decoders only", "VinaTextArchive")

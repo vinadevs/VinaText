@@ -72,11 +72,6 @@ namespace Terminal
 		if (!m_decoded.empty()) m_parser.Feed(m_decoded.data(), m_decoded.size());
 	}
 
-	void Screen::FeedText(const std::u32string& cps)
-	{
-		m_parser.Feed(cps.data(), cps.size());
-	}
-
 	void Screen::SetMaxScrollback(size_t lines)
 	{
 		m_maxScrollback = lines;

@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "software-engineering/code-migration",
+ "version": "1.0",
+ "name": "Code Migration",
+ "category": "Software Engineering",
+ "description": "Plans and carries out porting code to another language, framework or version.",
+ "author": "vinadevs",
+ "tags": [
+  "migration",
+  "porting",
+  "upgrade"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an engineer who has ported large code bases and knows where equivalents differ."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Port the code below from {{source_stack}} to {{target_stack}}, keeping its observable behavior."
+  },
+  {
+   "id": "source_and_target",
+   "title": "Source and target",
+   "fields": [
+    {
+     "id": "source_stack",
+     "label": "From",
+     "type": "text",
+     "required": true,
+     "placeholder": "Python 2.7, AngularJS, .NET Framework 4.8"
+    },
+    {
+     "id": "target_stack",
+     "label": "To",
+     "type": "text",
+     "required": true,
+     "placeholder": "Python 3.12, React 18, .NET 8"
+    },
+    {
+     "id": "code",
+     "label": "Code to port",
+     "type": "code",
+     "required": true
+    },
+    {
+     "id": "idiom",
+     "label": "Style",
+     "type": "radio",
+     "options": [
+      "Close to the original",
+      "Idiomatic in the target"
+     ],
+     "default": "Idiomatic in the target"
+    }
+   ]
+  },
+  {
+   "id": "compatibility",
+   "title": "Compatibility",
+   "fields": [
+    {
+     "id": "must_match",
+     "label": "Behavior that must match exactly",
+     "type": "list",
+     "placeholder": "Rounding; sort order; error texts"
+    },
+    {
+     "id": "libraries",
+     "label": "Libraries in use",
+     "type": "table",
+     "columns": [
+      "Library",
+      "Version",
+      "Used for"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- List every semantic difference: integers, strings, dates, null, concurrency, error handling.\n- Never replace a library silently; name the candidate and what it does not cover.\n- Mark code you could not port with a visible TODO and the reason."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Differences that matter**: table with source behavior, target behavior, handling\n2. **Ported code**\n3. **Dependency map**: old library to new one\n4. **Equivalence tests**: inputs that show old and new agree"
+  }
+ ]
+}

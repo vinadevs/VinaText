@@ -47,7 +47,7 @@ Medium = wrong behavior with a workaround, Low = minor.
 ### Not reproduced
 
 - Deleting an open modified file and answering "No" closes it, but MFC asks "Save changes?" first: not silent.
-- Exit with modified documents (default setting "auto save files when closing"): named files were saved, untitled ones written to `AppData\backup\<title> (autosaved)`; content verified (T7). Replaced in 2.0 by the session snapshot (`doc/session_snapshot.md`): files are no longer written on exit.
+- Exit with modified documents (default setting "auto save files when closing"): named files were saved, untitled ones written to `AppData\backup\<title> (autosaved)`; content verified (T7). Replaced in 2.0 by the session snapshot (`doc/dev/session_snapshot.md`): files are no longer written on exit.
 
 ## Changes
 

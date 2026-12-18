@@ -23,112 +23,112 @@ Old and new location of every menu command. Command IDs are unchanged.
 | ID_MDI_TAB_CLOSE | File > Close File | File > Close File | Ctrl+W | MainFrm.cpp:265 CMainFrame::OnCloseDocument | yes |
 | ID_MDI_TAB_CLOSE_ALL_DOC | File > Close All | File > Close All Files | Ctrl+Alt+F4 | MainFrm.cpp:262 CMainFrame::OnCloseAllDocument | yes |
 | ID_APP_EXIT | File > Exit | File > Exit | Alt+F4 | MFC |  |
-| ID_EDIT_UNDO | Edit > Undo | Edit > Undo | Ctrl+Z | EditorView.cpp:231 OnOptionsEditUndo, ImageView.cpp:240 CImageView::OnEditUndo | yes |
-| ID_EDIT_REDO | Edit > Redo | Edit > Redo | Ctrl+Y | EditorView.cpp:249 OnOptionsEditRedo, ImageView.cpp:241 CImageView::OnEditRedo | yes |
-| ID_EDIT_UNDO_ALL | Edit > Undo To Last Action | Edit > More Undo and Redo > Undo All | Ctrl+Shift+Z | EditorView.cpp:233 OnOptionsEditUndoAll | yes |
-| ID_EDIT_REDO_ALL | Edit > Redo To Last Action | Edit > More Undo and Redo > Redo All | Ctrl+Shift+Y | EditorView.cpp:235 OnOptionsEditRedoAll | yes |
-| ID_EDIT_UNDO_ALL_FILE | Edit > Undo For All Opened Files | Edit > More Undo and Redo > Undo in All Open Files |  | EditorView.cpp:237 OnOptionsEditUndoAllFile | yes |
-| ID_EDIT_REDO_ALL_FILE | Edit > Redo For All Opened Files | Edit > More Undo and Redo > Redo in All Open Files |  | EditorView.cpp:239 OnOptionsEditRedoAllFile | yes |
-| ID_EDIT_CUT | (not in this menu) | Edit > Cut | Ctrl+X | EditorView.cpp:133 OnOptionsEditCut, ProjectManager.cpp:39 OnEditCut | yes |
-| ID_EDIT_COPY | (not in this menu) | Edit > Copy > Copy Selection or Line | Ctrl+C | BookmarkWindow.cpp:822 CBookmarkList::OnEditCopy, EditorView.cpp:129 OnOptionsEditCopy | yes |
-| ID_OPTIONS_COPY_WITH_QUOTE | (not in this menu) | Edit > Copy > Copy with Double Quotes |  | EditorView.cpp:130 OnOptionsEditCopyWithQuote |  |
-| ID_EDIT_COPY_VISIBLE_LINE | (not in this menu) | Edit > Copy > Copy All Visible Lines |  | EditorView.cpp:131 OnOptionsEditVisibleCopy |  |
-| ID_EDIT_PASTE | (not in this menu) | Edit > Paste > Paste | Ctrl+V | EditorView.cpp:214 OnOptionsEditPaste | yes |
-| ID_EDIT_PASTE_HTML | (not in this menu) | Edit > Paste > Paste as HTML |  | EditorView.cpp:216 OnOptionsEditPasteHTML | yes |
-| ID_EDIT_PASTE_RFT | (not in this menu) | Edit > Paste > Paste as Rich Text |  | EditorView.cpp:218 OnOptionsEditPasteRFT | yes |
-| ID_EDIT_PATSE_DOUBLE_QUOTE | (not in this menu) | Edit > Paste > Paste with Double Quotes | Ctrl+Shift+V | EditorView.cpp:220 OnPasteWithDoubleQuote | yes |
-| ID_EDIT_PATSE_FORWARD_SLASH | (not in this menu) | Edit > Paste > Paste with Forward Slashes (/) |  | EditorView.cpp:222 OnPasteWithForwardSlash | yes |
-| ID_EDIT_PATSE_BEGIN_ALL_FILE | (not in this menu) | Edit > Paste > Paste at Start of All Files |  | EditorView.cpp:224 OnPasteAtBeginAllFile | yes |
-| ID_EDIT_PATSE_END_ALL_FILE | (not in this menu) | Edit > Paste > Paste at End of All Files |  | EditorView.cpp:225 OnPasteAtEndAllFile | yes |
-| ID_EDIT_COPY_HISTORY | (not in this menu) | Edit > Paste > Clipboard History | Windows+V | EditorView.cpp:132 OnOptionsEditShowCopyHistory |  |
-| ID_EDIT_EMPTY_CLIPBOARD | (not in this menu) | Edit > Paste > Clear Clipboard |  | EditorView.cpp:462 OnEmptyClipboard |  |
-| ID_EDIT_DUPLICATE_SELECTION | Selection > Duplicate Selection<br>Text > Insert > Duplicate Line / Selection | Edit > Lines > Duplicate Line or Selection | Ctrl+Shift+D | EditorView.cpp:312 OnOptionsDuplicateSelection | yes |
-| ID_SELECTION_COPY_LINE_UP | Selection > Copy Line Up | Edit > Lines > Copy Line Up | Shift+Alt+Up | EditorView.cpp:481 OnSelectionCopyLineUp | yes |
-| ID_SELECTION_COPY_LINE_DOWN | Selection > Copy Line Down | Edit > Lines > Copy Line Down | Shift+Alt+Down | EditorView.cpp:482 OnSelectionCopyLineDown | yes |
-| ID_EDIT_MOVE_SELECTED_LINE_UP | Selection > Move Line Up | Edit > Lines > Move Line Up | Alt+Up | EditorView.cpp:325 OnOptionsMoveSelectedLineUp | yes |
-| ID_EDIT_MOVE_SELECTED_LINE_DOWN | Selection > Move Line Down | Edit > Lines > Move Line Down | Alt+Down | EditorView.cpp:326 OnOptionsMoveSelectedLineDown | yes |
-| ID_LINE_TRANSPOSE | Text > Miscellaneous > Line Transpose | Edit > Lines > Transpose Line | Ctrl+T | EditorView.cpp:473 OnOptionsLineTranspose | yes |
-| ID_EDIT_INSERT_LINE_ABOVE | Text > Insert > Insert New Line Above | Edit > Lines > Insert Line Above |  | EditorView.cpp:310 OnOptionsInsertLineAbove | yes |
-| ID_EDIT_INSERT_LINE_BELOW | Text > Insert > Insert New Line Below | Edit > Lines > Insert Line Below |  | EditorView.cpp:311 OnOptionsInsertLineBelow | yes |
-| ID_EDIT_SPLIT_LINE_WITH_DEMILITER | Text > Miscellaneous > Split Line With Delimiter | Edit > Lines > Split Line by Delimiter... |  | EditorView.cpp:319 OnOptionsSplitLineWithDelimiter | yes |
-| ID_EDIT_JOIN_LINE_WITH_DEMILITER | Text > Miscellaneous > Join Line With Delimiter | Edit > Lines > Join Lines with Delimiter... |  | EditorView.cpp:320 OnOptionsJoinLineWithDelimiter | yes |
-| ID_EDIT_DELETE_LINE | Text > Remove > Remove Line | Edit > Lines > Delete Line |  | EditorView.cpp:466 OnOptionsDeleteLine | yes |
-| ID_DELETE_LEFT_WORD | Text > Remove > Remove Word Left | Edit > Delete > Delete Word Left | Ctrl+Backspace | EditorView.cpp:468 OnOptionsDeleteLeftWord | yes |
-| ID_DELETE_RIGHT_WORD | Text > Remove > Remove Word Right | Edit > Delete > Delete Word Right | Ctrl+Delete | EditorView.cpp:469 OnOptionsDeleteRightWord | yes |
-| ID_DELETE_TO_BEGIN_LINE | Text > Remove > Remove To Begin Line | Edit > Delete > Delete to Start of Line |  | EditorView.cpp:470 OnOptionsDeleteToBeginLine | yes |
-| ID_DELETE_TO_END_LINE | Text > Remove > Remove To End Line | Edit > Delete > Delete to End of Line |  | EditorView.cpp:471 OnOptionsDeleteToEndLine | yes |
-| ID_EDIT_REMOVE_FROM_X_Y_LINE | Text > Remove > Remove From Position X To Y In Line | Edit > Delete > Delete Position Range in Lines... |  | EditorView.cpp:369 OnEditRemoveFromXToYLine | yes |
-| ID_EDIT_REMOVE_FROM_CHAR_X_Y_LINE | Text > Remove > Remove From Character X To Y In Line | Edit > Delete > Delete Character Range in Lines... |  | EditorView.cpp:472 OnOptionsRemoveFromCharXToYInLine | yes |
-| ID_EDIT_REMOVE_BEFORE_LINE | Text > Remove > Remove Before Word In Line | Edit > Delete > Delete Before Word in Lines... |  | EditorView.cpp:371 OnEditRemoveBeforWordLine | yes |
-| ID_EDIT_REMOVE_AFTER_LINE | Text > Remove > Remove After Word In Line | Edit > Delete > Delete After Word in Lines... |  | EditorView.cpp:370 OnEditRemoveAfterWordLine | yes |
-| ID_EDIT_DELETE_LINE_CONTAIN | Text > Remove > Remove Lines Contain Word | Edit > Delete > Delete Lines Containing Word... |  | EditorView.cpp:304 OnOptionsRemoveLineContainX | yes |
-| ID_EDIT_DELETE_LINE_NOT_CONTAIN | Text > Remove > Remove Lines NOT Contain Word | Edit > Delete > Delete Lines Not Containing Word... |  | EditorView.cpp:305 OnOptionsRemoveLineNotContainX | yes |
-| ID_INSERT_FILE_AS_TEXT | Text > Insert > Insert Text From File | Edit > Insert > Text from File... |  | EditorView.cpp:309 OnOptionsInsertFileAsText | yes |
-| ID_EDIT_INSERT_X_AT_BEGIN_LINE | Text > Insert > Insert Word At Begin Line | Edit > Insert > At Start of Lines... |  | EditorView.cpp:313 OnOptionsInsertXAtBeginLine | yes |
-| ID_EDIT_INSERT_X_AT_END_LINE | Text > Insert > Insert Word At End Line | Edit > Insert > At End of Lines... |  | EditorView.cpp:314 OnOptionsInsertXAtEndLine | yes |
-| ID_EDIT_INSERT_X_AT_POSITION_LINE | Text > Insert > Insert Word At Position In Line | Edit > Insert > At Position in Lines... |  | EditorView.cpp:376 OnEditInsertAtPositionLine | yes |
-| ID_EDIT_INSERT_X_BEFORE_WORD_LINE | Text > Insert > Insert Word Before Word In Line | Edit > Insert > Before Word in Lines... |  | EditorView.cpp:372 OnEditInsertBeforeWordLine | yes |
-| ID_EDIT_INSERT_X_AFTER_WORD_LINE | Text > Insert > Insert Word After Word In Line | Edit > Insert > After Word in Lines... |  | EditorView.cpp:373 OnEditInsertAfterWordLine | yes |
-| ID_VIEW_INSERT_BETWEEN_LINE | Text > Insert > Insert Word Between Lines | Edit > Insert > Between Lines... |  | EditorView.cpp:374 OnEditInsertBetweenLines | yes |
-| ID_EDIT_INDEXING_NUMBER_LINE | Text > Insert > Insert Prefix Line Number | Edit > Insert > Line Number Prefix |  | EditorView.cpp:315 OnOptionsInsertLineNumberIndex | yes |
-| ID_EDIT_INDEXING_ALPHABET_LINE | Text > Insert > Insert Prefix Line Alphabet | Edit > Insert > Alphabetic Prefix |  | EditorView.cpp:317 OnOptionsInsertLineAlphabetIndex | yes |
-| ID_EDIT_INDEXING_ROMAN_LINE | Text > Insert > Insert Prefix Line Roman | Edit > Insert > Roman Numeral Prefix |  | EditorView.cpp:318 OnOptionsInsertLineRomanIndex | yes |
-| ID_EDIT_END_INDEXING_NUMBER_LINE | Text > Insert > Insert Suffix Line Number | Edit > Insert > Line Number Suffix |  | EditorView.cpp:316 OnOptionsInsertEndLineNumberIndex | yes |
-| ID_EDITOR_TOGGLE_COMMENT | Text > Comment > Toggle Comment | Edit > Comment > Toggle Comment | Alt+K | EditorView.cpp:254 OnToggleComment | yes |
-| ID_EDITOR_COMMENT | Text > Comment > Add Comment | Edit > Comment > Add Comment | Ctrl+Shift+C | EditorView.cpp:260 OnEditComment | yes |
-| ID_EDITOR_UNCOMMENT | Text > Comment > Remove Comment | Edit > Comment > Remove Comment | Ctrl+Shift+X | EditorView.cpp:262 OnEditUnComment | yes |
-| ID_EDITOR_BLOCK_COMMENT | Text > Comment > Block Comment | Edit > Comment > Add Block Comment | Ctrl+K | EditorView.cpp:255 OnBlockComment | yes |
-| ID_EDITOR_BLOCK_UNCOMMENT | Text > Comment > Block Uncomment | Edit > Comment > Remove Block Comment | Ctrl+Shift+K | EditorView.cpp:256 OnBlockUnComment | yes |
-| ID_TOGGLE_AUTO_COMPLETE | Edit > Autocomplete > Auto Show List Word | Edit > Autocomplete > Suggest While Typing | Alt+A | EditorView.cpp:265 OnOptionsToggleAutoComplete | yes |
-| ID_SHOW_COMPLETIONS | Edit > Autocomplete > Show List Word | Edit > Autocomplete > Show Suggestions | Ctrl+Space | EditorView.cpp:135 OnShowCompletions | yes |
-| ID_DOCUMENT_ADD_AC_DATASET_FROM_FILE | Edit > Autocomplete > Add Dataset From File | Edit > Autocomplete > Add Word List from File... |  | EditorView.cpp:508 OnAddAutoCompleteFromFile |  |
-| ID_DOCUMENT_ADD_AC_DATASET_FROM_FOLDER | Edit > Autocomplete > Add Dataset From Folder | Edit > Autocomplete > Add Word List from Folder... |  | EditorView.cpp:509 OnAddAutoCompleteFromFolder |  |
-| ID_DOCUMENT_ADD_AC_DATASET_ENGLISH | Edit > Autocomplete > Using English Dataset | Edit > Autocomplete > Use English Word List |  | EditorView.cpp:510 OnAddAutoCompleteEnglishDataset |  |
-| ID_DOCUMENT_CLEAR_AC_DATASET | Edit > Autocomplete > Clear All Datasets | Edit > Autocomplete > Clear All Word Lists |  | EditorView.cpp:511 OnClearAutoCompleteDataset |  |
-| ID_EDIT_SPELL_CHECK | (not in this menu) | Edit > Spelling > Check Spelling |  | EditorView.cpp OnOptionsEditSpellChecker | yes |
-| ID_EDIT_SPELL_CHECK_REPLACE | (not in this menu) | Edit > Spelling > Replace Misspelled Word... |  | EditorView.cpp OnOptionsEditMisspelledReplaceWith | yes |
-| ID_EDIT_SPELL_LANGUAGE | (new) | Edit > Spelling > Spelling Language... |  | EditorView.cpp OnSpellLanguage (opens Settings Center > Text Editor) |  |
-| ID_EDIT_SELECT_ALL | Selection > Select All | Selection > Select All | Ctrl+A | BookmarkWindow.cpp:825 CBookmarkList::OnEditSelectAll, EditorView.cpp:251 OnOptionsEditSelectAll | yes |
-| ID_SELECTION_EXPAND | Selection > Expand Selection | Selection > Expand Selection | Shift+Alt+Right | EditorView.cpp:479 OnSelectionExpand | yes |
-| ID_SELECTION_SHRINK | Selection > Shrink Selection | Selection > Shrink Selection | Shift+Alt+Left | EditorView.cpp:480 OnSelectionShrink | yes |
-| ID_INVERT_SELECTION | Selection > More Selection Tools > Invert Selection | Selection > Invert Selection | Ctrl+Shift+I | EditorView.cpp:477 OnOptionsSelectionInvert |  |
-| ID_SELECTION_TO_LINE | Selection > More Selection Tools > To Line | Selection > Extend Selection To > Line | Ctrl+L | EditorView.cpp:465 OnOptionsIncreaseSelectionToLine |  |
-| ID_SELECTION_TO_QUOTE | Selection > More Selection Tools > To Quote | Selection > Extend Selection To > Quoted Text | Ctrl+Shift+A | EditorView.cpp:464 OnOptionsIncreaseSelectionToQuote |  |
-| ID_SELECTION_TO_WORD_LEFT | Selection > More Selection Tools > To Word Left | Selection > Extend Selection To > Word Left | Ctrl+Shift+Left | EditorView.cpp:294 OnOptionsSelectToWordLeft |  |
-| ID_SELECTION_TO_WORD_RIGHT | Selection > More Selection Tools > To Word Right | Selection > Extend Selection To > Word Right | Ctrl+Shift+Right | EditorView.cpp:295 OnOptionsSelectToWordRight |  |
-| ID_SELECTION_TO_PART_LEFT | Selection > More Selection Tools > To Part Left | Selection > Extend Selection To > Word Part Left | Ctrl+Shift+/ | EditorView.cpp:296 OnOptionsSelectToPartLeft |  |
-| ID_SELECTION_TO_PART_RIGHT | Selection > More Selection Tools > To Part Right | Selection > Extend Selection To > Word Part Right | Ctrl+Shift+\\ | EditorView.cpp:297 OnOptionsSelectToPartRight |  |
-| ID_SELECTION_TO_PREV_PARAGRAPH | Selection > More Selection Tools > To Previous Paragraph | Selection > Extend Selection To > Previous Paragraph | Ctrl+Shift+[ | EditorView.cpp:228 OnOptionsEditSelectionToPrevParagraph |  |
-| ID_SELECTION_TO_NEXT_PARAGRAPH | Selection > More Selection Tools > To Next Paragraph | Selection > Extend Selection To > Next Paragraph | Ctrl+Shift+] | EditorView.cpp:227 OnOptionsEditSelectionToNextParagraph |  |
-| ID_SELECTION_TO_BEGIN_FILE | Selection > More Selection Tools > To Begin File | Selection > Extend Selection To > Start of File | Ctrl+Shift+Home | EditorView.cpp:293 OnOptionsSelectToBegin |  |
-| ID_SELECTION_TO_END_FILE | Selection > More Selection Tools > To End File | Selection > Extend Selection To > End of File | Ctrl+Shift+End | EditorView.cpp:292 OnOptionsSelectToEnd |  |
-| ID_ADD_PREIVOUS_LINE_SELECTION | Selection > Add Cursor Above | Selection > Add Cursor Above | Ctrl+Alt+Up | EditorView.cpp:475 OnOptionsSelectionAddPreviousLine | yes |
-| ID_ADD_NEXT_LINE_SELECTION | Selection > Add Cursor Below | Selection > Add Cursor Below | Ctrl+Alt+Down | EditorView.cpp:476 OnOptionsSelectionAddNextLine | yes |
-| ID_SELECTION_ADD_CURSORS_TO_LINE_ENDS | Selection > Add Cursors to Line Ends | Selection > Add Cursors to Line Ends | Shift+Alt+I | EditorView.cpp:483 OnSelectionAddCursorsToLineEnds | yes |
-| ID_SPLIT_SELECTION_INTO_LINES | Selection > More Selection Tools > Split Selection Into Lines | Selection > Split Selection into Lines | Alt+L | EditorView.cpp:474 OnOptionsSplitSelectionIntoLines |  |
-| ID_EDIT_SWAP_TWO_SELECTIONS | Selection > More Selection Tools > Swap Two Selections | Selection > Swap Two Selections |  | EditorView.cpp:394 OnOptionsSwapTwoSelections |  |
-| ID_SELECTION_ADD_NEXT_OCCURRENCE | Selection > Add Next Occurrence | Selection > Select Next Occurrence | Ctrl+D | EditorView.cpp:484 OnSelectionAddNextOccurrence | yes |
-| ID_SELECTION_ADD_PREVIOUS_OCCURRENCE | Selection > Add Previous Occurrence | Selection > Select Previous Occurrence |  | EditorView.cpp:485 OnSelectionAddPreviousOccurrence | yes |
-| ID_SELECTION_SELECT_ALL_OCCURRENCES | Selection > Select All Occurrences | Selection > Select All Occurrences > Current Word or Selection | Ctrl+Shift+L | EditorView.cpp:486 OnSelectionSelectAllOccurrences | yes |
-| ID_EDIT_SELECT_ALL_SELECTION | Selection > More Selection Tools > All Sensitive Matched | Selection > Select All Occurrences > Match Case |  | EditorView.cpp:252 OnOptionsEditSelectAllOccurrences |  |
-| ID_EDIT_SELECT_ALL_SELECTION_NOT_MC_MW | Selection > More Selection Tools > All Insensitive Matched | Selection > Select All Occurrences > Ignore Case | Ctrl+Shift+A | EditorView.cpp:253 OnOptionsEditSelectAllOccurrencesNotMCMW |  |
-| ID_SELECTION_WITH_COLUMN_MODE | Selection > Column Selection Mode | Selection > Column Selection Mode |  | EditorView.cpp:467 OnOptionsSelectionColumnMode | yes |
-| ID_SELECTION_CTRL_CLICK_MULTI_CURSOR | Selection > Switch to Ctrl+Click for Multi-Cursor | Selection > Switch to Ctrl+Click for Multi-Cursor |  | EditorView.cpp:487 OnSelectionToggleCtrlClickMultiCursor | yes |
-| ID_QUICK_SEARCH | Edit > Search And Replace > Quick Search Dialog | Search > Find... | Ctrl+F | MainFrm.cpp:117 CMainFrame::OnQuickSearch | yes |
-| ID_QUICK_REPLACE | Edit > Search And Replace > Quick Replace Dialog | Search > Replace... | Ctrl+H | MainFrm.cpp:118 CMainFrame::OnQuickReplace | yes |
-| ID_EDIT_FIND | Edit > Search And Replace > Search In Files | Search > Find in Files... | Ctrl+Shift+F | EditorView.cpp:267 OnOptionSearch |  |
-| ID_EDIT_REPLACE | Edit > Search And Replace > Replace In Files | Search > Replace in Files... | Ctrl+Shift+H | EditorView.cpp:268 OnOptionReplace |  |
-| ID_OPTIONS_GOTOLINE | Edit > Go To > Go to Line... | Search > Go to Line... | Ctrl+G | EditorView.cpp:264 OnOptionGotoline |  |
-| ID_OPTIONS_GOTO_PREV_PARAGRAPH | Edit > Go To > Go to Previous Paragraph | Search > Go To > Previous Paragraph | Ctrl+[ | EditorView.cpp:230 OnOptionsEditGotoPrevParagraph |  |
-| ID_OPTIONS_GOTO_NEXT_PARAGRAPH | Edit > Go To > Go to Next Paragraph | Search > Go To > Next Paragraph | Ctrl+] | EditorView.cpp:229 OnOptionsEditGotoNextParagraph |  |
-| ID_EDIT_SCROLL_TO_CARET | Edit > Go To > Go to Caret | Search > Go To > Cursor | Middle Mouse | EditorView.cpp:415 OnOptionsScrollToCaret |  |
-| ID_OPTIONS_ADD_BOOKMARK | Edit > Line Bookmark > Add New Bookmark | Search > Line Bookmarks > Add Bookmark | F8 | EditorView.cpp:275 OnOptionsAddBookmark | yes |
-| ID_OPTIONS_FIND_NEXT_BOOKMARK | Edit > Line Bookmark > Go to Next Bookmark | Search > Line Bookmarks > Next Bookmark |  | EditorView.cpp:279 OnOptionsFindNextBookmark |  |
-| ID_OPTIONS_FIND_PREV_BOOKMARK | Edit > Line Bookmark > Go to Previous Bookmark | Search > Line Bookmarks > Previous Bookmark |  | EditorView.cpp:280 OnOptionsFindPrevBookmark |  |
-| ID_OPTIONS_DELETE_BOOKMARK | Edit > Line Bookmark > Remove Bookmark | Search > Line Bookmarks > Remove Bookmark | F8 | EditorView.cpp:277 OnOptionsDeleteBookmark |  |
-| ID_OPTIONS_DELETE_ALL_BOOKMARK | Edit > Line Bookmark > Remove All Bookmarks | Search > Line Bookmarks > Remove All Bookmarks |  | EditorView.cpp:278 OnOptionsDeleteAllBookmark |  |
-| ID_MDI_TAB_BOOKMARK_FILE | (not in this menu) | Search > Bookmark This File | Ctrl+B | MainFrm.cpp:259 CMainFrame::OnDocumentBookMark | yes |
-| ID_PATH_VINATEXT_BOOKMARK_TABLE | Explorer > Open Path Bookmark Table | Search > Bookmarked Paths... | Ctrl+Shift+B | MainFrm.cpp:240 CMainFrame::OnToolsOpenBookMarkPathTable |  |
+| ID_EDIT_UNDO | Edit > Undo | Document > Edit > Undo | Ctrl+Z | EditorView.cpp:231 OnOptionsEditUndo, ImageView.cpp:240 CImageView::OnEditUndo | yes |
+| ID_EDIT_REDO | Edit > Redo | Document > Edit > Redo | Ctrl+Y | EditorView.cpp:249 OnOptionsEditRedo, ImageView.cpp:241 CImageView::OnEditRedo | yes |
+| ID_EDIT_UNDO_ALL | Edit > Undo To Last Action | Document > Edit > More Undo and Redo > Undo All | Ctrl+Shift+Z | EditorView.cpp:233 OnOptionsEditUndoAll | yes |
+| ID_EDIT_REDO_ALL | Edit > Redo To Last Action | Document > Edit > More Undo and Redo > Redo All | Ctrl+Shift+Y | EditorView.cpp:235 OnOptionsEditRedoAll | yes |
+| ID_EDIT_UNDO_ALL_FILE | Edit > Undo For All Opened Files | Document > Edit > More Undo and Redo > Undo in All Open Files |  | EditorView.cpp:237 OnOptionsEditUndoAllFile | yes |
+| ID_EDIT_REDO_ALL_FILE | Edit > Redo For All Opened Files | Document > Edit > More Undo and Redo > Redo in All Open Files |  | EditorView.cpp:239 OnOptionsEditRedoAllFile | yes |
+| ID_EDIT_CUT | (not in this menu) | Document > Edit > Cut | Ctrl+X | EditorView.cpp:133 OnOptionsEditCut, ProjectManager.cpp:39 OnEditCut | yes |
+| ID_EDIT_COPY | (not in this menu) | Document > Edit > Copy > Copy Selection or Line | Ctrl+C | BookmarkWindow.cpp:822 CBookmarkList::OnEditCopy, EditorView.cpp:129 OnOptionsEditCopy | yes |
+| ID_OPTIONS_COPY_WITH_QUOTE | (not in this menu) | Document > Edit > Copy > Copy with Double Quotes |  | EditorView.cpp:130 OnOptionsEditCopyWithQuote |  |
+| ID_EDIT_COPY_VISIBLE_LINE | (not in this menu) | Document > Edit > Copy > Copy All Visible Lines |  | EditorView.cpp:131 OnOptionsEditVisibleCopy |  |
+| ID_EDIT_PASTE | (not in this menu) | Document > Edit > Paste > Paste | Ctrl+V | EditorView.cpp:214 OnOptionsEditPaste | yes |
+| ID_EDIT_PASTE_HTML | (not in this menu) | Document > Edit > Paste > Paste as HTML |  | EditorView.cpp:216 OnOptionsEditPasteHTML | yes |
+| ID_EDIT_PASTE_RFT | (not in this menu) | Document > Edit > Paste > Paste as Rich Text |  | EditorView.cpp:218 OnOptionsEditPasteRFT | yes |
+| ID_EDIT_PATSE_DOUBLE_QUOTE | (not in this menu) | Document > Edit > Paste > Paste with Double Quotes | Ctrl+Shift+V | EditorView.cpp:220 OnPasteWithDoubleQuote | yes |
+| ID_EDIT_PATSE_FORWARD_SLASH | (not in this menu) | Document > Edit > Paste > Paste with Forward Slashes (/) |  | EditorView.cpp:222 OnPasteWithForwardSlash | yes |
+| ID_EDIT_PATSE_BEGIN_ALL_FILE | (not in this menu) | Document > Edit > Paste > Paste at Start of All Files |  | EditorView.cpp:224 OnPasteAtBeginAllFile | yes |
+| ID_EDIT_PATSE_END_ALL_FILE | (not in this menu) | Document > Edit > Paste > Paste at End of All Files |  | EditorView.cpp:225 OnPasteAtEndAllFile | yes |
+| ID_EDIT_COPY_HISTORY | (not in this menu) | Document > Edit > Paste > Clipboard History | Windows+V | EditorView.cpp:132 OnOptionsEditShowCopyHistory |  |
+| ID_EDIT_EMPTY_CLIPBOARD | (not in this menu) | Document > Edit > Paste > Clear Clipboard |  | EditorView.cpp:462 OnEmptyClipboard |  |
+| ID_EDIT_DUPLICATE_SELECTION | Selection > Duplicate Selection<br>Text > Insert > Duplicate Line / Selection | Document > Edit > Lines > Duplicate Line or Selection | Ctrl+Shift+D | EditorView.cpp:312 OnOptionsDuplicateSelection | yes |
+| ID_SELECTION_COPY_LINE_UP | Selection > Copy Line Up | Document > Edit > Lines > Copy Line Up | Shift+Alt+Up | EditorView.cpp:481 OnSelectionCopyLineUp | yes |
+| ID_SELECTION_COPY_LINE_DOWN | Selection > Copy Line Down | Document > Edit > Lines > Copy Line Down | Shift+Alt+Down | EditorView.cpp:482 OnSelectionCopyLineDown | yes |
+| ID_EDIT_MOVE_SELECTED_LINE_UP | Selection > Move Line Up | Document > Edit > Lines > Move Line Up | Alt+Up | EditorView.cpp:325 OnOptionsMoveSelectedLineUp | yes |
+| ID_EDIT_MOVE_SELECTED_LINE_DOWN | Selection > Move Line Down | Document > Edit > Lines > Move Line Down | Alt+Down | EditorView.cpp:326 OnOptionsMoveSelectedLineDown | yes |
+| ID_LINE_TRANSPOSE | Text > Miscellaneous > Line Transpose | Document > Edit > Lines > Transpose Line | Ctrl+T | EditorView.cpp:473 OnOptionsLineTranspose | yes |
+| ID_EDIT_INSERT_LINE_ABOVE | Text > Insert > Insert New Line Above | Document > Edit > Lines > Insert Line Above |  | EditorView.cpp:310 OnOptionsInsertLineAbove | yes |
+| ID_EDIT_INSERT_LINE_BELOW | Text > Insert > Insert New Line Below | Document > Edit > Lines > Insert Line Below |  | EditorView.cpp:311 OnOptionsInsertLineBelow | yes |
+| ID_EDIT_SPLIT_LINE_WITH_DEMILITER | Text > Miscellaneous > Split Line With Delimiter | Document > Edit > Lines > Split Line by Delimiter... |  | EditorView.cpp:319 OnOptionsSplitLineWithDelimiter | yes |
+| ID_EDIT_JOIN_LINE_WITH_DEMILITER | Text > Miscellaneous > Join Line With Delimiter | Document > Edit > Lines > Join Lines with Delimiter... |  | EditorView.cpp:320 OnOptionsJoinLineWithDelimiter | yes |
+| ID_EDIT_DELETE_LINE | Text > Remove > Remove Line | Document > Edit > Lines > Delete Line |  | EditorView.cpp:466 OnOptionsDeleteLine | yes |
+| ID_DELETE_LEFT_WORD | Text > Remove > Remove Word Left | Document > Edit > Delete > Delete Word Left | Ctrl+Backspace | EditorView.cpp:468 OnOptionsDeleteLeftWord | yes |
+| ID_DELETE_RIGHT_WORD | Text > Remove > Remove Word Right | Document > Edit > Delete > Delete Word Right | Ctrl+Delete | EditorView.cpp:469 OnOptionsDeleteRightWord | yes |
+| ID_DELETE_TO_BEGIN_LINE | Text > Remove > Remove To Begin Line | Document > Edit > Delete > Delete to Start of Line |  | EditorView.cpp:470 OnOptionsDeleteToBeginLine | yes |
+| ID_DELETE_TO_END_LINE | Text > Remove > Remove To End Line | Document > Edit > Delete > Delete to End of Line |  | EditorView.cpp:471 OnOptionsDeleteToEndLine | yes |
+| ID_EDIT_REMOVE_FROM_X_Y_LINE | Text > Remove > Remove From Position X To Y In Line | Document > Edit > Delete > Delete Position Range in Lines... |  | EditorView.cpp:369 OnEditRemoveFromXToYLine | yes |
+| ID_EDIT_REMOVE_FROM_CHAR_X_Y_LINE | Text > Remove > Remove From Character X To Y In Line | Document > Edit > Delete > Delete Character Range in Lines... |  | EditorView.cpp:472 OnOptionsRemoveFromCharXToYInLine | yes |
+| ID_EDIT_REMOVE_BEFORE_LINE | Text > Remove > Remove Before Word In Line | Document > Edit > Delete > Delete Before Word in Lines... |  | EditorView.cpp:371 OnEditRemoveBeforWordLine | yes |
+| ID_EDIT_REMOVE_AFTER_LINE | Text > Remove > Remove After Word In Line | Document > Edit > Delete > Delete After Word in Lines... |  | EditorView.cpp:370 OnEditRemoveAfterWordLine | yes |
+| ID_EDIT_DELETE_LINE_CONTAIN | Text > Remove > Remove Lines Contain Word | Document > Edit > Delete > Delete Lines Containing Word... |  | EditorView.cpp:304 OnOptionsRemoveLineContainX | yes |
+| ID_EDIT_DELETE_LINE_NOT_CONTAIN | Text > Remove > Remove Lines NOT Contain Word | Document > Edit > Delete > Delete Lines Not Containing Word... |  | EditorView.cpp:305 OnOptionsRemoveLineNotContainX | yes |
+| ID_INSERT_FILE_AS_TEXT | Text > Insert > Insert Text From File | Document > Edit > Insert > Text from File... |  | EditorView.cpp:309 OnOptionsInsertFileAsText | yes |
+| ID_EDIT_INSERT_X_AT_BEGIN_LINE | Text > Insert > Insert Word At Begin Line | Document > Edit > Insert > At Start of Lines... |  | EditorView.cpp:313 OnOptionsInsertXAtBeginLine | yes |
+| ID_EDIT_INSERT_X_AT_END_LINE | Text > Insert > Insert Word At End Line | Document > Edit > Insert > At End of Lines... |  | EditorView.cpp:314 OnOptionsInsertXAtEndLine | yes |
+| ID_EDIT_INSERT_X_AT_POSITION_LINE | Text > Insert > Insert Word At Position In Line | Document > Edit > Insert > At Position in Lines... |  | EditorView.cpp:376 OnEditInsertAtPositionLine | yes |
+| ID_EDIT_INSERT_X_BEFORE_WORD_LINE | Text > Insert > Insert Word Before Word In Line | Document > Edit > Insert > Before Word in Lines... |  | EditorView.cpp:372 OnEditInsertBeforeWordLine | yes |
+| ID_EDIT_INSERT_X_AFTER_WORD_LINE | Text > Insert > Insert Word After Word In Line | Document > Edit > Insert > After Word in Lines... |  | EditorView.cpp:373 OnEditInsertAfterWordLine | yes |
+| ID_VIEW_INSERT_BETWEEN_LINE | Text > Insert > Insert Word Between Lines | Document > Edit > Insert > Between Lines... |  | EditorView.cpp:374 OnEditInsertBetweenLines | yes |
+| ID_EDIT_INDEXING_NUMBER_LINE | Text > Insert > Insert Prefix Line Number | Document > Edit > Insert > Line Number Prefix |  | EditorView.cpp:315 OnOptionsInsertLineNumberIndex | yes |
+| ID_EDIT_INDEXING_ALPHABET_LINE | Text > Insert > Insert Prefix Line Alphabet | Document > Edit > Insert > Alphabetic Prefix |  | EditorView.cpp:317 OnOptionsInsertLineAlphabetIndex | yes |
+| ID_EDIT_INDEXING_ROMAN_LINE | Text > Insert > Insert Prefix Line Roman | Document > Edit > Insert > Roman Numeral Prefix |  | EditorView.cpp:318 OnOptionsInsertLineRomanIndex | yes |
+| ID_EDIT_END_INDEXING_NUMBER_LINE | Text > Insert > Insert Suffix Line Number | Document > Edit > Insert > Line Number Suffix |  | EditorView.cpp:316 OnOptionsInsertEndLineNumberIndex | yes |
+| ID_EDITOR_TOGGLE_COMMENT | Text > Comment > Toggle Comment | Document > Edit > Comment > Toggle Comment | Alt+K | EditorView.cpp:254 OnToggleComment | yes |
+| ID_EDITOR_COMMENT | Text > Comment > Add Comment | Document > Edit > Comment > Add Comment | Ctrl+Shift+C | EditorView.cpp:260 OnEditComment | yes |
+| ID_EDITOR_UNCOMMENT | Text > Comment > Remove Comment | Document > Edit > Comment > Remove Comment | Ctrl+Shift+X | EditorView.cpp:262 OnEditUnComment | yes |
+| ID_EDITOR_BLOCK_COMMENT | Text > Comment > Block Comment | Document > Edit > Comment > Add Block Comment | Ctrl+K | EditorView.cpp:255 OnBlockComment | yes |
+| ID_EDITOR_BLOCK_UNCOMMENT | Text > Comment > Block Uncomment | Document > Edit > Comment > Remove Block Comment | Ctrl+Shift+K | EditorView.cpp:256 OnBlockUnComment | yes |
+| ID_TOGGLE_AUTO_COMPLETE | Edit > Autocomplete > Auto Show List Word | Document > Edit > Autocomplete > Suggest While Typing | Alt+A | EditorView.cpp:265 OnOptionsToggleAutoComplete | yes |
+| ID_SHOW_COMPLETIONS | Edit > Autocomplete > Show List Word | Document > Edit > Autocomplete > Show Suggestions | Ctrl+Space | EditorView.cpp:135 OnShowCompletions | yes |
+| ID_DOCUMENT_ADD_AC_DATASET_FROM_FILE | Edit > Autocomplete > Add Dataset From File | Document > Edit > Autocomplete > Add Word List from File... |  | EditorView.cpp:508 OnAddAutoCompleteFromFile |  |
+| ID_DOCUMENT_ADD_AC_DATASET_FROM_FOLDER | Edit > Autocomplete > Add Dataset From Folder | Document > Edit > Autocomplete > Add Word List from Folder... |  | EditorView.cpp:509 OnAddAutoCompleteFromFolder |  |
+| ID_DOCUMENT_ADD_AC_DATASET_ENGLISH | Edit > Autocomplete > Using English Dataset | Document > Edit > Autocomplete > Use English Word List |  | EditorView.cpp:510 OnAddAutoCompleteEnglishDataset |  |
+| ID_DOCUMENT_CLEAR_AC_DATASET | Edit > Autocomplete > Clear All Datasets | Document > Edit > Autocomplete > Clear All Word Lists |  | EditorView.cpp:511 OnClearAutoCompleteDataset |  |
+| ID_EDIT_SPELL_CHECK | (not in this menu) | Document > Edit > Spelling > Check Spelling |  | EditorView.cpp OnOptionsEditSpellChecker | yes |
+| ID_EDIT_SPELL_CHECK_REPLACE | (not in this menu) | Document > Edit > Spelling > Replace Misspelled Word... |  | EditorView.cpp OnOptionsEditMisspelledReplaceWith | yes |
+| ID_EDIT_SPELL_LANGUAGE | (new) | Document > Edit > Spelling > Spelling Language... |  | EditorView.cpp OnSpellLanguage (opens Settings Center > Text Editor) |  |
+| ID_EDIT_SELECT_ALL | Selection > Select All | Document > Selection > Select All | Ctrl+A | BookmarkWindow.cpp:825 CBookmarkList::OnEditSelectAll, EditorView.cpp:251 OnOptionsEditSelectAll | yes |
+| ID_SELECTION_EXPAND | Selection > Expand Selection | Document > Selection > Expand Selection | Shift+Alt+Right | EditorView.cpp:479 OnSelectionExpand | yes |
+| ID_SELECTION_SHRINK | Selection > Shrink Selection | Document > Selection > Shrink Selection | Shift+Alt+Left | EditorView.cpp:480 OnSelectionShrink | yes |
+| ID_INVERT_SELECTION | Selection > More Selection Tools > Invert Selection | Document > Selection > Invert Selection | Ctrl+Shift+I | EditorView.cpp:477 OnOptionsSelectionInvert |  |
+| ID_SELECTION_TO_LINE | Selection > More Selection Tools > To Line | Document > Selection > Extend Selection To > Line | Ctrl+L | EditorView.cpp:465 OnOptionsIncreaseSelectionToLine |  |
+| ID_SELECTION_TO_QUOTE | Selection > More Selection Tools > To Quote | Document > Selection > Extend Selection To > Quoted Text | Ctrl+Shift+A | EditorView.cpp:464 OnOptionsIncreaseSelectionToQuote |  |
+| ID_SELECTION_TO_WORD_LEFT | Selection > More Selection Tools > To Word Left | Document > Selection > Extend Selection To > Word Left | Ctrl+Shift+Left | EditorView.cpp:294 OnOptionsSelectToWordLeft |  |
+| ID_SELECTION_TO_WORD_RIGHT | Selection > More Selection Tools > To Word Right | Document > Selection > Extend Selection To > Word Right | Ctrl+Shift+Right | EditorView.cpp:295 OnOptionsSelectToWordRight |  |
+| ID_SELECTION_TO_PART_LEFT | Selection > More Selection Tools > To Part Left | Document > Selection > Extend Selection To > Word Part Left | Ctrl+Shift+/ | EditorView.cpp:296 OnOptionsSelectToPartLeft |  |
+| ID_SELECTION_TO_PART_RIGHT | Selection > More Selection Tools > To Part Right | Document > Selection > Extend Selection To > Word Part Right | Ctrl+Shift+\\ | EditorView.cpp:297 OnOptionsSelectToPartRight |  |
+| ID_SELECTION_TO_PREV_PARAGRAPH | Selection > More Selection Tools > To Previous Paragraph | Document > Selection > Extend Selection To > Previous Paragraph | Ctrl+Shift+[ | EditorView.cpp:228 OnOptionsEditSelectionToPrevParagraph |  |
+| ID_SELECTION_TO_NEXT_PARAGRAPH | Selection > More Selection Tools > To Next Paragraph | Document > Selection > Extend Selection To > Next Paragraph | Ctrl+Shift+] | EditorView.cpp:227 OnOptionsEditSelectionToNextParagraph |  |
+| ID_SELECTION_TO_BEGIN_FILE | Selection > More Selection Tools > To Begin File | Document > Selection > Extend Selection To > Start of File | Ctrl+Shift+Home | EditorView.cpp:293 OnOptionsSelectToBegin |  |
+| ID_SELECTION_TO_END_FILE | Selection > More Selection Tools > To End File | Document > Selection > Extend Selection To > End of File | Ctrl+Shift+End | EditorView.cpp:292 OnOptionsSelectToEnd |  |
+| ID_ADD_PREIVOUS_LINE_SELECTION | Selection > Add Cursor Above | Document > Selection > Add Cursor Above | Ctrl+Alt+Up | EditorView.cpp:475 OnOptionsSelectionAddPreviousLine | yes |
+| ID_ADD_NEXT_LINE_SELECTION | Selection > Add Cursor Below | Document > Selection > Add Cursor Below | Ctrl+Alt+Down | EditorView.cpp:476 OnOptionsSelectionAddNextLine | yes |
+| ID_SELECTION_ADD_CURSORS_TO_LINE_ENDS | Selection > Add Cursors to Line Ends | Document > Selection > Add Cursors to Line Ends | Shift+Alt+I | EditorView.cpp:483 OnSelectionAddCursorsToLineEnds | yes |
+| ID_SPLIT_SELECTION_INTO_LINES | Selection > More Selection Tools > Split Selection Into Lines | Document > Selection > Split Selection into Lines | Alt+L | EditorView.cpp:474 OnOptionsSplitSelectionIntoLines |  |
+| ID_EDIT_SWAP_TWO_SELECTIONS | Selection > More Selection Tools > Swap Two Selections | Document > Selection > Swap Two Selections |  | EditorView.cpp:394 OnOptionsSwapTwoSelections |  |
+| ID_SELECTION_ADD_NEXT_OCCURRENCE | Selection > Add Next Occurrence | Document > Selection > Select Next Occurrence | Ctrl+D | EditorView.cpp:484 OnSelectionAddNextOccurrence | yes |
+| ID_SELECTION_ADD_PREVIOUS_OCCURRENCE | Selection > Add Previous Occurrence | Document > Selection > Select Previous Occurrence |  | EditorView.cpp:485 OnSelectionAddPreviousOccurrence | yes |
+| ID_SELECTION_SELECT_ALL_OCCURRENCES | Selection > Select All Occurrences | Document > Selection > Select All Occurrences > Current Word or Selection | Ctrl+Shift+L | EditorView.cpp:486 OnSelectionSelectAllOccurrences | yes |
+| ID_EDIT_SELECT_ALL_SELECTION | Selection > More Selection Tools > All Sensitive Matched | Document > Selection > Select All Occurrences > Match Case |  | EditorView.cpp:252 OnOptionsEditSelectAllOccurrences |  |
+| ID_EDIT_SELECT_ALL_SELECTION_NOT_MC_MW | Selection > More Selection Tools > All Insensitive Matched | Document > Selection > Select All Occurrences > Ignore Case | Ctrl+Shift+A | EditorView.cpp:253 OnOptionsEditSelectAllOccurrencesNotMCMW |  |
+| ID_SELECTION_WITH_COLUMN_MODE | Selection > Column Selection Mode | Document > Selection > Column Selection Mode |  | EditorView.cpp:467 OnOptionsSelectionColumnMode | yes |
+| ID_SELECTION_CTRL_CLICK_MULTI_CURSOR | Selection > Switch to Ctrl+Click for Multi-Cursor | Document > Selection > Switch to Ctrl+Click for Multi-Cursor |  | EditorView.cpp:487 OnSelectionToggleCtrlClickMultiCursor | yes |
+| ID_QUICK_SEARCH | Edit > Search And Replace > Quick Search Dialog | Document > Search > Find... | Ctrl+F | MainFrm.cpp:117 CMainFrame::OnQuickSearch | yes |
+| ID_QUICK_REPLACE | Edit > Search And Replace > Quick Replace Dialog | Document > Search > Replace... | Ctrl+H | MainFrm.cpp:118 CMainFrame::OnQuickReplace | yes |
+| ID_EDIT_FIND | Edit > Search And Replace > Search In Files | Document > Search > Find in Files... | Ctrl+Shift+F | EditorView.cpp:267 OnOptionSearch |  |
+| ID_EDIT_REPLACE | Edit > Search And Replace > Replace In Files | Document > Search > Replace in Files... | Ctrl+Shift+H | EditorView.cpp:268 OnOptionReplace |  |
+| ID_OPTIONS_GOTOLINE | Edit > Go To > Go to Line... | Document > Search > Go to Line... | Ctrl+G | EditorView.cpp:264 OnOptionGotoline |  |
+| ID_OPTIONS_GOTO_PREV_PARAGRAPH | Edit > Go To > Go to Previous Paragraph | Document > Search > Go To > Previous Paragraph | Ctrl+[ | EditorView.cpp:230 OnOptionsEditGotoPrevParagraph |  |
+| ID_OPTIONS_GOTO_NEXT_PARAGRAPH | Edit > Go To > Go to Next Paragraph | Document > Search > Go To > Next Paragraph | Ctrl+] | EditorView.cpp:229 OnOptionsEditGotoNextParagraph |  |
+| ID_EDIT_SCROLL_TO_CARET | Edit > Go To > Go to Caret | Document > Search > Go To > Cursor | Middle Mouse | EditorView.cpp:415 OnOptionsScrollToCaret |  |
+| ID_OPTIONS_ADD_BOOKMARK | Edit > Line Bookmark > Add New Bookmark | Document > Search > Line Bookmarks > Add Bookmark | F8 | EditorView.cpp:275 OnOptionsAddBookmark | yes |
+| ID_OPTIONS_FIND_NEXT_BOOKMARK | Edit > Line Bookmark > Go to Next Bookmark | Document > Search > Line Bookmarks > Next Bookmark |  | EditorView.cpp:279 OnOptionsFindNextBookmark |  |
+| ID_OPTIONS_FIND_PREV_BOOKMARK | Edit > Line Bookmark > Go to Previous Bookmark | Document > Search > Line Bookmarks > Previous Bookmark |  | EditorView.cpp:280 OnOptionsFindPrevBookmark |  |
+| ID_OPTIONS_DELETE_BOOKMARK | Edit > Line Bookmark > Remove Bookmark | Document > Search > Line Bookmarks > Remove Bookmark | F8 | EditorView.cpp:277 OnOptionsDeleteBookmark |  |
+| ID_OPTIONS_DELETE_ALL_BOOKMARK | Edit > Line Bookmark > Remove All Bookmarks | Document > Search > Line Bookmarks > Remove All Bookmarks |  | EditorView.cpp:278 OnOptionsDeleteAllBookmark |  |
+| ID_MDI_TAB_BOOKMARK_FILE | (not in this menu) | Workspace > Bookmark This File | Ctrl+B | MainFrm.cpp:259 CMainFrame::OnDocumentBookMark | yes |
+| ID_PATH_VINATEXT_BOOKMARK_TABLE | Explorer > Open Path Bookmark Table | Workspace > Bookmarked Paths... | Ctrl+Shift+B | MainFrm.cpp:240 CMainFrame::OnToolsOpenBookMarkPathTable |  |
 | ID_PANE_FILE_EXPLORER | View > File Explorer | View > Panels > File Explorer |  | MainFrm.cpp:116 CMainFrame::OnViewFileExplorerWindow | yes |
 | ID_PANE_SEARCH_AND_REPLACE_WINDOW | View > Search Text Window | View > Panels > Find and Replace |  | MainFrm.cpp:124 CMainFrame::OnViewSearchAndReplaceWindow | yes |
 | ID_PANE_TEXT_RESULT_WINDOW | View > Search Result Window | View > Panels > Text Search Results |  | MainFrm.cpp:126 CMainFrame::OnViewSearchResultPane | yes |
@@ -247,16 +247,16 @@ Old and new location of every menu command. Command IDs are unchanged.
 | ID_DOCUMENT_SET_EDIT_LARGE_FILE | Edit > Large File Edit Mode | Document > Large File Mode |  | EditorView.cpp:452 OnDocumentSetLargeFileEditMode | yes |
 | ID_START_MONITER_FILE | (not in this menu) | Document > Monitor File Changes |  | EditorView.cpp:384 OnOptionsStartMoniterFile | yes |
 | ID_DOCUMENT_FILE_SUMMARY | Tools > Print Message Output > Print File Information | Document > File Information... |  | MainFrm.cpp CMainFrame::OnFileInformation (opens the File Information window) | yes |
-| ID_TOOL_TO_BASE64 | Text > Format > Convert Text To Base64 | Edit > Encode Text > To Base64 |  | EditorView.cpp:405 OnOptionsEncodeToBase64 |  |
-| ID_TOOLS_CONVERT_TEXT_TO_HEXA | Text > Format > Convert Text to Hexadecimal | Edit > Encode Text > To Hexadecimal |  | EditorView.cpp:406 OnOptionsEncodeToHexa |  |
-| ID_TOOLS_CONVERT_TEXT_TO_DECIMAL | Text > Format > Convert Text To Decimal | Edit > Encode Text > To Decimal |  | EditorView.cpp:407 OnOptionsEncodeToDecimal |  |
-| ID_TOOLS_CONVERT_TEXT_TO_BINARY | Text > Format > Convert Text To Binary | Edit > Encode Text > To Binary |  | EditorView.cpp:408 OnOptionsEncodeToBinary |  |
-| ID_TOOLS_CONVERT_TEXT_TO_OCTA | Text > Format > Convert Text to Octal | Edit > Encode Text > To Octal |  | EditorView.cpp:409 OnOptionsEncodeToOcta |  |
-| ID_TOOL_FROM_BASE64 | Text > Format > Get Text From Base64 | Edit > Decode Text > From Base64 |  | EditorView.cpp:410 OnOptionsDecodeFromBase64 |  |
-| ID_TOOLS_CONVERT_TEXT_FROM_HEXA | Text > Format > Get Text from Hexadecimal | Edit > Decode Text > From Hexadecimal |  | EditorView.cpp:411 OnOptionsDecodeFromHexa |  |
-| ID_TOOLS_CONVERT_TEXT_FROM_DECIMAL | Text > Format > Get Text From Decimal | Edit > Decode Text > From Decimal |  | EditorView.cpp:412 OnOptionsDecodeFromDecimal |  |
-| ID_TOOLS_CONVERT_TEXT_FROM_BINARY | Text > Format > Get Text From Binary | Edit > Decode Text > From Binary |  | EditorView.cpp:413 OnOptionsDecodeFromBinary |  |
-| ID_TOOLS_CONVERT_TEXT_FROM_OCTA | Text > Format > Get Text from Octal | Edit > Decode Text > From Octal |  | EditorView.cpp:414 OnOptionsDecodeFromOcta |  |
+| ID_TOOL_TO_BASE64 | Text > Format > Convert Text To Base64 | Document > Edit > Encode Text > To Base64 |  | EditorView.cpp:405 OnOptionsEncodeToBase64 |  |
+| ID_TOOLS_CONVERT_TEXT_TO_HEXA | Text > Format > Convert Text to Hexadecimal | Document > Edit > Encode Text > To Hexadecimal |  | EditorView.cpp:406 OnOptionsEncodeToHexa |  |
+| ID_TOOLS_CONVERT_TEXT_TO_DECIMAL | Text > Format > Convert Text To Decimal | Document > Edit > Encode Text > To Decimal |  | EditorView.cpp:407 OnOptionsEncodeToDecimal |  |
+| ID_TOOLS_CONVERT_TEXT_TO_BINARY | Text > Format > Convert Text To Binary | Document > Edit > Encode Text > To Binary |  | EditorView.cpp:408 OnOptionsEncodeToBinary |  |
+| ID_TOOLS_CONVERT_TEXT_TO_OCTA | Text > Format > Convert Text to Octal | Document > Edit > Encode Text > To Octal |  | EditorView.cpp:409 OnOptionsEncodeToOcta |  |
+| ID_TOOL_FROM_BASE64 | Text > Format > Get Text From Base64 | Document > Edit > Decode Text > From Base64 |  | EditorView.cpp:410 OnOptionsDecodeFromBase64 |  |
+| ID_TOOLS_CONVERT_TEXT_FROM_HEXA | Text > Format > Get Text from Hexadecimal | Document > Edit > Decode Text > From Hexadecimal |  | EditorView.cpp:411 OnOptionsDecodeFromHexa |  |
+| ID_TOOLS_CONVERT_TEXT_FROM_DECIMAL | Text > Format > Get Text From Decimal | Document > Edit > Decode Text > From Decimal |  | EditorView.cpp:412 OnOptionsDecodeFromDecimal |  |
+| ID_TOOLS_CONVERT_TEXT_FROM_BINARY | Text > Format > Get Text From Binary | Document > Edit > Decode Text > From Binary |  | EditorView.cpp:413 OnOptionsDecodeFromBinary |  |
+| ID_TOOLS_CONVERT_TEXT_FROM_OCTA | Text > Format > Get Text from Octal | Document > Edit > Decode Text > From Octal |  | EditorView.cpp:414 OnOptionsDecodeFromOcta |  |
 | ID_TOOL_CREATE_MD5 | Tools > String Generator > Generate MD5 String | Tools > Hash and Generate > MD5 |  | EditorView.cpp:519 OnToolCreateMd5 |  |
 | ID_TOOL_CREATE_SHA1 | Tools > String Generator > Generate SHA-1 String | Tools > Hash and Generate > SHA-1 |  | EditorView.cpp:522 OnToolCreateSha1 |  |
 | ID_TOOL_CREATE_SHA256 | Tools > String Generator > Generate SHA-256 String | Tools > Hash and Generate > SHA-256 |  | EditorView.cpp:521 OnToolCreateSha256 |  |

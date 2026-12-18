@@ -69,11 +69,6 @@ void CScrollHelper::SetDisplaySize(int displayWidth, int displayHeight)
         UpdateScrollInfo();
 }
 
-const CSize& CScrollHelper::GetDisplaySize() const
-{
-    return m_displaySize;
-}
-
 const CSize& CScrollHelper::GetScrollPos() const
 {
     return m_scrollPos;
@@ -82,34 +77,6 @@ const CSize& CScrollHelper::GetScrollPos() const
 const CSize& CScrollHelper::GetPageSize() const
 {
     return m_pageSize;
-}
-
-void CScrollHelper::ScrollToOrigin(bool scrollLeft, bool scrollTop)
-{
-    if ( m_attachWnd == NULL )
-        return;
-
-    if ( scrollLeft )
-    {
-        if ( m_displaySize.cx > 0 && m_pageSize.cx > 0 && m_scrollPos.cx > 0 )
-        {
-            int deltaPos = -m_scrollPos.cx;
-            m_scrollPos.cx += deltaPos;
-            m_attachWnd->SetScrollPos(SB_HORZ, m_scrollPos.cx, TRUE);
-            m_attachWnd->ScrollWindow(-deltaPos, 0);
-        }
-    }
-
-    if ( scrollTop )
-    {
-        if ( m_displaySize.cy > 0 && m_pageSize.cy > 0 && m_scrollPos.cy > 0 )
-        {
-            int deltaPos = -m_scrollPos.cy;
-            m_scrollPos.cy += deltaPos;
-            m_attachWnd->SetScrollPos(SB_VERT, m_scrollPos.cy, TRUE);
-            m_attachWnd->ScrollWindow(0, -deltaPos);
-        }
-    }
 }
 
 void CScrollHelper::OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)

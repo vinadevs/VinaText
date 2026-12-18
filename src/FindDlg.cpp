@@ -109,7 +109,7 @@ BOOL CFindDlg::OnInitDialog()
 	// enable the browse button and put the control in file browse mode
 	m_EditSpecialPath.EnableFolderBrowse();
 
-	m_comboSearchWhat.SetCueBanner(_T("target..."));
+	m_comboSearchWhat.SetCueBanner(Loc::T("search.target", L"target..."));
 
 	OnClickCheckBoxRegex();
 
@@ -349,12 +349,12 @@ void CFindDlg::OnSearchAll()
 
 	CString strSearchScope;
 	m_comboSearchScope.GetWindowText(strSearchScope);
-	if (strSearchScope == _T("Current File"))
+	if (strSearchScope == Loc::T("search.current_file", L"Current File"))
 	{
 		ResultSearchData._nTotalSearchFile = 1;
 		SearchAllInDocument(AppUtils::GetMDIActiveDocument(), ResultSearchData, strSearchWhat, m_nSearchOptions);
 	}
-	else if (strSearchScope == _T("All Opened Files"))
+	else if (strSearchScope == Loc::T("search.all_opened_files", L"All Opened Files"))
 	{
 		auto vecDocs = AppUtils::GetAllDocuments();
 		ResultSearchData._nTotalSearchFile = (unsigned int)vecDocs.size();
@@ -363,7 +363,7 @@ void CFindDlg::OnSearchAll()
 			SearchAllInDocument(doc, ResultSearchData, strSearchWhat, m_nSearchOptions);
 		}
 	}
-	else if (strSearchScope == _T("Container Folder"))
+	else if (strSearchScope == Loc::T("search.container_folder", L"Container Folder"))
 	{
 		auto const pDoc = AppUtils::GetMDIActiveDocument();
 		if (pDoc)
@@ -381,7 +381,7 @@ void CFindDlg::OnSearchAll()
 			}
 		}
 	}
-	else if (strSearchScope == _T("Specific Path"))
+	else if (strSearchScope == Loc::T("search.specific_path", L"Specific Path"))
 	{
 		if (m_strSpecificPath.IsEmpty())
 		{
@@ -443,7 +443,7 @@ bool CFindDlg::RunFolderSearch(const CString& strFolder, const CString& strSearc
 		m_pActiveFinder = pFinder.get();
 		{
 			CFindTextWorker* pWorker = pFinder.get();
-			CSearchProgressDlg progress(_T("Search All"), SearchProgressHeading(_T("Searching for"), strSearchWhat, strFolder),
+			CSearchProgressDlg progress(Loc::T("search.search_all", L"Search All"), SearchProgressHeading(SearchActivity::Find, strSearchWhat, strFolder),
 				[pWorker]() { pWorker->RequestCancel(); }, this);
 			pThread->ResumeThread();
 			SearchFileText::WaitForThread(pThread->m_hThread, [&]()
@@ -537,10 +537,10 @@ void CFindDlg::SaveSearchString(const CString& strSearch)
 void CFindDlg::InitComboSearchScope()
 {
 	m_comboSearchScope.ResetContent();
-	m_comboSearchScope.AddString(_T("Current File"));
-	m_comboSearchScope.AddString(_T("All Opened Files"));
-	m_comboSearchScope.AddString(_T("Container Folder"));
-	m_comboSearchScope.AddString(_T("Specific Path"));
+	m_comboSearchScope.AddString(Loc::T("search.current_file", L"Current File"));
+	m_comboSearchScope.AddString(Loc::T("search.all_opened_files", L"All Opened Files"));
+	m_comboSearchScope.AddString(Loc::T("search.container_folder", L"Container Folder"));
+	m_comboSearchScope.AddString(Loc::T("search.specific_path", L"Specific Path"));
 	//m_comboSearchScope.AddString(_T("Current Project"));
 	m_comboSearchScope.SetCurSel(0);
 }

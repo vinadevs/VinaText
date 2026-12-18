@@ -7,6 +7,8 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "LanguageUI.h"
+#include "VirtualFile.h"
 #include "Messages.h"
 #include "Log.h"
 #include "VinaTextApp.h"
@@ -100,7 +102,7 @@ namespace
 			CDlgBase::OnInitDialog();
 			CString s;
 			const UINT g = Gcd(m_w0, m_h0);
-			s.Format(_T("Original size: %u x %u pixels (aspect ratio %u:%u)"), m_w0, m_h0, m_w0 / g, m_h0 / g);
+			s = Loc::F("image.original_size_x_pixels_aspect_ratio", L"Original size: {1} x {2} pixels (aspect ratio {3}:{4})", m_w0, m_h0, m_w0 / g, m_h0 / g);
 			SetDlgItemText(IDC_IMAGE_RESIZE_ORIGINAL, s);
 			CheckRadioButton(IDC_IMAGE_RESIZE_PIXELS, IDC_IMAGE_RESIZE_PERCENT, IDC_IMAGE_RESIZE_PIXELS);
 			CheckDlgButton(IDC_IMAGE_RESIZE_KEEP_RATIO, BST_CHECKED);
@@ -108,9 +110,9 @@ namespace
 			for (LPCTSTR p : { _T("25"), _T("50"), _T("75"), _T("100"), _T("150"), _T("200") }) pPercent->AddString(p);
 			pPercent->SetWindowText(_T("50"));
 			CComboBox* pQuality = static_cast<CComboBox*>(GetDlgItem(IDC_IMAGE_RESIZE_QUALITY));
-			pQuality->AddString(_T("High quality (recommended)"));
-			pQuality->AddString(_T("Bilinear"));
-			pQuality->AddString(_T("Nearest neighbor (pixel art)"));
+			pQuality->AddString(Loc::T("image.high_quality_recommended", L"High quality (recommended)"));
+			pQuality->AddString(Loc::T("image.bilinear", L"Bilinear"));
+			pQuality->AddString(Loc::T("image.nearest_neighbor_pixel_art", L"Nearest neighbor (pixel art)"));
 			pQuality->SetCurSel(0);
 			SetDlgItemInt(IDC_IMAGE_RESIZE_WIDTH, m_w0, FALSE);
 			SetDlgItemInt(IDC_IMAGE_RESIZE_HEIGHT, m_h0, FALSE);
@@ -147,11 +149,11 @@ namespace
 			}
 			CString s;
 			const unsigned long long bytes = Img::ImageBytes(m_width, m_height);
-			if (m_width == 0 || m_height == 0 || m_width > 65535 || m_height > 65535 || bytes == 0) s = _T("New size: invalid (1 to 65535 pixels per side)");
+			if (m_width == 0 || m_height == 0 || m_width > 65535 || m_height > 65535 || bytes == 0) s = Loc::T("image.new_size_invalid_1_to_65535_pixels_per_side", L"New size: invalid (1 to 65535 pixels per side)");
 			else
 			{
-				s.Format(_T("New size: %u x %u pixels (%.1f MP, %s in memory)"), m_width, m_height, m_width * static_cast<double>(m_height) / 1e6, Img::FormatBytes(bytes).c_str());
-				if (1ull * m_width * m_height > 1ull * m_w0 * m_h0) s += _T(" - enlarged");
+				s = Loc::F("image.new_size_x_pixels_mp_in_memory", L"New size: {1} x {2} pixels ({3} MP, {4} in memory)", m_width, m_height, Loc::Decimal(m_width * static_cast<double>(m_height) / 1e6, 1), Img::FormatBytes(bytes).c_str());
+				if (1ull * m_width * m_height > 1ull * m_w0 * m_h0) s += Loc::T("image.enlarged", L" - enlarged");
 			}
 			SetDlgItemText(IDC_IMAGE_RESIZE_RESULT, s);
 		}
@@ -259,7 +261,14 @@ BEGIN_MESSAGE_MAP(CImageView, CViewBase)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_EDITOR_MODE, &CImageView::OnUpdateIndicatorEmpty)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_INDENTATION, &CImageView::OnUpdateIndicatorEmpty)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_EDITOR_EOL, &CImageView::OnUpdateIndicatorEmpty)
+	ON_REGISTERED_MESSAGE(LanguageUI::WM_CHANGED, &CImageView::OnLanguageChanged)
 END_MESSAGE_MAP()
+
+LRESULT CImageView::OnLanguageChanged(WPARAM, LPARAM)
+{
+	RecalcLayout();
+	return 0;
+}
 
 #ifdef _DEBUG
 void CImageView::AssertValid() const { CViewBase::AssertValid(); }
@@ -300,11 +309,11 @@ int CImageView::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	m_toolbar.Create(AfxRegisterWndClass(CS_HREDRAW | CS_VREDRAW, ::LoadCursor(nullptr, IDC_ARROW)), _T("ImageToolbar"), WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS, CRect(0, 0, 10, 10), this, 1);
 	m_toolbar.Build();
 	m_canvas.m_pView = this;
-	m_canvas.CreateEx(0, AfxRegisterWndClass(CS_DBLCLKS, ::LoadCursor(nullptr, IDC_ARROW)), _T("Image"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_CLIPSIBLINGS, CRect(0, 0, 10, 10), this, 2);
+	m_canvas.CreateEx(0, AfxRegisterWndClass(CS_DBLCLKS, ::LoadCursor(nullptr, IDC_ARROW)), Loc::T("image.image", L"Image"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_CLIPSIBLINGS, CRect(0, 0, 10, 10), this, 2);
 	m_filmstrip.m_pView = this;
-	m_filmstrip.CreateEx(0, AfxRegisterWndClass(0, ::LoadCursor(nullptr, IDC_ARROW)), _T("Filmstrip"), WS_CHILD | WS_HSCROLL | WS_CLIPSIBLINGS, CRect(0, 0, 10, 10), this, 3);
+	m_filmstrip.CreateEx(0, AfxRegisterWndClass(0, ::LoadCursor(nullptr, IDC_ARROW)), Loc::T("image.filmstrip", L"Filmstrip"), WS_CHILD | WS_HSCROLL | WS_CLIPSIBLINGS, CRect(0, 0, 10, 10), this, 3);
 	m_info.m_pView = this;
-	m_info.CreateEx(0, AfxRegisterWndClass(0, ::LoadCursor(nullptr, IDC_ARROW)), _T("Image Information"), WS_CHILD | WS_VSCROLL | WS_CLIPSIBLINGS, CRect(0, 0, 10, 10), this, 4);
+	m_info.CreateEx(0, AfxRegisterWndClass(0, ::LoadCursor(nullptr, IDC_ARROW)), Loc::T("image.image_information", L"Image Information"), WS_CHILD | WS_VSCROLL | WS_CLIPSIBLINGS, CRect(0, 0, 10, 10), this, 4);
 	m_info.m_font.CreatePointFont(90, _T("Segoe UI"));
 	m_info.m_fontBold.CreateFont(-MulDiv(10, static_cast<int>(96 * m_dpi), 72), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, _T("Segoe UI"));
 	m_edit.Create(this, this);
@@ -355,7 +364,9 @@ void CImageView::RecalcLayout()
 	const int tb = m_toolbar.m_nHeight;
 	m_toolbar.MoveWindow(0, 0, rc.Width(), tb);
 	int bottom = rc.bottom;
-	if (m_bFilmstrip && !m_bEditMode)
+	const CImageDoc* pImageDoc = GetImageDocument();
+	const bool bInFolder = !pImageDoc || !pImageDoc->IsVirtual();   // an archive entry has no folder on the disk to show
+	if (m_bFilmstrip && !m_bEditMode && bInFolder)
 	{
 		const int h = m_filmstrip.ItemHeight() + static_cast<int>(12 * m_dpi) + ::GetSystemMetrics(SM_CYHSCROLL);
 		m_filmstrip.MoveWindow(0, rc.bottom - h, rc.Width(), h);
@@ -614,7 +625,7 @@ void CImageView::Prefetch()
 
 void CImageView::ListFolder()
 {
-	if (m_strFolder.IsEmpty()) return;
+	if (m_strFolder.IsEmpty() || VirtualFile::Is(m_strFolder)) return;   // an archive entry: the archive tab is the list
 	const unsigned gen = ++m_sink->nFolderGeneration;
 	const std::wstring folder = static_cast<LPCWSTR>(m_strFolder);
 	const int order = AppSettingMgr.m_nImageSortOrder;
@@ -881,11 +892,6 @@ D2D1_POINT_2F CImageView::ClientToOriented(CPoint pt) const
 	return D2D1::Point2F((pt.x - rc.Width() / 2.0f) / m_zoom + m_center.x, (pt.y - rc.Height() / 2.0f) / m_zoom + m_center.y);
 }
 
-D2D1_POINT_2F CImageView::OrientedToClient(D2D1_POINT_2F pt) const
-{
-	return Apply(ScreenMatrix(), pt);
-}
-
 float CImageView::FitZoom(ZoomMode mode) const
 {
 	const CRect rc = ViewportRect();
@@ -1019,7 +1025,7 @@ void CImageView::UpdateTiles()
 			if (FAILED(m_dc->CreateBitmap(D2D1::SizeU(w, h), p.data.get() + static_cast<size_t>(y) * p.stride + x * 4, p.stride, props, &t.bitmap)))
 			{
 				m_tiles.clear();
-				m_strError = _T("Not enough graphics memory to display this image.");
+				m_strError = Loc::T("image.not_enough_graphics_memory_to_display_this", L"Not enough graphics memory to display this image.");
 				return;
 			}
 			t.rect = D2D1::RectF(static_cast<float>(x), static_cast<float>(y), static_cast<float>(x + w), static_cast<float>(y + h));
@@ -1150,7 +1156,7 @@ void CImageView::Paint()
 		DrawCenteredText(dc, s, false);
 	}
 	else if (!m_strError.IsEmpty()) DrawCenteredText(dc, m_strError, false);
-	else if (m_state == STATE_LOADING && ::GetTickCount64() - m_nLoadStart >= 250) DrawCenteredText(dc, _T("Loading..."), false);
+	else if (m_state == STATE_LOADING && ::GetTickCount64() - m_nLoadStart >= 250) DrawCenteredText(dc, Loc::T("common.loading", L"Loading..."), false);
 	if (::GetTickCount64() < m_nZoomTextUntil && m_shown)
 	{
 		CString s;
@@ -1160,10 +1166,10 @@ void CImageView::Paint()
 	if (pDoc && pDoc->Info().reduced && m_state == STATE_READY && !m_bEditMode)
 	{
 		CString s;
-		s.Format(_T("Reduced preview (original %u x %u): read-only"), pDoc->Info().originalWidth, pDoc->Info().originalHeight);
+		s = Loc::F("image.reduced_preview_original_x_read_only", L"Reduced preview (original {1} x {2}): read-only", pDoc->Info().originalWidth, pDoc->Info().originalHeight);
 		DrawCenteredText(dc, s, true, 24 * m_dpi);
 	}
-	if (m_bSlideshow && m_bSlideshowPaused) DrawCenteredText(dc, _T("Slideshow paused (Space to resume, Esc to stop)"), true, 24 * m_dpi);
+	if (m_bSlideshow && m_bSlideshowPaused) DrawCenteredText(dc, Loc::T("image.slideshow_paused_space_to_resume_esc_to_stop", L"Slideshow paused (Space to resume, Esc to stop)"), true, 24 * m_dpi);
 	const HRESULT hr = dc->EndDraw();
 	if (hr == D2DERR_RECREATE_TARGET)
 	{
@@ -1450,7 +1456,7 @@ void CImageView::OnCanvasDown(CPoint pt, UINT nFlags)
 	if (m_nMarkTool == 6)
 	{
 		ReleaseCapture();
-		CImageInputDlg dlg(_T("Add Text"), _T("Text:"), CString());
+		CImageInputDlg dlg(Loc::T("image.add_text", L"Add Text"), Loc::T("image.text", L"Text:"), CString());
 		if (dlg.DoModal() != IDOK || dlg.m_strValue.IsEmpty()) return;
 		a.text = static_cast<LPCWSTR>(dlg.m_strValue);
 		a.points.push_back(p);
@@ -1529,9 +1535,9 @@ void CImageView::ApplyEdit()
 		Img::PixelsPtr p = pDoc->Pixels();
 		CString strAction;
 		// full resolution: orientation, colors, markup, crop (in this order, as previewed)
-		if (p && ((s.nTurns % 4) != 0 || s.bMirror)) { p = Img::Transform(*p, s.nTurns, s.bMirror); strAction += _T("Rotate/Flip "); }
-		if (p && !s.adjust.IsIdentity()) { p = Img::Adjust(*p, s.adjust); strAction += _T("Adjust "); }
-		if (p && !s.marks.empty()) { p = Img::RenderAnnotations(*p, s.marks); strAction += _T("Markup "); }
+		if (p && ((s.nTurns % 4) != 0 || s.bMirror)) { p = Img::Transform(*p, s.nTurns, s.bMirror); strAction += CString(strAction.IsEmpty() ? _T("") : _T(", ")) + _T("Rotate/Flip"); }
+		if (p && !s.adjust.IsIdentity()) { p = Img::Adjust(*p, s.adjust); strAction += Loc::F("image.adjust", L"{1}Adjust", CString(strAction.IsEmpty() ? _T("") : _T(", "))); }
+		if (p && !s.marks.empty()) { p = Img::RenderAnnotations(*p, s.marks); strAction += Loc::F("image.markup", L"{1}Markup", CString(strAction.IsEmpty() ? _T("") : _T(", "))); }
 		if (p && bCrop)
 		{
 			RECT rc = { static_cast<LONG>(floorf(s.crop.left + 0.5f)), static_cast<LONG>(floorf(s.crop.top + 0.5f)), static_cast<LONG>(floorf(s.crop.right + 0.5f)), static_cast<LONG>(floorf(s.crop.bottom + 0.5f)) };
@@ -1539,7 +1545,7 @@ void CImageView::ApplyEdit()
 			rc.bottom = (std::min)(rc.bottom, static_cast<LONG>(o.height));
 			if (rc.right - rc.left < 1 || rc.bottom - rc.top < 1) { Msg::Show("Image.Crop.Empty"); return; }
 			p = Img::Crop(*p, rc);
-			strAction += _T("Crop ");
+			strAction += Loc::F("image.crop", L"{1}Crop", CString(strAction.IsEmpty() ? _T("") : _T(", ")));
 		}
 		if (!p)
 		{
@@ -1549,7 +1555,7 @@ void CImageView::ApplyEdit()
 		strAction.Trim();
 		pDoc->Commit(p, strAction);
 		m_shown = p;
-		OSUtils::LogStopBenchmark(Log::Component::Image, start, AfxCStringFormat(_T("%s applied (%u x %u)"), (LPCTSTR)strAction, p->width, p->height));
+		OSUtils::LogStopBenchmark(Log::Component::Image, start, Loc::F("image.applied_x", L"{1} applied ({2} x {3})", (LPCTSTR)strAction, p->width, p->height));
 	}
 	m_bEditMode = false;
 	m_editHistory.clear();
@@ -1593,7 +1599,7 @@ bool CImageView::IsCommandChecked(UINT nID) const
 	case ID_IMAGE_SLIDESHOW: return m_bSlideshow;
 	case ID_IMAGE_FULLSCREEN: return m_bFullscreen;
 	case ID_IMAGE_INFO: return m_bInfoPanel;
-	case ID_IMAGE_FILMSTRIP: return m_bFilmstrip;
+	case ID_IMAGE_FILMSTRIP: return m_bFilmstrip && !(GetImageDocument() && GetImageDocument()->IsVirtual());
 	case ID_IMAGE_MIRROR: return m_bViewMirror && !m_bEditMode;
 	case ID_IMAGE_GIF_PAUSE: return m_animator && !m_bAnimationPlaying;
 	case ID_IMAGE_SORT_DESCENDING: return AppSettingMgr.m_bImageSortDescending != FALSE;
@@ -1628,7 +1634,7 @@ bool CImageView::IsCommandEnabled(UINT nID) const
 	case ID_IMAGE_EDIT_APPLY: case ID_IMAGE_EDIT_CANCEL: return m_bEditMode;
 	case ID_IMAGE_SLIDESHOW: return !m_bEditMode && m_bFolderListed && n > 0;
 	case ID_IMAGE_FULLSCREEN: case ID_IMAGE_INFO: case ID_IMAGE_MORE: return true;
-	case ID_IMAGE_FILMSTRIP: return !m_bEditMode && !m_bFullscreen;
+	case ID_IMAGE_FILMSTRIP: return !m_bEditMode && !m_bFullscreen && !(GetImageDocument() && GetImageDocument()->IsVirtual());
 	case ID_IMAGE_DELETE: case ID_IMAGE_RENAME: return bFile && !m_bEditMode;
 	case ID_IMAGE_RELOAD: case ID_IMAGE_OPEN_LOCATION: case ID_IMAGE_OPEN_DEFAULT_APP: case ID_IMAGE_SHOW_SYSTEM_MENU: return bFile;
 	case ID_IMAGE_COPY_PATH: case ID_IMAGE_COPY_NAME: case ID_IMAGE_COPY_INFO: return pDoc != nullptr;
@@ -1677,7 +1683,7 @@ void CImageView::Execute(UINT nID)
 	case ID_IMAGE_RENAME: RenameImage(); break;
 	case ID_IMAGE_RELOAD: ReloadImage(); break;
 	case ID_IMAGE_EDIT_COPY: CopyImage(); break;
-	case ID_IMAGE_COPY_PATH: CopyText(ImagePath()); break;
+	case ID_IMAGE_COPY_PATH: CopyText(VirtualFile::DisplayPath(ImagePath()).c_str()); break;
 	case ID_IMAGE_COPY_NAME: CopyText(PathFindFileName(ImagePath())); break;
 	case ID_IMAGE_COPY_INFO: CopyText(InfoText()); break;
 	case ID_IMAGE_OPEN_LOCATION:
@@ -1755,10 +1761,10 @@ void CImageView::ShowZoomMenu(CPoint ptScreen)
 		menu.AppendMenu(MF_STRING | (m_zoomMode == ZOOM_CUSTOM && fabsf(m_zoom - ZOOM_PRESETS[i]) < 0.001f ? MF_CHECKED : 0), ID_IMAGE_ZOOM_PRESET_FIRST + i, s);
 	}
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING | (IsCommandChecked(ID_IMAGE_ZOOM_FIT) ? MF_CHECKED : 0), ID_IMAGE_ZOOM_FIT, _T("Fit Window\tCtrl+9"));
-	menu.AppendMenu(MF_STRING | (IsCommandChecked(ID_IMAGE_ZOOM_FIT_WIDTH) ? MF_CHECKED : 0), ID_IMAGE_ZOOM_FIT_WIDTH, _T("Fit Width"));
-	menu.AppendMenu(MF_STRING | (IsCommandChecked(ID_IMAGE_ZOOM_FIT_HEIGHT) ? MF_CHECKED : 0), ID_IMAGE_ZOOM_FIT_HEIGHT, _T("Fit Height"));
-	menu.AppendMenu(MF_STRING, ID_IMAGE_ZOOM_ACTUAL, _T("Actual Size\tCtrl+0"));
+	menu.AppendMenu(MF_STRING | (IsCommandChecked(ID_IMAGE_ZOOM_FIT) ? MF_CHECKED : 0), ID_IMAGE_ZOOM_FIT, Loc::T("image.fit_window", L"Fit Window\tCtrl+9"));
+	menu.AppendMenu(MF_STRING | (IsCommandChecked(ID_IMAGE_ZOOM_FIT_WIDTH) ? MF_CHECKED : 0), ID_IMAGE_ZOOM_FIT_WIDTH, Loc::T("image.fit_width", L"Fit Width"));
+	menu.AppendMenu(MF_STRING | (IsCommandChecked(ID_IMAGE_ZOOM_FIT_HEIGHT) ? MF_CHECKED : 0), ID_IMAGE_ZOOM_FIT_HEIGHT, Loc::T("image.fit_height", L"Fit Height"));
+	menu.AppendMenu(MF_STRING, ID_IMAGE_ZOOM_ACTUAL, Loc::T("image.actual_size", L"Actual Size\tCtrl+0"));
 	const UINT cmd = menu.TrackPopupMenu(TPM_LEFTALIGN | TPM_RETURNCMD | TPM_NONOTIFY, ptScreen.x, ptScreen.y, this);
 	if (cmd) Execute(cmd);
 }
@@ -1772,51 +1778,51 @@ void CImageView::ShowMoreMenu(CPoint ptScreen)
 	sort.CreatePopupMenu();
 	background.CreatePopupMenu();
 	auto add = [&](CMenu& m, UINT id, LPCTSTR text) { m.AppendMenu(MF_STRING | (IsCommandEnabled(id) ? 0 : MF_GRAYED) | (IsCommandChecked(id) ? MF_CHECKED : 0), id, text); };
-	add(slideshow, ID_IMAGE_SLIDESHOW, m_bSlideshow ? _T("Stop Slideshow") : _T("Start Slideshow"));
+	add(slideshow, ID_IMAGE_SLIDESHOW, m_bSlideshow ? Loc::T("image.stop_slideshow", L"Stop Slideshow") : Loc::T("image.start_slideshow", L"Start Slideshow"));
 	slideshow.AppendMenu(MF_SEPARATOR);
-	for (int i = 0; i < _countof(SLIDESHOW_INTERVALS); ++i) { CString s; s.Format(_T("%d seconds"), SLIDESHOW_INTERVALS[i]); add(slideshow, ID_IMAGE_SLIDESHOW_INTERVAL_FIRST + i, s); }
+	for (int i = 0; i < _countof(SLIDESHOW_INTERVALS); ++i) { CString s; s = Loc::F("image.seconds", L"{1} {1|second|seconds}", SLIDESHOW_INTERVALS[i]); add(slideshow, ID_IMAGE_SLIDESHOW_INTERVAL_FIRST + i, s); }
 	slideshow.AppendMenu(MF_SEPARATOR);
-	add(slideshow, ID_IMAGE_SLIDESHOW_RANDOM, _T("Random Order"));
-	add(slideshow, ID_IMAGE_SLIDESHOW_LOOP, _T("Loop"));
-	static const LPCTSTR sorts[] = { _T("Name"), _T("Date Modified"), _T("Date Created"), _T("Size"), _T("Type") };
+	add(slideshow, ID_IMAGE_SLIDESHOW_RANDOM, Loc::T("image.random_order", L"Random Order"));
+	add(slideshow, ID_IMAGE_SLIDESHOW_LOOP, Loc::T("image.loop", L"Loop"));
+	const LPCTSTR sorts[] = { Loc::T("common.name", L"Name"), Loc::T("image.date_modified", L"Date Modified"), Loc::T("image.date_created", L"Date Created"), Loc::T("common.size", L"Size"), Loc::T("common.type", L"Type") };
 	for (int i = 0; i < 5; ++i) add(sort, ID_IMAGE_SORT_NAME + i, sorts[i]);
 	sort.AppendMenu(MF_SEPARATOR);
-	add(sort, ID_IMAGE_SORT_DESCENDING, _T("Descending"));
-	static const LPCTSTR backs[] = { _T("Theme"), _T("Dark"), _T("Light"), _T("Neutral Gray"), _T("Custom Color...") };
+	add(sort, ID_IMAGE_SORT_DESCENDING, Loc::T("image.descending", L"Descending"));
+	const LPCTSTR backs[] = { Loc::T("image.theme", L"Theme"), Loc::T("image.dark", L"Dark"), Loc::T("image.light", L"Light"), Loc::T("image.neutral_gray", L"Neutral Gray"), Loc::T("image.custom_color", L"Custom Color...") };
 	for (int i = 0; i < 5; ++i) add(background, ID_IMAGE_BG_THEME + i, backs[i]);
 	background.AppendMenu(MF_SEPARATOR);
-	add(background, ID_IMAGE_CHECKERBOARD, _T("Checkerboard Behind Transparency"));
-	add(background, ID_IMAGE_SHOW_PIXELS, _T("Show Pixels from 400%"));
-	menu.AppendMenu(MF_POPUP, reinterpret_cast<UINT_PTR>(slideshow.Detach()), _T("Slideshow"));
-	menu.AppendMenu(MF_POPUP, reinterpret_cast<UINT_PTR>(sort.Detach()), _T("Sort Images By"));
-	menu.AppendMenu(MF_POPUP, reinterpret_cast<UINT_PTR>(background.Detach()), _T("Background"));
+	add(background, ID_IMAGE_CHECKERBOARD, Loc::T("image.checkerboard_behind_transparency", L"Checkerboard Behind Transparency"));
+	add(background, ID_IMAGE_SHOW_PIXELS, Loc::T("image.show_pixels_from_400", L"Show Pixels from 400%"));
+	menu.AppendMenu(MF_POPUP, reinterpret_cast<UINT_PTR>(slideshow.Detach()), Loc::T("image.slideshow", L"Slideshow"));
+	menu.AppendMenu(MF_POPUP, reinterpret_cast<UINT_PTR>(sort.Detach()), Loc::T("image.sort_images_by", L"Sort Images By"));
+	menu.AppendMenu(MF_POPUP, reinterpret_cast<UINT_PTR>(background.Detach()), Loc::T("image.background", L"Background"));
 	menu.AppendMenu(MF_SEPARATOR);
 	if (pDoc && pDoc->Info().frameCount > 1 && !pDoc->Info().animated)
 	{
-		add(menu, ID_IMAGE_PREVIOUS_FRAME, _T("Previous Page / Frame\tPage Up"));
-		add(menu, ID_IMAGE_NEXT_FRAME, _T("Next Page / Frame\tPage Down"));
+		add(menu, ID_IMAGE_PREVIOUS_FRAME, Loc::T("image.previous_page_frame", L"Previous Page / Frame\tPage Up"));
+		add(menu, ID_IMAGE_NEXT_FRAME, Loc::T("image.next_page_frame", L"Next Page / Frame\tPage Down"));
 		menu.AppendMenu(MF_SEPARATOR);
 	}
-	if (m_animator) { add(menu, ID_IMAGE_GIF_PAUSE, _T("Pause Animation\tSpace")); menu.AppendMenu(MF_SEPARATOR); }
-	add(menu, ID_IMAGE_ROTATE_180, _T("Rotate 180\x00B0 (View)"));
-	add(menu, ID_IMAGE_MIRROR, _T("Flip Horizontal (View)"));
-	add(menu, ID_IMAGE_FLIP, _T("Flip Vertical (View)"));
-	add(menu, ID_IMAGE_RETURN_ORIGINAL, _T("Reset View"));
+	if (m_animator) { add(menu, ID_IMAGE_GIF_PAUSE, Loc::T("image.pause_animation", L"Pause Animation\tSpace")); menu.AppendMenu(MF_SEPARATOR); }
+	add(menu, ID_IMAGE_ROTATE_180, Loc::T("image.rotate_180_view", L"Rotate 180\x00B0 (View)"));
+	add(menu, ID_IMAGE_MIRROR, Loc::T("image.flip_horizontal_view", L"Flip Horizontal (View)"));
+	add(menu, ID_IMAGE_FLIP, Loc::T("image.flip_vertical_view", L"Flip Vertical (View)"));
+	add(menu, ID_IMAGE_RETURN_ORIGINAL, Loc::T("image.reset_view", L"Reset View"));
 	menu.AppendMenu(MF_SEPARATOR);
-	add(menu, ID_IMAGE_ADJUST, _T("Adjust Colors..."));
-	add(menu, ID_IMAGE_MARKUP, _T("Markup..."));
-	menu.AppendMenu(MF_STRING | (pDoc && pDoc->HasPixels() && !pDoc->Info().reduced ? 0 : MF_GRAYED), ID_FILE_SAVE_A_COPY_AS, _T("Save a Copy As..."));
+	add(menu, ID_IMAGE_ADJUST, Loc::T("image.adjust_colors", L"Adjust Colors..."));
+	add(menu, ID_IMAGE_MARKUP, Loc::T("image.markup_2", L"Markup..."));
+	menu.AppendMenu(MF_STRING | (pDoc && pDoc->HasPixels() && !pDoc->Info().reduced ? 0 : MF_GRAYED), ID_FILE_SAVE_A_COPY_AS, Loc::T("image.save_a_copy_as", L"Save a Copy As..."));
 	menu.AppendMenu(MF_SEPARATOR);
-	add(menu, ID_IMAGE_EDIT_COPY, _T("Copy Image\tCtrl+C"));
-	add(menu, ID_IMAGE_COPY_PATH, _T("Copy File Path"));
-	add(menu, ID_IMAGE_COPY_NAME, _T("Copy File Name"));
-	add(menu, ID_IMAGE_COPY_INFO, _T("Copy Image Information"));
+	add(menu, ID_IMAGE_EDIT_COPY, Loc::T("image.copy_image", L"Copy Image\tCtrl+C"));
+	add(menu, ID_IMAGE_COPY_PATH, Loc::T("image.copy_file_path", L"Copy File Path"));
+	add(menu, ID_IMAGE_COPY_NAME, Loc::T("image.copy_file_name", L"Copy File Name"));
+	add(menu, ID_IMAGE_COPY_INFO, Loc::T("image.copy_image_information", L"Copy Image Information"));
 	menu.AppendMenu(MF_SEPARATOR);
-	add(menu, ID_IMAGE_OPEN_LOCATION, _T("Open File Location"));
-	add(menu, ID_IMAGE_OPEN_DEFAULT_APP, _T("Open with Default Application"));
-	add(menu, ID_IMAGE_RENAME, _T("Rename...\tF2"));
-	add(menu, ID_IMAGE_RELOAD, _T("Reload\tF5"));
-	add(menu, ID_IMAGE_SHOW_SYSTEM_MENU, _T("Windows Context Menu"));
+	add(menu, ID_IMAGE_OPEN_LOCATION, Loc::T("image.open_file_location", L"Open File Location"));
+	add(menu, ID_IMAGE_OPEN_DEFAULT_APP, Loc::T("image.open_with_default_application", L"Open with Default Application"));
+	add(menu, ID_IMAGE_RENAME, Loc::T("image.rename", L"Rename...\tF2"));
+	add(menu, ID_IMAGE_RELOAD, Loc::T("image.reload", L"Reload\tF5"));
+	add(menu, ID_IMAGE_SHOW_SYSTEM_MENU, Loc::T("image.windows_context_menu", L"Windows Context Menu"));
 	IconMgr.ApplyToMenu(menu.GetSafeHmenu());
 	const UINT cmd = menu.TrackPopupMenu(TPM_LEFTALIGN | TPM_RETURNCMD | TPM_NONOTIFY, ptScreen.x, ptScreen.y, this);
 	if (cmd == ID_FILE_SAVE_A_COPY_AS) { if (pDoc) pDoc->DoSaveAsDialog(CImageDoc::SAVE_COPY); }
@@ -1867,7 +1873,7 @@ void CImageView::ResizeImage()
 	Img::PixelsPtr r = Img::Resize(*p, dlg.m_width, dlg.m_height, dlg.m_nQuality);
 	if (!r) { Msg::Show("Image.Resize.NoMemory"); return; }
 	CString s;
-	s.Format(_T("Resize to %u x %u"), r->width, r->height);
+	s = Loc::F("image.resize_to_x", L"Resize to {1} x {2}", r->width, r->height);
 	pDoc->Commit(r, s);
 	m_shown = r;
 	ResetView();
@@ -1888,7 +1894,7 @@ void CImageView::ToggleFullscreen()
 		if (!m_fullscreen.GetSafeHwnd())
 		{
 			m_fullscreen.m_pView = this;
-			m_fullscreen.CreateEx(0, AfxRegisterWndClass(CS_DBLCLKS, ::LoadCursor(nullptr, IDC_ARROW), nullptr), _T("Image Full Screen"), WS_POPUP | WS_CLIPCHILDREN, CRect(mi.rcMonitor), pMain, 0);
+			m_fullscreen.CreateEx(0, AfxRegisterWndClass(CS_DBLCLKS, ::LoadCursor(nullptr, IDC_ARROW), nullptr), Loc::T("image.image_full_screen", L"Image Full Screen"), WS_POPUP | WS_CLIPCHILDREN, CRect(mi.rcMonitor), pMain, 0);
 		}
 		m_bFullscreen = true;
 		m_bChromeHidden = false;
@@ -1996,7 +2002,7 @@ void CImageView::DeleteImage()
 		SHQUERYRBINFO info = { sizeof(info) };
 		if (root.IsEmpty() || FAILED(::SHQueryRecycleBinW(root, &info))) bRecycle = false;
 	}
-	const CString strEdits = pDoc->IsModified() ? _T("Your unsaved edits of this image will be lost.") : _T("");
+	const CString strEdits = pDoc->IsModified() ? Loc::T("image.your_unsaved_edits_of_this_image_will_be_lost", L"Your unsaved edits of this image will be lost.") : _T("");
 	const Msg::Args deleteArgs = { { L"file", PathFindFileName(strPath) }, { L"extra", bRecycle ? strEdits : (strEdits.IsEmpty() ? CString() : _T(" ") + strEdits) } };
 	if ((AppSettingMgr.m_bImageConfirmDelete || !bRecycle || pDoc->IsModified()) && IDYES != Msg::Show(bRecycle ? "Image.Delete.ConfirmRecycle" : "Image.Delete.ConfirmPermanent", deleteArgs))
 		return;
@@ -2040,7 +2046,7 @@ void CImageView::RenameImage()
 	if (!pDoc) return;
 	const CString strPath = ImagePath();
 	const CString strName = PathFindFileName(strPath);
-	CImageInputDlg dlg(_T("Rename Image"), _T("New name:"), strName);
+	CImageInputDlg dlg(Loc::T("image.rename_image", L"Rename Image"), Loc::T("image.new_name", L"New name:"), strName);
 	const int dot = strName.ReverseFind(_T('.'));
 	dlg.m_nSelectEnd = dot > 0 ? dot : -1;   // the name is selected, not the extension
 	if (dlg.DoModal() != IDOK) return;
@@ -2189,44 +2195,50 @@ std::vector<std::pair<CString, std::vector<Img::InfoItem>>> CImageView::InfoGrou
 	const CString strPath = ImagePath();
 	std::vector<Img::InfoItem> file, image;
 	auto add = [](std::vector<Img::InfoItem>& v, LPCWSTR label, const CString& value) { if (!value.IsEmpty()) v.push_back({ label, static_cast<LPCWSTR>(value) }); };
-	add(file, L"Name", PathFindFileName(strPath));
-	add(file, L"Folder", PathUtils::GetContainerPath(strPath));
-	add(file, L"Format", info.format.c_str());
+	add(file, Loc::T("common.name", L"Name"), PathFindFileName(strPath));
+	if (const auto& entry = pDoc->GetVirtualFile())
+	{
+		add(file, Loc::T("image.archive", L"Archive"), entry->archiveDisplay.c_str());
+		add(file, Loc::T("image.path_in_archive", L"Path in archive"), entry->innerPath.c_str());
+		add(file, Loc::T("common.size", L"Size"), Archive::FormatSize(entry->size).c_str());
+	}
+	else add(file, Loc::T("common.folder", L"Folder"), PathUtils::GetContainerPath(strPath));
+	add(file, Loc::T("image.format", L"Format"), info.format.c_str());
 	WIN32_FILE_ATTRIBUTE_DATA a;
 	if (::GetFileAttributesExW(Img::LongPath(static_cast<LPCWSTR>(strPath)).c_str(), GetFileExInfoStandard, &a))
 	{
 		const ULONGLONG size = (static_cast<ULONGLONG>(a.nFileSizeHigh) << 32) | a.nFileSizeLow;
 		CString s;
-		s.Format(_T("%s (%llu bytes)"), Img::FormatBytes(size).c_str(), size);
-		add(file, L"Size", s);
-		add(file, L"Created", FormatFileTime(a.ftCreationTime));
-		add(file, L"Modified", FormatFileTime(a.ftLastWriteTime));
-		if (a.dwFileAttributes & FILE_ATTRIBUTE_READONLY) add(file, L"Attributes", _T("Read only"));
+		s = Loc::F("image.bytes", L"{1} ({2} bytes)", Img::FormatBytes(size).c_str(), size);
+		add(file, Loc::T("common.size", L"Size"), s);
+		add(file, Loc::T("common.created", L"Created"), FormatFileTime(a.ftCreationTime));
+		add(file, Loc::T("common.modified", L"Modified"), FormatFileTime(a.ftLastWriteTime));
+		if (a.dwFileAttributes & FILE_ATTRIBUTE_READONLY) add(file, Loc::T("common.attributes", L"Attributes"), Loc::T("image.read_only", L"Read only"));
 	}
-	groups.push_back({ _T("File"), file });
+	groups.push_back({ Loc::T("common.file", L"File"), file });
 	Img::PixelsPtr p = pDoc->Pixels();
 	const UINT w = p ? p->width : info.width, h = p ? p->height : info.height;
 	if (w && h)
 	{
 		CString s;
-		s.Format(_T("%u x %u pixels"), w, h);
-		if (info.reduced) s.AppendFormat(_T(" (preview of %u x %u)"), info.originalWidth, info.originalHeight);
-		if (pDoc->IsModified()) s += _T(" (edited)");
-		add(image, L"Dimensions", s);
+		s = Loc::F("image.x_pixels", L"{1} x {2} pixels", w, h);
+		if (info.reduced) s += Loc::F("image.preview_of_x", L" (preview of {1} x {2})", info.originalWidth, info.originalHeight);
+		if (pDoc->IsModified()) s += Loc::T("image.edited", L" (edited)");
+		add(image, Loc::T("image.dimensions", L"Dimensions"), s);
 		const UINT g = Gcd(w, h);
 		if (w / g <= 50 && h / g <= 50) s.Format(_T("%u:%u"), w / g, h / g); else s.Format(_T("%.3f:1"), static_cast<double>(w) / h);
-		add(image, L"Aspect ratio", s);
-		s.Format(_T("%.1f MP"), w * static_cast<double>(h) / 1e6);
-		add(image, L"Megapixels", s);
+		add(image, Loc::T("image.aspect_ratio", L"Aspect ratio"), s);
+		s = Loc::F("image.megapixels_value", L"{1} MP", Loc::Decimal(w * static_cast<double>(h) / 1e6, 1));
+		add(image, Loc::T("image.megapixels", L"Megapixels"), s);
 	}
-	if (info.bitsPerPixel) { CString s; s.Format(_T("%u bits per pixel"), info.bitsPerPixel); add(image, L"Bit depth", s); }
-	add(image, L"Color format", info.pixelFormat.c_str());
-	if (!info.format.empty()) add(image, L"Transparency", info.hasAlpha ? _T("Yes") : _T("No"));
-	if (info.dpiX > 0) { CString s; s.Format(_T("%.0f x %.0f dpi"), info.dpiX, info.dpiY); add(image, L"Resolution", s); }
-	add(image, L"Color profile", info.colorProfile.empty() ? CString() : CString(info.colorProfile.c_str()));
-	if (info.frameCount > 1) { CString s; s.Format(info.animated ? _T("%u (animated)") : _T("%u (showing %u)"), info.frameCount, info.frame + 1); add(image, L"Frames", s); }
-	groups.push_back({ _T("Image"), image });
-	if (!info.camera.empty()) groups.push_back({ _T("Camera"), info.camera });
+	if (info.bitsPerPixel) { CString s; s = Loc::F("image.bits_per_pixel", L"{1} {1|bit|bits} per pixel", info.bitsPerPixel); add(image, Loc::T("image.bit_depth", L"Bit depth"), s); }
+	add(image, Loc::T("image.color_format", L"Color format"), info.pixelFormat.c_str());
+	if (!info.format.empty()) add(image, Loc::T("image.transparency", L"Transparency"), info.hasAlpha ? Loc::T("common.yes", L"Yes") : _T("No"));
+	if (info.dpiX > 0) { CString s; s = Loc::F("image.x_dpi", L"{1} x {2} dpi", Loc::Decimal(info.dpiX, 0), Loc::Decimal(info.dpiY, 0)); add(image, Loc::T("image.resolution", L"Resolution"), s); }
+	add(image, Loc::T("image.color_profile", L"Color profile"), info.colorProfile.empty() ? CString() : CString(info.colorProfile.c_str()));
+	if (info.frameCount > 1) { CString s; s = info.animated ? Loc::F("image.frames_animated", L"{1} (animated)", info.frameCount) : Loc::F("image.frames_showing", L"{1} (showing {2})", info.frameCount, info.frame + 1); add(image, Loc::T("image.frames", L"Frames"), s); }
+	groups.push_back({ Loc::T("image.image", L"Image"), image });
+	if (!info.camera.empty()) groups.push_back({ Loc::T("image.camera", L"Camera"), info.camera });
 	return groups;
 }
 
@@ -2297,7 +2309,7 @@ void CImageView::OnUpdateIndicatorEncoding(CCmdUI* pCmdUI)
 {
 	CImageDoc* pDoc = GetImageDocument();
 	CString s;
-	if (pDoc) s.Format(_T("%s%s"), pDoc->Info().format.c_str(), pDoc->IsModified() ? _T("  (modified)") : _T(""));
+	if (pDoc) s.Format(_T("%s%s"), pDoc->Info().format.c_str(), pDoc->IsModified() ? Loc::T("image.modified", L"  (modified)") : _T(""));
 	pCmdUI->SetText(s);
 	pCmdUI->Enable(TRUE);
 }
@@ -2305,7 +2317,7 @@ void CImageView::OnUpdateIndicatorEncoding(CCmdUI* pCmdUI)
 void CImageView::OnUpdateIndicatorLanguage(CCmdUI* pCmdUI)
 {
 	CString s;
-	if (m_bFolderListed && m_nIndex >= 0) s.Format(_T("Image %d / %d"), m_nIndex + 1, static_cast<int>(m_files.size()));
+	if (m_bFolderListed && m_nIndex >= 0) s = Loc::F("image.image_2", L"Image {1} / {2}", m_nIndex + 1, static_cast<int>(m_files.size()));
 	pCmdUI->SetText(s);
 	pCmdUI->Enable(TRUE);
 }
@@ -2317,7 +2329,7 @@ void CImageView::OnUpdateIndicatorCaret(CCmdUI* pCmdUI)
 	if (pDoc && m_state == STATE_READY)
 	{
 		Img::PixelsPtr p = pDoc->Pixels();
-		s.Format(_T("%u x %u   Zoom %d%%   %s"), p ? p->width : pDoc->Info().width, p ? p->height : pDoc->Info().height, static_cast<int>(m_zoom * 100 + 0.5f), Img::FormatBytes(pDoc->FileSize()).c_str());
+		s = Loc::F("image.x_zoom", L"{1} x {2}   Zoom {3}%   {4}", p ? p->width : pDoc->Info().width, p ? p->height : pDoc->Info().height, static_cast<int>(m_zoom * 100 + 0.5f), Img::FormatBytes(pDoc->FileSize()).c_str());
 	}
 	pCmdUI->SetText(s);
 	pCmdUI->Enable(TRUE);
@@ -2499,7 +2511,7 @@ int CImageView::WatchFileSystemState()
 {
 	CImageDoc* pDoc = GetImageDocument();
 	const CString strFile = pDoc ? pDoc->GetPathName() : CString();
-	if (!pDoc || strFile.IsEmpty() || m_bIsWatchFileProcessing) return FILE_SYSTEM_STATE::FILE_UNCHANGED;
+	if (!pDoc || strFile.IsEmpty() || pDoc->IsVirtual() || m_bIsWatchFileProcessing) return FILE_SYSTEM_STATE::FILE_UNCHANGED;
 	if (pDoc->IsPreviewMode() && PathFileExists(strFile)) return FILE_SYSTEM_STATE::FILE_UNCHANGED;
 	m_bIsWatchFileProcessing = TRUE;
 	int nState = 0;

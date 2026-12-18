@@ -38,7 +38,7 @@ void CMarkdownDoc::SetTitle(LPCTSTR lpszTitle)
 		return;
 	}
 	m_bSettingTitle = true;
-	CBaseDoc::SetTitle(GetSourceName() + _T(" \x2014 Preview"));
+	CBaseDoc::SetTitle(Loc::F("markdown.preview", L"{1} \x2014 Preview", GetSourceName()));
 	m_bSettingTitle = false;
 }
 

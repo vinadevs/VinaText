@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "legal-compliance/trademark-and-ip-overview",
+ "version": "1.0",
+ "name": "Trademark and IP Overview",
+ "category": "Legal & Compliance",
+ "description": "Gives an overview of possible protection and next steps.",
+ "author": "vinadevs",
+ "tags": [
+  "trademark",
+  "intellectual property",
+  "protection"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an intellectual property adviser."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Give an overview of protection for {{creation}} in {{territories}}."
+  },
+  {
+   "id": "creation",
+   "title": "Creation",
+   "fields": [
+    {
+     "id": "creation",
+     "label": "What was created",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "creators",
+     "label": "Who created it and in which role",
+     "type": "text",
+     "required": true,
+     "placeholder": "two employees and a freelancer"
+    },
+    {
+     "id": "territories",
+     "label": "Countries",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "published",
+     "label": "Already published on",
+     "type": "date"
+    },
+    {
+     "id": "goods",
+     "label": "Goods and services",
+     "type": "list"
+    },
+    {
+     "id": "similar_ip",
+     "label": "Similar names or products known",
+     "type": "list"
+    },
+    {
+     "id": "budget_ip",
+     "label": "Budget",
+     "type": "radio",
+     "options": [
+      "Low",
+      "Medium",
+      "High"
+     ],
+     "default": "Medium"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Treat trademark, design, patent, copyright and trade secret separately.\n- Ask about the chain of rights first: who owns it.\n- Say what publication has already destroyed."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Overview**: table with right, protects what, requirement, term, rough cost level\n2. **Ownership**: gaps and contracts needed\n3. **Order of steps**: with deadlines\n4. **Search**: where and for what\n5. **Risks**: from the rights of others"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Novelty and priority periods can run out within months; contact a patent or trademark attorney early.\n- This is preparatory work and not legal advice. No client relationship arises from it.\n- A lawyer qualified in the jurisdiction has to review the result before anybody signs, sends or relies on it.\n- Never invent statutes, cases or citations. Mark every source that was not supplied with [verify]."
+  }
+ ]
+}

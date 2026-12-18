@@ -1,0 +1,105 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "e-commerce-product-management/product-listing",
+ "version": "1.0",
+ "name": "Product Listing",
+ "category": "E-Commerce & Product Management",
+ "description": "Writes product texts for shop or marketplace with search terms.",
+ "author": "vinadevs",
+ "tags": [
+  "product listing",
+  "marketplace",
+  "conversion"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an editor for online shops."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the listing of {{item_pl}} for {{market_pl}}."
+  },
+  {
+   "id": "article",
+   "title": "Article",
+   "fields": [
+    {
+     "id": "item_pl",
+     "label": "Article",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "market_pl",
+     "label": "Shop",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Own shop",
+      "Amazon",
+      "eBay",
+      "Etsy",
+      "Shopee",
+      "Lazada",
+      "Google Shopping"
+     ],
+     "default": "Own shop"
+    },
+    {
+     "id": "attributes_pl",
+     "label": "Attributes",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Attribute",
+      "Value"
+     ],
+     "minItems": 3
+    },
+    {
+     "id": "uses_pl",
+     "label": "Use and buyers",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "questions_pl",
+     "label": "Questions and returns",
+     "type": "list"
+    },
+    {
+     "id": "keywords_pl",
+     "label": "Search terms",
+     "type": "list"
+    },
+    {
+     "id": "legal_pl",
+     "label": "Required information",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use only given attributes; mark missing ones that buyers ask about.\n- Answer the reasons for returns, such as size or material.\n- Respect the limits of the shop for title and bullets."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Title**: with character count\n2. **Bullets**: benefit and proof\n3. **Description**\n4. **Attributes**: table for the filter\n5. **Search terms**: that are not in the title\n6. **Pictures**: list with what each shows\n7. **Questions and answers**"
+  }
+ ]
+}

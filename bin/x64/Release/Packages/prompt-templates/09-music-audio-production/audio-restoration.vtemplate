@@ -1,0 +1,122 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "music-audio-production/audio-restoration",
+ "version": "1.0",
+ "name": "Audio Restoration",
+ "category": "Music & Audio Production",
+ "description": "Plans the rescue of a damaged or noisy recording.",
+ "author": "vinadevs",
+ "tags": [
+  "restoration",
+  "noise",
+  "archive"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a restoration engineer who removes as little as possible."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the restoration of {{recording}}."
+  },
+  {
+   "id": "recording",
+   "title": "Recording",
+   "fields": [
+    {
+     "id": "recording",
+     "label": "Recording",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "carrier",
+     "label": "Source",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Digital file",
+      "Cassette",
+      "Reel tape",
+      "Vinyl",
+      "Shellac",
+      "Video",
+      "Telephone"
+     ],
+     "default": "Digital file"
+    },
+    {
+     "id": "defects",
+     "label": "Defects",
+     "type": "multiselect",
+     "required": true,
+     "options": [
+      "Hiss",
+      "Hum",
+      "Clicks",
+      "Clipping",
+      "Reverb",
+      "Drop-outs",
+      "Speed errors",
+      "Wind",
+      "Voices"
+     ],
+     "default": [
+      "Hiss"
+     ]
+    },
+    {
+     "id": "purpose_audio",
+     "label": "Purpose",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "Archive",
+      "Publication",
+      "Evidence",
+      "Private"
+     ],
+     "default": "Archive"
+    },
+    {
+     "id": "important",
+     "label": "What must be preserved",
+     "type": "text"
+    },
+    {
+     "id": "software",
+     "label": "Software",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Keep an untouched copy of the original transfer.\n- Begin with the loudest isolated defect; small steps instead of one strong one.\n- Name artifacts each step can cause and how to hear them."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Diagnosis**: defects, probable cause, what can be saved\n2. **Transfer**: settings if the carrier is analogue\n3. **Steps**: table with order, tool, starting value, check\n4. **Two versions**: archive and listening\n5. **Documentation**: what was done"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- For use as evidence every processing step must be recorded and done by a forensic expert."
+  }
+ ]
+}

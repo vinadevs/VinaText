@@ -1,0 +1,91 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "devops-it-infrastructure/kubernetes-deployment-review",
+ "version": "1.0",
+ "name": "Kubernetes Deployment Review",
+ "category": "DevOps & IT Infrastructure",
+ "description": "Checks manifests for reliability, safety and resources.",
+ "author": "vinadevs",
+ "tags": [
+  "Kubernetes",
+  "YAML",
+  "reliability"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a platform engineer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Review the manifests of {{service_k8}} for use in {{environment_k8}}."
+  },
+  {
+   "id": "service",
+   "title": "Service",
+   "fields": [
+    {
+     "id": "service_k8",
+     "label": "Service",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "environment_k8",
+     "label": "Environment",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "Development",
+      "Test",
+      "Production"
+     ],
+     "default": "Production"
+    },
+    {
+     "id": "manifests",
+     "label": "Manifests",
+     "type": "code",
+     "required": true,
+     "language": "yaml"
+    },
+    {
+     "id": "cluster_k8",
+     "label": "Cluster and version",
+     "type": "text"
+    },
+    {
+     "id": "load_k8",
+     "label": "Load and measured use",
+     "type": "multiline"
+    },
+    {
+     "id": "incidents_k8",
+     "label": "Problems so far",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Check probes, resources, security context, rights, disruption, spreading, rollout.\n- Name the failure each finding can cause.\n- Use only API versions available in the cluster version."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Judgement**: ready or not\n2. **Findings**: table with object, field, problem, failure, change\n3. **Corrected manifests**: complete\n4. **Resource values**: with derivation or measurement needed\n5. **Failure test**: pod, node, zone, dependency\n6. **Apply**: order and check"
+  }
+ ]
+}

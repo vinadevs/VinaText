@@ -9,7 +9,7 @@
 
 #define MyAppName "VinaText"
 #ifndef MyAppVersion
-  #define MyAppVersion "2.0"
+  #define MyAppVersion "2.1"
 #endif
 #define MyAppPublisher "Vinadevs"
 #define MyAppURL "https://vinatext.dev"
@@ -52,7 +52,17 @@ CloseApplications=yes
 RestartApplications=no
 
 [Languages]
+; the languages of VinaText. Setup proposes the language of Windows. It does not change the language of VinaText itself
+; (Settings > Language), which the user keeps on an upgrade.
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "vietnamese"; MessagesFile: "compiler:Default.isl,languages\Vietnamese.isl"
+Name: "chinesesimplified"; MessagesFile: "compiler:Default.isl,languages\ChineseSimplified.isl"
+Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
+Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
+Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

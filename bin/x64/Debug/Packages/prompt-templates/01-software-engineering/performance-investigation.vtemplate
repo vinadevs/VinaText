@@ -1,0 +1,99 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "software-engineering/performance-investigation",
+ "version": "1.0",
+ "name": "Performance Investigation",
+ "category": "Software Engineering",
+ "description": "Analyses measurements of slow code and proposes optimizations ordered by gain.",
+ "author": "vinadevs",
+ "tags": [
+  "performance",
+  "profiling",
+  "latency"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a performance engineer who trusts measurements more than intuition."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Explain why {{target}} misses its performance goal and propose changes ordered by expected gain."
+  },
+  {
+   "id": "goal_and_measurements",
+   "title": "Goal and measurements",
+   "fields": [
+    {
+     "id": "target",
+     "label": "Operation",
+     "type": "text",
+     "required": true,
+     "placeholder": "loading the dashboard"
+    },
+    {
+     "id": "current",
+     "label": "Measured now",
+     "type": "text",
+     "required": true,
+     "placeholder": "p95 2.4 s with 50 users"
+    },
+    {
+     "id": "goal",
+     "label": "Goal",
+     "type": "text",
+     "required": true,
+     "placeholder": "p95 under 500 ms"
+    },
+    {
+     "id": "profile",
+     "label": "Profiler output or trace",
+     "type": "code",
+     "language": "text"
+    }
+   ]
+  },
+  {
+   "id": "system",
+   "title": "System",
+   "fields": [
+    {
+     "id": "code",
+     "label": "Hot code or query",
+     "type": "code"
+    },
+    {
+     "id": "hardware",
+     "label": "Hardware and data size",
+     "type": "text"
+    },
+    {
+     "id": "limits",
+     "label": "What may not change",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Compute the largest possible gain of each idea from the measurements before recommending it.\n- Say which measurement is missing when the data does not support a conclusion.\n- Name the cost of every optimization in memory, complexity or correctness."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Where the time goes**: breakdown from the data\n2. **Bottleneck**: with evidence\n3. **Proposals**: table with change, expected gain, effort, risk\n4. **Benchmark plan**: how to prove the gain and keep it"
+  }
+ ]
+}

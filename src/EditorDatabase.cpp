@@ -46,11 +46,6 @@ CString CLanguageDatabase::GetLanguageName() const
 	return m_strLanguageName;
 }
 
-CString CLanguageDatabase::GetLanguageExtension() const
-{
-	return m_strExtension;
-}
-
 CString CLanguageDatabase::GetLanguageCommentSymbol() const
 {
 	return m_strCommentLine;

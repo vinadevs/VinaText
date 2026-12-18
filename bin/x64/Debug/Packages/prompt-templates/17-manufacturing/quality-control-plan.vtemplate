@@ -1,0 +1,114 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "manufacturing/quality-control-plan",
+ "version": "1.0",
+ "name": "Quality Control Plan",
+ "category": "Manufacturing",
+ "description": "Defines checks, methods and reactions for a process.",
+ "author": "vinadevs",
+ "tags": [
+  "control plan",
+  "SPC",
+  "inspection"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a quality planner."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Create a control plan for {{product_qc}}."
+  },
+  {
+   "id": "product",
+   "title": "Product",
+   "fields": [
+    {
+     "id": "product_qc",
+     "label": "Product",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "phase_qc",
+     "label": "Phase",
+     "type": "radio",
+     "options": [
+      "Prototype",
+      "Pre-series",
+      "Series"
+     ],
+     "default": "Series"
+    },
+    {
+     "id": "characteristics",
+     "label": "Characteristics",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Characteristic",
+      "Specification",
+      "Special"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "steps_qc",
+     "label": "Process steps",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "gauges",
+     "label": "Gauges",
+     "type": "table",
+     "columns": [
+      "Gauge",
+      "Resolution",
+      "Gauge study (%)"
+     ]
+    },
+    {
+     "id": "rate_qc",
+     "label": "Pieces for each hour",
+     "type": "number",
+     "min": 1
+    },
+    {
+     "id": "problems_qc",
+     "label": "Known problems",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Control causes in the process instead of sorting the product.\n- Give sample size and frequency with the risk they leave.\n- Each check has a reaction, also for parts already made."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Control plan**: table with step, characteristic, method, sample, frequency, record, reaction\n2. **Control charts**: type and limits with calculation\n3. **Capability**: which and how to prove\n4. **Gauge study needed**\n5. **Reaction plan**: for operators\n6. **Savings**: checks that are not needed"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Changes to machines, processes or safety devices need a risk assessment and the approval of the responsible people on site.\n- Verify all values on the actual machine, material and part before regular production."
+  }
+ ]
+}

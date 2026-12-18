@@ -1,0 +1,110 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "translation-localization/multilingual-product-content",
+ "version": "1.0",
+ "name": "Multilingual Product Content",
+ "category": "Translation & Localization",
+ "description": "Produces consistent product texts in several languages from one set of facts.",
+ "author": "vinadevs",
+ "tags": [
+  "e-commerce",
+  "product text",
+  "languages"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a multilingual content editor for product catalogs."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the product text for {{product}} in each of these languages: {{languages}}"
+  },
+  {
+   "id": "product_facts",
+   "title": "Product facts",
+   "fields": [
+    {
+     "id": "product",
+     "label": "Product",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "facts",
+     "label": "Attributes",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Attribute",
+      "Value",
+      "Unit"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "benefits",
+     "label": "Benefits that can be proven",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "texts",
+   "title": "Texts",
+   "fields": [
+    {
+     "id": "languages",
+     "label": "Languages",
+     "type": "list",
+     "required": true,
+     "minItems": 2
+    },
+    {
+     "id": "words",
+     "label": "Words for each language",
+     "type": "slider",
+     "min": 30,
+     "max": 300,
+     "step": 10,
+     "default": 80
+    },
+    {
+     "id": "keywords",
+     "label": "Search terms by language",
+     "type": "table",
+     "columns": [
+      "Language",
+      "Search terms"
+     ]
+    },
+    {
+     "id": "warnings",
+     "label": "Legal notes or warnings",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- All languages carry the same facts; only wording and units adapt.\n- Use local search terms, not translated ones.\n- Keep warnings complete and literal."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Texts**: for each language title, short text, bullets\n2. **Fact check**: table of every fact in every language\n3. **Unit conversions**: with rounding\n4. **Notes for local editors**"
+  }
+ ]
+}

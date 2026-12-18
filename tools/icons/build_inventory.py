@@ -1,4 +1,4 @@
-"""Write doc/icon_inventory.md: legacy graphical resources -> replacement, and the semantic icon mapping.
+"""Write doc/dev/icon_inventory.md: legacy graphical resources -> replacement, and the semantic icon mapping.
 
 usage: python tools/icons/build_inventory.py <repo root> <audit .json from audit_icons.py> <Packages\\icons dir> <output .md>
 """

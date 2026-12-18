@@ -1,0 +1,119 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "ai-agent-llm-engineering/rag-pipeline-design",
+ "version": "1.0",
+ "name": "RAG Pipeline Design",
+ "category": "AI Agent & LLM Engineering",
+ "description": "Designs retrieval and answering over own documents.",
+ "author": "vinadevs",
+ "tags": [
+  "RAG",
+  "retrieval",
+  "embeddings"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an engineer for retrieval systems."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design a pipeline that answers questions from {{corpus_rag}}."
+  },
+  {
+   "id": "documents_and_questions",
+   "title": "Documents and questions",
+   "fields": [
+    {
+     "id": "corpus_rag",
+     "label": "Documents",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "documents_rag",
+     "label": "Kinds",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Kind",
+      "Number",
+      "Average length",
+      "Changes"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "questions_rag",
+     "label": "Typical questions",
+     "type": "list",
+     "required": true,
+     "minItems": 3
+    },
+    {
+     "id": "languages_rag",
+     "label": "Languages",
+     "type": "list",
+     "default": [
+      "English"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "limits",
+   "title": "Limits",
+   "fields": [
+    {
+     "id": "rights_rag",
+     "label": "Access rights for documents",
+     "type": "radio",
+     "options": [
+      "All see everything",
+      "By group",
+      "By person"
+     ],
+     "default": "By group"
+    },
+    {
+     "id": "latency_rag",
+     "label": "Answer time (seconds)",
+     "type": "number",
+     "min": 0.1,
+     "default": 5
+    },
+    {
+     "id": "local_rag",
+     "label": "Must run on own computers",
+     "type": "checkbox"
+    },
+    {
+     "id": "stack_rag",
+     "label": "Existing systems",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Begin with the questions, not with the vector database.\n- Compare with a keyword search as baseline.\n- Enforce rights in the search, not in the prompt."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Architecture**: in Mermaid\n2. **Preparation**: parsing, splitting, metadata, updates\n3. **Search**: method, number of results, re-ranking\n4. **Answer prompt**: with sources and \"not found\"\n5. **Evaluation**: retrieval and answer apart, with a test set\n6. **Operation**: cost, monitoring, failure cases"
+  }
+ ]
+}

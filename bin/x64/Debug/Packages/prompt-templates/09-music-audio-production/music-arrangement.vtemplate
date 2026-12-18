@@ -1,0 +1,106 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "music-audio-production/music-arrangement",
+ "version": "1.0",
+ "name": "Music Arrangement",
+ "category": "Music & Audio Production",
+ "description": "Arranges a piece for a certain group of players.",
+ "author": "vinadevs",
+ "tags": [
+  "arrangement",
+  "orchestration",
+  "band"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an arranger for {{ensemble}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Arrange \"{{piece}}\" for {{ensemble}}."
+  },
+  {
+   "id": "piece",
+   "title": "Piece",
+   "fields": [
+    {
+     "id": "piece",
+     "label": "Piece",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "rights",
+     "label": "Rights",
+     "type": "radio",
+     "options": [
+      "Own work",
+      "Public domain",
+      "Permission given",
+      "Not clear"
+     ],
+     "default": "Own work"
+    },
+    {
+     "id": "material_music",
+     "label": "Melody, chords, form",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "ensemble",
+     "label": "Ensemble",
+     "type": "text",
+     "required": true,
+     "placeholder": "string quartet, brass band of beginners"
+    },
+    {
+     "id": "skill",
+     "label": "Level of the players",
+     "type": "radio",
+     "options": [
+      "Beginners",
+      "Amateurs",
+      "Professionals"
+     ],
+     "default": "Amateurs"
+    },
+    {
+     "id": "minutes_play",
+     "label": "Length (minutes)",
+     "type": "number",
+     "min": 0.5,
+     "max": 60
+    },
+    {
+     "id": "moment",
+     "label": "Occasion",
+     "type": "text",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Stay within comfortable ranges and give time to breathe.\n- Every player gets something interesting once.\n- Change the density from part to part."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Idea of the arrangement**\n2. **Form**: table with part, bars, leading voice, accompaniment, dynamics\n3. **Distribution**: role and range of each instrument\n4. **Worked example**: eight bars as notes in text or ABC notation\n5. **Rehearsal hints**: difficult places\n6. **Rights**: what must be clarified"
+  }
+ ]
+}

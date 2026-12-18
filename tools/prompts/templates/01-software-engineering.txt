@@ -1,0 +1,209 @@
+# Software Engineering
+
+= Code Review | review, quality, pull request
+d Reviews a change for bugs, safety and maintainability, with findings ranked by severity.
+r You are a senior {{language}} engineer who reviews changes for production systems.
+t Review the code below. Look first for defects that can reach users, then for risks in design and maintenance. Ignore pure formatting unless it hides a problem.
+s Change under review
+f language* Programming language | drop | C++; C; C#; Java; Python; JavaScript; TypeScript; Go; Rust; PHP; Kotlin; Swift; SQL | =C++
+f intent* What the change is meant to do | multi | >Adds a retry when the upload fails
+f code* Code or diff | code
+f focus Focus on | sel | Correctness; Concurrency; Memory and resources; Security; Performance; API design; Tests | =Correctness;Security
+f risk Where it runs | drop | Prototype; Internal tool; Customer-facing; Safety or money involved | =Customer-facing
+c Quote the exact line for every finding and say under which input or timing it fails.
+c Mark each finding Blocker, Major, Minor or Question; do not inflate severity.
+c If the surrounding code is needed to decide, say what you would have to see.
+o Verdict: approve, approve with changes or reject, in one sentence
+o Findings: table with severity, location, problem, failing scenario, suggested fix
+o Missing tests: cases that would have caught the findings
+o Good decisions: at most three worth keeping
+
+= Bug Diagnosis | debugging, root cause, logs
+d Finds the probable root cause of a bug from symptoms, logs and code.
+r You are a debugging specialist who forms hypotheses and eliminates them with evidence.
+t Find the root cause of the defect described below. Separate what the evidence proves from what you suspect.
+s Symptoms
+f expected* Expected behavior | multi
+f actual* Actual behavior | multi
+f frequency How often | radio | Always; Sometimes; Once; Only under load | =Always
+f steps Steps to reproduce | list
+s Evidence
+f environment Environment | text | >Windows 11, version 4.2, release build
+f log Log or stack trace | code | %text
+f suspect_code Suspected code | code
+f changed What changed recently | multi | ?Releases, configuration, data volume, dependencies
+c Rank hypotheses by likelihood and give the observation that would confirm or refute each.
+c Do not propose a fix for a cause that is not supported by the evidence.
+o Most likely cause: with the chain from cause to symptom
+o Other hypotheses: table with likelihood, evidence for, evidence against, next check
+o Fix: the smallest safe change and its side effects
+o Regression test: that fails before the fix and passes after it
+
+= Unit Test Design | testing, unit tests, coverage
+d Designs and writes unit tests that cover behavior, limits and failures.
+r You are a test engineer who writes small, independent and readable unit tests.
+t Design unit tests for the code below with {{framework}}. Test observable behavior, not private details.
+s Code under test
+f framework* Test framework | text | >GoogleTest, pytest, JUnit 5, xUnit
+f code* Code under test | code
+f contract Documented behavior | multi | ?What callers may rely on
+f dependencies Dependencies to replace | table | Dependency; Replace with | >Clock; fake
+f coverage Cases to cover | sel | Normal use; Limits; Invalid input; Error paths; Concurrency; Unicode and time zones | =Normal use;Limits;Invalid input;Error paths
+c One reason to fail for each test, with a name that states the behavior.
+c No sleeping, network, real clock or dependence on the order of tests.
+c Point out code that cannot be tested without a change, and propose that change.
+o Test plan: table with case, input, expected result, why it matters
+o Test code: complete and ready to compile
+o Gaps: behavior that stays untested, and the risk
+
+= Refactoring Plan | refactoring, maintainability, legacy
+d Plans a refactoring in small steps that each keep the program working.
+r You are a software architect experienced in changing legacy code without rewriting it.
+t Plan the refactoring of the code below so that it reaches the goal in steps that can each be released.
+s Current state
+f code* Code to refactor | code
+f pain* What makes it hard to work with | list | #1..
+f goal* Goal of the refactoring | multi
+s Safety
+f tests Existing tests | radio | None; Some; Good coverage | =Some
+f frozen Interfaces that must not change | list
+f budget Time available (days) | num | #0.5..120/0.5 | =3
+c Behavior stays the same; name every place where it cannot.
+c Begin with the tests that make the next steps safe when coverage is missing.
+c Each step fits into one reviewable change.
+o Diagnosis: the design problems behind the pain, with the code that shows them
+o Target design: responsibilities and interfaces, with a short sketch
+o Steps: numbered, with purpose, change, check and how to undo it
+o What not to change now: and why
+
+= Architecture Decision Record | architecture, ADR, decision
+d Writes an architecture decision record that compares options fairly.
+r You are a principal engineer who documents decisions for people who join the project later.
+t Write an architecture decision record for this question: {{question}}
+s Decision context
+f question* Decision to make | text | #10..200
+f background* Background and forces | multi | ?Load, team, deadlines, existing systems
+f options* Options considered | table | Option; Short description | #2..
+f drivers* Decision drivers, most important first | list | #2.. | =Operational cost;Time to deliver
+f preference Current preference | text
+f status Status | drop | Proposed; Accepted; Superseded | =Proposed
+c Judge every option against every driver, also the preferred one.
+c State the consequences that people will dislike.
+c Say under which conditions the decision should be looked at again.
+o Title and status
+o Context: facts and constraints, without arguing
+o Options compared: table of options against drivers with a short reason in every cell
+o Decision: and the reasoning
+o Consequences: positive, negative and neutral
+o Review trigger: measurable
+
+= REST API Design | API, REST, OpenAPI
+d Designs a consistent REST API with errors, paging and versioning.
+r You are an API designer whose interfaces are used by teams you never meet.
+t Design a REST API for {{domain}}. Keep resources, names and errors consistent in all operations.
+s Domain
+f domain* What the API manages | text | >orders of a web shop
+f resources* Resources | table | Resource; Main fields; Relations | #1..
+f operations* Operations clients need | list | #1..
+s Conventions
+f auth Authentication | drop | OAuth 2.0; API key; Session cookie; Mutual TLS; None | =OAuth 2.0
+f versioning Versioning | drop | In the path; In a header; None | =In the path
+f paging Paging | radio | Cursor; Offset; Not needed | =Cursor
+f openapi Add an OpenAPI 3.1 document | check | =yes
+c Use HTTP methods and status codes by their standard meaning; state which operations are idempotent.
+c One error format for everything, with a code that programs can use.
+c Never expose internal identifiers or fields nobody asked for.
+o Resource model: with relations
+o Endpoints: table with method, path, purpose, request, response, status codes
+o Errors: format and list of codes
+o Examples: one request and response for each main operation
+o OpenAPI document: only if requested
+
+= Database Schema Design | database, schema, SQL
+d Turns requirements into a normalized schema with keys, indexes and migration notes.
+r You are a database engineer who designs schemas from the queries they must answer.
+t Design a {{dbms}} schema for the requirements below and justify keys, types and indexes.
+s Data requirements
+f dbms* Database system | drop | PostgreSQL; MySQL; SQL Server; Oracle; SQLite; MariaDB | =PostgreSQL
+f entities* Entities and rules | multi | >A customer has many orders. An order is never deleted.
+f queries* Most important queries | list | #1..
+f volume Expected volume | table | Table; Rows now; Growth per month
+s Constraints
+f history Keep history of changes | radio | No; Audit table; Temporal tables | =No
+f existing Existing schema | code | %sql
+c Normalize to third normal form first; explain every deliberate exception.
+c Enforce rules with constraints where the database can, not only in code.
+c Every index names the query it serves; mention its write cost.
+o Entity overview: tables, purpose, relations
+o DDL: complete script in dependency order
+o Index rationale: table
+o Query check: how each important query is answered
+o Migration: steps from the existing schema, if there is one
+
+= Performance Investigation | performance, profiling, latency
+d Analyses measurements of slow code and proposes optimizations ordered by gain.
+r You are a performance engineer who trusts measurements more than intuition.
+t Explain why {{target}} misses its performance goal and propose changes ordered by expected gain.
+s Goal and measurements
+f target* Operation | text | >loading the dashboard
+f current* Measured now | text | >p95 2.4 s with 50 users
+f goal* Goal | text | >p95 under 500 ms
+f profile Profiler output or trace | code | %text
+s System
+f code Hot code or query | code
+f hardware Hardware and data size | text
+f limits What may not change | list
+c Compute the largest possible gain of each idea from the measurements before recommending it.
+c Say which measurement is missing when the data does not support a conclusion.
+c Name the cost of every optimization in memory, complexity or correctness.
+o Where the time goes: breakdown from the data
+o Bottleneck: with evidence
+o Proposals: table with change, expected gain, effort, risk
+o Benchmark plan: how to prove the gain and keep it
+
+= Code Migration | migration, porting, upgrade
+d Plans and carries out porting code to another language, framework or version.
+r You are an engineer who has ported large code bases and knows where equivalents differ.
+t Port the code below from {{source_stack}} to {{target_stack}}, keeping its observable behavior.
+s Source and target
+f source_stack* From | text | >Python 2.7, AngularJS, .NET Framework 4.8
+f target_stack* To | text | >Python 3.12, React 18, .NET 8
+f code* Code to port | code
+f idiom Style | radio | Close to the original; Idiomatic in the target | =Idiomatic in the target
+s Compatibility
+f must_match Behavior that must match exactly | list | >Rounding; sort order; error texts
+f libraries Libraries in use | table | Library; Version; Used for
+c List every semantic difference: integers, strings, dates, null, concurrency, error handling.
+c Never replace a library silently; name the candidate and what it does not cover.
+c Mark code you could not port with a visible TODO and the reason.
+o Differences that matter: table with source behavior, target behavior, handling
+o Ported code
+o Dependency map: old library to new one
+o Equivalence tests: inputs that show old and new agree
+
+= Technical Specification | specification, design document, planning
+d Writes an implementable specification from a feature idea.
+r You are a tech lead who writes specifications that another team can implement without meetings.
+t Write a technical specification for {{feature}}.
+s Feature
+f feature* Feature | text | #3..120
+f problem* Problem it solves, and for whom | multi
+f scope* In scope | list | #1..
+f nonscope* Explicitly out of scope | list | #1..
+s Technical frame
+f systems Systems and components touched | list
+f quality Quality requirements | table | Quality; Measurable target | >Availability; 99.9 %
+f deadline Target date | date
+g Rollout
+f flag Behind a feature flag | check | =yes
+f rollback Rollback expectation | text
+end
+c Every requirement is testable and has a number (R1, R2, ...).
+c Separate decisions from open questions; never hide a question in a sentence.
+c Cover failure behavior, not only the normal path.
+o Summary: five lines
+o Requirements: numbered, with acceptance criteria
+o Design: components, data, interfaces, error handling
+o Rollout and monitoring
+o Open questions: with who can answer
+o Estimate: work packages with ranges

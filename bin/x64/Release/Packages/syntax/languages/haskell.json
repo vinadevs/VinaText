@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "haskell",
+  "displayName": "Haskell",
+  "aliases": [
+    "haskell"
+  ],
+  "category": "Functional",
+  "description": "Haskell",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "haskell"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".hs",
+    ".lhs"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "--",
+    "blockComment": [
+      "{-",
+      "-}"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4,
+    "insertSpaces": true
+  },
+  "folding": {
+    "enabled": true,
+    "method": "indentation"
+  },
+  "previewFile": null
+}

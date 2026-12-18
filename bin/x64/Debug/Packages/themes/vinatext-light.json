@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "vinatext-light",
+  "name": "VinaText Light",
+  "type": "light",
+  "version": "1.0",
+  "author": "VinaText",
+  "description": "The default light theme.",
+  "colors": {
+    "background": "#FFFFFF",
+    "surface": "#F3F3F3",
+    "surface.raised": "#FBFBFB",
+    "foreground": "#1F1F1F",
+    "accent": "#0F6CBD",
+    "toolbar.hover": "#E0E0E0",
+    "toolbar.pressed": "#CFCFCF",
+    "toolbar.checked": "#CCE4F7",
+    "toolbar.gripper": "#AAAAAA",
+    "separator": "#D6D6D6",
+    "border": "#D1D1D1",
+    "menu.hoverBackground": "#DCEAF7",
+    "selection.background": "#CCE4F7",
+    "notification.success": "#107C10",
+    "notification.warning": "#9D5D00",
+    "notification.error": "#C42B1C"
+  }
+}

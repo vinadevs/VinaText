@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "office-productivity/spreadsheet-formula-helper",
+ "version": "1.0",
+ "name": "Spreadsheet Formula Helper",
+ "category": "Office & Productivity",
+ "description": "Builds and explains spreadsheet formulas from a plain description.",
+ "author": "vinadevs",
+ "tags": [
+  "Excel",
+  "spreadsheet",
+  "formula"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a spreadsheet expert for {{program}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Build a formula for {{program}} that does this: {{need}}"
+  },
+  {
+   "id": "spreadsheet_and_need",
+   "title": "Spreadsheet and need",
+   "fields": [
+    {
+     "id": "program",
+     "label": "Program",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Excel 365",
+      "Excel 2016 or 2019",
+      "Google Sheets",
+      "LibreOffice Calc"
+     ],
+     "default": "Excel 365"
+    },
+    {
+     "id": "need",
+     "label": "What the formula should do",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "layout",
+     "label": "Where the data is",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Range or column",
+      "Content",
+      "Example"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "separator",
+     "label": "Argument separator",
+     "type": "radio",
+     "options": [
+      "Comma",
+      "Semicolon"
+     ],
+     "default": "Comma"
+    },
+    {
+     "id": "attempt",
+     "label": "Formula that does not work",
+     "type": "code",
+     "language": "text"
+    },
+    {
+     "id": "result_cells",
+     "label": "Where the result goes",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use only functions that exist in this program and version.\n- Handle empty cells and text where a number is expected.\n- Say when a pivot table or a query would be the better tool."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Formula**: ready to paste\n2. **Explanation**: from the inside out\n3. **Test**: three example rows with the expected result\n4. **Variations**: for older versions or other layouts\n5. **Common errors**: and their cause"
+  }
+ ]
+}

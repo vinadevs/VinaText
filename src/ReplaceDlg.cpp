@@ -115,8 +115,8 @@ BOOL CFindAndReplaceDlg::OnInitDialog()
 
 	m_EditSpecialPath.EnableFolderBrowse();
 
-	m_comboSearchWhat.SetCueBanner(_T("target..."));
-	m_comboReplaceWith.SetCueBanner(_T("replace with..."));
+	m_comboSearchWhat.SetCueBanner(Loc::T("search.target", L"target..."));
+	m_comboReplaceWith.SetCueBanner(Loc::T("search.replace_with", L"replace with..."));
 
 	OnClickCheckBoxRegex();
 
@@ -313,7 +313,7 @@ void CFindAndReplaceDlg::OnReplaceAll()
 		if (m_pActiveReplacer) m_pActiveReplacer->RequestCancel();
 		return; // the running OnReplaceAll reports what was replaced until then
 	}
-	if (m_bAppendResult == FALSE && strReplaceScope != _T("Current File"))
+	if (m_bAppendResult == FALSE && strReplaceScope != Loc::T("search.current_file", L"Current File"))
 	{
 		pFrame->ClearDataOnDockPane(DOCKABLE_PANE_TYPE::SEARCH_RESULT_PANE);
 	}
@@ -335,12 +335,12 @@ void CFindAndReplaceDlg::OnReplaceAll()
 		m_nSearchOptions |= SCFIND_MATCHCASE;
 	}
 
-	if (strReplaceScope == _T("Current File"))
+	if (strReplaceScope == Loc::T("search.current_file", L"Current File"))
 	{
 		ResultSearchData._nTotalSearchFile = 1;
 		ReplaceAllInDocument(AppUtils::GetMDIActiveDocument(), ResultSearchData, strSearchWhat, strReplaceWith, m_nSearchOptions);
 	}
-	else if (strReplaceScope == _T("All Opened Files"))
+	else if (strReplaceScope == Loc::T("search.all_opened_files", L"All Opened Files"))
 	{
 		BOOL bUserAnwser = AskBeforeContinueReplace(strReplaceScope);
 		if (!bUserAnwser) return;
@@ -352,7 +352,7 @@ void CFindAndReplaceDlg::OnReplaceAll()
 			ReplaceAllInDocument(doc, ResultSearchData, strSearchWhat, strReplaceWith, m_nSearchOptions);
 		}
 	}
-	else if (strReplaceScope == _T("Container Folder"))
+	else if (strReplaceScope == Loc::T("search.container_folder", L"Container Folder"))
 	{
 		auto pDoc = dynamic_cast<CEditorDoc*>(AppUtils::GetMDIActiveDocument());
 		if (pDoc)
@@ -373,7 +373,7 @@ void CFindAndReplaceDlg::OnReplaceAll()
 			}
 		}
 	}
-	else if (strReplaceScope == _T("Specific Path"))
+	else if (strReplaceScope == Loc::T("search.specific_path", L"Specific Path"))
 	{
 		if (m_strSpecificPath.IsEmpty())
 		{
@@ -465,7 +465,7 @@ bool CFindAndReplaceDlg::RunFolderReplace(const CString& strFolder, const CStrin
 		m_pActiveReplacer = pReplacer.get();
 		{
 			CReplaceTextWorker* pWorker = pReplacer.get();
-			CSearchProgressDlg progress(_T("Replace All"), SearchProgressHeading(_T("Replacing"), strSearchWhat, strFolder),
+			CSearchProgressDlg progress(Loc::T("search.replace_all", L"Replace All"), SearchProgressHeading(SearchActivity::Replace, strSearchWhat, strFolder),
 				[pWorker]() { pWorker->RequestCancel(); }, this);
 			pThread->ResumeThread();
 			SearchFileText::WaitForThread(pThread->m_hThread, [&]()
@@ -630,10 +630,10 @@ UINT CFindAndReplaceDlg::ReplaceBackgroundThreadProc(LPVOID pParam)
 void CFindAndReplaceDlg::InitComboReplaceScope()
 {
 	m_comboReplaceScope.ResetContent();
-	m_comboReplaceScope.AddString(_T("Current File"));
-	m_comboReplaceScope.AddString(_T("All Opened Files"));
-	m_comboReplaceScope.AddString(_T("Container Folder"));
-	m_comboReplaceScope.AddString(_T("Specific Path"));
+	m_comboReplaceScope.AddString(Loc::T("search.current_file", L"Current File"));
+	m_comboReplaceScope.AddString(Loc::T("search.all_opened_files", L"All Opened Files"));
+	m_comboReplaceScope.AddString(Loc::T("search.container_folder", L"Container Folder"));
+	m_comboReplaceScope.AddString(Loc::T("search.specific_path", L"Specific Path"));
 	//m_comboReplaceScope.AddString(_T("Current Project"));
 	m_comboReplaceScope.SetCurSel(0);
 }

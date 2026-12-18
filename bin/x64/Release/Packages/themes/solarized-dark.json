@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "solarized-dark",
+  "name": "Solarized Dark",
+  "type": "dark",
+  "version": "1.0",
+  "author": "VinaText",
+  "syntaxTheme": "solarized-dark",
+  "colors": {
+    "background": "#002B36",
+    "surface": "#00212B",
+    "surface.raised": "#073642",
+    "foreground": "#93A1A1",
+    "foreground.secondary": "#839496",
+    "accent": "#268BD2",
+    "selection.background": "#0D4A5A",
+    "selection.foreground": "#FDF6E3",
+    "menu.hoverForeground": "#FDF6E3",
+    "menu.disabledForeground": "#657B83",
+    "notification.warning": "#B58900",
+    "notification.error": "#DC322F",
+    "notification.success": "#859900"
+  }
+}

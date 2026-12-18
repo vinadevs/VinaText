@@ -151,54 +151,6 @@ UINT CFileExlorerContextMenu::ShowContextMenu(CWnd *pWnd, CPoint pt)
 	return (idCommand);
 }
 
-BOOL CFileExlorerContextMenu::DoContextMenuCommand(CWnd * pWnd, const CString& strCommand)
-{
-	int iMenuType = 0;	// to know which version of IContextMenu is supported
-	LPCONTEXTMENU pContextMenu = nullptr;	// common pointer to IContextMenu and higher version interface
-
-	if (!GetContextMenu((void**)&pContextMenu, iMenuType))
-		return (0);	// something went wrong
-
-	if (!m_Menu)
-	{
-		delete m_Menu;
-		m_Menu = NULL;
-		m_Menu = new CMenu;
-		m_Menu->CreatePopupMenu();
-	}
-
-	// lets fill the our popupmenu  
-	pContextMenu->QueryContextMenu(m_Menu->m_hMenu, m_Menu->GetMenuItemCount(), MIN_ID, MAX_ID, CMF_NORMAL | CMF_EXPLORE);
-	UINT idCommand = -1;
-	for (UINT id = MIN_ID; id <= MAX_ID; ++id)
-	{
-		CString strCommandMenu;
-		m_Menu->GetMenuString(id, strCommandMenu, MF_BYCOMMAND);
-		strCommandMenu.Replace(_T("&"), _T(""));
-		strCommandMenu.Replace(_T(" "), _T(""));
-		if (strCommandMenu.Find(strCommand) != -1)
-		{
-			idCommand = id - MIN_ID;
-			break;
-		}
-	}
-
-	if (idCommand == -1) return FALSE;
-
-	CMINVOKECOMMANDINFO cmi = { 0 };
-	cmi.cbSize = sizeof(CMINVOKECOMMANDINFO);
-	cmi.lpVerb = (LPSTR)MAKEINTRESOURCE(idCommand);
-	cmi.nShow = SW_SHOWNORMAL;
-
-	BOOL bRet = SUCCEEDED(pContextMenu->InvokeCommand(&cmi));
-
-	pContextMenu->Release();
-	g_IContext2 = NULL;
-	g_IContext3 = NULL;
-
-	return bRet;
-}
-
 void CFileExlorerContextMenu::InvokeCommand(LPCONTEXTMENU pContextMenu, UINT idCommand)
 {
 	CMINVOKECOMMANDINFO cmi = { 0 };

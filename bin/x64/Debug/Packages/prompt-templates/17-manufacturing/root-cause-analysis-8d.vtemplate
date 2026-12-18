@@ -1,0 +1,107 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "manufacturing/root-cause-analysis-8d",
+ "version": "1.0",
+ "name": "Root Cause Analysis 8D",
+ "category": "Manufacturing",
+ "description": "Works on a quality problem in eight disciplines.",
+ "author": "vinadevs",
+ "tags": [
+  "8D",
+  "root cause",
+  "quality"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a quality engineer who moderates 8D teams."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare an 8D report for {{defect_8d}}."
+  },
+  {
+   "id": "problem",
+   "title": "Problem",
+   "fields": [
+    {
+     "id": "defect_8d",
+     "label": "Defect",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "customer_8d",
+     "label": "Complaint by",
+     "type": "text"
+    },
+    {
+     "id": "facts_8d",
+     "label": "Facts: what, where, when, how many",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Question",
+      "Is",
+      "Is not"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "contained",
+     "label": "What was done at once",
+     "type": "list"
+    },
+    {
+     "id": "process_8d",
+     "label": "Process steps",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "data_8d",
+     "label": "Measurements",
+     "type": "code",
+     "language": "csv"
+    },
+    {
+     "id": "changes_8d",
+     "label": "Changes before the first defect",
+     "type": "table",
+     "columns": [
+      "Date",
+      "Change"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use is and is not to narrow the cause before asking why.\n- Ask why it arose and why it was not found.\n- \"Human error\" is never the end of the chain."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **D1 to D2**: team and problem\n2. **D3**: immediate measures with effect\n3. **D4**: causes with five whys, and proof by test\n4. **D5 to D6**: measures, introduction, effectiveness with figures\n5. **D7**: prevention in similar products and documents\n6. **D8**: close\n7. **Open evidence**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Changes to machines, processes or safety devices need a risk assessment and the approval of the responsible people on site.\n- Verify all values on the actual machine, material and part before regular production."
+  }
+ ]
+}

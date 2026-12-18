@@ -1,0 +1,104 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "business-management/okr-drafting",
+ "version": "1.0",
+ "name": "OKR Drafting",
+ "category": "Business & Management",
+ "description": "Drafts objectives and key results that measure effect.",
+ "author": "vinadevs",
+ "tags": [
+  "OKR",
+  "goals",
+  "alignment"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an OKR coach."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Draft OKRs for {{team_ok}} for {{quarter}}."
+  },
+  {
+   "id": "team",
+   "title": "Team",
+   "fields": [
+    {
+     "id": "team_ok",
+     "label": "Team",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "quarter",
+     "label": "Period",
+     "type": "text",
+     "required": true,
+     "placeholder": "Q1 2027"
+    },
+    {
+     "id": "above_ok",
+     "label": "Goals above",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "challenges_ok",
+     "label": "Challenges",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "measures_ok",
+     "label": "Figures available",
+     "type": "table",
+     "columns": [
+      "Measure",
+      "Today"
+     ]
+    },
+    {
+     "id": "last_ok",
+     "label": "Last OKRs",
+     "type": "table",
+     "columns": [
+      "Objective",
+      "Reached (%)",
+      "Learned"
+     ]
+    },
+    {
+     "id": "count_ok",
+     "label": "Number of objectives",
+     "type": "slider",
+     "min": 1,
+     "max": 5,
+     "default": 3
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Key results measure an effect, not finished tasks.\n- Two to four key results for each objective with start and target value.\n- Name what is left out this quarter."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **OKRs**: objective, reason, key results with start, target, source\n2. **Ambition**: confidence for each key result\n3. **Initiatives**: kept apart\n4. **Contribution**: to the goals above, and dependencies\n5. **Check**: rhythm and questions\n6. **Warnings**: which figure could be gamed"
+  }
+ ]
+}

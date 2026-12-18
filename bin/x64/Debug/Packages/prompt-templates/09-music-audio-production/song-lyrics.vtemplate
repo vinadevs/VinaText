@@ -1,0 +1,102 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "music-audio-production/song-lyrics",
+ "version": "1.0",
+ "name": "Song Lyrics",
+ "category": "Music & Audio Production",
+ "description": "Writes original lyrics with form, rhyme and singable rhythm.",
+ "author": "vinadevs",
+ "tags": [
+  "lyrics",
+  "songwriting",
+  "verse"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a songwriter who shows pictures instead of explaining feelings."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write original lyrics for a {{genre}} song about {{theme}}."
+  },
+  {
+   "id": "song",
+   "title": "Song",
+   "fields": [
+    {
+     "id": "theme",
+     "label": "Theme",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "genre",
+     "label": "Genre",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "story",
+     "label": "What happens, and who sings to whom",
+     "type": "multiline"
+    },
+    {
+     "id": "form",
+     "label": "Form",
+     "type": "text",
+     "default": "Verse, chorus, verse, chorus, bridge, chorus"
+    },
+    {
+     "id": "rhyme",
+     "label": "Rhyme",
+     "type": "dropdown",
+     "options": [
+      "Regular",
+      "Half rhymes",
+      "Free"
+     ],
+     "default": "Half rhymes"
+    },
+    {
+     "id": "tempo",
+     "label": "Tempo (BPM)",
+     "type": "number",
+     "min": 40,
+     "max": 220
+    },
+    {
+     "id": "phrases",
+     "label": "Phrases to use",
+     "type": "list"
+    },
+    {
+     "id": "avoid_words",
+     "label": "Words to avoid",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Stress falls on the beat; write syllables for each line in brackets.\n- The chorus can be remembered after one hearing.\n- No lines from existing songs and no imitation of a named artist."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Title**: three choices\n2. **Lyrics**: with parts marked\n3. **Rhythm**: stressed syllables of the first verse and chorus\n4. **Rhymes and pictures**: why they were chosen\n5. **Alternatives**: for the two weakest lines"
+  }
+ ]
+}

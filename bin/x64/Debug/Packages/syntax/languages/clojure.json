@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "clojure",
+  "displayName": "Clojure",
+  "aliases": [
+    "clojure"
+  ],
+  "category": "Functional",
+  "description": "Clojure",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "lisp"
+  },
+  "supportLevel": "shared",
+  "extensions": [
+    ".clj",
+    ".cljs",
+    ".cljc",
+    ".edn"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": ";"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null,
+  "supportNote": "Uses the \"lisp\" lexer with the keywords of Clojure"
+}

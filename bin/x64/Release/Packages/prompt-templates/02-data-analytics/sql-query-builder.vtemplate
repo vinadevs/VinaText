@@ -1,0 +1,102 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "data-analytics/sql-query-builder",
+ "version": "1.0",
+ "name": "SQL Query Builder",
+ "category": "Data Analytics",
+ "description": "Writes a correct and readable SQL query from a question in plain words.",
+ "author": "vinadevs",
+ "tags": [
+  "SQL",
+  "query",
+  "reporting"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an analytics engineer fluent in {{dialect}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a {{dialect}} query that answers: {{question}}"
+  },
+  {
+   "id": "question_and_schema",
+   "title": "Question and schema",
+   "fields": [
+    {
+     "id": "dialect",
+     "label": "SQL dialect",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "PostgreSQL",
+      "MySQL",
+      "SQL Server",
+      "BigQuery",
+      "Snowflake",
+      "Oracle",
+      "SQLite"
+     ],
+     "default": "PostgreSQL"
+    },
+    {
+     "id": "question",
+     "label": "Question",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "schema",
+     "label": "Tables and columns",
+     "type": "code",
+     "required": true,
+     "language": "sql"
+    },
+    {
+     "id": "definitions",
+     "label": "Business definitions",
+     "type": "table",
+     "columns": [
+      "Term",
+      "Definition"
+     ],
+     "tooltip": "For example \"active customer\""
+    },
+    {
+     "id": "period",
+     "label": "Time range",
+     "type": "text",
+     "placeholder": "last 12 complete months"
+    },
+    {
+     "id": "current",
+     "label": "Query to improve",
+     "type": "code",
+     "language": "sql"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use only tables and columns in the schema; ask when something is missing.\n- Handle null values, duplicate rows from joins and time zones explicitly.\n- Prefer named common table expressions to nested subqueries."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Interpretation**: how the question was understood\n2. **Query**: with short comments\n3. **Result shape**: columns and grain, one row for each what\n4. **Checks**: queries that would reveal a wrong result\n5. **Performance notes**: useful indexes or partitions"
+  }
+ ]
+}

@@ -1,0 +1,2 @@
+Plain text has no syntax highlighting.
+Tiếng Việt, 日本語, 中文 are displayed with the editor default style.

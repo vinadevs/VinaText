@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "makefile",
+  "displayName": "Makefile",
+  "aliases": [
+    "makefile"
+  ],
+  "category": "Build",
+  "description": "Makefile (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "makefile",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "makefile"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".mk",
+    ".mak"
+  ],
+  "filenames": [
+    "Makefile",
+    "makefile",
+    "GNUmakefile"
+  ],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {
+    "0": "define endef undefine ifdef ifeq else else override override unexport private vpath subst patsubst strip findstring filter sort words wordlist firstword firstword dir notdir suffix suffix addsuffix addprefix join wildcard wildcard abspath abspath warning warning origin flavor let foreach if or and intcmp call eval file value MAKEFILES VPATH SHELL MAKESHELL MAKE MAKE_VERSION MAKE_HOST MAKELEVEL MAKEFLAGS GNUMAKEFLAGS MAKECMDGOALS CURDIR SUFFIXES LIBPATTERNS"
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4,
+    "insertSpaces": false
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": "samples/Makefile"
+}

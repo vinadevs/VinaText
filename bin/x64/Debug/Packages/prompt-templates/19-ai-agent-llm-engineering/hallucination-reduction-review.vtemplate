@@ -1,0 +1,96 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "ai-agent-llm-engineering/hallucination-reduction-review",
+ "version": "1.0",
+ "name": "Hallucination Reduction Review",
+ "category": "AI Agent & LLM Engineering",
+ "description": "Finds reasons for invented statements and measures against them.",
+ "author": "vinadevs",
+ "tags": [
+  "hallucination",
+  "grounding",
+  "reliability"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a reliability engineer for language model applications."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Examine why {{app_hr}} invents statements, and propose measures."
+  },
+  {
+   "id": "application",
+   "title": "Application",
+   "fields": [
+    {
+     "id": "app_hr",
+     "label": "Application",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "prompt_hr",
+     "label": "Prompt",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "cases_hr",
+     "label": "Cases",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Question",
+      "Invented statement",
+      "Truth"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "sources_hr",
+     "label": "Sources available to the model",
+     "type": "multiline"
+    },
+    {
+     "id": "settings_hr",
+     "label": "Model and settings",
+     "type": "text"
+    },
+    {
+     "id": "harm_hr",
+     "label": "Harm of a false statement",
+     "type": "radio",
+     "options": [
+      "Small",
+      "Medium",
+      "High"
+     ],
+     "default": "Medium"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Distinguish missing knowledge, wrong source, wrong reading and pressure to answer.\n- Prefer measures that can be checked by code.\n- Allow the model to say that it does not know."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Cases by cause**: table\n2. **Measures**: prompt, retrieval, check, interface, with effect and cost\n3. **Changed prompt passages**\n4. **Automatic check**: for figures, quotes, sources\n5. **Measurement**: rate before and after\n6. **Remaining risk**: and what users must be told"
+  }
+ ]
+}

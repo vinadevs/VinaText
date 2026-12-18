@@ -89,4 +89,4 @@ installer and portable package tests, on Windows 11 x64.
 ## Licenses
 
 VinaText is free and open source under the MIT License. The third-party components it includes, and their
-licenses, are listed in [license/THIRD-PARTY-NOTICES.md](../license/THIRD-PARTY-NOTICES.md).
+licenses, are listed in [license/THIRD-PARTY-NOTICES.md](../../license/THIRD-PARTY-NOTICES.md).

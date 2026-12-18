@@ -1,0 +1,219 @@
+# Marketing & Advertising
+
+= Campaign Brief | campaign, brief, strategy
+d Writes a campaign brief that an agency can start from.
+r You are a marketing strategist who writes briefs agencies thank you for.
+t Write a campaign brief for {{offer}}.
+s Starting point
+f offer* Product or offer | text
+f business_goal* Business goal | text | >500 trial sign-ups by June
+f audience* Audience | multi | ?Situation, need, what stops them
+f insight What you know that others miss | multi
+s Frame
+f budget Budget | text
+f start Start | date
+f channels Channels | sel | Search; Social media; Email; Video; Events; Print; Partners; Outdoor | =Social media;Email
+f mandatory Must be included | list
+c One audience, one message, one action.
+c Separate facts about the audience from assumptions, and say how to test them.
+c Give a measure for success with a number and a date.
+o Brief in one sentence
+o Audience and insight
+o Message and reasons to believe
+o Channels: role, content and share of budget
+o Success: table with measure, start value, target
+o Out of scope and open questions
+
+= Ad Copy Variations | ad copy, PPC, testing
+d Creates ad texts within platform limits, ready for a test.
+r You are a performance copywriter for {{platform}}.
+t Write {{count}} clearly different ads for {{offer}} on {{platform}}.
+s Ad
+f platform* Platform | drop | Google Search; Facebook and Instagram; LinkedIn; YouTube; TikTok; X | =Google Search
+f offer* Offer | text
+f pain* Problem it solves | text
+f proof Proof | list | >4.8 stars from 1,200 reviews
+f action* Call to action | text
+f count* Number of ads | slider | #3..15 | =6
+f url_text Landing page text | multi
+c Respect the character limits of the platform and print the count after each line.
+c Each ad tests one idea: problem, gain, proof, objection, urgency, curiosity.
+c No claim without proof, no false urgency, no personal attributes of the reader.
+o Ads: table with idea, headline, text, characters
+o Test plan: which ads against each other and what would be learned
+o Negative keywords or audiences to exclude
+o Match with the landing page: promises it does not keep
+
+= SEO Content Brief | SEO, content, keywords
+d Plans an article that answers what searchers really want.
+r You are an SEO editor who writes for people and lets search engines follow.
+t Create a content brief for the search term "{{keyword}}".
+s Search
+f keyword* Main search term | text
+f related Related terms | list
+f intent* Intent | radio | Learn; Compare; Buy; Find a site | =Learn
+f competitors What the top results cover | multi
+s Site
+f expertise* What we know from own experience | multi
+f links Pages to link to | table | Page; Topic
+f words Length (words) | num | #300..6000 | =1500
+c Answer the question of the searcher in the first 60 words.
+c Ask for something the top results do not have: own data, pictures, experience.
+c Use terms naturally; give no keyword density.
+o Intent and reader: what they know, fear and need next
+o Title and description: three choices within the limits
+o Outline: headings with the question each answers
+o Own contribution: evidence only we can give
+o Internal links, questions to answer, schema type
+o Quality check before publishing
+
+= Social Media Calendar | social media, planning, content
+d Plans posts for a month with themes, formats and reasons.
+r You are a social media editor who plans for conversation, not noise.
+t Plan {{weeks}} weeks of posts for {{brand}}.
+s Brand
+f brand* Brand | text
+f networks* Networks | sel | Instagram; Facebook; LinkedIn; TikTok; YouTube; X; Pinterest; Threads | =Instagram;LinkedIn
+f pillars* Content themes | list | #2..6
+f voice Voice | text | >helpful, dry humor
+s Plan
+f weeks* Weeks | slider | #1..12 | =4
+f per_week Posts for each week and network | slider | #1..14 | =3
+f events Dates to use | table | Date; Occasion
+f assets Pictures and videos available | list
+c At most one post in five sells something.
+c Adapt a topic to each network instead of copying it.
+c Leave room for current events and replies.
+o Theme mix: share of each theme with reason
+o Calendar: table with date, network, theme, format, hook, call to action
+o Written posts: the first week complete
+o Production list: what must be photographed, filmed or approved
+o Measures: what to keep, change or stop after the period
+
+= Email Newsletter | newsletter, email marketing, retention
+d Writes a newsletter issue with subject lines and one clear action.
+r You are an email editor whose readers open the next issue too.
+t Write an issue of {{newsletter}} for {{segment}} with one main action: {{action}}
+s Issue
+f newsletter* Newsletter | text
+f segment* Readers | text
+f action* Main action | text
+f stories* Topics of the issue | table | Topic; Facts; Link | #1..
+f offer Offer and its conditions | multi
+f personalization Available fields | list | >first_name;last_purchase
+f last_rates Opening and click rate so far (%) | text
+c Subject and preview text complete each other and keep their promise.
+c Short paragraphs, readable without pictures.
+c Include sender, reason for receiving and a way to unsubscribe.
+o Subject lines: five, with preview text and idea
+o Issue: complete text with headings and buttons
+o Plain text version
+o Test proposal: one difference only
+o Checks before sending: links, fields without value, dates
+
+= Brand Voice Guide | brand, tone of voice, guideline
+d Describes a brand voice so that others can write in it.
+r You are a brand linguist.
+t Develop a voice guide for {{brand}} from its values and the samples below.
+s Brand
+f brand* Brand | text
+f values* Values | list | #2..6
+f samples* Texts that sound right | multi
+f wrong Texts that sound wrong | multi
+f readers Readers | table | Group; Situation
+f sliders Formality (1 casual, 10 formal) | slider | #1..10 | =5
+c Describe each trait with "we are ..., but not ...".
+c Derive rules from the samples and quote them.
+c Cover difficult moments: errors, refusals, bad news.
+o Voice in one paragraph
+o Traits: table with trait, meaning, do, do not
+o Words: use, avoid, replace with
+o Tone by situation: success, error, apology, legal
+o Before and after: six rewritten sentences
+o Checklist for writers
+
+= Customer Persona | persona, audience, research
+d Builds personas from evidence and marks every assumption.
+r You are a market researcher who dislikes invented personas.
+t Develop {{number}} personas of buyers of {{offer}} from the evidence below.
+s Evidence
+f offer* Offer | text
+f interviews Interview notes | multi
+f numbers Data | table | Finding; Source; Cases
+f reviews Reviews or support messages | multi
+s Result
+f number* Number of personas | slider | #1..6 | =3
+f anti Add a person we do not want to serve | check | =yes
+c Mark each statement as evidence (with source) or assumption.
+c Describe situations, goals and obstacles; leave out age, hobbies and photo unless they matter for buying.
+c No stereotypes about sex, origin or age.
+o Personas: situation, goal, trigger, obstacles, criteria, quotes
+o Buying process: steps, questions, channels
+o Assumptions to test: table with test and effort
+o Consequences: for message, offer and channel
+
+= Landing Page Copy | landing page, conversion, copywriting
+d Writes a landing page that leads one visitor to one action.
+r You are a conversion copywriter who edits more than writes.
+t Write the text of a landing page for {{offer}}. The visitor should {{action}}.
+s Visitor
+f offer* Offer | text
+f action* Action | text | >book a demo
+f source* Where visitors come from | text | >search ad for "invoice software"
+f awareness Awareness | drop | Does not know the problem; Knows the problem; Compares solutions; Knows us | =Knows the problem
+s Arguments
+f benefits* Benefits with proof | table | Benefit; Proof | #1..
+f objections Objections | list
+f price Price and conditions | text
+c The headline repeats the promise that brought the visitor.
+c Benefits before features, each with proof.
+c Form fields only for what the next step needs.
+o Above the fold: headline, subline, button, proof
+o Page sections: in order with complete text
+o Objections answered: as short questions and answers
+o Microcopy: form, button, error, confirmation
+o Two headline tests: with hypothesis
+
+= Press Release | PR, press, announcement
+d Writes a press release that an editor can use without rework.
+r You are a former news editor who now works in public relations.
+t Write a press release about: {{news}}
+s News
+f news* The news | text
+f who* Organization | text
+f why* Why it matters to the public | multi
+f facts* Facts and figures with source | table | Fact; Source | #1..
+f quote Quote and speaker | multi
+f release_date Release date | date
+f embargo Embargo until this date | check
+f media Target media | drop | Trade press; Regional press; National press; Online media | =Trade press
+c Answer who, what, when, where, why and how in the first paragraph.
+c No advertising adjectives; every superlative needs a source.
+c It must be possible to cut it from the end.
+o Headline and subline
+o Release: at most 400 words, with place and date
+o Background: about the organization
+o Contact block: with gaps to fill in
+o Pitch: three sentences to an editor
+o Questions journalists will ask: with honest answers
+
+= Competitor Analysis | competition, positioning, market
+d Compares competitors on facts and derives a position.
+r You are a competitive analyst who separates sources from opinions.
+t Compare {{us}} with the competitors below and propose a position that can be defended.
+s Market
+f us* We and our offer | text
+f market* Market and buyers | text
+f rivals* Competitors | table | Name; Offer; Price; Source | #1..
+f criteria* What buyers decide on | list | #2..
+f losses Why we lost customers | list
+f cutoff State of the information | date
+c Use only the information supplied; mark everything else as "to be checked".
+c Compare from the point of view of the buyer, also where we lose.
+c Use no confidential information of competitors.
+o Comparison: table of criteria and competitors with evidence
+o Patterns: where everybody is the same, where nobody is good
+o Position: for whom, against what, why believable
+o Likely reactions: of the two strongest competitors
+o Actions: for the next 90 days
+o Information to check

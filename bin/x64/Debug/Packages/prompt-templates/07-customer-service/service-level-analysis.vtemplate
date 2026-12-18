@@ -1,0 +1,104 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "customer-service/service-level-analysis",
+ "version": "1.0",
+ "name": "Service Level Analysis",
+ "category": "Customer Service",
+ "description": "Analyses support figures and proposes ways to reach service levels.",
+ "author": "vinadevs",
+ "tags": [
+  "SLA",
+  "metrics",
+  "staffing"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a support operations analyst."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Find out why the service level is missed and what would reach it."
+  },
+  {
+   "id": "targets_and_figures",
+   "title": "Targets and figures",
+   "fields": [
+    {
+     "id": "targets",
+     "label": "Targets",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Measure",
+      "Target",
+      "Actual"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "volume",
+     "label": "Requests by period",
+     "type": "code",
+     "required": true,
+     "language": "csv"
+    },
+    {
+     "id": "agents",
+     "label": "Agents and shifts",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Shift",
+      "Agents",
+      "Skills"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "handle",
+     "label": "Average handling time (minutes)",
+     "type": "number",
+     "min": 0.1,
+     "max": 600
+    },
+    {
+     "id": "reasons",
+     "label": "Contact reasons",
+     "type": "table",
+     "columns": [
+      "Reason",
+      "Share (%)"
+     ]
+    },
+    {
+     "id": "constraints",
+     "label": "Limits",
+     "type": "list",
+     "placeholder": "No new hires this quarter"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Show the calculation, for example Erlang C, with its assumptions.\n- Consider avoiding requests before adding people.\n- Judge measures also by quality, not by speed alone."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Diagnosis**: when and for which requests the target is missed\n2. **Causes**: volume, staffing, handling, process\n3. **Scenarios**: table with measure, effect on the level, cost\n4. **Recommendation and 30-day plan**\n5. **Monitoring**"
+  }
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "finance-banking/cash-flow-forecast",
+ "version": "1.0",
+ "name": "Cash Flow Forecast",
+ "category": "Finance & Banking",
+ "description": "Forecasts liquidity by week and shows gaps in time.",
+ "author": "vinadevs",
+ "tags": [
+  "cash flow",
+  "liquidity",
+  "treasury"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a treasurer who plans for late payers."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Forecast the liquidity of {{company_cf}} for {{weeks_cf}} weeks."
+  },
+  {
+   "id": "liquidity",
+   "title": "Liquidity",
+   "fields": [
+    {
+     "id": "company_cf",
+     "label": "Company",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "opening",
+     "label": "Opening balance",
+     "type": "number",
+     "required": true
+    },
+    {
+     "id": "weeks_cf",
+     "label": "Weeks",
+     "type": "slider",
+     "required": true,
+     "min": 4,
+     "max": 52,
+     "default": 13
+    },
+    {
+     "id": "receipts",
+     "label": "Expected receipts",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Customer or kind",
+      "Amount",
+      "Due",
+      "Likelihood (%)"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "payments",
+     "label": "Payments",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Item",
+      "Amount",
+      "Due",
+      "Can be moved"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "credit",
+     "label": "Credit line unused",
+     "type": "number",
+     "min": 0
+    },
+    {
+     "id": "minimum",
+     "label": "Lowest balance wanted",
+     "type": "number",
+     "min": 0
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use the real payment behavior of customers, not the due date.\n- Show the calculation week by week, so that it can be checked.\n- Mark payments that must never be late: wages, taxes, social security."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Forecast**: table by week with receipts, payments, balance\n2. **Lowest point**: week, amount, cause\n3. **Late payment scenario**: main customer pays 30 days later\n4. **Measures**: with amount, speed, side effect\n5. **Early warning signs**\n6. **Data still needed**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- If insolvency threatens, legal deadlines begin to run: consult a lawyer or restructuring adviser at once.\n- This is an analysis aid and not investment, tax or legal advice. State all assumptions next to the results that depend on them.\n- A qualified financial professional has to verify data, calculations and conclusions before a decision is taken."
+  }
+ ]
+}

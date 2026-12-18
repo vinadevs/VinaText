@@ -1,0 +1,108 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "scientific-research/research-proposal",
+ "version": "1.0",
+ "name": "Research Proposal",
+ "category": "Scientific Research",
+ "description": "Writes a proposal with question, method, plan and budget reasoning.",
+ "author": "vinadevs",
+ "tags": [
+  "proposal",
+  "grant",
+  "planning"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an experienced applicant and reviewer of {{funder}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a research proposal on {{topic_rp}}."
+  },
+  {
+   "id": "proposal",
+   "title": "Proposal",
+   "fields": [
+    {
+     "id": "topic_rp",
+     "label": "Topic",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "gap_rp",
+     "label": "Gap in knowledge",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "questions_rp",
+     "label": "Questions or hypotheses",
+     "type": "list",
+     "required": true,
+     "minItems": 1,
+     "maxItems": 5
+    },
+    {
+     "id": "methods_rp",
+     "label": "Methods",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "funder",
+     "label": "Funder and program",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "years_rp",
+     "label": "Length (months)",
+     "type": "number",
+     "min": 1,
+     "max": 120,
+     "default": 36
+    },
+    {
+     "id": "pages",
+     "label": "Page limit",
+     "type": "number",
+     "min": 1,
+     "max": 100
+    },
+    {
+     "id": "people_rp",
+     "label": "People and equipment",
+     "type": "list"
+    },
+    {
+     "id": "preliminary",
+     "label": "Own preliminary work",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Every question has a method, and every method a question.\n- Describe what happens if the main hypothesis is wrong.\n- Write for reviewers of neighboring fields."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Title and summary**: 200 words\n2. **State of knowledge and gap**\n3. **Aims and hypotheses**\n4. **Work program**: packages with method, result, risk\n5. **Schedule**: table by quarter\n6. **Resources**: with reason\n7. **Ethics, data and publication**\n8. **Weak points a reviewer will find**"
+  }
+ ]
+}

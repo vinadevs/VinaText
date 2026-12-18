@@ -43,7 +43,6 @@ namespace SessionSnapshot
 	std::vector<CString> SaveForExit();
 	// The close was cancelled after SaveForExit: snapshots are taken and dropped normally again.
 	void CancelExit();
-	bool IsExiting();
 
 	// The document's changes no longer need to be kept (saved, or closed without saving).
 	void Forget(CEditorDoc* pDoc);

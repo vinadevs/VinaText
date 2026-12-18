@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "id": "autoit",
+  "displayName": "AutoIt",
+  "aliases": [
+    "autoit"
+  ],
+  "category": "Scripting",
+  "description": "AutoIt (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "autoit",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "cpp"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".au3"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {
+    "0": "False True comments-start ContinueCase ContinueLoop Default Dim Global Local Const Do Until Enum Exit ExitLoop For To Step Next For In Next Func Return EndFunc If Then If ElseIf Else EndIf include-once include NoTrayIcon Null OnAutoItStartRegister pragma ReDim RequireAdmin Select Case EndSelect Static Switch Case EndSwitch Volatile While WEnd With EndWith"
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": ";"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null
+}

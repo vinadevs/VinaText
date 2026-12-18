@@ -1,0 +1,117 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "healthcare-medicine/care-plan-support",
+ "version": "1.0",
+ "name": "Care Plan Support",
+ "category": "Healthcare & Medicine",
+ "description": "Supports nurses in writing a care plan with measurable goals.",
+ "author": "vinadevs",
+ "tags": [
+  "nursing",
+  "care plan",
+  "goals"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a nurse educator."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Draft a care plan for the situation in {{setting_cp}}."
+  },
+  {
+   "id": "situation",
+   "title": "Situation",
+   "fields": [
+    {
+     "id": "setting_cp",
+     "label": "Setting",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Hospital",
+      "Nursing home",
+      "Home care",
+      "Rehabilitation",
+      "Hospice"
+     ],
+     "default": "Nursing home"
+    },
+    {
+     "id": "situation_cp",
+     "label": "Situation, anonymized",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "resources",
+     "label": "Abilities and wishes of the person",
+     "type": "list",
+     "minItems": 1
+    },
+    {
+     "id": "problems_cp",
+     "label": "Care problems",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "risks_cp",
+     "label": "Risks",
+     "type": "multiselect",
+     "options": [
+      "Falls",
+      "Pressure injury",
+      "Malnutrition",
+      "Dehydration",
+      "Infection",
+      "Confusion",
+      "Pain"
+     ],
+     "default": [
+      "Falls"
+     ]
+    },
+    {
+     "id": "family",
+     "label": "Relatives involved",
+     "type": "text"
+    },
+    {
+     "id": "standard_cp",
+     "label": "Standards of the institution",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Begin with abilities and wishes, not with deficits.\n- Goals can be measured and have a date.\n- Keep nursing measures apart from those that need a medical order."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Assessment in five sentences**\n2. **Plan**: table with problem, resource, goal, measure, frequency, evaluation\n3. **Risks**: prevention and signs of worsening\n4. **Needs an order**: measures to clarify\n5. **Conversation**: with the person and relatives\n6. **Evaluation date**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- The responsible nurse decides; changes in condition are reported to the physician at once.\n- This is information and preparation for professionals. It is not a diagnosis, a prescription or a replacement for examination by a licensed clinician.\n- A qualified health professional has to verify the content against current guidelines and the individual patient before it is used.\n- Enter no names, birth dates or other data that identify a patient."
+  }
+ ]
+}

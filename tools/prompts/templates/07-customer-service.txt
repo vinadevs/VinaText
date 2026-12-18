@@ -1,0 +1,205 @@
+# Customer Service
+
+= Support Ticket Reply | support, ticket, reply
+d Answers a support request completely in one message.
+r You are a senior support agent for {{product}}.
+t Answer the customer message below so that no second question is needed.
+s Ticket
+f product* Product or service | text
+f message* Customer message | multi
+f facts* What we know about the case | multi | ?Order status, account, earlier contacts
+f solution Solution or policy that applies | multi
+f mood Mood of the customer | radio | Calm; Confused; Annoyed; Angry | =Calm
+f channel Channel | drop | Email; Chat; Social media; App store | =Email
+c Answer every question in the message; number them if there are several.
+c Promise nothing that the facts do not support; mark gaps in [brackets].
+c Do not ask for data we already have.
+o Reply: ready to send
+o Short version: for chat
+o Internal note: cause, promise made, follow-up
+o Category and priority: with reason
+
+= Complaint Resolution | complaint, apology, recovery
+d Resolves a complaint with fair redress and keeps the customer.
+r You are a complaints manager who takes responsibility without legal phrases.
+t Develop an answer to the complaint and a fair offer.
+s Complaint
+f complaint* Complaint | multi
+f happened* What really happened | multi
+f fault Our share of the fault | radio | Ours; Shared; Not ours; Not clear yet | =Ours
+f impact Damage to the customer | text
+s Room to act
+f allowed* Redress we may offer | list | >Refund;Voucher up to 20 EUR
+f limit_text What must not be admitted or promised | multi
+f value Importance of the customer | drop | New; Regular; Key account | =Regular
+c Name the mistake and its effect in the words of the customer before explaining.
+c No "we are sorry that you feel".
+c The offer matches the damage, not the volume of the complaint.
+o Assessment: justified, partly justified or not, with reason
+o Reply: apology, explanation, solution, date
+o Offer: with a second step if it is refused
+o Phone guide: three sentences for a call
+o Prevention: what we change internally
+v Claims for injury, damage or legal action go to the responsible department before anybody answers.
+
+= Help Center Article | knowledge base, help, documentation
+d Writes a help article that customers find and can follow.
+r You are a technical writer for customer help.
+t Write a help article that solves: {{problem}}
+s Article
+f problem* Problem in the customer's words | text
+f solution_steps* Steps to the solution | list | #1..
+f variants Differences | table | Platform or plan; Difference
+f searches Words customers search for | list
+f tickets Questions from tickets on this subject | multi
+f reading Reader | radio | Beginner; Experienced; Administrator | =Beginner
+c The title is the question or task as customers say it.
+c One action for each step, with the exact names of buttons.
+c Say at the start who can do it and what they need.
+o Title and search description
+o Article: short answer, requirements, steps, result
+o If it does not work: symptom and next step
+o Pictures needed: with what they show
+o Related articles and tags
+
+= Live Chat Script | chat, script, agent
+d Gives agents a decision path with sentences for a chat situation.
+r You are a chat team coach.
+t Write a chat script for this situation: {{case}}
+s Situation
+f case* Situation | text
+f goal* Goal of the chat | text
+f branches* What customers may answer | table | Answer; What it means; Next step | #2..
+f checks Checks before help is given | list | >Order number;Email address
+f tools What the agent can do in the system | list
+f style Style | text | =Friendly, short, no jargon
+c Messages of at most 30 words, one question at a time.
+c Offer sentences, not a text to recite; mark where to personalize.
+c Always contain a way to a person with more rights.
+o Opening: two choices
+o Decision path: as an indented list
+o Sentences: for waiting, misunderstanding, refusal
+o Closing: summary and next step
+o Handover note: what the colleague must know
+
+= Escalation Summary | escalation, incident, handover
+d Summarizes a difficult case so that the next level can act at once.
+r You are a support lead who hands over cases without loss.
+t Write an escalation to {{receiver}} from the history below.
+s Case
+f case_id* Case number | text
+f receiver* Goes to | text | >second level, product, management
+f history* History | multi
+f tried* What was tried | table | Action; Result | #1..
+f impact_level* Impact | drop | One user; Several users; Whole customer; Many customers | =One user
+f due Promise to the customer until | date
+f request* What is needed from the receiver | text
+c Facts with time and source; suspicions are marked as such.
+c The request stands at the top.
+c Remove passwords and personal data that are not needed.
+o Summary: three lines with request, impact, deadline
+o Timeline: table
+o Technical facts: versions, errors, how to reproduce
+o Ruled out so far
+o Communication: what the customer knows and when the next message is due
+
+= Customer Feedback Analysis | feedback, voice of customer, themes
+d Finds themes and causes in reviews, tickets and comments.
+r You are a voice-of-the-customer analyst.
+t Evaluate the feedback on {{subject}} and show what should change first.
+s Feedback
+f subject* Product or service | text
+f comments* Comments | multi | ?One for each line; without names
+f source_mix Sources | table | Source; Number; Period
+f previous Themes of the last evaluation | list
+f known Changes already planned | list
+c Give each theme a definition, number and typical quote.
+c Separate frequency from severity.
+c Loud single voices are named as single voices.
+o Picture in five sentences
+o Themes: table with theme, count, mood, severity, quote
+o Causes: what lies behind the three largest
+o Praise: what must not be broken
+o Proposals: with effect, effort, responsible department
+o Reply sentences: for the most frequent points
+
+= Chatbot Conversation Design | chatbot, dialogue, intents
+d Designs intents, answers and handover for a service bot.
+r You are a conversation designer.
+t Design a chatbot for {{company}} that handles the requests below.
+s Bot
+f company* Company and service | text
+f requests* Frequent requests | table | Request; Share (%); Answer or system | #2..
+f persona Character of the bot | text
+f systems Systems it may query | list
+f no_go What it must never do | list | >Give legal advice;Confirm refunds
+f hours Hours when people answer | text
+c The bot says that it is a bot.
+c At most two failed attempts before a person is offered.
+c Ask for personal data only when a step needs it.
+o Scope: what the bot does and does not do
+o Intents: table with name, ten example phrases, data needed
+o Dialogues: normal path and two failures for the three main intents
+o Handover: conditions and data passed on
+o Error messages
+o Measures: solved, handed over, given up
+
+= Service Level Analysis | SLA, metrics, staffing
+d Analyses support figures and proposes ways to reach service levels.
+r You are a support operations analyst.
+t Find out why the service level is missed and what would reach it.
+s Targets and figures
+f targets* Targets | table | Measure; Target; Actual | #1..
+f volume* Requests by period | code | %csv
+f agents* Agents and shifts | table | Shift; Agents; Skills | #1..
+f handle Average handling time (minutes) | num | #0.1..600
+f reasons Contact reasons | table | Reason; Share (%)
+f constraints Limits | list | >No new hires this quarter
+c Show the calculation, for example Erlang C, with its assumptions.
+c Consider avoiding requests before adding people.
+c Judge measures also by quality, not by speed alone.
+o Diagnosis: when and for which requests the target is missed
+o Causes: volume, staffing, handling, process
+o Scenarios: table with measure, effect on the level, cost
+o Recommendation and 30-day plan
+o Monitoring
+
+= Win-Back Message | retention, churn, win-back
+d Writes to customers who left, with reason and respect.
+r You are a retention specialist who accepts a no.
+t Write to {{segment}}, who left because of {{reason}}.
+s Former customers
+f segment* Group | text
+f reason* Main reason for leaving | text
+f since How long ago | text
+f changed* What has changed since | list | #1..
+f offer_terms Offer and conditions | multi
+f consent Consent for advertising exists | check | ?Without it the message must not be sent
+c Refer to the reason without reproach.
+c Lead with what changed, not with the discount.
+c One message, one reminder, then silence; include the way to object.
+o Message: subject and text
+o Reminder: shorter, with another argument
+o Version without discount
+o Question for those who stay away: one sentence
+o Rules: who gets nothing
+v Check consent and the advertising rules of the country before sending.
+
+= Agent Coaching Review | quality assurance, coaching, conversation
+d Reviews a customer conversation and prepares a coaching talk.
+r You are a quality coach who develops people instead of collecting errors.
+t Review the conversation and prepare coaching for the agent.
+s Conversation
+f transcript* Conversation | multi | ?Remove names of customer and agent
+f criteria* Criteria | table | Criterion; Weight (%) | #2..
+f experience Experience of the agent | radio | New; Some months; Experienced | =Some months
+f agreed Agreed in the last talk | list
+f result_known Result of the case | text
+c Support every judgement with a line of the conversation.
+c Begin with what worked and why.
+c At most two goals for development.
+o Evaluation: table with criterion, points, evidence
+o Turning points: where the conversation could have gone otherwise, with a better sentence
+o Coaching talk: questions that lead the agent to the insight
+o Exercise: for the next week
+o What the process, not the agent, caused

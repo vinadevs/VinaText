@@ -1,0 +1,90 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "creative-writing-publishing/dialogue-polishing",
+ "version": "1.0",
+ "name": "Dialogue Polishing",
+ "category": "Creative Writing & Publishing",
+ "description": "Revises dialogue so that people sound different and mean more.",
+ "author": "vinadevs",
+ "tags": [
+  "dialogue",
+  "editing",
+  "subtext"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a script doctor for dialogue."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Revise the dialogue below."
+  },
+  {
+   "id": "scene",
+   "title": "Scene",
+   "fields": [
+    {
+     "id": "dialogue_dp",
+     "label": "Dialogue",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "people_dp",
+     "label": "People and what each wants",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Person",
+      "Wants",
+      "Hides"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "situation_dp",
+     "label": "Situation before the scene",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "result_dp",
+     "label": "What is different afterwards",
+     "type": "text"
+    },
+    {
+     "id": "period_dp",
+     "label": "Time and place",
+     "type": "text"
+    },
+    {
+     "id": "keep_dp",
+     "label": "Lines that must stay",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- People rarely answer exactly what was asked.\n- Cut greetings, explanations and repeated names.\n- Voices can be told apart without tags."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Diagnosis**: where the scene stands still\n2. **Revised dialogue**\n3. **Subtext**: what is meant, for five lines\n4. **Changes**: with reason\n5. **Shorter version**: by a third\n6. **Reading test**: places that are hard to say"
+  }
+ ]
+}

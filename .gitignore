@@ -12,3 +12,7 @@ src/crash/BuildInfo.generated.h
 symbols/
 dist/
 tests/release/reports/*/
+
+# Python cache
+__pycache__/
+*.pyc

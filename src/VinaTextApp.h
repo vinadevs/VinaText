@@ -61,6 +61,10 @@ public:
 	afx_msg void OnHelpReleaseNotes();
 	afx_msg void OnHelpReportCrash();
 
+	// prompt studio
+	afx_msg void OnPromptCommand(UINT nID);
+	afx_msg void OnUpdatePromptCommand(CCmdUI* pCmdUI);
+
 	// encoding...
 
 	HINSTANCE  m_hDllEdtior = NULL;
@@ -73,6 +77,9 @@ public:
 	CMultiDocTemplateEx* m_pEditorDocTemplate = NULL;
 	CMultiDocTemplateEx* m_pImageDocTemplate = NULL;
 	CMultiDocTemplateEx* m_pPdfDocTemplate = NULL;
+	CMultiDocTemplateEx* m_pOfficeDocTemplate = NULL;
+	CMultiDocTemplateEx* m_pArchiveDocTemplate = NULL;
+	CMultiDocTemplateEx* m_pPromptDocTemplate = NULL;
 	CMultiDocTemplateEx* m_pMediaDocTemplate = NULL;
 	CMultiDocTemplateEx* m_pHostDocTemplate = NULL;
 	CMultiDocTemplateEx* m_pMarkdownDocTemplate = NULL;

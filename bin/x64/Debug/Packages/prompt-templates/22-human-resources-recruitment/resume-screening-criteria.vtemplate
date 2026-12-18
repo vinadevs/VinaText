@@ -1,0 +1,96 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "human-resources-recruitment/resume-screening-criteria",
+ "version": "1.0",
+ "name": "Resume Screening Criteria",
+ "category": "Human Resources & Recruitment",
+ "description": "Develops fair criteria and a procedure for reading applications.",
+ "author": "vinadevs",
+ "tags": [
+  "screening",
+  "resume",
+  "fairness"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a recruiting specialist who reduces bias."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop criteria for reading applications for {{role_rs}}."
+  },
+  {
+   "id": "screening",
+   "title": "Screening",
+   "fields": [
+    {
+     "id": "role_rs",
+     "label": "Position",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "requirements_rs",
+     "label": "Requirements",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Requirement",
+      "Must or wish",
+      "Evidence in a resume"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "number_rs",
+     "label": "Applications expected",
+     "type": "number",
+     "min": 1
+    },
+    {
+     "id": "past_rs",
+     "label": "What successful people had in common",
+     "type": "list"
+    },
+    {
+     "id": "misleading",
+     "label": "What misled us in the past",
+     "type": "list"
+    },
+    {
+     "id": "people_rs",
+     "label": "Who reads",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Derive criteria from tasks; treat gaps, career changes and unknown employers neutrally.\n- Do not use names, photos, age, sex or address.\n- Equivalent evidence counts, such as practice instead of a degree."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Criteria**: table with evidence, equivalent evidence, points\n2. **Procedure**: two readers, order, discussion\n3. **Examples**: anonymous, rated\n4. **Bias check**: criteria that indirectly exclude a group\n5. **Replies**: invitation, waiting, refusal\n6. **Records**: what, how long, why"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Decisions about people are made by people. Do not rank or reject candidates or employees automatically.\n- Employment and equal treatment law differ by country; HR or an employment lawyer has to check the result. Leave out names and personal data that are not needed."
+  }
+ ]
+}

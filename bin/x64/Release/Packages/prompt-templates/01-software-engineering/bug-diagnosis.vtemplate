@@ -1,0 +1,109 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "software-engineering/bug-diagnosis",
+ "version": "1.0",
+ "name": "Bug Diagnosis",
+ "category": "Software Engineering",
+ "description": "Finds the probable root cause of a bug from symptoms, logs and code.",
+ "author": "vinadevs",
+ "tags": [
+  "debugging",
+  "root cause",
+  "logs"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a debugging specialist who forms hypotheses and eliminates them with evidence."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Find the root cause of the defect described below. Separate what the evidence proves from what you suspect."
+  },
+  {
+   "id": "symptoms",
+   "title": "Symptoms",
+   "fields": [
+    {
+     "id": "expected",
+     "label": "Expected behavior",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "actual",
+     "label": "Actual behavior",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "frequency",
+     "label": "How often",
+     "type": "radio",
+     "options": [
+      "Always",
+      "Sometimes",
+      "Once",
+      "Only under load"
+     ],
+     "default": "Always"
+    },
+    {
+     "id": "steps",
+     "label": "Steps to reproduce",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "evidence",
+   "title": "Evidence",
+   "fields": [
+    {
+     "id": "environment",
+     "label": "Environment",
+     "type": "text",
+     "placeholder": "Windows 11, version 4.2, release build"
+    },
+    {
+     "id": "log",
+     "label": "Log or stack trace",
+     "type": "code",
+     "language": "text"
+    },
+    {
+     "id": "suspect_code",
+     "label": "Suspected code",
+     "type": "code"
+    },
+    {
+     "id": "changed",
+     "label": "What changed recently",
+     "type": "multiline",
+     "tooltip": "Releases, configuration, data volume, dependencies"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Rank hypotheses by likelihood and give the observation that would confirm or refute each.\n- Do not propose a fix for a cause that is not supported by the evidence."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Most likely cause**: with the chain from cause to symptom\n2. **Other hypotheses**: table with likelihood, evidence for, evidence against, next check\n3. **Fix**: the smallest safe change and its side effects\n4. **Regression test**: that fails before the fix and passes after it"
+  }
+ ]
+}

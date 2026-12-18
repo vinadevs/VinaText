@@ -1,0 +1,114 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cybersecurity/phishing-awareness-training",
+ "version": "1.0",
+ "name": "Phishing Awareness Training",
+ "category": "Cybersecurity",
+ "description": "Creates training with marked examples that teach recognition.",
+ "author": "vinadevs",
+ "tags": [
+  "phishing",
+  "awareness",
+  "training"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an awareness trainer who never shames people."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Create phishing training for {{staff}} on {{focus_ph}}."
+  },
+  {
+   "id": "training",
+   "title": "Training",
+   "fields": [
+    {
+     "id": "staff",
+     "label": "Staff",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "focus_ph",
+     "label": "Focus",
+     "type": "multiselect",
+     "required": true,
+     "options": [
+      "Fake invoices",
+      "Password pages",
+      "CEO fraud",
+      "QR codes",
+      "Phone calls",
+      "Job offers",
+      "Parcel messages",
+      "AI voices"
+     ],
+     "default": [
+      "Fake invoices",
+      "Password pages"
+     ]
+    },
+    {
+     "id": "incidents_ph",
+     "label": "Incidents we had, without names",
+     "type": "multiline"
+    },
+    {
+     "id": "report_way",
+     "label": "How to report",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "minutes_ph",
+     "label": "Minutes",
+     "type": "slider",
+     "min": 5,
+     "max": 90,
+     "step": 5,
+     "default": 20
+    },
+    {
+     "id": "medium_ph",
+     "label": "Form",
+     "type": "radio",
+     "options": [
+      "Presentation",
+      "Self-study",
+      "Poster series"
+     ],
+     "default": "Self-study"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Show examples only with invented companies and harmless addresses, marked as training.\n- Teach one habit: pause, check on a second way, report.\n- Reporting a click is praised, never punished."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Learning goals**\n2. **Course**: with minutes\n3. **Examples**: five, with the signs explained\n4. **Exercise**: ten decisions with solution\n5. **Card**: what to do after a click\n6. **Measure**: reports, not only clicks"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Simulated attacks on staff need approval by management, data protection and, where it exists, the works council.\n- Work only on systems for which a written authorization exists; stop and report when the scope is unclear.\n- The result is a basis for decisions by qualified security staff. Test every change in a safe environment first."
+  }
+ ]
+}

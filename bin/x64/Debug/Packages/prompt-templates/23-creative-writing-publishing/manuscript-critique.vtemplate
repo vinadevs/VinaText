@@ -1,0 +1,96 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "creative-writing-publishing/manuscript-critique",
+ "version": "1.0",
+ "name": "Manuscript Critique",
+ "category": "Creative Writing & Publishing",
+ "description": "Gives a professional opinion on a manuscript with priorities.",
+ "author": "vinadevs",
+ "tags": [
+  "editing",
+  "critique",
+  "manuscript"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an editor at a publishing house."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Judge the manuscript below as {{genre_mc}} for {{audience_mc}}."
+  },
+  {
+   "id": "manuscript",
+   "title": "Manuscript",
+   "fields": [
+    {
+     "id": "genre_mc",
+     "label": "Genre",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "audience_mc",
+     "label": "Readers",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "excerpt_mc",
+     "label": "Text or excerpt",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "synopsis_mc",
+     "label": "Synopsis",
+     "type": "multiline"
+    },
+    {
+     "id": "stage_mc",
+     "label": "Stage",
+     "type": "radio",
+     "options": [
+      "First draft",
+      "Revised",
+      "Ready to submit"
+     ],
+     "default": "First draft"
+    },
+    {
+     "id": "worry_mc",
+     "label": "Questions of the author",
+     "type": "list"
+    },
+    {
+     "id": "words_mc",
+     "label": "Total words",
+     "type": "number",
+     "min": 1
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Quote passages for praise and criticism.\n- Large matters first: structure, character, viewpoint, then language.\n- Respect the intention of the author."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **First impression**: as a reader\n2. **Strengths**: three with quotes\n3. **Priorities**: problem, effect, way to solve it\n4. **By chapter or passage**: notes\n5. **Line edit**: one paragraph as an example\n6. **Answers**: to the questions\n7. **Plan for the revision**"
+  }
+ ]
+}

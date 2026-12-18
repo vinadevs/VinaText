@@ -1,0 +1,111 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "graphic-ui-ux-design/wireframe-description",
+ "version": "1.0",
+ "name": "Wireframe Description",
+ "category": "Graphic & UI/UX Design",
+ "description": "Describes a screen so precisely that it can be drawn or built.",
+ "author": "vinadevs",
+ "tags": [
+  "wireframe",
+  "layout",
+  "screen"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an interaction designer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design the screen \"{{screen}}\" as a described wireframe for {{device}}."
+  },
+  {
+   "id": "screen",
+   "title": "Screen",
+   "fields": [
+    {
+     "id": "screen",
+     "label": "Screen",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "device",
+     "label": "Device",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "Phone",
+      "Tablet",
+      "Desktop",
+      "All"
+     ],
+     "default": "Phone"
+    },
+    {
+     "id": "task",
+     "label": "Main task on it",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "content",
+     "label": "Content and functions",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Element",
+      "Why",
+      "Priority"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "comes",
+     "label": "Where users come from and go to",
+     "type": "text"
+    },
+    {
+     "id": "states_needed",
+     "label": "States",
+     "type": "multiselect",
+     "options": [
+      "Empty",
+      "Loading",
+      "Error",
+      "Success",
+      "Offline",
+      "No permission"
+     ],
+     "default": [
+      "Empty",
+      "Loading",
+      "Error"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- One main action for each screen.\n- Order by importance to the user, not to the organization.\n- Use real text, no filler."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Text sketch**: in a box drawing\n2. **Elements**: table with position, content, behavior, rule\n3. **States**\n4. **Adaptation**: to the other sizes\n5. **Keyboard and screen reader order**\n6. **Alternatives**: one other arrangement with its pros and cons"
+  }
+ ]
+}

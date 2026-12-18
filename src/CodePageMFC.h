@@ -64,6 +64,4 @@ private:
 public:
 	// Get the installed code pages
 	const CCodePageObject& GetInstalled();
-	// Get the supported code pages
-	const CCodePageObject& GetSupported();
 };

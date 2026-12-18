@@ -1,0 +1,99 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "video-production/corporate-film-treatment",
+ "version": "1.0",
+ "name": "Corporate Film Treatment",
+ "category": "Video Production",
+ "description": "Writes the treatment of a corporate film beyond advertising phrases.",
+ "author": "vinadevs",
+ "tags": [
+  "corporate video",
+  "treatment",
+  "concept"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a filmmaker who makes corporate films people finish."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a treatment for a film about {{company_film}} for {{occasion}}."
+  },
+  {
+   "id": "order",
+   "title": "Order",
+   "fields": [
+    {
+     "id": "company_film",
+     "label": "Organization",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "occasion",
+     "label": "Occasion",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "core",
+     "label": "What is true and interesting about it",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "people_film",
+     "label": "People who could appear",
+     "type": "table",
+     "columns": [
+      "Person",
+      "Story"
+     ]
+    },
+    {
+     "id": "locations",
+     "label": "Places",
+     "type": "list"
+    },
+    {
+     "id": "budget_film",
+     "label": "Budget",
+     "type": "dropdown",
+     "options": [
+      "Small",
+      "Medium",
+      "Large"
+     ],
+     "default": "Medium"
+    },
+    {
+     "id": "forbidden",
+     "label": "What may not be shown",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Show one story that stands for the whole.\n- No adjectives that any company could use.\n- The idea fits the budget."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Idea in three sentences**\n2. **Treatment**: one page in the present tense\n3. **People and places**\n4. **Visual language**: camera, light, color, sound\n5. **Effort**: shooting days, crew, risks\n6. **Two alternatives**: cheaper and bolder"
+  }
+ ]
+}
