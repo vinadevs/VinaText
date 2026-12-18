@@ -191,10 +191,8 @@ footer.header { border-block: 1px solid var(--border) 0; }
 .shots figcaption { padding: .55rem .3rem .15rem; color: var(--muted); font-size: .92rem; font-weight: 600; }
 @media (max-width: 48rem) { .shots { grid-template-columns: 1fr; } }
 
-/* introduction videos */
+/* introduction video */
 .film { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); padding: .55rem; }
 .film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #0e0b1c; border-radius: calc(var(--radius) - 6px); }
 .film figcaption { padding: .6rem .3rem .15rem; color: var(--muted); font-size: .92rem; }
-.film strong { display: block; color: var(--ink); font-size: 1.1rem; }
 #intro .film { margin-top: 1.6rem; }
-.films { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.1rem; margin-top: 1.6rem; }

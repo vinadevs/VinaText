@@ -21,9 +21,9 @@ Publish the contents of this directory to the existing static host. Keep the rel
 
 The site links to the official release: the installer, the portable ZIP and SHA256SUMS.txt of the tag in the download section, the hero release label and softwareVersion in the structured data. `python tools/release/release.py --set-version X.Y` updates the links and softwareVersion and lists the other mentions of the old version to review; `release.py --check` and `tests/release/package_test.py` check that the links match the release. The format list is a set of common, source-verified examples. Check representative file samples on the intended Windows configuration before adding codec guarantees.
 
-## Introduction videos
+## Introduction video
 
-`video/` holds the introduction videos of VinaText, Dump Artist Studio and CST Quant: H.264 MP4 files, WebP posters and English subtitles (`.vtt`). The captions of the CST Quant video are part of its picture. They are the same files as on vinasofts.org, whose README has the ffmpeg command that makes them. The VinaText video is made with `tools/promo`. The static host must answer range requests (Netlify does), because Safari needs them to play a video.
+`video/` holds the VinaText introduction video: an H.264 MP4 file, a WebP poster and English subtitles (`.vtt`). It is made with `tools/promo`. The static host must answer range requests (Netlify does), because Safari needs them to play a video.
 
 ## Screenshot capture checklist
 
