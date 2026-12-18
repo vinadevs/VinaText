@@ -13,6 +13,8 @@ import ctypes as C
 import ctypes.wintypes as W
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'markdown'))
 import app_test as T
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'release'))
+import vt
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 B = os.path.join(ROOT, 'bin', 'x64', 'Release')
@@ -150,7 +152,7 @@ class App:
 def pane_list(app, title):
     """the list view of a docked pane (Path Result Window, Search Result Window)"""
     for c in T.kids(app.main):
-        if T.cls(c) == 'SysListView32' and any(title in T.txt(a) for a in ancestors(c)):
+        if T.cls(c) == 'SysListView32' and title in next((T.txt(a) for a in ancestors(c) if T.txt(a)), ''):   # panes in tabs: their frame has the title of the active one
             return c
     return None
 
@@ -188,20 +190,17 @@ def make_fixture(root):
 
 
 def main():
-    if subprocess.run(['powershell', '-NoProfile', '-Command', '(Get-Process VinaText -ErrorAction SilentlyContinue | Measure-Object).Count'],
-                      capture_output=True, text=True).stdout.strip() != '0':
-        raise SystemExit('another VinaText is running: not started')
+    # application data and registry key of its own (tests/release/vt.py): the user's open documents never take part
+    with vt.Isolation(settings={'ThemeMode': 1, 'DarkTheme': 'vinatext-dark', 'LightTheme': 'vinatext-light'}) as iso:
+        run(os.path.join(iso.work, 'logs'))
+    print('\n%d passed, %d failed' % (results.count(True), results.count(False)))
+    sys.exit(1 if False in results else 0)
+
+
+def run(logs):
     work = tempfile.mkdtemp(prefix='vt-search-')
-    bak = os.path.join(work, 'AppData'); shutil.copytree(AD, bak)
-    regbak = os.path.join(work, 'registry.reg')
-    subprocess.run(['reg', 'export', r'HKCU\Software\VinaText-Vinadevs', regbak, '/y'], capture_output=True)
-    logs = os.path.join(work, 'logs')
     fx = os.path.join(work, 'fixture')
     make_fixture(fx)
-    F = os.path.join(AD, 'vinatext-app-settings.json')
-    doc = json.load(open(F, encoding='utf-8')); v = doc['VinaText Setting']
-    v.update({'ThemeMode': '1', 'DarkTheme': 'vinatext-dark', 'LightTheme': 'vinatext-light', 'LogDirectory': logs, 'KeepPreviousEditorState': '0'})
-    json.dump(doc, open(F, 'w', encoding='utf-8'), indent=4)
     app = None
     try:
         app = App([os.path.join(fx, 'note.txt')])
@@ -210,9 +209,10 @@ def main():
 
         print('-- Search Files and Folders')
         T.send(app.main, WM_COMMAND, ID_MDI_TAB_LOCATE_IN_FILE_EXPLORER)
-        time.sleep(1)
-        tree = [c for c in T.kids(app.main) if T.cls(c) == 'SysTreeView32' and u.IsWindowVisible(H(c))]
-        for t in tree: T.post(t, WM_COMMAND, ID_TREEFILECTRL_SEARCH_FILES)
+        # the File Explorer is shown, and the file is selected in it (TVM_GETNEXTITEM, TVGN_CARET): slow in a large folder
+        tree = wait(lambda: [c for c in T.kids(app.main) if T.cls(c) == 'SysTreeView32' and u.IsWindowVisible(H(c)) and T.send(c, 0x110A, 9, 0)], 30)
+        check('the File Explorer shows the file', tree)
+        for t in tree or []: T.post(t, WM_COMMAND, ID_TREEFILECTRL_SEARCH_FILES)
         dlg = wait(lambda: app.titled(SEARCH_FILES_TITLE), 10)
         dlg = dlg[0] if dlg else None
         check('the Search Files and Folders window opens from the File Explorer', dlg is not None)
@@ -380,13 +380,9 @@ def main():
         check('VinaText still runs', app.p.poll() is None)
     finally:
         if app: app.close()
-        shutil.rmtree(AD, ignore_errors=True); shutil.copytree(bak, AD)
-        subprocess.run(['reg', 'delete', r'HKCU\Software\VinaText-Vinadevs', '/f'], capture_output=True)
-        subprocess.run(['reg', 'import', regbak], capture_output=True)
         subprocess.run(['cmd', '/c', 'rmdir', os.path.join(fx, 'sub', 'loop_junction')], capture_output=True)
         shutil.rmtree('\\\\?\\' + work, ignore_errors=True)
-    print('\n%d passed, %d failed' % (results.count(True), results.count(False)))
-    sys.exit(1 if False in results else 0)
+
 
 if __name__ == '__main__':
     main()

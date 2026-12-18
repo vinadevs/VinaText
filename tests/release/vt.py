@@ -159,6 +159,17 @@ def _pid_alive(pid):
     return code.value == 259                        # STILL_ACTIVE
 
 
+def _remove_test_data(kept):
+    """removes the test run's application data before the user's is put back. A program still holding a file in it
+    (a WebView2 process left by a killed VinaText) would make the move nest the user's data inside: refuse instead."""
+    for i in range(20):
+        shutil.rmtree(AD, ignore_errors=True)
+        if not os.path.exists(AD): return
+        time.sleep(.5)
+    raise SystemExit('the test data in %s could not be removed (is a WebView2 or VinaText process of the test still running?). '
+                     'The user data is kept in %s: end that process and run the tests again to restore it' % (AD, kept))
+
+
 def recover_interrupted():
     """A run that was killed (out of memory, closed window) could not put the user's data back. Its folder
     (%TEMP%\\vt-release-*, owner.pid of a process that has ended) still holds the backup. The oldest such backup is
@@ -177,13 +188,16 @@ def recover_interrupted():
     real = stale[0]
     print('restoring the user data saved by an interrupted test run (%s)' % real)
     if os.path.isdir(os.path.join(real, 'AppData.bak')):
-        shutil.rmtree(AD, ignore_errors=True)
+        _remove_test_data(os.path.join(real, 'AppData.bak'))
         shutil.move(os.path.join(real, 'AppData.bak'), AD)
     if os.path.exists(os.path.join(real, 'registry.reg')):
         subprocess.run(['reg', 'delete', REG, '/f'], capture_output=True)
         subprocess.run(['reg', 'import', os.path.join(real, 'registry.reg')], capture_output=True)
     for d in stale:
         shutil.rmtree(d, ignore_errors=True)
+
+
+STARTED = []    # the VinaText processes of this run
 
 
 class Isolation:
@@ -205,7 +219,22 @@ class Isolation:
         os.makedirs(self.fixtures)
         self.bak = os.path.join(self.work, 'AppData.bak')
         self.had_ad = os.path.isdir(AD)
-        if self.had_ad: shutil.move(AD, self.bak)
+        if self.had_ad:
+            try:
+                os.rename(AD, self.bak)          # same drive: one step
+            except OSError:
+                # another drive: copy, then remove. A failed copy leaves the user's data untouched (the half-made copy
+                # is dropped, so that a later recovery cannot take it for the user's data); a failed removal keeps the
+                # complete copy, which the next run restores.
+                try:
+                    shutil.copytree(AD, self.bak)
+                except Exception:
+                    shutil.rmtree(self.work, ignore_errors=True)
+                    raise SystemExit('the application data could not be copied (a program holds a file in %s): nothing was changed' % AD)
+                shutil.rmtree(AD, ignore_errors=True)
+                if os.path.exists(AD):
+                    raise SystemExit('the application data could not be set aside (a program holds a file in %s). Its copy is in %s: '
+                                     'end that program and run the tests again to restore it' % (AD, self.bak))
         self.regbak = os.path.join(self.work, 'registry.reg')
         self.had_reg = subprocess.run(['reg', 'export', REG, self.regbak, '/y'], capture_output=True).returncode == 0
         subprocess.run(['reg', 'delete', REG, '/f'], capture_output=True)
@@ -256,11 +285,18 @@ class Isolation:
             for d in dumps:
                 shutil.copy(d, os.path.join(keep, datetime.datetime.now().strftime('%Y%m%d-%H%M%S-') + os.path.basename(d)))
             print('crash dumps kept in', keep)
+        # a script that failed half-way leaves its VinaText open: it would keep the user's data from coming back
+        for p in STARTED:
+            if p.poll() is None:
+                p.kill(); p.wait(10)
         for i in range(20):
             if not vinatext_running(): break
             time.sleep(.5)
-        shutil.rmtree(AD, ignore_errors=True)
-        if self.had_ad: shutil.move(self.bak, AD)
+        if self.had_ad:
+            _remove_test_data(self.bak)
+            shutil.move(self.bak, AD)
+        else:
+            shutil.rmtree(AD, ignore_errors=True)
         subprocess.run(['reg', 'delete', REG, '/f'], capture_output=True)
         if self.had_reg: subprocess.run(['reg', 'import', self.regbak], capture_output=True)
         self.user_ad_changed = tree_listing(USER_AD) != self.user_ad_before
@@ -286,6 +322,7 @@ class App:
         self.t_start = time.perf_counter()
         self.startup_dialogs = []
         self.p = subprocess.Popen([exe or EXE] + list(files), cwd=cwd or os.path.dirname(exe or EXE), env=env)
+        STARTED.append(self.p)
         self.hp = k.OpenProcess(0x0008 | 0x0010 | 0x0020 | 0x0400 | 0x1000, False, self.p.pid)
         def started():
             mains = [h for h in self.tops() if u.GetMenu(H(h))]

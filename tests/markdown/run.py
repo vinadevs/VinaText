@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as out:
                 '@cl %s /I"%s" /I"%s" "%s" "%s" "%s" md4c.obj entity.obj /Fe:t.exe user32.lib || exit /b 1\n'
                 % (found[0], out,
                    flags.replace('/W4 /wd4127 ', '').replace('/std:c++14 ', '').replace('/EHsc ', ''), os.path.join(inc, 'md4c', 'md4c.c'), os.path.join(inc, 'md4c', 'entity.c'),
-                   flags, src, inc, os.path.join(here, 'markdown_test.cpp'), os.path.join(src, 'MarkdownRenderer.cpp'), os.path.join(src, 'MarkdownResource.cpp')))
+                   flags, src, inc, os.path.join(here, 'markdown_test.cpp'), os.path.join(src, 'MarkdownRenderer.cpp'), os.path.join(src, 'MarkdownResource.cpp') + '" "' + os.path.join(src, 'Localization.cpp')))
     code = subprocess.call(['cmd', '/c', bat])
     if code:
         sys.exit(code)

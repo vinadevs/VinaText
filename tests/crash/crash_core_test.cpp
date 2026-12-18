@@ -459,6 +459,8 @@ void TestExitCodes()
 	CHECK(!IsCrashExitCode(0xC000013A));    // Ctrl+C, console closed
 	CHECK(IsCrashExitCode(0xC0000005));
 	CHECK(IsCrashExitCode(0xC0000409));     // fail-fast
+	CHECK(IsCrashExitCode(0xCFFFFFFF));     // closed by Windows after a freeze
+	CHECK(BuildSummaryWithoutDump(0xCFFFFFFF, L"2.1", L"x").category.find(L"Stopped responding") == 0);
 	CHECK(IsCrashExitCode(0xC0000374));     // heap corruption
 	CHECK(IsCrashExitCode(kCodeAbort));
 	CHECK(IsCrashExitCode(kCodeCppException));
