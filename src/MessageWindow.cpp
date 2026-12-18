@@ -63,7 +63,7 @@ END_MESSAGE_MAP()
 
 BOOL COutputPanel::CreatePanel(CWnd* pParent)
 {
-	if (!CWnd::CreateEx(0, AfxRegisterWndClass(0, ::LoadCursor(nullptr, IDC_ARROW)), _T("Output"), WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN, CRect(0, 0, 10, 10), pParent, 1)) return FALSE;
+	if (!CWnd::CreateEx(0, AfxRegisterWndClass(0, ::LoadCursor(nullptr, IDC_ARROW)), Loc::T("output.output", L"Output"), WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN, CRect(0, 0, 10, 10), pParent, 1)) return FALSE;
 	LOGFONT lf = {};
 	_tcscpy_s(lf.lfFaceName, AppSettingMgr.m_AppGuiFontSetting._font);
 	lf.lfHeight = AppSettingMgr.m_AppGuiFontSetting._lfHeight;
@@ -71,34 +71,34 @@ BOOL COutputPanel::CreatePanel(CWnd* pParent)
 	m_font.CreateFontIndirect(&lf);
 	const DWORD comboStyle = WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST;
 	m_level.Create(comboStyle, CRect(0, 0, 10, 300), this, IDC_OUT_LEVEL);
-	for (LPCTSTR s : { _T("All levels"), _T("Debug and above"), _T("Information and above"), _T("Warnings and errors"), _T("Errors only"), _T("Critical only") })
+	for (LPCTSTR s : { Loc::T("output.all_levels", L"All levels"), Loc::T("output.debug_and_above", L"Debug and above"), Loc::T("output.information_and_above", L"Information and above"), Loc::T("output.warnings_and_errors", L"Warnings and errors"), Loc::T("output.errors_only", L"Errors only"), Loc::T("output.critical_only", L"Critical only") })
 		m_level.AddString(s);
 	m_component.Create(comboStyle | CBS_SORT, CRect(0, 0, 10, 300), this, IDC_OUT_COMPONENT);
-	m_component.AddString(_T("All components"));
+	m_component.AddString(Loc::T("output.all_components", L"All components"));
 	m_component.SetCurSel(0);
 	m_search.CreateEx(WS_EX_CLIENTEDGE, _T("EDIT"), _T(""), WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL, CRect(0, 0, 10, 10), this, IDC_OUT_SEARCH);
-	m_search.SetCueBanner(_T("Search output (Ctrl+F)"));
+	m_search.SetCueBanner(Loc::T("output.search_output_ctrl_f", L"Search output (Ctrl+F)"));
 	m_case.Create(_T("Aa"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX | BS_PUSHLIKE, CRect(0, 0, 10, 10), this, IDC_OUT_CASE);
-	m_clear.Create(_T("Clear"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, CRect(0, 0, 10, 10), this, IDC_OUT_CLEAR);
-	m_copy.Create(_T("Copy"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, CRect(0, 0, 10, 10), this, IDC_OUT_COPY);
-	m_save.Create(_T("Save As"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, CRect(0, 0, 10, 10), this, IDC_OUT_SAVE);
-	m_pause.Create(_T("Pause"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX | BS_PUSHLIKE, CRect(0, 0, 10, 10), this, IDC_OUT_PAUSE);
-	m_scroll.Create(_T("Auto-scroll"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX | BS_PUSHLIKE, CRect(0, 0, 10, 10), this, IDC_OUT_SCROLL);
-	m_folder.Create(_T("Log Folder"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, CRect(0, 0, 10, 10), this, IDC_OUT_FOLDER);
+	m_clear.Create(Loc::T("output.clear", L"Clear"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, CRect(0, 0, 10, 10), this, IDC_OUT_CLEAR);
+	m_copy.Create(Loc::T("common.copy", L"Copy"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, CRect(0, 0, 10, 10), this, IDC_OUT_COPY);
+	m_save.Create(Loc::T("output.save_as_2", L"Save As"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, CRect(0, 0, 10, 10), this, IDC_OUT_SAVE);
+	m_pause.Create(Loc::T("output.pause", L"Pause"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX | BS_PUSHLIKE, CRect(0, 0, 10, 10), this, IDC_OUT_PAUSE);
+	m_scroll.Create(Loc::T("output.auto_scroll", L"Auto-scroll"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX | BS_PUSHLIKE, CRect(0, 0, 10, 10), this, IDC_OUT_SCROLL);
+	m_folder.Create(Loc::T("output.log_folder", L"Log Folder"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, CRect(0, 0, 10, 10), this, IDC_OUT_FOLDER);
 	m_list.CreateEx(0, WS_CHILD | WS_VISIBLE | WS_TABSTOP | LVS_REPORT | LVS_OWNERDATA | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER, CRect(0, 0, 10, 10), this, IDC_OUT_LIST);
 	m_list.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_INFOTIP | LVS_EX_HEADERDRAGDROP);
-	static const LPCTSTR columns[COL_COUNT] = { _T("Time"), _T("Level"), _T("Component"), _T("Message"), _T("Event"), _T("Thread") };
+	const LPCTSTR columns[COL_COUNT] = { Loc::T("output.time", L"Time"), Loc::T("output.level", L"Level"), Loc::T("output.component", L"Component"), Loc::T("output.message", L"Message"), Loc::T("output.event", L"Event"), Loc::T("output.thread", L"Thread") };
 	for (int i = 0; i < COL_COUNT; ++i) m_list.InsertColumn(i, columns[i]);
 	m_status.Create(_T(""), WS_CHILD | WS_VISIBLE | SS_LEFT | SS_ENDELLIPSIS | SS_NOPREFIX, CRect(0, 0, 10, 10), this, IDC_OUT_STATUS);
 	for (CWnd* w : { static_cast<CWnd*>(&m_level), static_cast<CWnd*>(&m_component), static_cast<CWnd*>(&m_search), static_cast<CWnd*>(&m_case), static_cast<CWnd*>(&m_clear),
 		static_cast<CWnd*>(&m_copy), static_cast<CWnd*>(&m_save), static_cast<CWnd*>(&m_pause), static_cast<CWnd*>(&m_scroll), static_cast<CWnd*>(&m_folder), static_cast<CWnd*>(&m_list), static_cast<CWnd*>(&m_status) })
 		w->SetFont(&m_font);
 	m_tips.Create(this, TTS_ALWAYSTIP);
-	m_tips.AddTool(&m_case, _T("Match case"));
-	m_tips.AddTool(&m_clear, _T("Clear the messages shown (the log files are kept)"));
-	m_tips.AddTool(&m_copy, _T("Copy the selected messages (Ctrl+C), or all shown messages when nothing is selected"));
-	m_tips.AddTool(&m_pause, _T("Pause the display (messages are still collected)"));
-	m_tips.AddTool(&m_folder, _T("Open the folder of the log files"));
+	m_tips.AddTool(&m_case, Loc::T("output.match_case", L"Match case"));
+	m_tips.AddTool(&m_clear, Loc::T("output.clear_the_messages_shown_the_log_files_are", L"Clear the messages shown (the log files are kept)"));
+	m_tips.AddTool(&m_copy, Loc::T("output.copy_the_selected_messages_ctrl_c_or_all", L"Copy the selected messages (Ctrl+C), or all shown messages when nothing is selected"));
+	m_tips.AddTool(&m_pause, Loc::T("output.pause_the_display_messages_are_still", L"Pause the display (messages are still collected)"));
+	m_tips.AddTool(&m_folder, Loc::T("output.open_the_folder_of_the_log_files", L"Open the folder of the log files"));
 	ApplySettings();
 	// everything logged before the panel existed (start-up) is shown, then new records as they come
 	Log::SetListener(m_hWnd, WM_LOG_RECORDS);
@@ -303,10 +303,10 @@ void COutputPanel::UpdateStatus()
 {
 	const Log::Stats st = Log::GetStats();
 	CString s;
-	s.Format(_T("%zu messages, %zu shown   |   %llu warnings, %llu errors, %llu critical"), m_records.size(), m_view.size(), m_counts[3], m_counts[4], m_counts[5]);
-	if (m_bPaused) s += _T("   |   Display paused");
-	if (st.dropped) s.AppendFormat(_T("   |   %llu records not written to the log file"), st.dropped);
-	if (st.fileFailing) s += _T("   |   The log file cannot be written");
+	s = Loc::F("output.counts", L"{1} {1|message|messages}, {2} shown   |   {3} {3|warning|warnings}, {4} {4|error|errors}, {5} critical", m_records.size(), m_view.size(), m_counts[3], m_counts[4], m_counts[5]);
+	if (m_bPaused) s += CString(_T("   |   ")) + Loc::T("output.display_paused", L"Display paused");
+	if (st.dropped) s += _T("   |   ") + Loc::F("output.not_written", L"{1} {1|record|records} not written to the log file", st.dropped);
+	if (st.fileFailing) s += CString(_T("   |   ")) + Loc::T("output.log_file_failing", L"The log file cannot be written");
 	m_status.SetWindowText(s);
 }
 
@@ -374,7 +374,7 @@ void COutputPanel::CopyToClipboard(const CString& s)
 
 void COutputPanel::SaveAs()
 {
-	CFileDialog dlg(FALSE, _T("log"), _T("VinaText output.log"), OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR, _T("Log files (*.log)|*.log|Text files (*.txt)|*.txt|All files (*.*)|*.*||"), this);
+	CFileDialog dlg(FALSE, _T("log"), _T("VinaText output.log"), OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR, Loc::T("output.log_files_log_log_text_files_txt_txt_all", L"Log files (*.log)|*.log|Text files (*.txt)|*.txt|All files (*.*)|*.*||"), this);
 	if (dlg.DoModal() != IDOK) return;
 	const CString path = dlg.GetPathName();
 	CString text = SelectedText(m_list.GetSelectedCount() == 0);
@@ -418,22 +418,22 @@ void COutputPanel::ShowContextMenu(CPoint pt)
 	const bool bSel = m_list.GetSelectedCount() > 0;
 	const CString path = SelectedPath();
 	auto L = [](LPCTSTR s) { return CString(s); };
-	menu.AppendMenu(MF_STRING | (bSel ? 0 : MF_GRAYED), ID_EDIT_COPY, L(_T("Copy\tCtrl+C")));
-	menu.AppendMenu(MF_STRING | (m_view.empty() ? MF_GRAYED : 0), IDC_OUT_COPY, L(_T("Copy All Shown Messages")));
-	menu.AppendMenu(MF_STRING | (m_view.empty() ? MF_GRAYED : 0), ID_EDIT_SELECT_ALL, L(_T("Select All\tCtrl+A")));
+	menu.AppendMenu(MF_STRING | (bSel ? 0 : MF_GRAYED), ID_EDIT_COPY, L(Loc::T("output.copy", L"Copy\tCtrl+C")));
+	menu.AppendMenu(MF_STRING | (m_view.empty() ? MF_GRAYED : 0), IDC_OUT_COPY, L(Loc::T("output.copy_all_shown_messages", L"Copy All Shown Messages")));
+	menu.AppendMenu(MF_STRING | (m_view.empty() ? MF_GRAYED : 0), ID_EDIT_SELECT_ALL, L(Loc::T("output.select_all", L"Select All\tCtrl+A")));
 	menu.AppendMenu(MF_SEPARATOR);
 	if (!path.IsEmpty())
 	{
-		menu.AppendMenu(MF_STRING, ID_EDIT_MESSAGE_WINDOWN_OPENPATH, L(_T("Open File")));
-		menu.AppendMenu(MF_STRING, ID_EDIT_MESSAGE_WINDOWN_REVEALPATH, L(_T("Reveal in File Explorer")));
+		menu.AppendMenu(MF_STRING, ID_EDIT_MESSAGE_WINDOWN_OPENPATH, L(Loc::T("output.open_file", L"Open File")));
+		menu.AppendMenu(MF_STRING, ID_EDIT_MESSAGE_WINDOWN_REVEALPATH, L(Loc::T("output.reveal_in_file_explorer", L"Reveal in File Explorer")));
 		menu.AppendMenu(MF_SEPARATOR);
 	}
 	menu.AppendMenu(MF_STRING | (m_view.empty() ? MF_GRAYED : 0), ID_EDIT_LOG_TO_EDITOR, L(_T("View in Text Editor")));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, IDC_OUT_SAVE, L(_T("Save As...")));
-	menu.AppendMenu(MF_STRING, IDC_OUT_FOLDER, L(_T("Open Log Folder")));
+	menu.AppendMenu(MF_STRING, IDC_OUT_SAVE, L(Loc::T("output.save_as", L"Save As...")));
+	menu.AppendMenu(MF_STRING, IDC_OUT_FOLDER, L(Loc::T("output.open_log_folder", L"Open Log Folder")));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, IDC_OUT_CLEAR, L(_T("Clear Output")));
+	menu.AppendMenu(MF_STRING, IDC_OUT_CLEAR, L(Loc::T("output.clear_output", L"Clear Output")));
 	IconMgr.ApplyToMenu(menu.GetSafeHmenu());
 	menu.TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, pt.x, pt.y, this);
 }
@@ -458,7 +458,7 @@ BOOL COutputPanel::OnCommand(WPARAM wParam, LPARAM lParam)
 			const int sel = m_component.GetCurSel();
 			CString s;
 			if (sel > 0) m_component.GetLBText(sel, s);
-			if (s == _T("All components")) s.Empty();
+			if (s == Loc::T("output.all_components", L"All components")) s.Empty();
 			m_strComponent = s;
 			Rebuild();
 		}
@@ -544,7 +544,7 @@ BOOL COutputPanel::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult)
 				{
 					const size_t nl = r.message.find(L'\n');
 					s = nl == std::wstring::npos ? r.message : r.message.substr(0, nl) + L"  \x2026";
-					if (r.code) s += L"  (code " + std::to_wstring(r.code) + L")";
+					if (r.code) s += Loc::W("output.code", L"  (code {1})", std::to_wstring(r.code));
 					break;
 				}
 				case COL_EVENT: s = r.event; break;

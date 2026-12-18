@@ -183,10 +183,13 @@ namespace
 			ClassIs(name, _T("RichEdit20W")) || ClassIs(name, _T("RICHEDIT50W")))
 			return L"DarkMode_Explorer";
 		if (ClassIs(name, _T("Edit")) && (::GetWindowLong(hWnd, GWL_STYLE) & ES_MULTILINE))
-			return L"DarkMode_CFD"; // the same as the dialogs use for edit boxes
+			return (::GetWindowLong(hWnd, GWL_STYLE) & (WS_VSCROLL | WS_HSCROLL)) ? L"DarkMode_Explorer" : L"DarkMode_CFD"; // as the dialogs: with scroll bars, they are dark too
 		// the column headers of the lists in the panels (Search Result, Path Result, Bookmark): they stayed white
 		if (ClassIs(name, _T("SysHeader32")))
 			return L"DarkMode_ItemsView"; // the same as the dialogs use for list headers
+		// the push buttons of the viewers (Cancel, Try Again): they stayed white
+		if (ClassIs(name, _T("Button")) && (::GetWindowLong(hWnd, GWL_STYLE) & BS_TYPEMASK) <= BS_DEFPUSHBUTTON && InsideDocumentArea(hWnd))
+			return L"DarkMode_Explorer";
 		// the image and PDF viewers draw their own pages and use the scroll bars of their own window
 		if (_tcsnicmp(name, _T("Afx"), 3) == 0 && InsideDocumentArea(hWnd))
 			return L"DarkMode_Explorer";

@@ -11,15 +11,13 @@
 // "Modern Flat GUI": the visual manager of the default look. It draws the frame, menus, toolbars, document tabs,
 // panel titles, status bar, tooltips and splitters flat, in the colors of the active application theme (AppTheme.h).
 // It also gives MFC's shared colors (GetGlobalData) and glyphs (CMenuImages) the theme colors, so the MFC parts
-// it does not draw itself follow the theme too. Other looks restore the Windows colors (RestoreSystemColors).
+// it does not draw itself follow the theme too.
 class CVisualManagerModern : public CMFCVisualManagerVS2008
 {
 	DECLARE_DYNCREATE(CVisualManagerModern)
 public:
 	CVisualManagerModern();
 
-	// call before another visual manager is made the default: gives MFC back the Windows colors
-	static void RestoreSystemColors();
 
 	virtual void OnUpdateSystemColors() override;
 

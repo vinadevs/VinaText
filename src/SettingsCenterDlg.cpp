@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "ResourceText.h"
 #include "VinaTextApp.h"
 #include "SettingsCenterDlg.h"
 #include "AppSettings.h"
@@ -15,7 +16,9 @@
 #include "Messages.h"
 #include "Log.h"
 #include "CrashReporting.h"
+#include "VirtualFile.h"
 #include "IconManager.h"
+#include "LanguageUI.h"
 #include "SyntaxEngine.h"
 #include "SyntaxConfigDlg.h"
 #include "ThemeManagerDlg.h"
@@ -91,7 +94,7 @@ namespace
 			CRect label(rc.left, rc.top, track.left - s(8), rc.bottom);
 			CFont* pOld = dc.SelectObject(pWnd->GetFont());
 			dc.SetTextColor(disabled ? pal.border : pal.secondary);
-			dc.DrawText(on ? _T("On") : _T("Off"), -1, &label, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+			dc.DrawText(on ? Loc::T("settings.on", L"On") : Loc::T("settings.off", L"Off"), -1, &label, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
 			dc.SelectObject(pOld);
 		}
 		else
@@ -205,6 +208,7 @@ const std::vector<CSettingsPage::ActionDef>& CSettingsPage::Actions()
 		{ L"Crash Reporting", L"Crash reports", L"Manage crash reports", L"See the reports saved on this computer, review them, report a crash on GitHub, export or delete reports.", L"Open...", L"view list review github export", ActManageCrashReports },
 		{ L"Crash Reporting", L"Crash reports", L"Crash report folder", L"", L"Open Folder", L"location path dumps", ActOpenCrashFolder },
 		{ L"Crash Reporting", L"Crash reports", L"Delete all crash reports", L"Removes every crash report and crash dump of VinaText from this computer.", L"Delete...", L"clear remove", ActDeleteCrashReports },
+		{ L"Archive Viewer", L"Temporary data", L"Clear recently opened entries", L"Frees the memory and the temporary files of entries that no tab shows.", L"Clear", L"cache delete temporary", ActClearArchiveCache },
 	};
 	return actions;
 }
@@ -214,7 +218,7 @@ int CSettingsPage::S(int n) const { return m_Owner.S(n); }
 BOOL CSettingsPage::CreatePage(CWnd* pParent, UINT nID)
 {
 	const CString strClass = AfxRegisterWndClass(CS_DBLCLKS, ::LoadCursor(nullptr, IDC_ARROW));
-	if (!CreateEx(WS_EX_CONTROLPARENT, strClass, _T("Settings"), WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_CLIPCHILDREN, CRect(0, 0, 10, 10), pParent, nID)) return FALSE;
+	if (!CreateEx(WS_EX_CONTROLPARENT, strClass, Loc::T("settings.settings", L"Settings"), WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_CLIPCHILDREN, CRect(0, 0, 10, 10), pParent, nID)) return FALSE;
 	m_Tips.Create(this, TTS_ALWAYSTIP | TTS_NOPREFIX);
 	return TRUE;
 }
@@ -250,23 +254,29 @@ void CSettingsPage::AddRow(Kind kind, const std::wstring& title, const std::wstr
 
 void CSettingsPage::AddSetting(const Settings::Def& def, bool bShowPath)
 {
-	AddRow(KIND_SETTING, def.name, def.description);
+	AddRow(KIND_SETTING, def.Name(), def.Description());
 	Row& row = *m_Rows.back();
 	row.def = &def;
-	if (bShowPath) row.path = std::wstring(def.category) + L" > " + def.section;
+	if (bShowPath) row.path = std::wstring(def.CategoryName()) + L" > " + def.Section();
 	CreateControls(m_Rows.size() - 1);
 }
 
 void CSettingsPage::AddAction(const ActionDef& action, bool bShowPath)
 {
-	AddRow(KIND_ACTION, action.name, action.description);
+	AddRow(KIND_ACTION, action.Text("name"), action.Text("description"));
 	Row& row = *m_Rows.back();
 	row.action = &action;
 	if (action.action == ActOpenFolder) row.text = PathUtils::GetVinaTextAppDataPath();
 	if (action.action == ActOpenLogs) row.text = Log::Directory();
 	if (action.action == ActOpenCrashFolder) row.text = std::wstring(CrashReporting::DatabaseDirectory());
-	if (bShowPath) row.path = std::wstring(action.category) + L" > " + action.section;
+	if (bShowPath) row.path = std::wstring(Settings::CategoryText(action.category)) + L" > " + Settings::SectionText(action.section);
 	CreateControls(m_Rows.size() - 1);
+}
+
+const wchar_t* CSettingsPage::ActionDef::Text(const char* part) const
+{
+	const wchar_t* english = !strcmp(part, "name") ? name : !strcmp(part, "button") ? button : description;
+	return *english ? Loc::T(("settings.action." + Loc::Slug(name) + "." + part).c_str(), english) : english;
 }
 
 void CSettingsPage::ShowCategory(const std::wstring& category, const std::string& focusId)
@@ -276,8 +286,8 @@ void CSettingsPage::ShowCategory(const std::wstring& category, const std::string
 	m_Category = category;
 	m_Query.clear();
 	std::wstring description;
-	for (const auto& c : Settings::Categories()) if (category == c.name) description = c.description;
-	AddRow(KIND_TITLE, category, description);
+	for (const auto& c : Settings::Categories()) if (category == c.name) description = c.Description();
+	AddRow(KIND_TITLE, Settings::CategoryText(category), description);
 	if (category == L"Keyboard Shortcuts")
 	{
 		ShowShortcuts();
@@ -290,14 +300,14 @@ void CSettingsPage::ShowCategory(const std::wstring& category, const std::string
 		for (const auto& a : Actions()) if (category == a.category) note(a.section);
 		for (const auto& section : sections)
 		{
-			AddRow(KIND_SECTION, section);
+			AddRow(KIND_SECTION, Settings::SectionText(section.c_str()));
 			for (const auto& d : Settings::Schema())
 				if (d.Visible() && category == d.category && section == d.section) AddSetting(d, false);
 			for (const auto& a : Actions())
 				if (category == a.category && section == a.section) AddAction(a, false);
-			if (section == L"Font") AddRow(KIND_PREVIEW_FONT, L"Preview");
-			if (section == L"Theme" && category == L"Appearance") AddRow(KIND_PREVIEW_THEME, L"Preview");
-			if (section == L"Icons and toolbars") AddRow(KIND_PREVIEW_ICONS, L"Preview");
+			if (section == L"Font") AddRow(KIND_PREVIEW_FONT, Loc::T("settings.preview", L"Preview"));
+			if (section == L"Theme" && category == L"Appearance") AddRow(KIND_PREVIEW_THEME, Loc::T("settings.preview", L"Preview"));
+			if (section == L"Icons and toolbars") AddRow(KIND_PREVIEW_ICONS, Loc::T("settings.preview", L"Preview"));
 		}
 	}
 	Finish();
@@ -311,23 +321,23 @@ void CSettingsPage::ShowSearch(const std::wstring& query)
 	m_Query = query;
 	m_nResults = 0;
 	const int LIMIT = 60;
-	AddRow(KIND_TITLE, L"Search results");
+	AddRow(KIND_TITLE, Loc::T("settings.search_results", L"Search results"));
 	for (const auto& d : Settings::Schema())
 		if (d.Visible() && Settings::Matches(query, Settings::SearchText(d)))
 			if (++m_nResults <= LIMIT) AddSetting(d, true);
 	for (const auto& a : Actions())
-		if (Settings::Matches(query, std::wstring(a.name) + L"\n" + a.description + L"\n" + a.category + L"\n" + a.section + L"\n" + a.keywords))
+		if (Settings::Matches(query, std::wstring(a.name) + L"\n" + a.description + L"\n" + a.Text("name") + L"\n" + a.Text("description") + L"\n" + a.category + L"\n" + a.section + L"\n" + a.keywords))
 			if (++m_nResults <= LIMIT) AddAction(a, true);
 	Row& title = *m_Rows.front();
 	if (m_nResults == 0)
 	{
-		title.text = L"No settings match \"" + query + L"\".";
-		AddRow(KIND_MESSAGE, L"Check the spelling or try another word, for example font, theme, tab or save.");
+		title.text = Loc::W("settings.no_settings_match", L"No settings match \"{1}\".", query);
+		AddRow(KIND_MESSAGE, Loc::T("settings.check_the_spelling_or_try_another_word_for", L"Check the spelling or try another word, for example font, theme, tab or save."));
 	}
 	else
 	{
-		title.text = std::to_wstring(m_nResults) + (m_nResults == 1 ? L" setting found." : L" settings found.");
-		if (m_nResults > LIMIT) title.text += L" The first " + std::to_wstring(LIMIT) + L" are shown. Type more to narrow the search.";
+		title.text = Loc::W("settings.found", L"{1} {1|setting|settings} found.", m_nResults);
+		if (m_nResults > LIMIT) title.text += L" " + Loc::W("settings.the_first_are_shown_type_more_to_narrow_the", L"The first {1} are shown. Type more to narrow the search.", std::to_wstring(LIMIT));
 	}
 	Finish();
 }
@@ -362,7 +372,7 @@ void CSettingsPage::CreateControls(size_t index)
 	if (!row.path.empty()) button(PART_GOTO, row.path, BS_PUSHBUTTON);
 	if (row.action)
 	{
-		if (row.action->action != ActNone) button(PART_MAIN, row.action->button, BS_PUSHBUTTON);
+		if (row.action->action != ActNone) button(PART_MAIN, row.action->Text("button"), BS_PUSHBUTTON);
 	}
 	else if (row.def)
 	{
@@ -370,7 +380,7 @@ void CSettingsPage::CreateControls(size_t index)
 		switch (d.type)
 		{
 		case Settings::Type::Bool:
-			button(PART_MAIN, d.name, BS_AUTOCHECKBOX);
+			button(PART_MAIN, d.Name(), BS_AUTOCHECKBOX);
 			break;
 		case Settings::Type::Enum:
 		case Settings::Type::Font:
@@ -401,21 +411,21 @@ void CSettingsPage::CreateControls(size_t index)
 		case Settings::Type::File:
 			edit(0);
 			button(PART_BROWSE, L"...", BS_PUSHBUTTON);
-			SetAccessibleName(row.part[PART_BROWSE]->GetSafeHwnd(), std::wstring(L"Browse: ") + d.name);
+			SetAccessibleName(row.part[PART_BROWSE]->GetSafeHwnd(), Loc::F("settings.browse", L"Browse: {1}", d.Name()));
 			::SHAutoComplete(row.part[PART_MAIN]->GetSafeHwnd(), d.type == Settings::Type::Folder ? SHACF_FILESYS_DIRS : SHACF_FILESYSTEM);
 			break;
 		case Settings::Type::Color:
 		case Settings::Type::ColorInt:
-			button(PART_MAIN, L"Choose color", BS_PUSHBUTTON);
+			button(PART_MAIN, Loc::T("settings.choose_color", L"Choose color"), BS_PUSHBUTTON);
 			break;
 		default:
 			edit(0);
 			break;
 		}
 		button(PART_RESET, L"\x21BA", BS_PUSHBUTTON);
-		SetAccessibleName(row.part[PART_RESET]->GetSafeHwnd(), std::wstring(L"Reset to default: ") + d.name);
-		m_Tips.AddTool(row.part[PART_RESET].get(), (std::wstring(L"Reset to default: ") + Settings::DisplayValue(d, d.def)).c_str());
-		const std::wstring spoken = std::wstring(d.name) + (*d.description ? std::wstring(L". ") + d.description : std::wstring());
+		SetAccessibleName(row.part[PART_RESET]->GetSafeHwnd(), Loc::F("settings.reset_to_default", L"Reset to default: {1}", d.Name()));
+		m_Tips.AddTool(row.part[PART_RESET].get(), (Loc::F("settings.reset_to_default", L"Reset to default: {1}", Settings::DisplayValue(d, d.def))).c_str());
+		const std::wstring spoken = std::wstring(d.Name()) + (*d.description ? std::wstring(L". ") + d.Description() : std::wstring());
 		if (row.part[PART_MAIN]) SetAccessibleName(row.part[PART_MAIN]->GetSafeHwnd(), spoken);
 		if (row.part[PART_SLIDER]) SetAccessibleName(row.part[PART_SLIDER]->GetSafeHwnd(), spoken);
 	}
@@ -539,7 +549,7 @@ int CSettingsPage::TextHeight(CDC& dc, const std::wstring& text, int width, CFon
 	if (text.empty()) return 0;
 	CFont* pOld = dc.SelectObject(pFont);
 	CRect rc(0, 0, (std::max)(width, 10), 0);
-	dc.DrawText(text.c_str(), -1, &rc, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+	dc.DrawText(text.c_str(), -1, &rc, DT_CALCRECT | DT_WORDBREAK | ResourceText::WrapFlag(text.c_str()) | DT_NOPREFIX);
 	dc.SelectObject(pOld);
 	return rc.Height();
 }
@@ -550,9 +560,9 @@ std::wstring CSettingsPage::Description(const Row& row) const
 	if (row.def)
 	{
 		auto add = [&](const std::wstring& s) { if (!text.empty()) text += L" "; text += s; };
-		if (row.def->Is(Settings::Restart)) add(L"Takes effect after a restart.");
+		if (row.def->Is(Settings::Restart)) add(Loc::T("settings.takes_effect_after_a_restart", L"Takes effect after a restart."));
 		if (!IsEnabled(row))
-			if (const Settings::Def* p = Settings::Find(row.def->parent)) add(std::wstring(L"Turn on \"") + p->name + L"\" to use this.");
+			if (const Settings::Def* p = Settings::Find(row.def->parent)) add(Loc::F("settings.turn_on_to_use_this", L"Turn on \"{1}\" to use this.", p->Name()));
 	}
 	return text;
 }
@@ -570,6 +580,17 @@ void CSettingsPage::Layout()
 	const int controlW = S(240);
 	const bool narrow = width < S(520);
 	const int resetW = S(28);
+	int switchW = S(96);   // the switch and its word ("Desactivado" is longer than "Off")
+	{
+		CFont* pOld = dc.SelectObject(&m_Owner.m_Font);
+		for (LPCTSTR word : { Loc::T("settings.on", L"On"), Loc::T("settings.off", L"Off") })
+		{
+			CRect r(0, 0, 0, 0);
+			dc.DrawText(word, &r, DT_CALCRECT | DT_SINGLELINE);
+			switchW = (std::max)(switchW, r.Width() + S(54));
+		}
+		dc.SelectObject(pOld);
+	}
 	int y = S(18);
 	for (auto& p : m_Rows)
 	{
@@ -658,7 +679,7 @@ void CSettingsPage::Layout()
 			{
 				switch (row.def->type)
 				{
-				case Settings::Type::Bool: move(PART_MAIN, cr - S(96), cy, S(96), line); break;
+				case Settings::Type::Bool: move(PART_MAIN, cr - switchW, cy, switchW, line); break;
 				case Settings::Type::Int:
 				{
 					const int spin = S(18), ew = S(80);
@@ -844,7 +865,7 @@ BOOL CSettingsPage::OnCommand(WPARAM wParam, LPARAM lParam)
 			}
 			else
 			{
-				CFileDialog dlg(TRUE, nullptr, path, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, _T("Programs (*.exe)|*.exe|All Files (*.*)|*.*||"), this);
+				CFileDialog dlg(TRUE, nullptr, path, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, Loc::T("settings.programs_exe_exe_all_files", L"Programs (*.exe)|*.exe|All Files (*.*)|*.*||"), this);
 				if (dlg.DoModal() != IDOK) return TRUE;
 				path = dlg.GetPathName();
 			}
@@ -963,7 +984,7 @@ void CSettingsPage::DrawMarked(CDC& dc, const std::wstring& text, const CRect& r
 	}
 	dc.SetBkMode(TRANSPARENT);
 	CRect r(rc);
-	dc.DrawText(text.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX);
+	dc.DrawText(text.c_str(), -1, &r, DT_WORDBREAK | ResourceText::WrapFlag(text.c_str()) | DT_NOPREFIX);
 	dc.SelectObject(pOld);
 }
 
@@ -1076,7 +1097,7 @@ void CSettingsPage::DrawThemePreview(CDC& dc, const CRect& rc)
 		dc.SetTextColor(m_Owner.m_Palette.error);
 		CRect r = rc;
 		r.DeflateRect(S(14), S(10));
-		dc.DrawText(def ? CString(error.c_str()) : CString(_T("This theme is not installed.")), r, DT_WORDBREAK | DT_NOPREFIX);
+		dc.DrawText(def ? CString(error.c_str()) : CString(Loc::T("settings.this_theme_is_not_installed", L"This theme is not installed.")), r, DT_WORDBREAK | ResourceText::WrapFlag(def ? error.c_str() : Loc::T("settings.this_theme_is_not_installed", L"This theme is not installed.")) | DT_NOPREFIX);
 		return;
 	}
 	CRect r = rc;
@@ -1123,7 +1144,7 @@ void CSettingsPage::DrawIconPreview(CDC& dc, const CRect& rc)
 		dc.SetBkMode(TRANSPARENT);
 		dc.SetTextColor(pal.secondary);
 		CFont* pOld = dc.SelectObject(&m_Owner.m_Font);
-		dc.TextOut(rc.left + margin, y, s.fileIcons == Icons::FileIconMode::System ? _T("File icons: Windows system icons") : _T("File icons: none"));
+		dc.TextOut(rc.left + margin, y, s.fileIcons == Icons::FileIconMode::System ? Loc::T("settings.file_icons_windows_system_icons", L"File icons: Windows system icons") : Loc::T("settings.file_icons_none", L"File icons: none"));
 		dc.SelectObject(pOld);
 		return;
 	}
@@ -1144,17 +1165,17 @@ void CSettingsPage::ShowShortcuts()
 	{
 		m_Filter.CreateEx(WS_EX_CLIENTEDGE, _T("EDIT"), _T(""), WS_CHILD | WS_TABSTOP | ES_AUTOHSCROLL, CRect(0, 0, 10, 10), this, ID_FILTER);
 		m_Filter.SetFont(&m_Owner.m_Font);
-		m_Filter.SetCueBanner(_T("Filter commands or shortcuts"), TRUE);
+		m_Filter.SetCueBanner(Loc::T("settings.filter_commands_or_shortcuts", L"Filter commands or shortcuts"), TRUE);
 		::SetWindowSubclass(m_Filter, HintProc, 1, reinterpret_cast<DWORD_PTR>(&m_Owner.m_Palette));
-		SetAccessibleName(m_Filter, L"Filter commands or shortcuts");
+		SetAccessibleName(m_Filter, Loc::T("settings.filter_commands_or_shortcuts", L"Filter commands or shortcuts"));
 		m_Shortcuts.Create(WS_CHILD | WS_TABSTOP | WS_BORDER | LVS_REPORT | LVS_SHOWSELALWAYS | LVS_SINGLESEL, CRect(0, 0, 10, 10), this, ID_SHORTCUTS);
 		m_Shortcuts.SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_LABELTIP);
 		m_Shortcuts.SetFont(&m_Owner.m_Font);
-		SetAccessibleName(m_Shortcuts, L"Keyboard shortcuts");
-		m_Shortcuts.InsertColumn(0, _T("Command"), LVCFMT_LEFT, S(230));
-		m_Shortcuts.InsertColumn(1, _T("Menu"), LVCFMT_LEFT, S(170));
-		m_Shortcuts.InsertColumn(2, _T("Shortcut"), LVCFMT_LEFT, S(130));
-		m_Shortcuts.InsertColumn(3, _T("Also used by"), LVCFMT_LEFT, S(190));
+		SetAccessibleName(m_Shortcuts, Loc::T("settings.keyboard_shortcuts", L"Keyboard shortcuts"));
+		m_Shortcuts.InsertColumn(0, Loc::T("settings.command", L"Command"), LVCFMT_LEFT, S(230));
+		m_Shortcuts.InsertColumn(1, Loc::T("settings.menu", L"Menu"), LVCFMT_LEFT, S(170));
+		m_Shortcuts.InsertColumn(2, Loc::T("settings.shortcut", L"Shortcut"), LVCFMT_LEFT, S(130));
+		m_Shortcuts.InsertColumn(3, Loc::T("settings.also_used_by", L"Also used by"), LVCFMT_LEFT, S(190));
 		// the commands come from the main menu
 		std::function<void(HMENU, const CString&)> collect = [&](HMENU hMenu, const CString& path)
 		{
@@ -1172,7 +1193,9 @@ void CSettingsPage::ShowShortcuts()
 				}
 				else if (const UINT id = ::GetMenuItemID(hMenu, i))
 				{
-					if (path.Find(_T("Character Set")) >= 0 || path.Find(_T("Recent")) >= 0) continue; // lists filled while the application runs
+					auto in = [&path](const wchar_t* menu) { return path.Find(NoMnemonic(menu).c_str()) >= 0; };
+					if (in(Loc::T("menu.main.popup_open_recent", L"O&pen Recent")) || in(Loc::T("menu.main.popup_reload_with_character_set", L"Reload w&ith Character Set"))
+						|| in(Loc::T("menu.main.popup_convert_to_character_set", L"C&onvert to Character Set"))) continue; // lists filled while the application runs
 					m_ShortcutData.push_back({ name, path, tab < 0 ? CString() : text.Mid(tab + 1), CString() });
 				}
 			}
@@ -1232,6 +1255,7 @@ namespace
 
 BEGIN_MESSAGE_MAP(CSettingsCenterDlg, CDialogEx)
 	ON_REGISTERED_MESSAGE(WM_SETTINGS_DIALOG_THEME_CHANGED, &CSettingsCenterDlg::OnApplicationThemeChanged)
+	ON_REGISTERED_MESSAGE(LanguageUI::WM_CHANGED, &CSettingsCenterDlg::OnLanguageChanged)
 	ON_WM_CLOSE()
 	ON_WM_DESTROY()
 	ON_WM_SIZE()
@@ -1281,22 +1305,24 @@ BOOL CSettingsCenterDlg::OnInitDialog()
 
 	const CRect rc(0, 0, 10, 10);
 	m_Search.CreateEx(WS_EX_CLIENTEDGE, _T("EDIT"), _T(""), WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL, rc, this, IDC_SEARCH);
-	m_Search.SetCueBanner(_T("Search settings (Ctrl+F)"), TRUE);
+	m_Search.SetCueBanner(Loc::T("settings.search_settings_ctrl_f", L"Search settings (Ctrl+F)"), TRUE);
 	::SetWindowSubclass(m_Search, HintProc, 1, reinterpret_cast<DWORD_PTR>(&m_Palette));
-	SetAccessibleName(m_Search, L"Search settings");
+	SetAccessibleName(m_Search, Loc::T("settings.search_settings", L"Search settings"));
 	m_ClearSearch.Create(_T("\x2715"), WS_CHILD | WS_TABSTOP, rc, this, IDC_CLEAR);
-	SetAccessibleName(m_ClearSearch, L"Clear search");
+	SetAccessibleName(m_ClearSearch, Loc::T("settings.clear_search", L"Clear search"));
 	m_Nav.Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT, rc, this, IDC_NAV);
-	SetAccessibleName(m_Nav, L"Categories");
+	SetAccessibleName(m_Nav, Loc::T("settings.categories", L"Categories"));
 	m_Page.CreatePage(this, IDC_PAGE);
-	m_Restore.Create(_T("&Restore Defaults..."), WS_CHILD | WS_VISIBLE | WS_TABSTOP, rc, this, IDC_RESTORE);
-	m_Ok.Create(_T("OK"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, rc, this, IDOK);
-	m_Cancel.Create(_T("Cancel"), WS_CHILD | WS_VISIBLE | WS_TABSTOP, rc, this, IDCANCEL);
-	m_Apply.Create(_T("&Apply"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_DISABLED, rc, this, IDC_APPLY_NOW);
+	m_Restore.Create(Loc::T("settings.restore_defaults", L"&Restore Defaults..."), WS_CHILD | WS_VISIBLE | WS_TABSTOP, rc, this, IDC_RESTORE);
+	m_Ok.Create(Loc::T("common.ok", L"OK"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, rc, this, IDOK);
+	m_Cancel.Create(Loc::T("common.cancel", L"Cancel"), WS_CHILD | WS_VISIBLE | WS_TABSTOP, rc, this, IDCANCEL);
+	m_Apply.Create(Loc::T("settings.apply", L"&Apply"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_DISABLED, rc, this, IDC_APPLY_NOW);
 	for (CWnd* p : { static_cast<CWnd*>(&m_Search), static_cast<CWnd*>(&m_ClearSearch), static_cast<CWnd*>(&m_Nav), static_cast<CWnd*>(&m_Restore),
 		static_cast<CWnd*>(&m_Ok), static_cast<CWnd*>(&m_Cancel), static_cast<CWnd*>(&m_Apply) }) p->SetFont(&m_Font, FALSE);
 	m_Nav.SetItemHeight(0, S(36));
-	for (const auto& c : Settings::Categories()) m_Nav.AddString(c.name);
+	for (const auto& c : Settings::Categories()) m_Nav.AddString(c.Name());
+
+	SetWindowText(Loc::T("settings.settings_center", L"Settings Center"));
 
 	m_bReady = true;
 	ApplyTheme();
@@ -1372,6 +1398,21 @@ void CSettingsCenterDlg::ApplyTheme()
 	RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME);
 }
 
+// this window itself: the list and the page are made again, the values that are not applied yet stay
+LRESULT CSettingsCenterDlg::OnLanguageChanged(WPARAM, LPARAM)
+{
+	SetWindowText(Loc::T("settings.settings_center", L"Settings Center"));
+	SetAccessibleName(m_ClearSearch, Loc::T("settings.clear_search", L"Clear search"));
+	SetAccessibleName(m_Nav, Loc::T("settings.categories", L"Categories"));
+	const CString search = [this] { CString s; m_Search.GetWindowText(s); return s; }();
+	m_Nav.ResetContent();
+	for (const auto& c : Settings::Categories()) m_Nav.AddString(c.Name());
+	Layout();
+	if (search.IsEmpty()) SelectCategory(m_CurrentCategory);
+	else m_Page.ShowSearch(std::wstring(search));
+	return 0;
+}
+
 LRESULT CSettingsCenterDlg::OnApplicationThemeChanged(WPARAM, LPARAM)
 {
 	if (m_bReady) ApplyTheme();
@@ -1389,7 +1430,15 @@ void CSettingsCenterDlg::Layout()
 	if (!m_bReady) return;
 	CRect rc;
 	GetClientRect(&rc);
-	const int header = S(60), footer = S(56), nav = rc.Width() < S(760) ? S(180) : S(220);
+	const int header = S(60), footer = S(56), least = rc.Width() < S(760) ? S(180) : S(220);
+	// texts of other languages can be longer: the list and the buttons are as wide as their texts
+	CClientDC dc(this);
+	CFont* pOldFont = dc.SelectObject(&m_Font);
+	auto width = [&dc](LPCTSTR text) { CRect r(0, 0, 0, 0); dc.DrawText(text, &r, DT_CALCRECT | DT_SINGLELINE); return static_cast<int>(r.Width()); };
+	auto buttonWidth = [&](const CButton& button, int atLeast) { CString s; button.GetWindowText(s); return (std::max)(atLeast, width(s) + S(28)); };
+	int nav = least;
+	for (const auto& c : Settings::Categories()) nav = (std::max)(nav, width(c.Name()) + S(58) + ::GetSystemMetrics(SM_CXVSCROLL));
+	nav = (std::min)(nav, rc.Width() * 2 / 5);
 	m_rcHeader.SetRect(0, 0, rc.right, header);
 	m_rcFooter.SetRect(0, rc.bottom - footer, rc.right, rc.bottom);
 	const int searchW = (std::min)(S(340), rc.Width() - S(300)), sh = S(25), sy = (header - sh) / 2;
@@ -1397,13 +1446,14 @@ void CSettingsCenterDlg::Layout()
 	m_ClearSearch.MoveWindow(rc.right - S(24) - S(28), sy, S(28), sh);
 	m_Nav.MoveWindow(0, header + 1, nav, rc.Height() - header - footer - 2);
 	m_Page.MoveWindow(nav, header + 1, rc.Width() - nav, rc.Height() - header - footer - 2);
-	const int bh = S(30), bw = S(88), by = rc.bottom - footer + (footer - bh) / 2;
-	m_Restore.MoveWindow(S(16), by, S(150), bh);
+	const int bh = S(30), bw = (std::max)({ buttonWidth(m_Ok, S(88)), buttonWidth(m_Cancel, S(88)), buttonWidth(m_Apply, S(88)) }), restoreW = buttonWidth(m_Restore, S(150)), by = rc.bottom - footer + (footer - bh) / 2;
+	dc.SelectObject(pOldFont);
+	m_Restore.MoveWindow(S(16), by, restoreW, bh);
 	int x = rc.right - S(24) - bw;
 	m_Apply.MoveWindow(x, by, bw, bh); x -= bw + S(8);
 	m_Cancel.MoveWindow(x, by, bw, bh); x -= bw + S(8);
 	m_Ok.MoveWindow(x, by, bw, bh);
-	m_rcStatus.SetRect(S(178), by, x - S(12), by + bh);
+	m_rcStatus.SetRect(S(28) + restoreW, by, x - S(12), by + bh);
 	Invalidate(FALSE);
 }
 
@@ -1435,14 +1485,14 @@ void CSettingsCenterDlg::OnPaint()
 	dc.SetTextColor(m_Palette.text);
 	CFont* pOld = dc.SelectObject(&m_FontTitle);
 	CRect title(S(54), 0, m_rcHeader.right, m_rcHeader.bottom);
-	dc.DrawText(_T("Settings Center"), &title, DT_VCENTER | DT_SINGLELINE);
+	dc.DrawText(Loc::T("settings.settings_center", L"Settings Center"), &title, DT_VCENTER | DT_SINGLELINE);
 	dc.SelectObject(&m_Font);
 	const size_t changes = Settings::Changed(m_Baseline, m_Pending).size();
 	if (changes)
 	{
 		CString text;
-		text.Format(changes == 1 ? _T("%d change not applied") : _T("%d changes not applied"), static_cast<int>(changes));
-		if (!m_Errors.empty()) text += _T(", with errors");
+		text = m_Errors.empty() ? Loc::F("settings.changes_not_applied", L"{1} {1|change|changes} not applied", static_cast<int>(changes))
+			: Loc::F("settings.changes_with_errors", L"{1} {1|change|changes} not applied, with errors", static_cast<int>(changes));
 		dc.SetTextColor(m_Errors.empty() ? m_Palette.secondary : m_Palette.error);
 		dc.DrawText(text, &m_rcStatus, DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
 	}
@@ -1484,7 +1534,7 @@ void CSettingsCenterDlg::OnDrawItem(int nID, LPDRAWITEMSTRUCT p)
 	dc.SetTextColor(selected && m_Palette.highContrast ? m_Palette.accentText : m_Palette.text);
 	CFont* pOld = dc.SelectObject(&m_Font);
 	CRect text(item.left + S(40), item.top, item.right - S(4), item.bottom);
-	dc.DrawText(c.name, -1, &text, DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+	dc.DrawText(c.Name(), -1, &text, DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
 	dc.SelectObject(pOld);
 	if ((p->itemState & ODS_FOCUS) && !(p->itemState & ODS_NOFOCUSRECT))
 	{
@@ -1564,7 +1614,7 @@ void CSettingsCenterDlg::SelectCategory(const std::wstring& category, const std:
 		KillTimer(TIMER_SEARCH);
 	}
 	m_ClearSearch.ShowWindow(SW_HIDE);
-	m_Nav.SetCurSel(m_Nav.FindStringExact(-1, category.c_str()));
+	m_Nav.SetCurSel(m_Nav.FindStringExact(-1, Settings::CategoryText(category)));
 	m_Page.ShowCategory(category, id);
 }
 
@@ -1577,9 +1627,7 @@ void CSettingsCenterDlg::OnNavChanged()
 {
 	const int sel = m_Nav.GetCurSel();
 	if (sel < 0) return;
-	CString name;
-	m_Nav.GetText(sel, name);
-	SelectCategory(std::wstring(name));
+	if (sel < static_cast<int>(Settings::Categories().size())) SelectCategory(Settings::Categories()[sel].name); // the list shows translated names
 }
 
 void CSettingsCenterDlg::OnSearchChanged()
@@ -1660,19 +1708,22 @@ std::vector<Settings::Choice> CSettingsCenterDlg::ChoicesOf(const Settings::Def&
 	{
 		for (const auto& t : IconMgr.ApplicationThemes()) out.push_back({ std::wstring(t.first), std::wstring(t.second) });
 	}
+	else if (id == "DisplayLanguage")
+	{
+		for (const Loc::Language& l : Loc::Languages()) out.push_back({ std::wstring(CA2W(l.tag)), l.nativeName }); // each in its own language
+	}
 	else if (id == "LightTheme" || id == "DarkTheme")
 	{
 		for (const AppTheme::Definition* t : ThemeMgr.Themes())
 		{
 			std::wstring label = Syntax::FromUtf8(t->name).GetString();
-			if (t->highContrast) label += L" (high contrast)";
-			else label += t->dark ? L" (dark)" : L" (light)";
+			label += t->highContrast ? Loc::W("theme.suffix_high_contrast", L" (high contrast)") : t->dark ? Loc::W("theme.suffix_dark", L" (dark)") : Loc::W("theme.suffix_light", L" (light)");
 			out.push_back({ std::wstring(Syntax::FromUtf8(t->id)), label });
 		}
 	}
 	else if (id == "SyntaxThemeId")
 	{
-		out.push_back({ L"", L"Automatic (follows the background)" });
+		out.push_back({ L"", Loc::T("settings.automatic_follows_the_background", L"Automatic (follows the background)") });
 		for (const Syntax::Theme* t : SyntaxEngineMgr.Themes())
 			out.push_back({ std::wstring(Syntax::FromUtf8(t->id)), std::wstring(Syntax::FromUtf8(t->name)) });
 	}
@@ -1688,15 +1739,15 @@ std::vector<Settings::Choice> CSettingsCenterDlg::ChoicesOf(const Settings::Def&
 bool CSettingsCenterDlg::CheckSystem(const Settings::Def& def, const std::wstring& value, std::wstring& error) const
 {
 	if (*def.parent && Value(def.parent) != L"1") return true; // not in use
-	if (def.type == Settings::Type::Font && !InstalledFonts().count(value)) error = L"This font is not installed.";
+	if (def.type == Settings::Type::Font && !InstalledFonts().count(value)) error = Loc::T("settings.this_font_is_not_installed", L"This font is not installed.");
 	else if (def.type == Settings::Type::Folder && std::string(def.id) == "LogDirectory") return true; // created when needed
-	else if (def.type == Settings::Type::Folder && (value.empty() || !::PathIsDirectory(value.c_str()))) error = L"This folder does not exist.";
-	else if (def.type == Settings::Type::File && !value.empty() && (!::PathFileExists(value.c_str()) || ::PathIsDirectory(value.c_str()))) error = L"This file does not exist.";
+	else if (def.type == Settings::Type::Folder && (value.empty() || !::PathIsDirectory(value.c_str()))) error = Loc::T("settings.this_folder_does_not_exist", L"This folder does not exist.");
+	else if (def.type == Settings::Type::File && !value.empty() && (!::PathFileExists(value.c_str()) || ::PathIsDirectory(value.c_str()))) error = Loc::T("settings.this_file_does_not_exist", L"This file does not exist.");
 	else if (def.Is(Settings::Dynamic))
 	{
 		bool found = false;
 		for (const auto& c : ChoicesOf(def)) found = found || c.value == value;
-		if (!found) error = std::string(def.id) == "LanguageSpellCheck" ? L"This language is not installed in Windows." : L"This theme is not installed.";
+		if (!found) error = std::string(def.id) == "LanguageSpellCheck" ? Loc::T("settings.this_language_is_not_installed_in_windows", L"This language is not installed in Windows.") : Loc::T("settings.this_theme_is_not_installed", L"This theme is not installed.");
 	}
 	return error.empty();
 }
@@ -1721,9 +1772,9 @@ CString CSettingsCenterDlg::ChangeList(const std::vector<std::string>& ids, cons
 	int n = 0;
 	for (const std::string& id : ids)
 	{
-		if (n++ == 12) { CString more; more.Format(_T("... and %d more"), static_cast<int>(ids.size()) - 12); list += more; break; }
+		if (n++ == 12) { list += Loc::F("common.and_more", L"... and {1} more", static_cast<int>(ids.size()) - 12); break; }
 		const Settings::Def& def = *Settings::Find(id);
-		list += CString(def.name) + _T(": ") + Settings::DisplayValue(def, from.at(id)).substr(0, 40).c_str() + _T(" \x2192 ") + Settings::DisplayValue(def, to.at(id)).substr(0, 40).c_str() + _T("\n");
+		list += CString(def.Name()) + _T(": ") + Settings::DisplayValue(def, from.at(id)).substr(0, 40).c_str() + _T(" \x2192 ") + Settings::DisplayValue(def, to.at(id)).substr(0, 40).c_str() + _T("\n");
 	}
 	list.TrimRight();
 	return list;
@@ -1737,7 +1788,7 @@ bool CSettingsCenterDlg::Apply(bool bQuiet)
 	if (!ValidateAll(canonical))
 	{
 		CString list;
-		for (const auto& e : m_Errors) list += CString(Settings::Find(e.first)->name) + _T(": ") + e.second.c_str() + _T("\n");
+		for (const auto& e : m_Errors) list += CString(Settings::Find(e.first)->Name()) + _T(": ") + e.second.c_str() + _T("\n");
 		list.TrimRight();
 		const std::string first = m_Errors.begin()->first;
 		Msg::Show("Settings.Invalid", { { L"count", static_cast<int>(m_Errors.size()) }, { L"list", list } });
@@ -1765,7 +1816,7 @@ bool CSettingsCenterDlg::Apply(bool bQuiet)
 	Changed();
 	m_Page.UpdateRows();
 	CString restart;
-	for (const std::string& id : ids) if (Settings::Find(id)->Is(Settings::Restart)) restart += CString(_T("\n")) + Settings::Find(id)->name;
+	for (const std::string& id : ids) if (Settings::Find(id)->Is(Settings::Restart)) restart += CString(_T("\n")) + Settings::Find(id)->Name();
 	if (!restart.IsEmpty()) Msg::Show("Settings.Restart.Needed", { { L"list", restart } });
 	else if (!bQuiet) Msg::Notify("Settings.Applied");
 	return true;
@@ -1773,7 +1824,7 @@ bool CSettingsCenterDlg::Apply(bool bQuiet)
 
 void CSettingsCenterDlg::ApplyToApplication(const std::vector<std::string>& ids)
 {
-	bool bIndentation = false, bLook = false, bEditors = false, bLog = false, bPanes = false, bTheme = false, bSyntax = false;
+	bool bIndentation = false, bLook = false, bEditors = false, bLog = false, bPanes = false, bTheme = false, bSyntax = false, bLanguage = false;
 	static const std::set<std::string> theme = { "ThemeMode", "LightTheme", "DarkTheme", "CustomAccentColor", "AccentColor" };
 	static const std::set<std::string> look = { "ActiveTabColor", "IconTheme", "FileIconMode",
 		"ToolbarIconSize", "ShowToolbarTooltips", "CustomIconColor", "IconColor" };
@@ -1788,6 +1839,7 @@ void CSettingsCenterDlg::ApplyToApplication(const std::vector<std::string>& ids)
 		if (id.compare(0, 3, "Log") == 0) bLog = true;
 		if (id.compare(0, 6, "Output") == 0 || category == L"Workspace" || category == L"Search and Navigation" || category == L"Markdown" || category == L"Text Compare") bPanes = true;
 		if (theme.count(id)) bTheme = true;
+		if (id == "DisplayLanguage") bLanguage = true;
 		if (id == "SyntaxThemeId" || id == "SyncSyntaxTheme") bSyntax = true;
 	}
 	if (bSyntax) AppTheme::ApplySyntaxTheme();
@@ -1803,6 +1855,11 @@ void CSettingsCenterDlg::ApplyToApplication(const std::vector<std::string>& ids)
 	if (bEditors) AppUtils::UpdateSettingsForVinatext(!bIndentation);
 	else if (bPanes || bLog) AppUtils::UpdatePanesForSettings();
 	if (bLog) Msg::ApplyLogSettings(false);
+	if (bLanguage)
+	{
+		CString problem;
+		if (!LanguageUI::Apply(&problem)) Msg::Show("Settings.Language.Failed", { { L"reason", problem } });
+	}
 }
 
 void CSettingsCenterDlg::OnApply()
@@ -1846,9 +1903,9 @@ void CSettingsCenterDlg::OnRestoreDefaults()
 	CMenu menu;
 	menu.CreatePopupMenu();
 	CString category;
-	category.Format(_T("Reset \"%s\"..."), CString(m_CurrentCategory.c_str()).GetString());
+	category = Loc::F("settings.reset", L"Reset \"{1}\"...", CString(Settings::CategoryText(m_CurrentCategory)).GetString());
 	menu.AppendMenu(MF_STRING | (m_CurrentCategory == L"Keyboard Shortcuts" ? MF_GRAYED : 0), 1, category);
-	menu.AppendMenu(MF_STRING, 2, _T("Reset &All Settings..."));
+	menu.AppendMenu(MF_STRING, 2, Loc::T("settings.reset_all_settings", L"Reset &All Settings..."));
 	CRect rc;
 	m_Restore.GetWindowRect(&rc);
 	const int cmd = menu.TrackPopupMenu(TPM_RETURNCMD | TPM_BOTTOMALIGN | TPM_LEFTALIGN, rc.left, rc.top, this);
@@ -1864,7 +1921,7 @@ void CSettingsCenterDlg::ResetValues(const std::wstring& category)
 	if (ids.empty()) { Msg::Show("Settings.Reset.Nothing"); return; }
 	const CString list = ChangeList(ids, m_Pending, m_Defaults);
 	const int answer = category.empty() ? Msg::Show("Settings.Reset.All", { { L"count", static_cast<int>(ids.size()) }, { L"list", list } })
-		: Msg::Show("Settings.Reset.Category", { { L"count", static_cast<int>(ids.size()) }, { L"category", category }, { L"list", list } });
+		: Msg::Show("Settings.Reset.Category", { { L"count", static_cast<int>(ids.size()) }, { L"category", Settings::CategoryText(category) }, { L"list", list } });
 	if (answer != IDYES) return;
 	for (const std::string& id : ids) SetValue(id, m_Defaults.at(id));
 	m_Page.UpdateRows();
@@ -1872,7 +1929,7 @@ void CSettingsCenterDlg::ResetValues(const std::wstring& category)
 
 void CSettingsCenterDlg::Export()
 {
-	CFileDialog dlg(FALSE, _T("json"), _T("vinatext-settings.json"), OFN_OVERWRITEPROMPT | OFN_HIDEREADONLY, _T("Settings Files (*.json)|*.json|All Files (*.*)|*.*||"), this);
+	CFileDialog dlg(FALSE, _T("json"), _T("vinatext-settings.json"), OFN_OVERWRITEPROMPT | OFN_HIDEREADONLY, Loc::T("settings.settings_files_json_json_all_files", L"Settings Files (*.json)|*.json|All Files (*.*)|*.*||"), this);
 	if (dlg.DoModal() != IDOK) return;
 	const CString path = dlg.GetPathName();
 	DWORD dwError = 0;
@@ -1881,12 +1938,12 @@ void CSettingsCenterDlg::Export()
 		Msg::Show("Settings.Export.Failed", { { L"file", path }, { L"reason", Msg::SystemErrorText(dwError) } });
 		return;
 	}
-	Msg::Show("Settings.Export.Done", { { L"file", path }, { L"notes", Settings::Changed(m_Baseline, m_Pending).empty() ? L"" : L" Changes that are not applied yet are not included either." } });
+	Msg::Show("Settings.Export.Done", { { L"file", path }, { L"notes", Settings::Changed(m_Baseline, m_Pending).empty() ? L"" : CString(L" ") + Loc::T("settings.export_not_applied", L"Changes that are not applied yet are not included either.") } });
 }
 
 void CSettingsCenterDlg::Import()
 {
-	CFileDialog dlg(TRUE, _T("json"), nullptr, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, _T("Settings Files (*.json)|*.json|All Files (*.*)|*.*||"), this);
+	CFileDialog dlg(TRUE, _T("json"), nullptr, OFN_FILEMUSTEXIST | OFN_HIDEREADONLY, Loc::T("settings.settings_files_json_json_all_files", L"Settings Files (*.json)|*.json|All Files (*.*)|*.*||"), this);
 	if (dlg.DoModal() != IDOK) return;
 	const CString path = dlg.GetPathName();
 	std::string text;
@@ -1903,8 +1960,8 @@ void CSettingsCenterDlg::Import()
 	Settings::Values after = m_Pending;
 	for (const auto& v : doc.values) after[v.first] = v.second;
 	CString notes;
-	if (!doc.unknown.empty()) { CString s; s.Format(_T("%d unknown settings are ignored.\n"), static_cast<int>(doc.unknown.size())); notes += s; }
-	for (size_t i = 0; i < doc.issues.size() && i < 5; ++i) notes += CString(_T("Ignored: ")) + doc.issues[i].text.c_str() + _T("\n");
+	if (!doc.unknown.empty()) { CString s; s = Loc::F("settings.unknown_settings_are_ignored", L"{1} unknown settings are ignored.\n", static_cast<int>(doc.unknown.size())); notes += s; }
+	for (size_t i = 0; i < doc.issues.size() && i < 5; ++i) notes += Loc::F("settings.ignored", L"Ignored: {1}\n", doc.issues[i].text.c_str());
 	const std::vector<std::string> ids = Settings::Changed(m_Pending, after);
 	if (ids.empty()) { Msg::Show("Settings.Import.Nothing", { { L"notes", notes } }); return; }
 	if (!notes.IsEmpty()) notes += _T("\n");
@@ -1965,6 +2022,10 @@ void CSettingsCenterDlg::RunAction(CSettingsPage::Action action)
 			const int n = CrashReporting::DeleteAllReports();
 			Msg::Notify("Crash.DeleteAll.Done", { { L"count", n } });
 		}
+		break;
+	case CSettingsPage::ActClearArchiveCache:
+		VirtualFile::Cache::Instance().Clear();
+		Msg::Notify("Archive.Cache.Cleared");
 		break;
 	default: break;
 	}

@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "ResourceText.h"
 #include "DialogTheme.h"
 #include "AppTheme.h"
 #include "AppSettings.h"
@@ -198,7 +199,7 @@ namespace DialogTheme
 			dc.SetTextColor(primary ? pal.accentText : textColor);
 			CRect textRc(body);
 			textRc.DeflateRect(s(6), 0);
-			dc.DrawText(text, &textRc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | prefix);
+			dc.DrawText(text, &textRc, ((style & BS_CENTER) == BS_LEFT ? DT_LEFT : DT_CENTER) | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | prefix);
 			if (focus && !(::SendMessage(hWnd, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS))
 			{
 				CRect f(body);
@@ -255,7 +256,7 @@ namespace DialogTheme
 			if (boxRight) t.right = b.left - s(6);
 			else t.left = b.right + s(6);
 			dc.SetTextColor(textColor);
-			UINT format = DT_LEFT | DT_NOCLIP | prefix | ((style & BS_MULTILINE) ? DT_WORDBREAK : (DT_SINGLELINE | DT_VCENTER));
+			UINT format = DT_LEFT | DT_NOCLIP | prefix | ((style & BS_MULTILINE) ? DT_WORDBREAK | ResourceText::WrapFlag(text) : (DT_SINGLELINE | DT_VCENTER));
 			if (style & BS_MULTILINE)
 			{
 				CRect calc(t);
@@ -446,7 +447,8 @@ namespace DialogTheme
 			::GetClassName(h, cls, _countof(cls));
 			if (!_tcsicmp(cls, _T("Edit")) || !_tcsicmp(cls, _T("ComboBox")) || !_tcsicmp(cls, _T("SysDateTimePick32")))
 			{
-				ThemeControl(h, dark, L"DarkMode_CFD");
+				// "CFD" draws the border of an edit box dark but leaves its scroll bars white
+				ThemeControl(h, dark, (::GetWindowLong(h, GWL_STYLE) & (WS_VSCROLL | WS_HSCROLL)) ? L"DarkMode_Explorer" : L"DarkMode_CFD");
 			}
 			else if (!_tcsicmp(cls, _T("ListBox")) || !_tcsicmp(cls, _T("ScrollBar")) || !_tcsicmp(cls, _T("msctls_updown32")) || !_tcsicmp(cls, _T("msctls_trackbar32")) ||
 				!_tcsicmp(cls, _T("Scintilla")) || !_tcsicmp(cls, _T("RichEdit20W")) || !_tcsicmp(cls, _T("RICHEDIT50W")))   // their scroll bars

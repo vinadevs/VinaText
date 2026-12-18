@@ -89,20 +89,17 @@ namespace Icons
 
 		void Initialize(const CString& strIconsDir, const CString& strUserDir);
 		static Settings SettingsFromApp();             // AppSettingMgr -> Settings
-		static void SettingsToApp(const Settings& s);  // Settings -> AppSettingMgr
 		void Shutdown();
 		void SetSettings(const Settings& settings);
 		const Settings& GetSettings() const { return m_Settings; }
 
 		// themes
 		std::vector<std::pair<CString, CString>> ApplicationThemes() const; // id, display name
-		static std::vector<std::pair<FileIconMode, CString>> FileIconModes();
 		bool IsSvgRenderingAvailable();
 		const std::vector<CString>& Diagnostics() const { return m_Diagnostics; }
 
 		// lookup
 		std::string SemanticForCommand(UINT nCommand) const;
-		bool HasCommandIcon(UINT nCommand) const;
 		int ScaleLogical(int logical) const;     // logical (96 dpi) -> physical pixels (system dpi)
 		int SystemDpi() const { return m_nDpi; }
 		COLORREF RoleColor(ColorRole role, COLORREF background) const;
