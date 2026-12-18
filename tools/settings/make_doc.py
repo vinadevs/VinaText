@@ -1,4 +1,4 @@
-"""Writes the settings inventory of doc/settings_center.md from src/SettingsSchema.cpp."""
+"""Writes the settings inventory of doc/dev/settings_center.md from src/SettingsSchema.cpp."""
 import os
 import re
 
@@ -16,7 +16,7 @@ for r in rows:
     where = '(state, not shown)' if 'Runtime' in fl else '(no effect in this version, not shown)' if 'Hidden' in fl else cat + ' > ' + sec
     eff = 'after a restart' if 'Restart' in fl else '' if where[0] == '(' else 'at once'
     out.append('| ' + ' | '.join(x.replace('|', '/').replace('\\\\', '\\') for x in (name, '`%s`' % id, '`%s`' % (var.group(1) if var else '?'), ty, d or '(empty)', rng, where, eff)) + ' |')
-p = os.path.join(root, 'doc', 'settings_center.md')
+p = os.path.join(root, 'doc', 'dev', 'settings_center.md')
 s = open(p, encoding='utf-8').read()
 a, b = '<!-- inventory -->', '<!-- /inventory -->'
 s = s[:s.index(a) + len(a)] + '\n' + '\n'.join(out) + '\n' + s[s.index(b):]

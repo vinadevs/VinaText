@@ -3,7 +3,7 @@
 Language and consistency checks of the application-owned user-facing strings (local only: the Windows spell checker,
 no online service):
   - strings of message calls (Msg::*, Log::*, AfxMessageBox*, MessageBox, CTaskDialog, LOG_OUTPUT_MESSAGE_*) in src/,
-    the message catalog (src/MessageCatalog.inc) and menus, dialogs and string tables of src/VinaText.rc
+    every text of Packages/localization/en-US.json, the message catalog (src/MessageCatalog.inc) and menus, dialogs and string tables of src/VinaText.rc
   - spelling (en-US; tools/messages/project-words.txt for product names, file formats, API names)
   - style rules (repeated punctuation, "can not", tags such as "[Path Error]" in dialogs, all-caps sentences,
     unnecessary trailing ellipses in messages, double spaces)
@@ -87,12 +87,20 @@ for i, l in enumerate(rc.split('\n'), 1):
         if lit in ('Button', 'Static', 'Edit', 'msctls_trackbar32', 'SysTabControl32', 'SysListView32', 'SysTreeView32', 'RICHEDIT50W', 'msctls_progress32', 'MS Shell Dlg', 'Segoe UI', 'MfcButton', 'MfcPropertyGrid', 'MfcEditBrowse', 'MfcLink', 'MfcMenuButton', 'MfcColorButton', 'MfcFontComboBox', 'MfcMaskedEdit', 'MfcVSListBox', 'SysIPAddress32', 'SysDateTimePick32', 'msctls_hotkey32', 'SysLink'): continue
         strings.append(('src/VinaText.rc', i, 'rc-' + section.lower(), lit.replace('""', '"')))
 
+# every text of the windows, with its key (made by tools/localization/extract_strings.py)
+pack = os.path.join(root, 'bin', 'x64', 'Release', 'Packages', 'localization', 'en-US.json')
+if os.path.exists(pack):
+    seen = {t for f, l, k, t in strings}
+    for i, l in enumerate(read(pack).split('\n'), 1):
+        m = re.match(r'\s*"([\w.-]+)": "((?:[^"\\]|\\.)*)",?\s*$', l)
+        if m and '.' in m.group(1) and m.group(2) not in seen: strings.append(('en-US.json', i, 'text', m.group(2)))
+
 findings = []   # (level, rule, file, line, text, detail)
 def add(level, rule, f, line, text, detail=''):
     findings.append((level, rule, f, line, text, detail))
 
 def unescape(s):
-    return s.replace('\\n', '\n').replace('\\t', '\t').replace('\\"', '"').replace('\\\\', '\\')
+    return s.replace('\\r\\n', '\n').replace('\\n', '\n').replace('\\t', '\t').replace('\\"', '"').replace('\\\\', '\\')
 
 STYLE = [
     (re.compile(r'!!|\?\?|\?!|!\?'), 'error', 'repeated punctuation'),
@@ -123,7 +131,7 @@ word_sites = defaultdict(list)
 for f, line, kind, raw in strings:
     t = unescape(raw)
     t = re.sub(r'%[-+ #0]*\d*(?:\.\d+)?(?:l|ll|h|I64)?[sdufxXcpgS]', ' ', t)      # printf specifiers
-    t = re.sub(r'\{[\w|:]+\}', ' ', t)                                             # catalog parameters
+    t = re.sub(r'\{\w+\|([^}]*)\}', r' \1 ', re.sub(r'\{[\w:]+\}', ' ', t))                                             # catalog parameters
     t = re.sub(r'[A-Za-z]:\\\S*|\\\\\S+|\S+\.(?:cpp|h|dll|exe|json|txt|ini|png|jpg|log|dat|rc|py|md)\b', ' ', t)
     t = re.sub(r'&(?=\w)', '', t)                                                  # menu accelerators
     for w in re.findall(r"[A-Za-z][A-Za-z']*[A-Za-z]|[A-Za-z]", t):
