@@ -229,6 +229,7 @@ public:
 	// always Modern Flat (Fluent): the Application theme setting was removed (2.0), and the look cannot be changed
 	static constexpr APPLICATION_THEME_LOOK m_ApplicationThemeLook = APPLICATION_THEME_LOOK::THEME_MODERN;
 	// application theme (AppTheme.h). m_AppThemeColor is the background of the active theme, kept for older code.
+	CString m_strApplicationLanguage = _T("en-US");   // Loc::Languages(): the language of the application
 	int m_nThemeMode = 0;                             // AppTheme::Mode: 0 light, 1 dark, 2 same as Windows
 	CString m_strLightTheme = _T("vinatext-light");   // theme used in light mode
 	CString m_strDarkTheme = _T("vinatext-dark");     // theme used in dark mode
@@ -267,6 +268,44 @@ public:
 	int m_nPdfThumbnailCacheMB = 32;
 	BOOL m_bPdfPrefetch = TRUE;           // render the pages around the visible ones
 	BOOL m_bPdfSearchMatchCase = FALSE;
+	// Office viewer (.docx .xlsx .pptx, read-only)
+	BOOL m_bOfficeOpenInViewer = TRUE;    // never changes Windows file associations
+	int m_nOfficeMaxFileSizeMB = 256;
+	int m_nOfficeLargeFileMB = 50;
+	int m_nOfficeCacheMB = 128;           // slide thumbnails
+	int m_nOfficeWordZoom = 100;
+	int m_nOfficeExcelZoom = 100;
+	BOOL m_bOfficeShowFormulaBar = TRUE;
+	BOOL m_bOfficeShowGridLines = TRUE;
+	BOOL m_bOfficeShowThumbnails = TRUE;
+	BOOL m_bOfficeShowNotes = FALSE;
+
+	// Archive viewer (.zip .rar .7z, read-only); the engine has upper limits of its own (Archive::Hard)
+	BOOL m_bArchiveOpenInViewer = TRUE;
+	BOOL m_bArchiveShowTree = TRUE;
+	BOOL m_bArchiveShowPreview = TRUE;
+	int m_nArchiveSortColumn = 0;
+	BOOL m_bArchiveSortDescending = FALSE;
+	BOOL m_bArchiveShowHidden = TRUE;
+	BOOL m_bArchiveShowCompressed = TRUE;
+	BOOL m_bArchiveShowRatio = TRUE;
+	BOOL m_bArchiveRestoreFolder = TRUE;
+	int m_nArchiveMaxPreviewMB = 64;
+	int m_nArchiveMaxMediaMB = 1024;
+	int m_nArchiveNestedDepth = 3;
+	int m_nArchiveLargeEntries = 100000;
+	int m_nArchiveMemoryCacheMB = 128;
+	int m_nArchiveDiskCacheMB = 1024;
+	// AI Prompt Studio
+	int m_nPromptFormat = 0;                      // of blank prompts: Markdown, JSON, plain text
+	BOOL m_bPromptShowPreview = TRUE;
+	int m_nPromptSectionsWidth = 230;             // panels, in 96 dpi pixels
+	int m_nPromptPreviewWidth = 460;
+	int m_nPromptMaxTokens = 100000;              // new prompts: warn above (0: never)
+	int m_nPromptMaxKB = 1024;
+	int m_nPromptFileMB = 20;                     // largest context file that is read
+	BOOL m_bPromptRedact = FALSE;
+	BOOL m_bPromptConfirmProblems = TRUE;
 	// Markdown preview
 	BOOL m_bMarkdownLivePreview = TRUE;           // the preview follows the text while you type
 	int m_nMarkdownPreviewDelay = 250;            // ms after the last change

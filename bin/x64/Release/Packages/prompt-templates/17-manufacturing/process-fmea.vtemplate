@@ -1,0 +1,105 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "manufacturing/process-fmea",
+ "version": "1.0",
+ "name": "Process FMEA",
+ "category": "Manufacturing",
+ "description": "Creates a process FMEA with action priority.",
+ "author": "vinadevs",
+ "tags": [
+  "FMEA",
+  "risk",
+  "AIAG VDA"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an FMEA moderator."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Create a process FMEA for {{process_pf}}."
+  },
+  {
+   "id": "process",
+   "title": "Process",
+   "fields": [
+    {
+     "id": "process_pf",
+     "label": "Process",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "steps_pf",
+     "label": "Steps with function",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Step",
+      "Function",
+      "Requirement"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "known_pf",
+     "label": "Known defects",
+     "type": "table",
+     "columns": [
+      "Step",
+      "Defect",
+      "Number"
+     ]
+    },
+    {
+     "id": "controls_pf",
+     "label": "Prevention and detection today",
+     "type": "list"
+    },
+    {
+     "id": "effect_pf",
+     "label": "Effect for the customer",
+     "type": "multiline"
+    },
+    {
+     "id": "method_pf",
+     "label": "Method",
+     "type": "radio",
+     "options": [
+      "AIAG VDA action priority",
+      "Risk priority number"
+     ],
+     "default": "AIAG VDA action priority"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Write the chain effect, failure mode, cause precisely.\n- Rate with the reason; detection rates the control, not the hope.\n- Act on high severity even if the cause is rare."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Structure and functions**\n2. **Failure analysis**: table with effect, severity, mode, cause, occurrence, detection, priority\n3. **Measures**: with responsible, date, expected rating\n4. **Special characteristics**: for the control plan\n5. **Open questions for the team**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Ratings must be decided by a team with experience of the process and the customer's tables.\n- Changes to machines, processes or safety devices need a risk assessment and the approval of the responsible people on site.\n- Verify all values on the actual machine, material and part before regular production."
+  }
+ ]
+}

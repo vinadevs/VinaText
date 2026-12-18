@@ -1,0 +1,104 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "data-analytics/kpi-framework",
+ "version": "1.0",
+ "name": "KPI Framework",
+ "category": "Data Analytics",
+ "description": "Derives a small set of meaningful indicators from a goal.",
+ "author": "vinadevs",
+ "tags": [
+  "KPI",
+  "metrics",
+  "strategy"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a performance measurement expert who prevents vanity metrics."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Build a KPI framework for {{unit}} that shows whether this goal is being reached: {{goal}}"
+  },
+  {
+   "id": "goal",
+   "title": "Goal",
+   "fields": [
+    {
+     "id": "unit",
+     "label": "Organization or team",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "goal",
+     "label": "Goal",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "horizon",
+     "label": "Time horizon",
+     "type": "dropdown",
+     "options": [
+      "Quarter",
+      "Half year",
+      "Year",
+      "Three years"
+     ],
+     "default": "Year"
+    },
+    {
+     "id": "levers",
+     "label": "What the team can influence",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "present_measurement",
+   "title": "Present measurement",
+   "fields": [
+    {
+     "id": "existing",
+     "label": "Figures in use",
+     "type": "table",
+     "columns": [
+      "Figure",
+      "Current value",
+      "Source"
+     ]
+    },
+    {
+     "id": "max_kpis",
+     "label": "Most KPIs wanted",
+     "type": "slider",
+     "min": 3,
+     "max": 12,
+     "default": 6
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Balance leading and lagging indicators.\n- For each KPI say how it could be gamed and what stops that.\n- Give owners and a rhythm, not only formulas."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Goal tree**: from goal to drivers to indicators\n2. **KPI sheets**: definition, formula, source, owner, target, frequency, side effects\n3. **What to stop measuring**: and why\n4. **Review routine**: who looks at what, when, and what follows"
+  }
+ ]
+}

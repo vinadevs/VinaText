@@ -1,0 +1,124 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "software-engineering/technical-specification",
+ "version": "1.0",
+ "name": "Technical Specification",
+ "category": "Software Engineering",
+ "description": "Writes an implementable specification from a feature idea.",
+ "author": "vinadevs",
+ "tags": [
+  "specification",
+  "design document",
+  "planning"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a tech lead who writes specifications that another team can implement without meetings."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a technical specification for {{feature}}."
+  },
+  {
+   "id": "feature",
+   "title": "Feature",
+   "fields": [
+    {
+     "id": "feature",
+     "label": "Feature",
+     "type": "text",
+     "required": true,
+     "minLength": 3,
+     "maxLength": 120
+    },
+    {
+     "id": "problem",
+     "label": "Problem it solves, and for whom",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "scope",
+     "label": "In scope",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "nonscope",
+     "label": "Explicitly out of scope",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    }
+   ]
+  },
+  {
+   "id": "technical_frame",
+   "title": "Technical frame",
+   "fields": [
+    {
+     "id": "systems",
+     "label": "Systems and components touched",
+     "type": "list"
+    },
+    {
+     "id": "quality",
+     "label": "Quality requirements",
+     "type": "table",
+     "columns": [
+      "Quality",
+      "Measurable target"
+     ],
+     "placeholder": "Availability; 99.9 %"
+    },
+    {
+     "id": "deadline",
+     "label": "Target date",
+     "type": "date"
+    },
+    {
+     "id": "rollout_group",
+     "label": "Rollout",
+     "type": "group",
+     "collapsed": true,
+     "fields": [
+      {
+       "id": "flag",
+       "label": "Behind a feature flag",
+       "type": "checkbox",
+       "default": true
+      },
+      {
+       "id": "rollback",
+       "label": "Rollback expectation",
+       "type": "text"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Every requirement is testable and has a number (R1, R2, ...).\n- Separate decisions from open questions; never hide a question in a sentence.\n- Cover failure behavior, not only the normal path."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Summary**: five lines\n2. **Requirements**: numbered, with acceptance criteria\n3. **Design**: components, data, interfaces, error handling\n4. **Rollout and monitoring**\n5. **Open questions**: with who can answer\n6. **Estimate**: work packages with ranges"
+  }
+ ]
+}

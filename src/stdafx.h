@@ -91,6 +91,7 @@
 #include <inttypes.h>
 #include <stdlib.h>
 #include <shlwapi.h>
+#include "Localization.h"
 #include <wininet.h>
 #include <mutex>
 #include <gdiplus.h>

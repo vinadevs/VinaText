@@ -1,0 +1,114 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "education-learning/course-curriculum",
+ "version": "1.0",
+ "name": "Course Curriculum",
+ "category": "Education & Learning",
+ "description": "Designs a course backwards from what graduates must be able to do.",
+ "author": "vinadevs",
+ "tags": [
+  "curriculum",
+  "course design",
+  "syllabus"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an instructional designer who works backwards from results."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design the course \"{{course}}\" for {{participants}}."
+  },
+  {
+   "id": "course",
+   "title": "Course",
+   "fields": [
+    {
+     "id": "course",
+     "label": "Course",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "participants",
+     "label": "Participants",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "ability",
+     "label": "What they can do afterwards",
+     "type": "list",
+     "required": true,
+     "minItems": 1,
+     "maxItems": 8
+    },
+    {
+     "id": "entry",
+     "label": "Entry requirements",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "frame",
+   "title": "Frame",
+   "fields": [
+    {
+     "id": "units",
+     "label": "Number of units",
+     "type": "number",
+     "required": true,
+     "min": 1,
+     "max": 60,
+     "default": 8
+    },
+    {
+     "id": "unit_length",
+     "label": "Length of a unit",
+     "type": "text",
+     "default": "90 minutes"
+    },
+    {
+     "id": "mode",
+     "label": "Mode",
+     "type": "radio",
+     "options": [
+      "Classroom",
+      "Live online",
+      "Self-paced",
+      "Blended"
+     ],
+     "default": "Blended"
+    },
+    {
+     "id": "certificate",
+     "label": "Ends with a certificate",
+     "type": "checkbox"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Every unit contributes to a named ability; every ability is assessed.\n- Plan practice with feedback before each assessment.\n- Keep the load realistic, including homework."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Course profile**: for whom, abilities, requirements, load\n2. **Assessment plan**: evidence for each ability\n3. **Units**: table with goal, content, activity, material, homework\n4. **Map of abilities and units**\n5. **Evaluation and improvement**: what is asked when"
+  }
+ ]
+}

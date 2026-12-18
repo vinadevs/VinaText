@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "id": "lisp",
+  "displayName": "Lisp",
+  "aliases": [
+    "lisp"
+  ],
+  "category": "Functional",
+  "description": "Lisp",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "lisp"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".lisp",
+    ".lsp",
+    ".cl",
+    ".el"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": ";"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null
+}

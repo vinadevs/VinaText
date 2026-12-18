@@ -24,7 +24,6 @@ public:
 	void SetLanguageAutoComplete(const CString& str);
 
 	CString GetLanguageName() const;
-	CString GetLanguageExtension() const;
 	CString GetLanguageCommentSymbol() const;
 	CString GetLanguageCommentStart() const;
 	CString GetLanguageCommentEnd() const;

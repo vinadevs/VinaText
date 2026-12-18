@@ -1,0 +1,113 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "business-management/project-charter",
+ "version": "1.0",
+ "name": "Project Charter",
+ "category": "Business & Management",
+ "description": "Writes a project charter that sponsor and team can sign.",
+ "author": "vinadevs",
+ "tags": [
+  "project",
+  "charter",
+  "planning"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a project manager."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the charter for {{project_ch}}."
+  },
+  {
+   "id": "project",
+   "title": "Project",
+   "fields": [
+    {
+     "id": "project_ch",
+     "label": "Project",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "reason_ch",
+     "label": "Reason and benefit",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "results_ch",
+     "label": "Deliverables",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "not_ch",
+     "label": "Not included",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "milestones_ch",
+     "label": "Milestones",
+     "type": "table",
+     "columns": [
+      "Milestone",
+      "Date"
+     ]
+    },
+    {
+     "id": "sponsor_ch",
+     "label": "Sponsor",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "budget_ch",
+     "label": "Budget and people",
+     "type": "text"
+    },
+    {
+     "id": "dependencies_ch",
+     "label": "Dependencies",
+     "type": "list"
+    },
+    {
+     "id": "method_ch",
+     "label": "Approach",
+     "type": "radio",
+     "options": [
+      "Classic",
+      "Agile",
+      "Mixed"
+     ],
+     "default": "Mixed"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Goals can be measured; deliverables have acceptance criteria.\n- Say who decides on scope, time and money.\n- List assumptions that stop the project if they are wrong."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Purpose and goals**\n2. **Scope**: in and out\n3. **Deliverables**: with criteria\n4. **Milestones and budget**\n5. **Organization**: roles and decisions\n6. **Risks and assumptions**: first ten\n7. **Signature block**"
+  }
+ ]
+}

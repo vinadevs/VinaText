@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "id": "ini",
+  "displayName": "INI",
+  "aliases": [
+    "ini"
+  ],
+  "category": "Data",
+  "description": "INI",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "props"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".ini",
+    ".cfg",
+    ".inf",
+    ".reg"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": ";"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": "samples/ini.ini"
+}

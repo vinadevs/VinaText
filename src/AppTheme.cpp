@@ -111,13 +111,13 @@ namespace AppTheme
 			std::string text;
 			std::vector<Issue> issues;
 			auto def = std::make_unique<Definition>();
-			if (!Syntax::ReadTextFile(path, MAX_THEME_FILE_BYTES + 1, text)) issues.push_back({ true, L"The file cannot be read." });
+			if (!Syntax::ReadTextFile(path, MAX_THEME_FILE_BYTES + 1, text)) issues.push_back({ true, Loc::T("theme.the_file_cannot_be_read", L"The file cannot be read.") });
 			else ParseDefinition(text, *def, issues);
 			bool bad = false;
 			for (const Issue& i : issues) bad = bad || i.error;
 			if (!bad && Find(def->id))
 			{
-				if (bBuiltIn || Find(def->id)->builtIn) issues.push_back({ true, L"A theme with the id \"" + W(def->id) + L"\" is already installed." }), bad = true;
+				if (bBuiltIn || Find(def->id)->builtIn) issues.push_back({ true, Loc::W("theme.a_theme_with_the_id_is_already_installed", L"A theme with the id \"{1}\" is already installed.", W(def->id)) }), bad = true;
 			}
 			if (bad)
 			{
@@ -287,7 +287,7 @@ namespace AppTheme
 			++m_nGeneration;
 			SyncSettings();
 			try { Notify(); } catch (...) {}
-			if (error) *error = L"The theme could not be applied. The previous theme was restored.";
+			if (error) *error = Loc::T("theme.the_theme_could_not_be_applied_the_previous", L"The theme could not be applied. The previous theme was restored.");
 			return false;
 		}
 		return true;
@@ -311,7 +311,7 @@ namespace AppTheme
 		std::wstring missing;
 		if (!def)
 		{
-			missing = L"The theme \"" + W(id) + L"\" is not installed. The default theme is used.";
+			missing = Loc::W("theme.the_theme_is_not_installed_the_default_theme", L"The theme \"{1}\" is not installed. The default theme is used.", W(id));
 			def = Find(choice.mode == Mode::Dark ? "vinatext-dark" : "vinatext-light");
 			if (!def) { if (error) *error = missing; return false; }
 		}
@@ -334,14 +334,6 @@ namespace AppTheme
 		if (!err.empty()) { if (error) *error = err; return false; }
 		m_bPreview = m_bPreview || changed;
 		return true;
-	}
-
-	bool Manager::PreviewId(const std::string& id, std::wstring* error)
-	{
-		const Definition* def = Find(id);
-		if (!def) { if (error) *error = L"This theme is not installed."; return false; }
-		const Definition copy = *def; // Activate does not keep the pointer, but Reload could free it
-		return Preview(copy, error);
 	}
 
 	void Manager::EndPreview()
@@ -374,10 +366,10 @@ namespace AppTheme
 
 	bool Manager::SaveUserTheme(const Definition& def, std::wstring& error)
 	{
-		if (!IsValidId(def.id)) { error = L"The theme id is not valid."; return false; }
+		if (!IsValidId(def.id)) { error = Loc::T("theme.the_theme_id_is_not_valid", L"The theme id is not valid."); return false; }
 		const Definition* existing = Find(def.id);
-		if (existing && existing->builtIn) { error = L"Built-in themes cannot be changed. Duplicate the theme to change it."; return false; }
-		if (def.name.empty()) { error = L"The theme needs a name."; return false; }
+		if (existing && existing->builtIn) { error = Loc::T("theme.built_in_themes_cannot_be_changed_duplicate", L"Built-in themes cannot be changed. Duplicate the theme to change it."); return false; }
+		if (def.name.empty()) { error = Loc::T("theme.the_theme_needs_a_name", L"The theme needs a name."); return false; }
 		Palette p;
 		std::wstring resolveError;
 		Definition copy = def;
@@ -385,7 +377,7 @@ namespace AppTheme
 		if (!ResolveDefinition(copy, p, resolveError)) { error = resolveError; return false; }
 		::SHCreateDirectoryEx(nullptr, m_strUserFolder, nullptr);
 		const CString path = m_strUserFolder + Syntax::FromUtf8(def.id) + _T(".json");
-		if (!Syntax::WriteTextFileAtomic(path, WriteDefinition(copy))) { error = L"The theme file could not be written: " + std::wstring(path); return false; }
+		if (!Syntax::WriteTextFileAtomic(path, WriteDefinition(copy))) { error = Loc::W("theme.the_theme_file_could_not_be_written", L"The theme file could not be written: {1}", std::wstring(path)); return false; }
 		Reload();
 		return true;
 	}
@@ -393,13 +385,13 @@ namespace AppTheme
 	bool Manager::DeleteUserTheme(const std::string& id, std::wstring& error)
 	{
 		const Definition* def = Find(id);
-		if (!def) { error = L"This theme is not installed."; return false; }
-		if (def->builtIn) { error = L"Built-in themes cannot be deleted."; return false; }
+		if (!def) { error = Loc::T("theme.this_theme_is_not_installed", L"This theme is not installed."); return false; }
+		if (def->builtIn) { error = Loc::T("theme.built_in_themes_cannot_be_deleted", L"Built-in themes cannot be deleted."); return false; }
 		for (const auto& t : m_Themes)
-			if (t->extends == id) { error = L"The theme \"" + W(t->name) + L"\" is based on this theme. Delete or change it first."; return false; }
+			if (t->extends == id) { error = Loc::W("theme.the_theme_is_based_on_this_theme_delete_or", L"The theme \"{1}\" is based on this theme. Delete or change it first.", W(t->name)); return false; }
 		if (!::DeleteFile(def->path.c_str()) && ::GetLastError() != ERROR_FILE_NOT_FOUND)
 		{
-			error = L"The theme file could not be deleted: " + def->path;
+			error = Loc::W("theme.the_theme_file_could_not_be_deleted", L"The theme file could not be deleted: {1}", def->path);
 			return false;
 		}
 		Reload();
@@ -409,10 +401,10 @@ namespace AppTheme
 	bool Manager::ImportTheme(const CString& strFile, std::string& importedId, std::wstring& error, bool bReplace)
 	{
 		WIN32_FILE_ATTRIBUTE_DATA fa;
-		if (!::GetFileAttributesEx(strFile, GetFileExInfoStandard, &fa)) { error = L"The file cannot be opened."; return false; }
-		if (fa.nFileSizeHigh || fa.nFileSizeLow > MAX_THEME_FILE_BYTES) { error = L"The file is too large for a theme (more than 256 KB)."; return false; }
+		if (!::GetFileAttributesEx(strFile, GetFileExInfoStandard, &fa)) { error = Loc::T("theme.the_file_cannot_be_opened", L"The file cannot be opened."); return false; }
+		if (fa.nFileSizeHigh || fa.nFileSizeLow > MAX_THEME_FILE_BYTES) { error = Loc::T("theme.the_file_is_too_large_for_a_theme_more", L"The file is too large for a theme (more than 256 KB)."); return false; }
 		std::string text;
-		if (!Syntax::ReadTextFile(strFile, MAX_THEME_FILE_BYTES + 1, text)) { error = L"The file cannot be read."; return false; }
+		if (!Syntax::ReadTextFile(strFile, MAX_THEME_FILE_BYTES + 1, text)) { error = Loc::T("theme.the_file_cannot_be_read", L"The file cannot be read."); return false; }
 		Definition def;
 		std::vector<Issue> issues;
 		if (!ParseDefinition(text, def, issues))
@@ -434,7 +426,7 @@ namespace AppTheme
 	bool Manager::ExportTheme(const std::string& id, const CString& strFile, std::wstring& error) const
 	{
 		const Definition* def = Find(id);
-		if (!def) { error = L"This theme is not installed."; return false; }
+		if (!def) { error = Loc::T("theme.this_theme_is_not_installed", L"This theme is not installed."); return false; }
 		// the file has every color, so it works where its base theme is not installed
 		Palette p;
 		if (!ResolveDefinition(*def, p, error)) return false;
@@ -442,7 +434,7 @@ namespace AppTheme
 		out.extends.clear();
 		out.colors.clear();
 		for (const RoleInfo& r : Roles()) out.colors[r.key] = p[r.role];
-		if (!Syntax::WriteTextFileAtomic(strFile, WriteDefinition(out))) { error = L"The file could not be written."; return false; }
+		if (!Syntax::WriteTextFileAtomic(strFile, WriteDefinition(out))) { error = Loc::T("theme.the_file_could_not_be_written", L"The file could not be written."); return false; }
 		return true;
 	}
 }

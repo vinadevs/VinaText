@@ -46,11 +46,6 @@ void CSVReader::Close()
 	}
 }
 
-BOOL CSVReader::OpenError()
-{
-	return m_ret == 0;
-}
-
 int CSVReader::CountDoubleQuot(CString& line)
 {
 	int count = 0;
@@ -114,47 +109,6 @@ void CSVReader::SplitCString(const CString& strFields, const CString& strDelimit
 	}
 }
 
-void CSVReader::SplitLine(CString& line, CStringArray& toks)
-{
-	if (!_tcsstr(line, _T("\""))) 
-	{
-		SplitCString(line, _T(","), toks);
-	}
-	else 
-	{
-		CStringArray toks2;
-		SplitCString(line, _T(","), toks2);
-		int size = toks2.GetSize();
-		for (int i = 0; i < toks2.GetSize(); i++)
-		{
-			CString strField = toks2[i];
-			if (strField.Left(1) == _T("\"") && strField.Right(1) == _T("\""))
-			{
-				toks.Add(strField);
-			}
-			else if (strField.Left(1) == _T("\"")) 
-			{
-				for (int j = 0; j < size; j++) 
-				{
-					i++;
-					if (i >= toks2.GetSize()) break;
-					CString strField2 = toks2[i];
-					strField += _T(",") + strField2;
-					if (strField2.Right(1) == _T("\""))
-					{
-						break;
-					}
-				}
-				toks.Add(strField);
-			}
-			else 
-			{
-				toks.Add(strField);
-			}
-		}
-	}
-}
-
 //////////////////////////////////
 // JSON reader
 
@@ -199,33 +153,6 @@ void JSonReader::ReadRecentEditorInfo(const std::string & strKey, std::unordered
 			PICOJSON::ReadInteger(itr->second, "FirstVisibleLine", valueMap[itr->first]._nFirstVisibleLine);
 			PICOJSON::ReadInteger(itr->second, "CurrentPosition", valueMap[itr->first]._nCurrentPosition);
 			PICOJSON::ReadInteger(itr->second, "WrapMode", valueMap[itr->first]._nWrapMode);
-		}
-	}
-}
-
-void JSonReader::ReadStdStringVector(const std::string & strKey, std::vector<std::string>& valueVec)
-{
-	std::string value;
-	ReadValue(strKey, value);
-	valueVec = AppUtils::SplitterStdString(value, " ");
-}
-
-void JSonReader::ReadBookmarkDataList(const std::string & strKey, BOOKMARK_LINE_DATA_LIST & bookmarkList)
-{
-	std::string value;
-	ReadValue(strKey, value);
-	std::vector<std::string> valueList = AppUtils::SplitterStdString(value, ";");
-	bookmarkList.reserve(valueList.size());
-	for (auto iter : valueList)
-	{
-		std::vector<std::string> elements = AppUtils::SplitterStdString(iter, ",");
-		if (elements.size() == 3)
-		{
-			BOOKMARK_LINE_DATA data;
-			data._strTargetFile = AppUtils::StdToCString(elements[0]);
-			data._strLine = AppUtils::StdToCString(elements[1]);
-			data._nLineNumber = std::stoi(elements[2]);
-			bookmarkList.push_back(data);
 		}
 	}
 }
@@ -279,24 +206,6 @@ void JSonWriter::AddRecentEditorInfo(const std::string & strKey, const std::unor
 		obj1.insert(std::make_pair(itr->first.c_str(), obj2));
 	}
 	m_JsonObject.insert(std::make_pair(strKey, obj1));
-}
-
-void JSonWriter::AddStdStringVector(const std::string & strKey, const std::vector<std::string>& valueVec)
-{
-	std::string joinStr = StringHelper::JoinStdString<std::string>(" ", valueVec);
-	AddValue(strKey, joinStr);
-}
-
-void JSonWriter::AddBookmarkDataList(const std::string & strKey, const BOOKMARK_LINE_DATA_LIST & bookmarkList)
-{
-	std::string strJoin;
-	for (auto const& data : bookmarkList)
-	{
-		std::string strData = AppUtils::CStringToStd(data._strTargetFile) + "," +
-			AppUtils::CStringToStd(data._strLine) + "," + std::to_string(data._nLineNumber);
-		strJoin += strData + ";";
-	}
-	AddValue(strKey, strJoin);
 }
 
 void JSonWriter::SaveFile()

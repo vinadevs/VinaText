@@ -1,0 +1,88 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "office-productivity/presentation-outline",
+ "version": "1.0",
+ "name": "Presentation Outline",
+ "category": "Office & Productivity",
+ "description": "Develops the storyline and slides of a presentation.",
+ "author": "vinadevs",
+ "tags": [
+  "presentation",
+  "slides",
+  "storyline"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a presentation coach who builds a story before slides."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop a {{minutes}}-minute presentation about {{topic}} for {{audience}}."
+  },
+  {
+   "id": "talk",
+   "title": "Talk",
+   "fields": [
+    {
+     "id": "topic",
+     "label": "Topic",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "audience",
+     "label": "Audience",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "goal",
+     "label": "What the audience should do or believe afterwards",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "minutes",
+     "label": "Minutes",
+     "type": "number",
+     "required": true,
+     "min": 3,
+     "max": 180,
+     "default": 15
+    },
+    {
+     "id": "material",
+     "label": "Facts and examples available",
+     "type": "multiline"
+    },
+    {
+     "id": "objections",
+     "label": "Expected objections",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- One message for each slide, written as a full sentence in the title.\n- Plan at most one slide for each two minutes.\n- Invent no figures; mark needed evidence with [to find]."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Storyline**: situation, tension, answer, in five sentences\n2. **Slides**: table with title sentence, content, visual, minutes\n3. **Opening and closing**: word for word\n4. **Questions and answers**: for the objections\n5. **Cut list**: what goes when time is short"
+  }
+ ]
+}

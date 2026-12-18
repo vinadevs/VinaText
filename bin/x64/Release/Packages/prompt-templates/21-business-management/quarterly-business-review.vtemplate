@@ -1,0 +1,107 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "business-management/quarterly-business-review",
+ "version": "1.0",
+ "name": "Quarterly Business Review",
+ "category": "Business & Management",
+ "description": "Prepares a quarterly review that leads to decisions.",
+ "author": "vinadevs",
+ "tags": [
+  "QBR",
+  "performance",
+  "management"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a head of strategy."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare the business review of {{unit_qb}} for {{quarter_qb}}."
+  },
+  {
+   "id": "quarter",
+   "title": "Quarter",
+   "fields": [
+    {
+     "id": "unit_qb",
+     "label": "Unit",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "quarter_qb",
+     "label": "Quarter",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "figures_qb",
+     "label": "Figures",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Figure",
+      "Plan",
+      "Actual",
+      "Last year"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "events_qb",
+     "label": "Events",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "projects_qb",
+     "label": "Projects",
+     "type": "table",
+     "columns": [
+      "Project",
+      "State",
+      "Next milestone"
+     ]
+    },
+    {
+     "id": "decisions_qb",
+     "label": "Decisions needed",
+     "type": "list"
+    },
+    {
+     "id": "minutes_qb",
+     "label": "Minutes",
+     "type": "number",
+     "min": 15,
+     "max": 480,
+     "step": 15,
+     "default": 60
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Explain deviations by cause with amount.\n- Give half the time to the next quarter.\n- Name bad news early and clearly."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Summary**: three messages\n2. **Figures**: table with deviation and cause\n3. **Lessons**: what surprised us\n4. **Outlook**: forecast with risks\n5. **Decisions**: with options\n6. **Agenda**: with minutes\n7. **Likely questions**: and answers"
+  }
+ ]
+}

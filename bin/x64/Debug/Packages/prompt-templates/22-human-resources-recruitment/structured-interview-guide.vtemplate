@@ -1,0 +1,108 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "human-resources-recruitment/structured-interview-guide",
+ "version": "1.0",
+ "name": "Structured Interview Guide",
+ "category": "Human Resources & Recruitment",
+ "description": "Creates an interview with the same questions and rating for all.",
+ "author": "vinadevs",
+ "tags": [
+  "interview",
+  "hiring",
+  "assessment"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an occupational psychologist."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Create a structured interview of {{minutes_si}} minutes for {{role_si}}."
+  },
+  {
+   "id": "interview",
+   "title": "Interview",
+   "fields": [
+    {
+     "id": "role_si",
+     "label": "Position",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "competencies",
+     "label": "Competencies",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Competency",
+      "Why it matters",
+      "Weight (%)"
+     ],
+     "minItems": 2,
+     "maxItems": 6
+    },
+    {
+     "id": "minutes_si",
+     "label": "Minutes",
+     "type": "number",
+     "required": true,
+     "min": 15,
+     "max": 240,
+     "step": 5,
+     "default": 60
+    },
+    {
+     "id": "panel_si",
+     "label": "Interviewers",
+     "type": "list"
+    },
+    {
+     "id": "task_si",
+     "label": "Work sample possible",
+     "type": "checkbox",
+     "default": true
+    },
+    {
+     "id": "level_si",
+     "label": "Level",
+     "type": "radio",
+     "options": [
+      "Junior",
+      "Experienced",
+      "Lead"
+     ],
+     "default": "Experienced"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Ask about past behavior and realistic situations; no riddles.\n- All candidates get the same questions in the same order.\n- No questions about family, pregnancy, religion, health, origin or age."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Schedule**: with minutes\n2. **Questions**: two for each competency with follow-ups\n3. **Rating scale**: 1 to 5 with observable examples\n4. **Work sample**: with criteria\n5. **Not allowed**: questions and alternatives\n6. **Rating sheet**: each interviewer alone, then together"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Decisions about people are made by people. Do not rank or reject candidates or employees automatically.\n- Employment and equal treatment law differ by country; HR or an employment lawyer has to check the result. Leave out names and personal data that are not needed."
+  }
+ ]
+}

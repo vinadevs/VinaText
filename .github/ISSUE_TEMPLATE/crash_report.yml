@@ -16,7 +16,7 @@ body:
     attributes:
       label: VinaText version
       description: Help > About VinaText, or filled in by the crash reporter.
-      placeholder: "2.0 (Release, x64)"
+      placeholder: "2.1 (Release, x64)"
     validations:
       required: true
 

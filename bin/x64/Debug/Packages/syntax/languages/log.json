@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "id": "log",
+  "displayName": "Log",
+  "aliases": [
+    "log"
+  ],
+  "category": "Other",
+  "description": "Log",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "errorlist"
+  },
+  "supportLevel": "approximate",
+  "extensions": [
+    ".log"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {},
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null,
+  "supportNote": "Error list lexer: highlights compiler/tool error lines"
+}

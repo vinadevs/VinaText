@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "rust",
+  "displayName": "Rust",
+  "aliases": [
+    "rust"
+  ],
+  "category": "Systems",
+  "description": "Rust (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "rust",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "rust"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".rs"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {
+    "0": "abstract as async become box break const continue crate do dyn else enum extern false final fn for if impl in let loop macro match mod move mut overrIDE priv pub ref return self static struct super trait true try type typeof unsafe unsized use virtual where while yield bool char f32 f64 i128 i16 i32 i64 i8 isize str u128 u16 u32 u64 u8 usize Self"
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": "//",
+    "blockComment": [
+      "/*",
+      "*/"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": "samples/rust.rs"
+}

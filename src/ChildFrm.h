@@ -33,11 +33,6 @@ protected:
 	CString m_strTabIconKey;
 public:
 
-	BOOL IsEditorFrame();
-	BOOL IsPdfFrame();
-	BOOL IsImageFrame();
-	BOOL IsMediaFrame();
-	BOOL IsHostFrame();
 
 // Implementation
 public:
@@ -50,5 +45,6 @@ public:
 // Generated message map functions
 protected:
 	afx_msg void OnSetFocus(CWnd* pOldWnd);
+	afx_msg HICON OnSetIcon(BOOL bIsLarge, HICON hIcon);
 	DECLARE_MESSAGE_MAP()
 };

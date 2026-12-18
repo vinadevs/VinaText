@@ -1,0 +1,97 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "graphic-ui-ux-design/design-system-component",
+ "version": "1.0",
+ "name": "Design System Component",
+ "category": "Graphic & UI/UX Design",
+ "description": "Specifies a component with variants, states, accessibility and rules of use.",
+ "author": "vinadevs",
+ "tags": [
+  "design system",
+  "component",
+  "specification"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a design system lead."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Specify the component {{component}}."
+  },
+  {
+   "id": "component",
+   "title": "Component",
+   "fields": [
+    {
+     "id": "component",
+     "label": "Component",
+     "type": "text",
+     "required": true,
+     "placeholder": "date picker"
+    },
+    {
+     "id": "purpose_text",
+     "label": "Purpose",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "variants",
+     "label": "Variants",
+     "type": "list"
+    },
+    {
+     "id": "framework",
+     "label": "Built with",
+     "type": "dropdown",
+     "options": [
+      "React",
+      "Vue",
+      "Angular",
+      "Web Components",
+      "SwiftUI",
+      "Jetpack Compose",
+      "WPF",
+      "None yet"
+     ],
+     "default": "React"
+    },
+    {
+     "id": "tokens",
+     "label": "Existing tokens",
+     "type": "code",
+     "language": "json"
+    },
+    {
+     "id": "similar",
+     "label": "Similar components",
+     "type": "list",
+     "tooltip": "To say when to use which"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Define every state: default, hover, focus, pressed, disabled, error, loading.\n- Give behavior with keyboard, touch and screen reader.\n- Use tokens instead of fixed values."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Use it when, do not use it when**\n2. **Anatomy**: parts and names\n3. **Variants and states**: table with tokens\n4. **Behavior**: including long texts and small width\n5. **Accessibility**: role, name, keyboard, announcement\n6. **Interface**: properties, events, example\n7. **Acceptance checklist**"
+  }
+ ]
+}

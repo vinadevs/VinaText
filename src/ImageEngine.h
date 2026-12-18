@@ -89,7 +89,6 @@ namespace Img
 	bool IsDecodableExtension(const std::wstring& strPath);       // a decoder is installed for the extension
 	const Codec* EncoderForPath(const std::wstring& strPath);      // by extension; nullptr: no encoder
 	const Codec* EncoderForContainer(const GUID& container);
-	std::wstring OpenFilter();                                     // "Images|*.jpg;...|JPEG|*.jpg;*.jpeg|...|"
 	std::wstring SaveFilter(const GUID& preferred, int& nPreferredIndex);   // encoders only, 1-based index
 
 	// header only: format, size, frames, metadata. Fast (no pixel decoding). Used before a tab is created.
@@ -116,6 +115,7 @@ namespace Img
 		Animator() = default;
 		bool ComposeNext(std::wstring& error);
 		HANDLE m_hFile = INVALID_HANDLE_VALUE;
+		std::shared_ptr<const void> m_entry;    // an archive entry: the memory the decoder reads
 		IWICBitmapDecoder* m_pDecoder = nullptr;
 		bool m_bGif = false;
 		UINT m_width = 0, m_height = 0, m_frameCount = 0, m_loopCount = 0;
@@ -177,7 +177,6 @@ namespace Img
 
 	// ---- clipboard bitmap (CF_DIBV5 with alpha, CF_DIB) and PNG
 	HGLOBAL MakeDibV5(const Pixels& pixels);
-	HGLOBAL MakeDib(const Pixels& pixels);
 	HBITMAP MakeHBitmap(const Pixels& pixels);   // 24 bpp DIB section over white (printing)
 
 	// ---- folders

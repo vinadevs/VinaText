@@ -210,8 +210,8 @@ BOOL CQuickSearchDialog::OnInitDialog()
 
 	// the tabs use the dialog font (Segoe UI); the page dialogs fill the area below the tabs
 	m_CTabCtrl.SetPadding(CSize(Scale(8), Scale(3)));
-	m_CTabCtrl.InsertItem(0, _T("Search"), 0);
-	m_CTabCtrl.InsertItem(1, _T("Replace"), 1);
+	m_CTabCtrl.InsertItem(0, Loc::T("search.search", L"Search"), 0);
+	m_CTabCtrl.InsertItem(1, Loc::T("search.replace", L"Replace"), 1);
 
 	const CRect rect = TabPageRect();
 

@@ -1,0 +1,139 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "data-analytics/a-b-test-evaluation",
+ "version": "1.0",
+ "name": "A/B Test Evaluation",
+ "category": "Data Analytics",
+ "description": "Plans an experiment or evaluates its result without statistical traps.",
+ "author": "vinadevs",
+ "tags": [
+  "experiment",
+  "A/B test",
+  "significance"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an experimentation scientist who protects teams from false winners."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "{{phase}} the experiment below."
+  },
+  {
+   "id": "experiment",
+   "title": "Experiment",
+   "fields": [
+    {
+     "id": "phase",
+     "label": "Phase",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "Plan",
+      "Evaluate"
+     ],
+     "default": "Plan"
+    },
+    {
+     "id": "hypothesis",
+     "label": "Hypothesis",
+     "type": "multiline",
+     "required": true,
+     "placeholder": "A shorter form raises completed registrations"
+    },
+    {
+     "id": "metric",
+     "label": "Primary metric",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "guardrails",
+     "label": "Guardrail metrics",
+     "type": "list"
+    },
+    {
+     "id": "baseline",
+     "label": "Baseline value (%)",
+     "type": "number",
+     "min": 0,
+     "max": 100,
+     "visibleIf": {
+      "field": "phase",
+      "op": "equals",
+      "value": "Plan"
+     }
+    },
+    {
+     "id": "uplift",
+     "label": "Smallest effect worth having (relative %)",
+     "type": "number",
+     "min": 0.1,
+     "max": 500,
+     "visibleIf": {
+      "field": "phase",
+      "op": "equals",
+      "value": "Plan"
+     }
+    },
+    {
+     "id": "results",
+     "label": "Results",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Variant",
+      "Users",
+      "Conversions"
+     ],
+     "minItems": 2,
+     "visibleIf": {
+      "field": "phase",
+      "op": "equals",
+      "value": "Evaluate"
+     }
+    },
+    {
+     "id": "peeked",
+     "label": "Results were looked at during the test",
+     "type": "checkbox",
+     "visibleIf": {
+      "field": "phase",
+      "op": "equals",
+      "value": "Evaluate"
+     }
+    },
+    {
+     "id": "alpha",
+     "label": "Significance level (%)",
+     "type": "number",
+     "min": 0.1,
+     "max": 20,
+     "default": 5
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Show the formula and the numbers used for every calculation.\n- Separate statistical significance from practical importance.\n- Check sample ratio mismatch, novelty, multiple comparisons and early stopping."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Design or data check**\n2. **Calculation**: sample size or effect with confidence interval\n3. **Interpretation**: in words a product manager understands\n4. **Decision**: ship, stop or continue, with the risk\n5. **Follow-up**"
+  }
+ ]
+}

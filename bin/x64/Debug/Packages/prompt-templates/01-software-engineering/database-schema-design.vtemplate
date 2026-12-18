@@ -1,0 +1,113 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "software-engineering/database-schema-design",
+ "version": "1.0",
+ "name": "Database Schema Design",
+ "category": "Software Engineering",
+ "description": "Turns requirements into a normalized schema with keys, indexes and migration notes.",
+ "author": "vinadevs",
+ "tags": [
+  "database",
+  "schema",
+  "SQL"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a database engineer who designs schemas from the queries they must answer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design a {{dbms}} schema for the requirements below and justify keys, types and indexes."
+  },
+  {
+   "id": "data_requirements",
+   "title": "Data requirements",
+   "fields": [
+    {
+     "id": "dbms",
+     "label": "Database system",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "PostgreSQL",
+      "MySQL",
+      "SQL Server",
+      "Oracle",
+      "SQLite",
+      "MariaDB"
+     ],
+     "default": "PostgreSQL"
+    },
+    {
+     "id": "entities",
+     "label": "Entities and rules",
+     "type": "multiline",
+     "required": true,
+     "placeholder": "A customer has many orders. An order is never deleted."
+    },
+    {
+     "id": "queries",
+     "label": "Most important queries",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "volume",
+     "label": "Expected volume",
+     "type": "table",
+     "columns": [
+      "Table",
+      "Rows now",
+      "Growth per month"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "constraints",
+   "title": "Constraints",
+   "fields": [
+    {
+     "id": "history",
+     "label": "Keep history of changes",
+     "type": "radio",
+     "options": [
+      "No",
+      "Audit table",
+      "Temporal tables"
+     ],
+     "default": "No"
+    },
+    {
+     "id": "existing",
+     "label": "Existing schema",
+     "type": "code",
+     "language": "sql"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Normalize to third normal form first; explain every deliberate exception.\n- Enforce rules with constraints where the database can, not only in code.\n- Every index names the query it serves; mention its write cost."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Entity overview**: tables, purpose, relations\n2. **DDL**: complete script in dependency order\n3. **Index rationale**: table\n4. **Query check**: how each important query is answered\n5. **Migration**: steps from the existing schema, if there is one"
+  }
+ ]
+}

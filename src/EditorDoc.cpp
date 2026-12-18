@@ -33,6 +33,7 @@
 #include "MarkdownPreview.h"
 #include "TextCompare.h"
 #include "SessionSnapshot.h"
+#include "VirtualFile.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -113,7 +114,7 @@ BOOL CEditorDoc::OnOpenDocument(LPCTSTR lpszPathName)
 		const ULONGLONG MAX_EDITABLE = 2000ull * 1000 * 1000;
 		if (nSize > MAX_EDITABLE)
 		{
-			Msg::Show("File.Open.TooLarge", { { L"file", lpszPathName }, { L"size", AfxCStringFormat(_T("%.1f"), nSize / 1e9) } });
+			Msg::Show("File.Open.TooLarge", { { L"file", lpszPathName }, { L"size", Loc::Decimal(nSize / 1e9, 1) } });
 			return FALSE;
 		}
 	}
@@ -159,6 +160,7 @@ BOOL CEditorDoc::OnSaveDocument(LPCTSTR lpszPathName)
 {
 	const CString strPath(lpszPathName);
 	m_bSaveCancelled = FALSE;
+	if (IsVirtual() || VirtualFile::Is(lpszPathName)) return FALSE;   // an archive entry: read-only
 	CEditorView *pEditorView = GetEditorView();
 	CEditorCtrl* pEditor = pEditorView ? pEditorView->GetEditorCtrl() : nullptr;
 	if (!pEditor) return FALSE;
@@ -209,6 +211,7 @@ BOOL CEditorDoc::OnSaveDocument(LPCTSTR lpszPathName)
 
 BOOL CEditorDoc::IsModified()
 {
+	if (IsVirtual()) return FALSE;
 	if (CBaseDoc::IsModified()) return TRUE;
 	CEditorView* pView = GetEditorView();
 	return pView && pView->GetEditorCtrl() && pView->GetEditorCtrl()->HasPendingEncodingChange();
@@ -218,13 +221,13 @@ BOOL CEditorDoc::IsModified()
 void CEditorDoc::OnFileSaveCopyAs()
 {
 	CEditorCtrl* pEditor = GetEditorCtrl();
-	if (!pEditor) return;
+	if (!pEditor || IsVirtual()) return;
 	CString strTitle = GetTitle();
 	strTitle.Replace(_T("*"), _T(""));
 	CEditSaveDialog dlg(FALSE, NULL, strTitle.Trim(), OFN_OVERWRITEPROMPT, PathUtils::GetDataBaseFileFilter());
 	const CString strFolder = PathFileExists(GetPathName()) ? PathUtils::GetContainerPath(GetPathName()) : CString();
 	if (!strFolder.IsEmpty()) dlg.m_ofn.lpstrInitialDir = strFolder;
-	dlg.m_ofn.lpstrTitle = _T("Save a Copy As");
+	dlg.m_ofn.lpstrTitle = Loc::T("editor.save_a_copy_as", L"Save a Copy As");
 	if (dlg.DoModal() != IDOK) return;
 	const CString strPath = dlg.GetPathName();
 	if (strPath.IsEmpty()) return;
@@ -252,7 +255,7 @@ void CEditorDoc::OnFileSaveCopyAs()
 
 void CEditorDoc::OnUpdateFileSaveCopyAs(CCmdUI* pCmdUI)
 {
-	pCmdUI->Enable(GetEditorCtrl() != nullptr);
+	pCmdUI->Enable(GetEditorCtrl() != nullptr && !IsVirtual());
 }
 
 void CEditorDoc::ReportSaveFailure(const CString& strPath)
@@ -348,6 +351,7 @@ void CEditorDoc::OnCloseDocument()
 
 void CEditorDoc::OnFileSave()
 {
+	if (IsVirtual()) return;
 	if (!IsModified())
 	{
 		AppUtils::UpdateModifiedDocumentTitle(this, FALSE);
@@ -360,6 +364,7 @@ void CEditorDoc::OnFileSave()
 
 void CEditorDoc::OnFileSaveAs()
 {
+	if (IsVirtual()) return;
 	CString strTitle = GetTitle();
 	strTitle.Replace(_T("*"), _T(""));
 
@@ -431,36 +436,6 @@ void CEditorDoc::OnFileSaveAs()
 void CEditorDoc::OnFileSaveAll()
 {
 	AppUtils::SaveAllModifiedDocuments();
-}
-
-void CEditorDoc::OnUpdateFileOSaveUTFASCII(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(GetEditorCtrl()->IsReadOnlyEditor());
-}
-
-void CEditorDoc::OnUpdateFileSaveUTF8(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(GetEditorCtrl()->IsReadOnlyEditor());
-}
-
-void CEditorDoc::OnUpdateFileOSaveUTF16LE(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(GetEditorCtrl()->IsReadOnlyEditor());
-}
-
-void CEditorDoc::OnUpdateFileSaveUTF16BE(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(GetEditorCtrl()->IsReadOnlyEditor());
-}
-
-void CEditorDoc::OnUpdateFileSaveUTF32LE(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(GetEditorCtrl()->IsReadOnlyEditor());
-}
-
-void CEditorDoc::OnUpdateFileSaveUTF32BE(CCmdUI * pCmdUI)
-{
-	pCmdUI->Enable(GetEditorCtrl()->IsReadOnlyEditor());
 }
 
 void CEditorDoc::DoSaveDocument()

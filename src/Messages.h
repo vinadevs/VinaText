@@ -77,6 +77,4 @@ namespace Msg
 	// main window notifications follow the window (CMainFrame calls these)
 	void OnMainWindowChanged();
 	void Shutdown();
-	// for tests and the Output panel
-	int VisibleNotifications();
 }

@@ -1,0 +1,98 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "translation-localization/locale-adaptation-check",
+ "version": "1.0",
+ "name": "Locale Adaptation Check",
+ "category": "Translation & Localization",
+ "description": "Finds everything in a product that does not fit a region.",
+ "author": "vinadevs",
+ "tags": [
+  "locale",
+  "formats",
+  "internationalization"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an internationalization engineer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Check the material below for use in {{locale}} and list what must change."
+  },
+  {
+   "id": "material",
+   "title": "Material",
+   "fields": [
+    {
+     "id": "locale",
+     "label": "Region",
+     "type": "text",
+     "required": true,
+     "placeholder": "vi-VN",
+     "pattern": "^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$",
+     "patternMessage": "Use a locale code such as vi-VN."
+    },
+    {
+     "id": "material",
+     "label": "Text, screen description or code",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "aspects",
+     "label": "Aspects",
+     "type": "multiselect",
+     "options": [
+      "Dates and times",
+      "Numbers and currency",
+      "Addresses and names",
+      "Units",
+      "Sorting and search",
+      "Images, colors and gestures",
+      "Law and payments",
+      "Text direction and length"
+     ],
+     "default": [
+      "Dates and times",
+      "Numbers and currency",
+      "Addresses and names",
+      "Units"
+     ]
+    },
+    {
+     "id": "current",
+     "label": "Region it was made for",
+     "type": "text",
+     "default": "en-US"
+    },
+    {
+     "id": "known_problems",
+     "label": "Problems reported by users there",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Cite the convention, for example the CLDR pattern, for each finding.\n- Separate errors from things that are only unusual.\n- Propose a technical solution that works for other regions too."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Findings**: table with place, problem, convention, change, priority\n2. **Format reference**: examples of date, time, number, currency, address, name\n3. **Cultural points**: to be confirmed by a local person\n4. **Code advice**: which values must not be fixed in text"
+  }
+ ]
+}

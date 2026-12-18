@@ -57,7 +57,7 @@ class App:
         shutil.copytree(self.AD, self.bak)
         F = os.path.join(self.AD, 'vinatext-app-settings.json')
         doc = json.load(open(F, encoding='utf-8')); v = doc['VinaText Setting']
-        v.update({'ThemeMode': '1', 'KeepPreviousEditorState': '0', 'MarkdownPreviewDelay': '200'})
+        v.update({'DisplayLanguage': 'en-US', 'ThemeMode': '1', 'KeepPreviousEditorState': '0', 'MarkdownPreviewDelay': '200'})
         json.dump(doc, open(F, 'w', encoding='utf-8'), indent=4)
         self.p = subprocess.Popen([os.path.join(self.B, 'VinaText.exe')] + files, cwd=self.B)
         m = self.wait(lambda: [h for h in self.tops() if u.GetMenu(H(h))], 60)

@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "id": "restructuredtext",
+  "displayName": "reStructuredText",
+  "aliases": [
+    "restructuredtext"
+  ],
+  "category": "Markup",
+  "description": "reStructuredText",
+  "lexer": {
+    "provider": "none",
+    "name": "null"
+  },
+  "supportLevel": "plain",
+  "extensions": [
+    ".rst"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {},
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null,
+  "supportNote": "No lexer provider available yet: file detection and editor settings only"
+}

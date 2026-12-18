@@ -59,6 +59,7 @@ protected:
 	afx_msg void OnLButtonUp(UINT nFlags, CPoint pt);
 	afx_msg void OnSize(UINT nType, int cx, int cy);
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
+	afx_msg LRESULT OnLanguageChanged(WPARAM wParam, LPARAM lParam);
 	DECLARE_MESSAGE_MAP()
 };
 
@@ -295,5 +296,6 @@ protected:
 	afx_msg void OnUpdateIndicatorLanguage(CCmdUI* pCmdUI);
 	afx_msg void OnUpdateIndicatorCaret(CCmdUI* pCmdUI);
 	afx_msg void OnUpdateIndicatorEmpty(CCmdUI* pCmdUI);
+	afx_msg LRESULT OnLanguageChanged(WPARAM wParam, LPARAM lParam);
 	DECLARE_MESSAGE_MAP()
 };

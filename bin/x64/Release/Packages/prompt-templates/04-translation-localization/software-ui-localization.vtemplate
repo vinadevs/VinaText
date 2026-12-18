@@ -1,0 +1,105 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "translation-localization/software-ui-localization",
+ "version": "1.0",
+ "name": "Software UI Localization",
+ "category": "Translation & Localization",
+ "description": "Localizes interface strings with placeholders, length and plurals intact.",
+ "author": "vinadevs",
+ "tags": [
+  "UI",
+  "strings",
+  "i18n"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a software localizer who has seen every broken button label."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Localize the interface strings below into {{target_lang}} for {{product}}."
+  },
+  {
+   "id": "product",
+   "title": "Product",
+   "fields": [
+    {
+     "id": "product",
+     "label": "Product and users",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "target_lang",
+     "label": "Target language and region",
+     "type": "text",
+     "required": true,
+     "placeholder": "German (Germany)"
+    },
+    {
+     "id": "strings",
+     "label": "Strings with keys",
+     "type": "code",
+     "required": true,
+     "language": "json"
+    },
+    {
+     "id": "context",
+     "label": "Where the strings appear",
+     "type": "table",
+     "columns": [
+      "Key",
+      "Element",
+      "Most characters"
+     ]
+    },
+    {
+     "id": "platform",
+     "label": "Platform",
+     "type": "dropdown",
+     "options": [
+      "Windows",
+      "macOS",
+      "iOS",
+      "Android",
+      "Web"
+     ],
+     "default": "Web"
+    },
+    {
+     "id": "address",
+     "label": "Form of address",
+     "type": "radio",
+     "options": [
+      "Formal",
+      "Informal",
+      "Avoid addressing"
+     ],
+     "default": "Formal"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Keep placeholders, escapes, markup and access keys valid; move them where grammar needs it.\n- Use the official terms of the platform for menus, buttons and settings.\n- Give every plural form the language has."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Localized file**: same format and keys\n2. **Length problems**: table with key, length, shorter choice\n3. **Strings that cannot be translated well**: with a proposed change of the source\n4. **Consistency list**: term to translation"
+  }
+ ]
+}

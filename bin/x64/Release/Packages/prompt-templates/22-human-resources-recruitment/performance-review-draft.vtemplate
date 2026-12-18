@@ -1,0 +1,108 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "human-resources-recruitment/performance-review-draft",
+ "version": "1.0",
+ "name": "Performance Review Draft",
+ "category": "Human Resources & Recruitment",
+ "description": "Drafts a fair review from observations.",
+ "author": "vinadevs",
+ "tags": [
+  "performance",
+  "review",
+  "feedback"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an HR partner who helps managers to give useful feedback."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Draft the review for a person in the role {{role_pr}} for {{period_pr}}."
+  },
+  {
+   "id": "review",
+   "title": "Review",
+   "fields": [
+    {
+     "id": "role_pr",
+     "label": "Role",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "period_pr",
+     "label": "Period",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "goals_pr",
+     "label": "Goals",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Goal",
+      "Result",
+      "Circumstances"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "observations",
+     "label": "Observations with example",
+     "type": "list",
+     "required": true,
+     "minItems": 2
+    },
+    {
+     "id": "self_pr",
+     "label": "Self-assessment",
+     "type": "multiline"
+    },
+    {
+     "id": "others_pr",
+     "label": "Feedback of others",
+     "type": "multiline"
+    },
+    {
+     "id": "wishes_pr",
+     "label": "Development wishes",
+     "type": "text"
+    },
+    {
+     "id": "scale_pr",
+     "label": "Rating scale",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Describe behavior and effect, never personality.\n- Consider the whole period, not only the last weeks.\n- Use the same standard as for others; check words for bias."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Draft**: results, strengths, development\n2. **Evidence**: statement and observation\n3. **Weak evidence**: statements to check or remove\n4. **Conversation**: opening, questions, difficult point\n5. **Goals**: three for the next period\n6. **Support**: that the manager provides"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Decisions about people are made by people. Do not rank or reject candidates or employees automatically.\n- Employment and equal treatment law differ by country; HR or an employment lawyer has to check the result. Leave out names and personal data that are not needed."
+  }
+ ]
+}

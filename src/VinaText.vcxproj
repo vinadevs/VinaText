@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -147,7 +147,7 @@
       <Command>call "$(ProjectDir)..\tools\build\make_buildinfo.cmd"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
-      <Command>xcopy /y /d /q "$(ProjectDir)..\lib\Release\x64\crashpad\crashpad_handler.exe" "$(OutDir)" &gt;nul &amp;&amp; xcopy /y /d /q /i "$(ProjectDir)..\license\*" "$(OutDir)license\" &gt;nul</Command>
+      <Command>xcopy /y /d /q "$(ProjectDir)..\lib\Release\x64\crashpad\crashpad_handler.exe" "$(OutDir)" &gt;nul &amp;&amp; xcopy /y /d /q "$(ProjectDir)..\lib\Release\x64\archive\VinaTextArchive.dll" "$(OutDir)" &gt;nul &amp;&amp; xcopy /y /d /q /i "$(ProjectDir)..\license\*" "$(OutDir)license\" &gt;nul</Command>
       <Message>Copying crashpad_handler.exe and the license notices</Message>
     </PostBuildEvent>
     <ResourceCompile>
@@ -207,7 +207,7 @@
       <Command>call "$(ProjectDir)..\tools\build\make_buildinfo.cmd"</Command>
     </PreBuildEvent>
     <PostBuildEvent>
-      <Command>xcopy /y /d /q "$(ProjectDir)..\lib\Release\x64\crashpad\crashpad_handler.exe" "$(OutDir)" &gt;nul &amp;&amp; xcopy /y /d /q /i "$(ProjectDir)..\license\*" "$(OutDir)license\" &gt;nul &amp;&amp; xcopy /y /q "$(VinaRedistDir)x64\Microsoft.VC143.CRT\msvcp140.dll" "$(OutDir)" &gt;nul &amp;&amp; xcopy /y /q "$(VinaRedistDir)x64\Microsoft.VC143.CRT\vcruntime140.dll" "$(OutDir)" &gt;nul &amp;&amp; xcopy /y /q "$(VinaRedistDir)x64\Microsoft.VC143.CRT\vcruntime140_1.dll" "$(OutDir)" &gt;nul &amp;&amp; xcopy /y /q "$(VinaRedistDir)x64\Microsoft.VC143.MFC\mfc140u.dll" "$(OutDir)" &gt;nul</Command>
+      <Command>xcopy /y /d /q "$(ProjectDir)..\lib\Release\x64\crashpad\crashpad_handler.exe" "$(OutDir)" &gt;nul &amp;&amp; xcopy /y /d /q "$(ProjectDir)..\lib\Release\x64\archive\VinaTextArchive.dll" "$(OutDir)" &gt;nul &amp;&amp; xcopy /y /d /q /i "$(ProjectDir)..\license\*" "$(OutDir)license\" &gt;nul &amp;&amp; xcopy /y /q "$(VinaRedistDir)x64\Microsoft.VC143.CRT\msvcp140.dll" "$(OutDir)" &gt;nul &amp;&amp; xcopy /y /q "$(VinaRedistDir)x64\Microsoft.VC143.CRT\vcruntime140.dll" "$(OutDir)" &gt;nul &amp;&amp; xcopy /y /q "$(VinaRedistDir)x64\Microsoft.VC143.CRT\vcruntime140_1.dll" "$(OutDir)" &gt;nul &amp;&amp; xcopy /y /q "$(VinaRedistDir)x64\Microsoft.VC143.MFC\mfc140u.dll" "$(OutDir)" &gt;nul</Command>
       <Message>Copying crashpad_handler.exe, the license notices and the Visual C++ and MFC runtime (app-local: VinaText starts without the Visual C++ Redistributable)</Message>
     </PostBuildEvent>
     <ResourceCompile>
@@ -299,6 +299,42 @@
     <ClInclude Include="PathUtil.h" />
     <ClInclude Include="PdfDoc.h" />
     <ClInclude Include="PdfView.h" />
+    <ClInclude Include="ArchiveCore.h" />
+    <ClInclude Include="ArchiveSevenZip.h" />
+    <ClInclude Include="ArchiveReader.h" />
+    <ClInclude Include="VirtualFile.h" />
+    <ClInclude Include="ArchiveDoc.h" />
+    <ClInclude Include="ArchiveView.h" />
+    <ClInclude Include="PromptStudio\Core\ContextBuilder.h" />
+    <ClInclude Include="PromptStudio\Core\PromptComposer.h" />
+    <ClInclude Include="PromptStudio\Core\PromptDocument.h" />
+    <ClInclude Include="PromptStudio\Core\PromptField.h" />
+    <ClInclude Include="PromptStudio\Core\PromptTemplate.h" />
+    <ClInclude Include="PromptStudio\Core\PromptText.h" />
+    <ClInclude Include="PromptStudio\Core\PromptValidator.h" />
+    <ClInclude Include="PromptStudio\Core\SensitiveData.h" />
+    <ClInclude Include="PromptStudio\Core\TokenEstimator.h" />
+    <ClInclude Include="PromptStudio\Core\VariableResolver.h" />
+    <ClInclude Include="PromptStudio\Export\PromptExporter.h" />
+    <ClInclude Include="PromptStudio\Storage\PromptSerializer.h" />
+    <ClInclude Include="PromptStudio\Storage\TemplateRepository.h" />
+    <ClInclude Include="PromptStudio\UI\DynamicFormPanel.h" />
+    <ClInclude Include="PromptStudio\UI\PromptControls.h" />
+    <ClInclude Include="PromptStudio\UI\PromptPreviewPanel.h" />
+    <ClInclude Include="PromptStudio\UI\PromptSectionPanel.h" />
+    <ClInclude Include="PromptStudio\UI\PromptStudioDoc.h" />
+    <ClInclude Include="PromptStudio\UI\PromptStudioView.h" />
+    <ClInclude Include="PromptStudio\UI\TemplateBrowser.h" />
+    <ClInclude Include="PromptStudio\UI\TemplateDesigner.h" />
+    <ClInclude Include="OfficeCore.h" />
+    <ClInclude Include="OfficeWord.h" />
+    <ClInclude Include="OfficeExcel.h" />
+    <ClInclude Include="OfficeSlides.h" />
+    <ClInclude Include="OfficeRender.h" />
+    <ClInclude Include="OfficeMinizConfig.h" />
+    <ClInclude Include="OfficeDoc.h" />
+    <ClInclude Include="OfficeView.h" />
+    <ClInclude Include="OfficeViewCommon.h" />
     <ClInclude Include="MarkdownRenderer.h" />
     <ClInclude Include="MarkdownResource.h" />
     <ClInclude Include="MarkdownPreview.h" />
@@ -367,6 +403,9 @@
     <ClInclude Include="Editor.h" />
     <ClInclude Include="IconManager.h" />
     <ClInclude Include="MenuUtils.h" />
+    <ClInclude Include="Localization.h" />
+    <ClInclude Include="ResourceText.h" />
+    <ClInclude Include="LanguageUI.h" />
     <ClInclude Include="SettingsSchema.h" />
     <ClInclude Include="SettingsCenterDlg.h" />
     <ClInclude Include="VisualManagerModern.h" />
@@ -496,6 +535,96 @@
     <ClCompile Include="..\include\md4c\entity.c">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="PromptStudio\Core\ContextBuilder.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\PromptComposer.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\PromptDocument.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\PromptField.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\PromptTemplate.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\PromptText.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\PromptValidator.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\SensitiveData.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\TokenEstimator.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\VariableResolver.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Export\JsonExporter.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Export\MarkdownExporter.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Export\PlainTextExporter.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Storage\PromptSerializer.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Storage\TemplateRepository.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\UI\DocumentTextExtractor.cpp" />
+    <ClCompile Include="PromptStudio\UI\DynamicFormPanel.cpp" />
+    <ClCompile Include="PromptStudio\UI\PromptControls.cpp" />
+    <ClCompile Include="PromptStudio\UI\PromptPreviewPanel.cpp" />
+    <ClCompile Include="PromptStudio\UI\PromptSectionPanel.cpp" />
+    <ClCompile Include="PromptStudio\UI\PromptStudioDoc.cpp" />
+    <ClCompile Include="PromptStudio\UI\PromptStudioView.cpp" />
+    <ClCompile Include="PromptStudio\UI\TemplateBrowser.cpp" />
+    <ClCompile Include="PromptStudio\UI\TemplateDesigner.cpp" />
+    <ClCompile Include="ArchiveDoc.cpp" />
+    <ClCompile Include="ArchiveView.cpp" />
+    <ClCompile Include="ArchiveViewList.cpp" />
+    <ClCompile Include="ArchiveViewParts.cpp" />
+    <ClCompile Include="ArchiveCore.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="ArchiveReader.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="VirtualFile.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="OfficeDoc.cpp" />
+    <ClCompile Include="OfficeView.cpp" />
+    <ClCompile Include="OfficeViewWord.cpp" />
+    <ClCompile Include="OfficeViewExcel.cpp" />
+    <ClCompile Include="OfficeViewSlides.cpp" />
+    <ClCompile Include="OfficeCore.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="OfficeWord.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="OfficeExcel.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="OfficeSlides.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="OfficeRender.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="OfficeMiniz.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="PdfEngine.cpp" />
     <ClCompile Include="QuickReplace.cpp" />
     <ClCompile Include="QuickSearch.cpp" />
@@ -555,6 +684,13 @@
     <ClCompile Include="EditorViewSelection.cpp" />
     <ClCompile Include="IconManager.cpp" />
     <ClCompile Include="MenuUtils.cpp" />
+    <ClCompile Include="Localization.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="ResourceText.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="LanguageUI.cpp" />
     <ClCompile Include="SettingsSchema.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

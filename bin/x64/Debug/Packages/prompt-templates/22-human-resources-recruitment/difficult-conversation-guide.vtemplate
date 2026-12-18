@@ -1,0 +1,102 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "human-resources-recruitment/difficult-conversation-guide",
+ "version": "1.0",
+ "name": "Difficult Conversation Guide",
+ "category": "Human Resources & Recruitment",
+ "description": "Prepares a manager for a difficult conversation.",
+ "author": "vinadevs",
+ "tags": [
+  "conversation",
+  "conflict",
+  "management"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a coach for managers."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare a conversation about {{issue_dc}}."
+  },
+  {
+   "id": "conversation",
+   "title": "Conversation",
+   "fields": [
+    {
+     "id": "issue_dc",
+     "label": "Issue",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "facts_dc",
+     "label": "Facts observed",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "aim_dc",
+     "label": "Aim of the conversation",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "relation_dc",
+     "label": "Relationship and history",
+     "type": "multiline"
+    },
+    {
+     "id": "feelings_dc",
+     "label": "What worries you",
+     "type": "text"
+    },
+    {
+     "id": "setting_dc2",
+     "label": "Setting",
+     "type": "radio",
+     "options": [
+      "In person",
+      "Video",
+      "Telephone"
+     ],
+     "default": "In person"
+    },
+    {
+     "id": "reactions_dc",
+     "label": "Reactions expected",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Begin with the observation, then the effect, then a question.\n- Listen before proposing a solution.\n- Make no diagnosis of health or motives."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Preparation**: what must be clear beforehand\n2. **Opening**: three sentences word for word\n3. **Course**: with questions\n4. **Reactions**: table with reaction and answer\n5. **Agreement**: what, until when, check\n6. **Note afterwards**: facts only\n7. **Call in HR**: in these cases"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- In cases of harassment, health problems or dismissal call in HR before the conversation.\n- Decisions about people are made by people. Do not rank or reject candidates or employees automatically.\n- Employment and equal treatment law differ by country; HR or an employment lawyer has to check the result. Leave out names and personal data that are not needed."
+  }
+ ]
+}

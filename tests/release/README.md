@@ -33,10 +33,10 @@ check fails.
 
 | Category | Test | What it proves |
 |---|---|---|
-| Unit | `tests/*/run.py` | settings, themes, minimap, Markdown renderer, Text Compare engine, terminal engine, crash core |
-| Integration | `integration_test.py`, `tests/search/search_test.py`, `tests/textdiff/release_smoke.py` | file watcher with document and editor, session restore, second instance handoff, search, compare |
-| Functional | `functional_test.py` | encodings and line endings saved byte for byte, undo, save questions, read-only files, viewers |
-| Regression | `regression_test.py`, `tools/messages/check_messages.py` | every bug fixed for a release stays fixed; message spelling and catalog |
+| Unit | `tests/*/run.py` | settings, themes, minimap, Markdown renderer, Text Compare engine, terminal engine, crash core, Office viewer engine (`tests/office/run.py`), archive viewer engine (`tests/archive/run.py`), Prompt Studio engine (`tests/promptstudio/run.py`), languages (`tests/localization/run.py`) |
+| Integration | `integration_test.py`, `tests/search/search_test.py`, `tests/textdiff/release_smoke.py`, `tests/office/app_test.py`, `tests/archive/app_test.py`, `tests/promptstudio/app_test.py`, `tests/localization/app_test.py` | file watcher with document and editor, session restore, second instance handoff, search, compare, Office viewer (read-only regression, errors, leaks), archive viewer (the same, passwords, nested and hostile archives, temporary files, log privacy; what each test covers: [archive_viewer.md](../../doc/dev/archive_viewer.md#features-and-their-tests)), Prompt Studio ([prompt_studio.md](../../doc/dev/prompt_studio.md#tests)), the nine languages ([localization.md](../../doc/dev/localization.md)) |
+| Functional | `functional_test.py`, `tools_menu_test.py`, `undo_test.py` | encodings and line endings saved byte for byte, undo, save questions, read-only files, viewers; `undo_test.py`: Ctrl+Z, Ctrl+Y and the menu commands in text, prompt and image tabs, and in the find boxes of the read-only viewers; `tools_menu_test.py`: every command of the Tools menu |
+| Regression | `regression_test.py`, `preview_icon_test.py`, `tools/messages/check_messages.py` | every bug fixed for a release stays fixed; `preview_icon_test.py`: the preview tab shows the same icon as the File Explorer; message spelling and catalog |
 | GUI automation | `gui_test.py` | every menu command that opens a window, in both themes: it opens, is themed, closes, VinaText stays responsive |
 | UAT | `UAT_checklist.md` | a person uses the release candidate for real tasks (signed) |
 | Smoke | `smoke_test.py` | the build starts, opens every kind of file, closes cleanly, no crash dump |

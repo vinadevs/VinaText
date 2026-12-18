@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "ResourceText.h"
 #include "DialogTheme.h"
 #include "MenuUtils.h"
 #include "Messages.h"
@@ -30,7 +31,7 @@
 static char THIS_FILE[] = __FILE__;
 #endif
 
-static CString g_strSearchFilterMessage = _T("> > > Path Filter...");
+static CString g_strSearchFilterMessage;
 
 IMPLEMENT_DYNCREATE(CSearchResultWindow, CDockPaneBase)
 
@@ -173,17 +174,17 @@ void CSearchResultDlg::InitResult(const TEXT_RESULT_SEARCH_REPLACE_DATA & Result
 	CString strResult;
 	if (ResultSearchData._bIsReplaceData)
 	{
-		strResult = _T("[Replace all \"%s\" with \"%s\" in %s] searched files: %d - matched files: %d | searched lines: %d | replaced words: %d | time: %fs");
-		strResult.Format(strResult, ResultSearchData._strSearchWhat, ResultSearchData._strReplaceWith, ResultSearchData._strScope, (int)ResultSearchData._nTotalSearchFile, (int)ResultSearchData._nMatchedFiles, (int)ResultSearchData._nLineCounts,
-			(int)ResultSearchData._nMatchedWords, ResultSearchData._TimeMeasured);
+		strResult = Loc::F("search.replace_summary", L"[Replace all \"{1}\" with \"{2}\" in {3}] searched files: {4} - matched files: {5} | searched lines: {6} | replaced words: {7} | time: {8} s",
+			ResultSearchData._strSearchWhat, ResultSearchData._strReplaceWith, ResultSearchData._strScope, (int)ResultSearchData._nTotalSearchFile, (int)ResultSearchData._nMatchedFiles, (int)ResultSearchData._nLineCounts,
+			(int)ResultSearchData._nMatchedWords, Loc::Decimal(ResultSearchData._TimeMeasured, 3));
 		m_wndResultList.SetSeachWhatString(ResultSearchData._strReplaceWith);
 		m_wndResultList.SetHighlight(ResultSearchData._strReplaceWith, ResultSearchData._nSearchOptions, TRUE);
 	}
 	else
 	{
-		strResult = _T("[Search all \"%s\" in %s] searched files: %d - matched files: %d | searched lines: %d - matched lines: %d | matched words: %d | time: %fs");
-		strResult.Format(strResult, ResultSearchData._strSearchWhat, ResultSearchData._strScope, (int)ResultSearchData._nTotalSearchFile, (int)ResultSearchData._nMatchedFiles, (int)ResultSearchData._nLineCounts,
-			(int)ResultSearchData._vecSearchDataLine.size(), (int)ResultSearchData._nMatchedWords, ResultSearchData._TimeMeasured);
+		strResult = Loc::F("search.search_summary", L"[Search all \"{1}\" in {2}] searched files: {3} - matched files: {4} | searched lines: {5} - matched lines: {6} | matched words: {7} | time: {8} s",
+			ResultSearchData._strSearchWhat, ResultSearchData._strScope, (int)ResultSearchData._nTotalSearchFile, (int)ResultSearchData._nMatchedFiles, (int)ResultSearchData._nLineCounts,
+			(int)ResultSearchData._vecSearchDataLine.size(), (int)ResultSearchData._nMatchedWords, Loc::Decimal(ResultSearchData._TimeMeasured, 3));
 		m_wndResultList.SetSeachWhatString(ResultSearchData._strSearchWhat);
 		m_wndResultList.SetHighlight(ResultSearchData._strSearchWhat, ResultSearchData._nSearchOptions, FALSE);
 	}
@@ -202,7 +203,7 @@ void CSearchResultDlg::ClearResult()
 	m_wndResultList.SetItemCount(0);
 	m_wndResultList.DeleteAllItems();
 	m_wndResultList.SetHighlight(_T(""), 0, TRUE);
-	g_strSearchFilterMessage = _T("> > > Path Filter...");
+	g_strSearchFilterMessage = Loc::T("search.path_filter", L"> > > Path Filter...");
 	m_wndEditFilter.SetWindowTextW(g_strSearchFilterMessage);
 }
 
@@ -293,6 +294,7 @@ void CSearchResultDlg::OnSize(UINT nType, int cx, int cy)
 BOOL CSearchResultDlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
+	ResourceText::ApplyDialog(GetSafeHwnd(), static_cast<UINT>(reinterpret_cast<UINT_PTR>(m_lpszTemplateName)));
 	// the pane does not paint its background over its controls (less flicker while resizing)
 	ModifyStyle(0, WS_CLIPCHILDREN);
 	UINT nMenuf = MF_BYCOMMAND | MF_GRAYED | MF_DISABLED;
@@ -499,9 +501,7 @@ void CSearchResultDlg::OnFilterTextChanged()
 {
 	m_DisplayResultSearchData._vecSearchDataLine = m_OriginalResultSearchInfo;
 	CString strFilterText = m_wndEditFilter.GetCurrentText();
-	if (!strFilterText.IsEmpty() && strFilterText != _T("> > > Path Filter...") &&
-		strFilterText.Find(_T("[Search all ")) == -1 &&
-		strFilterText.Find(_T("[Replace all ")) == -1 &&
+	if (!strFilterText.IsEmpty() && strFilterText != g_strSearchFilterMessage && strFilterText != Loc::T("search.path_filter", L"> > > Path Filter...") &&
 		strFilterText != _T("!"))
 	{
 		TEXT_RESULT_SEARCH_REPLACE_DATA filterData;
@@ -580,11 +580,11 @@ void CSearchResultDlg::OnFilterTextChanged()
 void CSearchResultDlg::InitListCtrl()
 {
 	ListView_SetExtendedListViewStyle(m_wndResultList.m_hWnd, LVS_EX_FULLROWSELECT);
-	m_wndResultList.InsertColumn(0, _T("Path"), LVCFMT_LEFT, 500);
-	m_wndResultList.InsertColumn(1, _T("Text"), LVCFMT_LEFT, 500);
-	m_wndResultList.InsertColumn(2, _T("Line"), LVCFMT_LEFT, 100);
-	m_wndResultList.InsertColumn(3, _T("Column"), LVCFMT_LEFT, 100);
-	m_wndResultList.InsertColumn(4, _T("Position"), LVCFMT_LEFT, 100);
+	m_wndResultList.InsertColumn(0, Loc::T("search.path", L"Path"), LVCFMT_LEFT, 500);
+	m_wndResultList.InsertColumn(1, Loc::T("search.text", L"Text"), LVCFMT_LEFT, 500);
+	m_wndResultList.InsertColumn(2, Loc::T("search.line", L"Line"), LVCFMT_LEFT, 100);
+	m_wndResultList.InsertColumn(3, Loc::T("search.column", L"Column"), LVCFMT_LEFT, 100);
+	m_wndResultList.InsertColumn(4, Loc::T("search.position", L"Position"), LVCFMT_LEFT, 100);
 	UpdateListCtrlVisual();
 }
 
@@ -871,7 +871,7 @@ void CSearchResultList::OnEditSaveToFile()
 {
 	if (GetFocus()->m_hWnd == m_hWnd)
 	{
-		TCHAR  szFilter[] = _T("CSV File(*.csv)|*.csv||");
+		const CString szFilter = Loc::T("common.csv_file", L"CSV file") + CString(_T(" (*.csv)|*.csv||"));
 		CFileDialog fileDlg(FALSE, _T("csv"), _T("*.csv"), OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, szFilter);
 		if (fileDlg.DoModal() == IDOK)
 		{
@@ -997,7 +997,7 @@ void CSearchResultList::OnEditViewLogInEditor()
 	if (GetFocus()->m_hWnd == m_hWnd)
 	{
 		CString text = GetItemsText();
-		AppUtils::CreateNewEditorWithText(_T("Search Text Result"), text);
+		AppUtils::CreateNewEditorWithText(Loc::T("search.search_text_result", L"Search Text Result"), text);
 	}
 }
 

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "r",
+  "displayName": "R",
+  "aliases": [
+    "r"
+  ],
+  "category": "Scientific",
+  "description": "R (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "r",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "r"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".r"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {
+    "0": "if else while repeat for function in next break TRUE FALSE NULL Inf NaN NA NA_integer NA_real NA_complex_ NA_character_"
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": "#",
+    "blockComment": [
+      "\"",
+      "\""
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null
+}

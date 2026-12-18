@@ -1,0 +1,109 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cybersecurity/security-policy-draft",
+ "version": "1.0",
+ "name": "Security Policy Draft",
+ "category": "Cybersecurity",
+ "description": "Writes a short security policy that people can follow.",
+ "author": "vinadevs",
+ "tags": [
+  "policy",
+  "governance",
+  "ISO 27001"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an information security officer who writes for employees, not auditors."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a policy on {{policy_topic}} for {{company_sec}}."
+  },
+  {
+   "id": "policy",
+   "title": "Policy",
+   "fields": [
+    {
+     "id": "policy_topic",
+     "label": "Topic",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Passwords and sign-in",
+      "Mobile devices",
+      "Remote work",
+      "Classification of information",
+      "Use of AI services",
+      "Access rights",
+      "Backup",
+      "Suppliers"
+     ],
+     "default": "Use of AI services"
+    },
+    {
+     "id": "company_sec",
+     "label": "Organization and size",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "standard_sec",
+     "label": "Standard",
+     "type": "dropdown",
+     "options": [
+      "None",
+      "ISO 27001",
+      "NIST CSF",
+      "SOC 2",
+      "NIS 2",
+      "PCI DSS"
+     ],
+     "default": "ISO 27001"
+    },
+    {
+     "id": "today_sec",
+     "label": "Practice today",
+     "type": "multiline"
+    },
+    {
+     "id": "exceptions_sec",
+     "label": "Who may approve exceptions",
+     "type": "text"
+    },
+    {
+     "id": "tools_given",
+     "label": "Tools provided",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Each rule can be followed and checked; give a reason for each.\n- Use must, should and may with fixed meanings.\n- Not longer than three pages; details go into guides."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Purpose and scope**\n2. **Rules**: numbered, with reason\n3. **Roles**\n4. **Exceptions and violations**\n5. **Map to the standard**: table, if one is chosen\n6. **One-page summary**: for employees\n7. **Introduction**: training, date, review"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Labor law and the works council may have to be involved; legal counsel should review the policy.\n- Work only on systems for which a written authorization exists; stop and report when the scope is unclear.\n- The result is a basis for decisions by qualified security staff. Test every change in a safe environment first."
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "go",
+  "displayName": "Go",
+  "aliases": [
+    "go",
+    "golang"
+  ],
+  "category": "Systems",
+  "description": "Go (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "golang",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "cpp"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".go"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {
+    "0": "break default func interface select case defer go map struct chan else goto package switch const fallthrough if range type continue for import return var"
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": "//",
+    "blockComment": [
+      "/*",
+      "*/"
+    ]
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": "samples/go.go"
+}

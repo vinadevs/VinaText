@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="./style.css">
   <script src="./script.js" defer></script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"VinaText","url":"https://vinatext.dev/","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","softwareVersion":"2.0","downloadUrl":"https://github.com/vinadevs/VinaText/releases/download/v2.0/VinaText-Setup-x64-2.0.exe","license":"https://github.com/vinadevs/VinaText/blob/master/license/License-VinaText.txt","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"VinaText","url":"https://vinatext.dev/","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","softwareVersion":"2.1","downloadUrl":"https://github.com/vinadevs/VinaText/releases/download/v2.1/VinaText-Setup-x64-2.1.exe","license":"https://github.com/vinadevs/VinaText/blob/master/license/License-VinaText.txt","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
   </script>
 </head>
 <body id="home">
@@ -42,8 +42,8 @@
         <h1 id="hero-title">One application.<br><em>All your files.</em></h1>
         <p class="hero-tagline">View. Edit. Play. Explore.</p>
         <p class="lead">Read PDFs, edit text, code and images, play audio and video, and browse folders in one customizable Windows workspace. Free and open source.</p>
-        <div class="actions"><a class="button primary" href="#download">Download for Windows <span aria-hidden="true">↓</span></a><a class="button" href="https://github.com/vinadevs/VinaText">View on GitHub <span aria-hidden="true">↗</span></a></div>
-        <p class="meta"><a href="#releases">Stable v2.0</a> · Installer or portable · Windows x64</p>
+        <div class="actions"><a class="button primary" href="#download">Download for Windows <span aria-hidden="true">↓</span></a><a class="button" href="#intro">Watch the video <span aria-hidden="true">▶</span></a><a class="button" href="https://github.com/vinadevs/VinaText">View on GitHub <span aria-hidden="true">↗</span></a></div>
+        <p class="meta"><a href="#releases">Stable v2.1</a> · Installer or portable · Windows x64</p>
       </div>
       <ul class="workflow-list" aria-label="Explore VinaText capabilities">
         <li><a class="cap-text" href="#text"><span class="glyph" aria-hidden="true">Aa</span>Text &amp; code</a></li>
@@ -54,6 +54,10 @@
         <li><a class="cap-files" href="#files"><span class="glyph" aria-hidden="true">▤</span>File explorer</a></li>
       </ul>
     </section>
+    <section class="band" id="intro"><div class="section wrap">
+      <p class="eyebrow">Introduction video</p><h2>See VinaText in three minutes.</h2>
+      <figure class="film"><video controls playsinline preload="none" width="1920" height="1080" poster="./video/vinatext-intro.webp" aria-label="VinaText introduction video"><source src="./video/vinatext-intro.mp4" type="video/mp4"><track kind="subtitles" src="./video/vinatext-intro.vtt" srclang="en" label="English" default><a href="./video/vinatext-intro.mp4">Download the video</a></video><figcaption>3:03 · No sound · English subtitles · Recorded with VinaText 2.1 and a demo project</figcaption></figure>
+    </div></section>
     <section class="section wrap" id="features">
       <p class="eyebrow">File capabilities</p>
       <h2>Your files. One workspace.</h2>
@@ -82,6 +86,8 @@
             <tr data-category="Configuration"><th scope="row">Configuration</th><td>INI (<code>.ini</code>)</td><td>View and edit</td><td>Edited as text.</td></tr>
             <tr data-category="Structured data"><th scope="row">Structured data</th><td>JSON (<code>.json</code>), XML (<code>.xml</code>), CSV (<code>.csv</code>)</td><td>View and edit</td><td>Edited as text.</td></tr>
             <tr data-category="Documents"><th scope="row">Documents</th><td>Portable Document Format (<code>.pdf</code>)</td><td>View and search</td><td>Search needs a text layer.</td></tr>
+            <tr data-category="Documents"><th scope="row">Office documents</th><td>Word (<code>.docx</code>), Excel (<code>.xlsx</code>), PowerPoint (<code>.pptx</code>)</td><td>View, search and copy (read-only)</td><td>Not a full Office replacement: formulas are not recalculated, and charts, animations and some layouts are not shown. Old <code>.doc</code>, <code>.xls</code>, <code>.ppt</code> and password-protected files are not supported.</td></tr>
+            <tr data-category="Archives"><th scope="row">Archives</th><td>ZIP (<code>.zip</code>), RAR (<code>.rar</code>), 7z (<code>.7z</code>)</td><td>Browse, search and preview without extracting (read-only)</td><td>Archives are never changed. Creating, changing and extracting archives is not included. WinRAR or 7-Zip are not needed. Split 7z sets (<code>.7z.001</code>) are not supported.</td></tr>
             <tr data-category="Images"><th scope="row">Images</th><td>JPEG (<code>.jpg</code>, <code>.jpeg</code>), PNG (<code>.png</code>), Bitmap (<code>.bmp</code>), TIFF (<code>.tif</code>, <code>.tiff</code>), GIF (<code>.gif</code>), Windows icon (<code>.ico</code>)</td><td>View. Edit and save where supported.</td><td>Saves JPEG, PNG, BMP, GIF and TIFF. Other formats depend on the Windows Imaging Component codecs installed.</td></tr>
             <tr data-category="Audio"><th scope="row">Audio</th><td>MPEG Layer III (<code>.mp3</code>), Waveform Audio (<code>.wav</code>), Windows Media Audio (<code>.wma</code>)</td><td>Playback</td><td>Requires Windows Media Player support for the file’s encoding.</td></tr>
             <tr data-category="Video"><th scope="row">Video</th><td>MPEG-4 container (<code>.mp4</code>), Windows Media Video (<code>.wmv</code>), Audio Video Interleave (<code>.avi</code>)</td><td>Playback</td><td>MP4 and AVI may contain different codecs. Playback depends on the Windows media component and installed codecs.</td></tr>
@@ -91,7 +97,7 @@
     </div></section>
     <section class="section wrap" id="screenshots">
       <div class="two-col">
-        <div id="section--1"><p class="eyebrow">Application screenshots</p><h2>See VinaText in use.</h2><p>VinaText 2.0 with a demo project: text and code, Markdown, PDF and images open side by side in one tabbed workspace, in a dark or a light theme.</p></div>
+        <div id="section--1"><p class="eyebrow">Application screenshots</p><h2>See VinaText in use.</h2><p>VinaText with a demo project: text and code, Markdown, PDF and images open side by side in one tabbed workspace, in a dark or a light theme.</p></div>
         <div><h3>Built natively for Windows</h3><p>VinaText is built in C++ with MFC and Win32. Its core viewers and editors work with local files. Browse media and photos at home, open class readings alongside recordings, or keep project notes, settings files and reference documents together at work.</p></div>
       </div>
       <div class="shots">
@@ -103,6 +109,7 @@
         <figure><a href="./img/screenshots/text-compare.webp"><img src="./img/screenshots/text-compare.webp" width="1600" height="961" alt="Text Compare showing two versions of a C++ file side by side" loading="lazy" decoding="async"></a><figcaption>Text Compare</figcaption></figure>
         <figure><a href="./img/screenshots/search.webp"><img src="./img/screenshots/search.webp" width="1600" height="961" alt="Search in files with the Search Text pane and the results list" loading="lazy" decoding="async"></a><figcaption>Search in files</figcaption></figure>
         <figure><a href="./img/screenshots/settings-center.webp"><img src="./img/screenshots/settings-center.webp" width="1100" height="789" alt="Settings Center with categories and switches" loading="lazy" decoding="async"></a><figcaption>Settings Center</figcaption></figure>
+        <figure><a href="./img/screenshots/archive-viewer.webp"><img src="./img/screenshots/archive-viewer.webp" width="1618" height="949" alt="Archive viewer showing the folders, files and a text preview of a ZIP file" loading="lazy" decoding="async"></a><figcaption>Archive viewer</figcaption></figure>
       </div>
     </section>
     <section class="band" id="themes">
@@ -147,28 +154,43 @@
         <article class="card"><h3>Command-line access</h3><p>Open a terminal tab at the working folder. Use PowerShell, Command Prompt or WSL when available.</p></article>
       </div>
     </section>
+    <section class="section wrap" id="new">
+      <p class="eyebrow">New in version 2.1</p><h2>More files, more languages, better prompts.</h2>
+      <p class="intro">Version 2.1 also opens <a href="#formats">Office documents and archives</a> in read-only viewers, starts faster and searches folders faster.</p>
+      <div class="grid">
+        <article class="card"><h3>AI Prompt Studio</h3><p>Write one complete prompt file for any AI model: choose from 240 templates, fill in a form, add your files as context, and export Markdown, JSON or text. It works offline: no AI service, no API key, no upload.</p></article>
+        <article class="card"><h3>Nine languages</h3><p>English, Vietnamese, Simplified Chinese, Japanese, Korean, Spanish, French, German and Russian. Switch in Settings without a restart; your documents stay as they are. The translations have not been reviewed by native speakers yet: corrections are welcome.</p></article>
+        <article class="card"><h3>Simpler menu bar</h3><p>Edit, Selection and Search are in the Document menu, next to the other text commands. The keyboard shortcuts are the same.</p></article>
+      </div>
+      <div class="shots">
+        <figure><a href="./img/screenshots/prompt-studio-dark.webp"><img src="./img/screenshots/prompt-studio-dark.webp" width="1700" height="1000" alt="AI Prompt Studio with the sections of a code review prompt, its form and the finished prompt" loading="lazy" decoding="async"></a><figcaption>AI Prompt Studio</figcaption></figure>
+      </div>
+      <p class="link-row"><a href="https://github.com/vinadevs/VinaText/releases/tag/v2.1">Read the release notes ↗</a></p>
+    </section>
     <section class="wrap section" id="download">
       <div class="download two-col">
         <div><p class="eyebrow">Official stable release</p><h2>Get VinaText.</h2><p>Install VinaText with the setup program (for you only, no administrator rights needed, or for everyone on the PC), or use the portable ZIP: extract the entire archive into a writable folder, then run <code>VinaText.exe</code> from that folder. Both contain the same files.</p></div>
         <div id="releases">
-          <h3>Version 2.0 for Windows x64</h3>
+          <h3>Version 2.1 for Windows x64</h3>
           <p>Requires 64-bit Windows 10 (version 1607 or later) or Windows 11. Nothing else needs to be installed: the Visual C++ runtime is included. The Markdown preview uses the Microsoft Edge WebView2 Runtime, which is part of Windows 11 and installed on most Windows 10 systems. Media playback requires the Windows Media Player component and compatible codecs.</p>
-          <div class="actions"><a class="button primary" href="https://github.com/vinadevs/VinaText/releases/download/v2.0/VinaText-Setup-x64-2.0.exe">Download installer <span aria-hidden="true">↓</span></a><a class="button" href="https://github.com/vinadevs/VinaText/releases/download/v2.0/VinaText-Portable-2.0.zip">Portable ZIP <span aria-hidden="true">↓</span></a></div>
-          <p class="meta">Check a download: the SHA-256 checksums are in <a href="https://github.com/vinadevs/VinaText/releases/download/v2.0/SHA256SUMS.txt">SHA256SUMS.txt</a> (PowerShell: <code>Get-FileHash &lt;file&gt;</code>).</p>
+          <div class="actions"><a class="button primary" href="https://github.com/vinadevs/VinaText/releases/download/v2.1/VinaText-Setup-x64-2.1.exe">Download installer <span aria-hidden="true">↓</span></a><a class="button" href="https://github.com/vinadevs/VinaText/releases/download/v2.1/VinaText-Portable-2.1.zip">Portable ZIP <span aria-hidden="true">↓</span></a></div>
+          <p class="meta">Check a download: the SHA-256 checksums are in <a href="https://github.com/vinadevs/VinaText/releases/download/v2.1/SHA256SUMS.txt">SHA256SUMS.txt</a> (PowerShell: <code>Get-FileHash &lt;file&gt;</code>).</p>
           <p class="link-row"><a href="https://github.com/vinadevs/VinaText/releases/latest">Latest release and notes ↗</a><a href="https://github.com/vinadevs/VinaText/releases">Previous releases ↗</a></p>
-          <p class="meta">2.0 brings a modern light and dark interface, a Markdown preview, a minimap, text compare, a new terminal, a Settings Center, session restore of unsaved documents, local crash reports and faster search with a progress window. Settings, sessions and crash reports stay on your computer and are kept when you uninstall. Windows 7, 8.1 and XP users can keep using version 1.16 from the previous releases.</p>
+          <p class="meta">What is new in each version is in the release notes. Settings, sessions and crash reports stay on your computer and are kept when you uninstall. Windows 7, 8.1 and XP users can keep using version 1.16 from the previous releases.</p>
         </div>
       </div>
     </section>
 
     <section class="section wrap two-col" id="docs">
-      <div><p class="eyebrow">Documentation</p><h2>Get started.</h2><p>Install VinaText or extract the <a href="#download">portable download</a>. Open a file or folder to begin working in the tabbed workspace.</p><p><a href="https://github.com/vinadevs/VinaText/blob/master/doc/application_manual.txt">Application manual ↗</a></p></div>
+      <div><p class="eyebrow">Documentation</p><h2>Get started.</h2><p>Install VinaText or extract the <a href="#download">portable download</a>. Open a file or folder to begin working in the tabbed workspace.</p><p><a href="https://github.com/vinadevs/VinaText/blob/master/doc/dev/application_manual.txt">Application manual ↗</a></p></div>
       <div class="accordions" id="section--3">
         <details open><summary>Open files and folders</summary><p>Press <kbd>Ctrl</kbd> + <kbd>O</kbd> to open a file, or <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> to open a folder. Select a tab to switch files. In the explorer, use the context menu to create, rename or inspect items.</p></details>
         <details><summary>Edit text, search and save</summary><p>Use <kbd>Ctrl</kbd> + <kbd>N</kbd> for a new document, <kbd>Ctrl</kbd> + <kbd>S</kbd> to save, and <kbd>Ctrl</kbd> + <kbd>F</kbd> or <kbd>Ctrl</kbd> + <kbd>H</kbd> to find or replace. From the explorer, use <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd> to search the active folder.</p></details>
         <details><summary>Read PDFs and work with images</summary><p>Use the PDF toolbar to navigate, zoom or search. Image controls let you zoom, rotate or flip. Use Edit for crop, resize or adjustments and Save a Copy to export in a supported format.</p></details>
+        <details id="office-viewer"><summary>Read Word, Excel and PowerPoint files</summary><p>Open a <code>.docx</code>, <code>.xlsx</code> or <code>.pptx</code> file to read it in a read-only tab: nothing can be changed or saved, and the file is not locked. Use <kbd>Ctrl</kbd> + <kbd>F</kbd> to find text and <kbd>Ctrl</kbd> + <kbd>C</kbd> to copy. In a workbook, type a cell such as <code>B12</code> or <code>Sheet2!A1</code> in the address box (or press <kbd>Ctrl</kbd> + <kbd>G</kbd>); values are shown as saved, formulas are never recalculated. In a presentation, use the thumbnails or <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, and Notes for the speaker notes. Links open only after you click and confirm, and content the viewer cannot show is listed above the document. Settings Center &gt; Office Viewer chooses whether these files open in VinaText or in their Windows program.</p></details>
+        <details id="archive-viewer"><summary>Look into ZIP, RAR and 7z archives</summary><p>Open an archive to browse its folders in a read-only tab, with a preview of the selected text or picture. Double-click a file to open it in a tab of its own; nothing needs to be extracted, and programs in an archive are never run. Use <kbd>Ctrl</kbd> + <kbd>F</kbd> to find files, <kbd>Backspace</kbd> for the folder above and <kbd>Alt</kbd> + <kbd>Enter</kbd> for properties. Archives with a password ask for it; it is never saved. Audio and video are played from a private temporary file that is deleted when the tab is closed.</p></details>
         <details><summary>Play audio and video</summary><p>Open a supported media file and use the player’s playback controls. If it fails to play, check that Windows Media Player support is available and that Windows can decode the file.</p></details>
-        <details id="settings-center"><summary>Change appearance and editor settings</summary><p>Open Settings Center and use Appearance for application themes, accents and syntax colors. Use Text Editor for fonts and the minimap, PDF Viewer for page display, and Image Viewer for default zoom and presentation.</p></details>
+        <details id="settings-center"><summary>Change appearance and editor settings</summary><p>Open Settings Center and use Appearance for application themes, accents and syntax colors. Use Text Editor for fonts and the minimap, PDF Viewer for page display, Image Viewer for default zoom and presentation, Office Viewer for Word, Excel and PowerPoint files, and Archive Viewer for ZIP, RAR and 7z files.</p></details>
         <details><summary>Troubleshoot startup</summary><p>With the portable ZIP, extract the entire archive into a writable folder and run <code>VinaText.exe</code> there; do not run it from inside the ZIP. Include your Windows edition, CPU architecture and VinaText version when reporting a startup issue.</p></details>
       </div>
     </section>
@@ -186,17 +208,25 @@
         <details><summary>Can I edit images?</summary><p>Yes. Rotate, flip, crop, resize and adjust brightness, contrast and colors, then save in a supported format.</p></details>
         <details><summary>Can I play MP3 and video files?</summary><p>Yes, when Windows Media Player can decode the file. MP3 and compatible MP4 files are examples.</p></details>
         <details><summary>Does VinaText work offline?</summary><p>The editor, viewers and explorer work with local files. Online services and links require a connection.</p></details>
-        <details><summary>Does VinaText send crash reports or usage data?</summary><p>No. VinaText records a crash report on your computer when VinaText stops unexpectedly, so you can review it. Nothing is uploaded. A report goes to GitHub only if you choose Report on GitHub, review the sanitized summary and submit the issue yourself. The crash dump stays on your computer. You can delete reports or turn crash capture off in Settings Center. See the <a href="https://github.com/vinadevs/VinaText/blob/master/doc/crash_reporting.md">crash reporting guide</a>.</p></details>
-        <details><summary>Which Windows versions work, and is it portable?</summary><p>VinaText 2.0 runs on 64-bit Windows 10 (version 1607 or later) and Windows 11. It comes as an installer and as a portable ZIP; the portable copy keeps its settings in an <code>AppData</code> folder next to <code>VinaText.exe</code>. See the <a href="#download">download section</a>.</p></details>
+        <details><summary>Does VinaText send crash reports or usage data?</summary><p>No. VinaText records a crash report on your computer when VinaText stops unexpectedly, so you can review it. Nothing is uploaded. A report goes to GitHub only if you choose Report on GitHub, review the sanitized summary and submit the issue yourself. The crash dump stays on your computer. You can delete reports or turn crash capture off in Settings Center. See the <a href="https://github.com/vinadevs/VinaText/blob/master/doc/dev/crash_reporting.md">crash reporting guide</a>.</p></details>
+        <details><summary>Which Windows versions work, and is it portable?</summary><p>VinaText 2.1 runs on 64-bit Windows 10 (version 1607 or later) and Windows 11. It comes as an installer and as a portable ZIP; the portable copy keeps its settings in an <code>AppData</code> folder next to <code>VinaText.exe</code>. See the <a href="#download">download section</a>.</p></details>
         <details><summary>Can I customize the theme?</summary><p>Yes. VinaText includes light and dark themes that can follow Windows, a Theme Designer, syntax colors, font settings and custom accents.</p></details>
         <details><summary>How can I contribute?</summary><p>Use the <a href="#open-source">open-source links</a> to report a bug, propose a feature, improve the documentation or submit a pull request.</p></details>
       </div>
     </section>
+    <section class="band" id="more"><div class="section wrap">
+      <p class="eyebrow">Also from VinaDevs</p><h2>More free software.</h2>
+      <p class="intro">Two other Windows applications from the makers of VinaText. Both are free of charge and closed source.</p>
+      <div class="films">
+        <figure class="film"><video controls playsinline preload="none" width="1920" height="1080" poster="./video/das-intro.webp" aria-label="Dump Artist Studio introduction video"><source src="./video/das-intro.mp4" type="video/mp4"><track kind="subtitles" src="./video/das-intro.vtt" srclang="en" label="English" default><a href="./video/das-intro.mp4">Download the video</a></video><figcaption><strong><a href="https://vinasofts.org/apps/dump-artist-studio/">Dump Artist Studio ↗</a></strong> An integrated studio for songwriting, lyric writing and vocal recording.<br>1:57 · With music · English subtitles</figcaption></figure>
+        <figure class="film"><video controls playsinline preload="none" width="1920" height="1080" poster="./video/cst-quant-intro.webp" aria-label="CST Quant introduction video"><source src="./video/cst-quant-intro.mp4" type="video/mp4"><a href="./video/cst-quant-intro.mp4">Download the video</a></video><figcaption><strong><a href="https://vinasofts.org/products/cst-quant/">CST Quant ↗</a></strong> Learn quant research, development and trading with a simulated exchange. For education only: it places no real orders and gives no investment advice.<br>0:57 · No sound · English captions</figcaption></figure>
+      </div>
+    </div></section>
   </main>
   <footer class="header"><div class="wrap footer">
-    <div><a class="brand" href="#home"><img src="./img/app.ico" width="32" height="32" alt="">VinaText</a><p class="meta">VinaText © 2023 vinadevs.<br>Original website © 2023 nagakura1998.</p><p class="meta">Website appearance is stored on this device.</p></div>
-    <div><h2>Product</h2><a href="#features">Features</a><a href="#formats">Supported formats</a><a href="#screenshots">Screenshots</a><a href="#themes">Themes</a><a href="#download">Download</a></div>
-    <div><h2>Resources</h2><a href="#docs">Documentation</a><a href="#section--3">Keyboard shortcuts</a><a href="#releases">Release notes</a><a href="#faq">FAQ</a></div>
+    <div><a class="brand" href="#home"><img src="./img/app.ico" width="32" height="32" alt="">VinaText</a><p class="meta">VinaText © 2021-2026 vinadevs.<br>Original website © 2023 nagakura1998.</p><p class="meta">Website appearance is stored on this device.</p></div>
+    <div><h2>Product</h2><a href="#intro">Introduction video</a><a href="#features">Features</a><a href="#formats">Supported formats</a><a href="#screenshots">Screenshots</a><a href="#themes">Themes</a><a href="#download">Download</a></div>
+    <div><h2>Resources</h2><a href="#docs">Documentation</a><a href="#section--3">Keyboard shortcuts</a><a href="#releases">Release notes</a><a href="#faq">FAQ</a><a href="https://vinasofts.org/">VinaSofts ↗</a></div>
     <div><h2>Open source</h2><a href="https://github.com/vinadevs/VinaText">GitHub ↗</a><a href="https://github.com/vinadevs/VinaText/tree/master/license">Licenses and credits ↗</a><a href="https://github.com/vinadevs/VinaText/issues">Report a bug ↗</a><a href="#open-source">Contribute</a></div>
   </div></footer>
 </body>

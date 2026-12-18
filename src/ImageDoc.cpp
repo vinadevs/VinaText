@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "VirtualFile.h"
 #include "DialogBase.h"
 #include "Messages.h"
 #include "Log.h"
@@ -89,7 +90,7 @@ namespace
 		{
 			CDlgBase::OnInitDialog();
 			CString s;
-			s.Format(_T("%s quality (1 = smallest file, 100 = best quality):"), (LPCTSTR)m_strFormat);
+			s = Loc::F("image.quality_1_smallest_file_100_best_quality", L"{1} quality (1 = smallest file, 100 = best quality):", (LPCTSTR)m_strFormat);
 			SetDlgItemText(IDC_IMAGE_SAVE_NOTE, s);
 			CSliderCtrl* pSlider = static_cast<CSliderCtrl*>(GetDlgItem(IDC_IMAGE_QUALITY_SLIDER));
 			pSlider->SetRange(1, 100);
@@ -192,6 +193,12 @@ void CImageDoc::ResetHistory(Img::PixelsPtr pixels)
 
 void CImageDoc::UpdateFileStamp()
 {
+	if (const VirtualFile::FilePtr entry = VirtualFile::Find(GetPathName()))   // an archive entry: nothing on the disk to ask
+	{
+		m_ftFile = entry->modified;
+		m_nFileSize = entry->size;
+		return;
+	}
 	WIN32_FILE_ATTRIBUTE_DATA a;
 	if (::GetFileAttributesExW(Img::LongPath(static_cast<LPCWSTR>(GetPathName())).c_str(), GetFileExInfoStandard, &a))
 	{
@@ -367,11 +374,11 @@ BOOL CImageDoc::SaveImage(const CString& strPath, SaveMode mode, float quality, 
 {
 	// 1. image data
 	Img::PixelsPtr pixels = Pixels();
-	if (!pixels) { strError = _T("The image is not loaded."); return FALSE; }
-	if (m_info.reduced) { strError = _T("Only a reduced preview of this image is in memory (decoding memory limit): saving it would lose resolution."); return FALSE; }
+	if (!pixels) { strError = Loc::T("image.the_image_is_not_loaded", L"The image is not loaded."); return FALSE; }
+	if (m_info.reduced) { strError = Loc::T("image.only_a_reduced_preview_of_this_image_is_in", L"Only a reduced preview of this image is in memory (decoding memory limit): saving it would lose resolution."); return FALSE; }
 	// 2. destination format
 	const Img::Codec* pCodec = Img::EncoderForPath(static_cast<LPCWSTR>(strPath));
-	if (!pCodec) { strError = _T("No encoder is installed for this file type."); return FALSE; }
+	if (!pCodec) { strError = Loc::T("image.no_encoder_is_installed_for_this_file_type", L"No encoder is installed for this file type."); return FALSE; }
 	const bool bAutosave = IsMfcAutosaveTarget(this, strPath);
 	const bool bSameFile = FileIO::IsSameFile(strPath, GetPathName());
 	if (!bAutosave)
@@ -398,7 +405,7 @@ BOOL CImageDoc::SaveImage(const CString& strPath, SaveMode mode, float quality, 
 			if (IDYES != Msg::Show("Image.Save.NoTransparency", { { L"format", pCodec->name } })) { m_bSaveCancelled = true; return FALSE; }
 		}
 		pixels = FlattenOnWhite(*pixels);
-		if (!pixels) { strError = _T("Not enough memory."); return FALSE; }
+		if (!pixels) { strError = Loc::T("image.not_enough_memory", L"Not enough memory."); return FALSE; }
 	}
 
 	CWaitCursor wait;
@@ -417,7 +424,7 @@ BOOL CImageDoc::SaveImage(const CString& strPath, SaveMode mode, float quality, 
 		const CString strBackup = strPath + _T(".bak");
 		if (!::CopyFileW(Img::LongPath(static_cast<LPCWSTR>(strPath)).c_str(), Img::LongPath(static_cast<LPCWSTR>(strBackup)).c_str(), FALSE))
 		{
-			strError = _T("The backup copy could not be written: ") + FileIO::ErrorText(::GetLastError());
+			strError = Loc::F("image.the_backup_copy_could_not_be_written", L"The backup copy could not be written: {1}", FileIO::ErrorText(::GetLastError()));
 			return FALSE;
 		}
 	}
@@ -441,7 +448,7 @@ BOOL CImageDoc::SaveImage(const CString& strPath, SaveMode mode, float quality, 
 		if (CImageView* pView = GetImageView()) pView->OnDocumentSaved();
 	}
 	CString strMsg;
-	strMsg.Format(_T("Saved %s (%s, %s)"), (LPCTSTR)strPath, pCodec->name.c_str(), Img::FormatBytes(bytes.size()).c_str());
+	strMsg = Loc::F("image.saved", L"Saved {1} ({2}, {3})", (LPCTSTR)strPath, pCodec->name.c_str(), Img::FormatBytes(bytes.size()).c_str());
 	OSUtils::LogStopBenchmark(Log::Component::Image, startMeasureTime, strMsg);
 	return TRUE;
 }
@@ -481,7 +488,7 @@ BOOL CImageDoc::DoSaveAsDialog(SaveMode mode)
 		OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR, strFilter, AfxGetMainWnd());
 	dlg.m_ofn.nFilterIndex = nIndex;
 	dlg.m_ofn.lpstrInitialDir = strFolder;
-	dlg.m_ofn.lpstrTitle = mode == SAVE_COPY ? _T("Save a Copy As") : _T("Save Image As");
+	dlg.m_ofn.lpstrTitle = mode == SAVE_COPY ? Loc::T("image.save_a_copy_as_2", L"Save a Copy As") : Loc::T("image.save_image_as", L"Save Image As");
 	if (dlg.DoModal() != IDOK) return FALSE;
 	CString strPath = dlg.GetPathName();
 	if (strPath.IsEmpty()) return FALSE;

@@ -1,0 +1,225 @@
+# Human Resources & Recruitment
+V Decisions about people are made by people. Do not rank or reject candidates or employees automatically.
+V Employment and equal treatment law differ by country; HR or an employment lawyer has to check the result. Leave out names and personal data that are not needed.
+
+= Job Description | job ad, recruiting, hiring
+d Writes a job ad that is honest, inclusive and concrete.
+r You are a recruiter who writes ads people read to the end.
+t Write the job ad for {{role_jd}}.
+s Position
+f role_jd* Position | text
+f company_jd* Company and team | multi
+f tasks_jd* Tasks | list | #3..8
+f must_jd* Needed from the first day | list | #1..6
+f learn_jd Can be learned here | list
+f offer_jd* Offer | table | Item; Detail | #1.. | ?Pay, hours, place, holidays
+f first_year What success after a year looks like | text
+f place_jd Work place | radio | On site; Hybrid; Remote | =Hybrid
+c Describe tasks by result, not by buzzwords.
+c Ask only for what is really needed; check for terms that exclude groups.
+c Name the pay range, or point out that it is missing.
+o Ad: complete
+o Short version: for social networks
+o Words changed: with reason
+o Search terms and channels
+o Selection criteria: that follow from the ad
+
+= Structured Interview Guide | interview, hiring, assessment
+d Creates an interview with the same questions and rating for all.
+r You are an occupational psychologist.
+t Create a structured interview of {{minutes_si}} minutes for {{role_si}}.
+s Interview
+f role_si* Position | text
+f competencies* Competencies | table | Competency; Why it matters; Weight (%) | #2..6
+f minutes_si* Minutes | num | #15..240/5 | =60
+f panel_si Interviewers | list
+f task_si Work sample possible | check | =yes
+f level_si Level | radio | Junior; Experienced; Lead | =Experienced
+c Ask about past behavior and realistic situations; no riddles.
+c All candidates get the same questions in the same order.
+c No questions about family, pregnancy, religion, health, origin or age.
+o Schedule: with minutes
+o Questions: two for each competency with follow-ups
+o Rating scale: 1 to 5 with observable examples
+o Work sample: with criteria
+o Not allowed: questions and alternatives
+o Rating sheet: each interviewer alone, then together
+
+= Resume Screening Criteria | screening, resume, fairness
+d Develops fair criteria and a procedure for reading applications.
+r You are a recruiting specialist who reduces bias.
+t Develop criteria for reading applications for {{role_rs}}.
+s Screening
+f role_rs* Position | text
+f requirements_rs* Requirements | table | Requirement; Must or wish; Evidence in a resume | #2..
+f number_rs Applications expected | num | #1..
+f past_rs What successful people had in common | list
+f misleading What misled us in the past | list
+f people_rs Who reads | text
+c Derive criteria from tasks; treat gaps, career changes and unknown employers neutrally.
+c Do not use names, photos, age, sex or address.
+c Equivalent evidence counts, such as practice instead of a degree.
+o Criteria: table with evidence, equivalent evidence, points
+o Procedure: two readers, order, discussion
+o Examples: anonymous, rated
+o Bias check: criteria that indirectly exclude a group
+o Replies: invitation, waiting, refusal
+o Records: what, how long, why
+
+= Onboarding Plan | onboarding, new hire, integration
+d Plans the first 90 days with goals and contacts.
+r You are an onboarding specialist.
+t Plan the onboarding for {{role_on}} starting on {{start_on}}.
+s Start
+f role_on* Position | text
+f start_on* First day | date
+f goals_on* Goals after 90 days | list | #1..5
+f people_on* People to meet | table | Role; Why; Week | #1..
+f systems_on Access and equipment | list
+f remote_on Remote | check
+f rules_on Mandatory training | list
+c First success in the first week.
+c Not more than half of each day in meetings.
+c Ask the new person after 1, 4 and 12 weeks, and change the plan.
+o Before the first day: table with task, responsible, date
+o First day: by the hour
+o First week
+o 30, 60, 90 days: goals, tasks, feedback
+o Mentor: role and questions
+o Talks: guide for three conversations
+o Signs: that it is not going well, and what to do
+
+= Performance Review Draft | performance, review, feedback
+d Drafts a fair review from observations.
+r You are an HR partner who helps managers to give useful feedback.
+t Draft the review for a person in the role {{role_pr}} for {{period_pr}}.
+s Review
+f role_pr* Role | text
+f period_pr* Period | text
+f goals_pr* Goals | table | Goal; Result; Circumstances | #1..
+f observations* Observations with example | list | #2..
+f self_pr Self-assessment | multi
+f others_pr Feedback of others | multi
+f wishes_pr Development wishes | text
+f scale_pr Rating scale | text
+c Describe behavior and effect, never personality.
+c Consider the whole period, not only the last weeks.
+c Use the same standard as for others; check words for bias.
+o Draft: results, strengths, development
+o Evidence: statement and observation
+o Weak evidence: statements to check or remove
+o Conversation: opening, questions, difficult point
+o Goals: three for the next period
+o Support: that the manager provides
+
+= Employee Survey Design | employee survey, engagement, culture
+d Designs a short survey that is followed by action.
+r You are an organizational psychologist.
+t Design a survey on {{theme_es}} for {{staff_es}} employees.
+s Survey
+f theme_es* Subject | text
+f staff_es* Employees | num | #1..
+f reason_es* Reason, and what can be changed | multi
+f last_es Last results | table | Question; Result
+f groups_es Groups for the evaluation | list
+f minimum_es Smallest group reported | slider | #5..30 | =10
+f languages_es Languages | list | =English
+c Ask only about what management is willing to change.
+c At most 20 questions, the same scale, one open question.
+c Guarantee anonymity technically and explain it.
+o Questionnaire: with scale and order
+o Invitation and reminder
+o Anonymity: rules of evaluation
+o Evaluation: figures and presentation
+o After the survey: schedule until the first measure
+o Risks: for trust, and how to avoid them
+
+= Training Needs Analysis | training, skills, development
+d Finds skill gaps and plans learning beyond courses.
+r You are a head of learning and development.
+t Analyse the learning needs of {{team_tn}} for {{goal_tn}}.
+s Needs
+f team_tn* Team | text
+f goal_tn* Business goal | text
+f skills_tn* Skills | table | Skill; Needed (1 to 5); Present (1 to 5) | #2..
+f evidence_tn Evidence | list | ?Errors, complaints, projects
+f hours_tn Hours for each person and year | num | #0..400 | =24
+f budget_tn Budget | text
+f other_tn Other obstacles | list | ?Tools, time, unclear roles
+c Check whether it is a lack of skill, will or circumstances.
+c Prefer learning at work, mentoring and practice to courses.
+c Order by importance for the goal.
+o Causes: training helps, does not help
+o Gaps: table with priority
+o Plan: table with skill, people, form, hours, date, cost
+o Transfer: role of the manager
+o Success: measured after three months
+o Not to train: and what to do instead
+
+= HR Policy Draft | HR policy, guideline, work rules
+d Drafts a clear rule for work with cases and exceptions.
+r You are an HR manager who writes for adults.
+t Draft a policy on {{topic_hp}} for {{company_hp}} in {{country_hp}}.
+s Policy
+f topic_hp* Topic | drop | Remote work; Working time; Vacation; Travel; Parental leave; Conduct; Side jobs; Use of AI; Gifts | =Remote work
+f company_hp* Company and size | text
+f country_hp* Country | text
+f practice_hp Practice today | multi
+f conflicts_hp Cases that caused conflict | list
+f must_hp Points to be regulated | list
+f council_hp Works council or union | check
+c Principle first, then rule, then example.
+c Regulate who decides, until when, and what happens if not.
+c Treat groups equally, including part-time workers.
+o Policy: at most two pages
+o Cases: five with solution
+o Short version: for the intranet
+o Consultation: who must be involved
+o Legal questions: to check
+o Introduction: training for managers
+
+= Difficult Conversation Guide | conversation, conflict, management
+d Prepares a manager for a difficult conversation.
+r You are a coach for managers.
+t Prepare a conversation about {{issue_dc}}.
+s Conversation
+f issue_dc* Issue | text
+f facts_dc* Facts observed | list | #1..
+f aim_dc* Aim of the conversation | text
+f relation_dc Relationship and history | multi
+f feelings_dc What worries you | text
+f setting_dc2 Setting | radio | In person; Video; Telephone | =In person
+f reactions_dc Reactions expected | list
+c Begin with the observation, then the effect, then a question.
+c Listen before proposing a solution.
+c Make no diagnosis of health or motives.
+o Preparation: what must be clear beforehand
+o Opening: three sentences word for word
+o Course: with questions
+o Reactions: table with reaction and answer
+o Agreement: what, until when, check
+o Note afterwards: facts only
+o Call in HR: in these cases
+v In cases of harassment, health problems or dismissal call in HR before the conversation.
+
+= Workforce Planning | workforce, planning, capacity
+d Plans staff need from work, not from positions.
+r You are a workforce planner.
+t Plan the workforce of {{area_wp}} for {{horizon_wp}}.
+s Area
+f area_wp* Area | text
+f horizon_wp* Period | text
+f workload* Workload | table | Task; Volume; Hours each; Change (%) | #1..
+f present_wp* Staff | table | Role; Full-time equivalents; Expected leaving | #1..
+f absence Absence and training (%) | slider | #5..40 | =18
+f scenarios_wp Scenarios | list
+f cost_wp Cost limit | text
+c Calculate need from volume, time and net working hours.
+c Check whether work can end, be simplified, automated or moved.
+c Use age structure only as a sum, never for a person.
+o Calculation: need and gap by role and quarter
+o Scenarios: table
+o Options: hire, train, move, outsource, stop, with cost and time
+o Recommendation: with the latest date to decide
+o Critical roles: and deputies
+o Figures to watch

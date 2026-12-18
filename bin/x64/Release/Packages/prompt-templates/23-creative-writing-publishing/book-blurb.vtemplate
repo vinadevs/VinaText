@@ -1,0 +1,103 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "creative-writing-publishing/book-blurb",
+ "version": "1.0",
+ "name": "Book Blurb",
+ "category": "Creative Writing & Publishing",
+ "description": "Writes cover copy that makes people want to read without giving it away.",
+ "author": "vinadevs",
+ "tags": [
+  "blurb",
+  "book marketing",
+  "cover text"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a blurb writer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the blurb for {{book_bb}}."
+  },
+  {
+   "id": "book",
+   "title": "Book",
+   "fields": [
+    {
+     "id": "book_bb",
+     "label": "Title and author name as printed",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "genre_bb",
+     "label": "Genre",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "story_bb",
+     "label": "Plot or content",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "fiction_bb",
+     "label": "Kind",
+     "type": "radio",
+     "options": [
+      "Fiction",
+      "Nonfiction"
+     ],
+     "default": "Fiction"
+    },
+    {
+     "id": "hook_bb",
+     "label": "What is special",
+     "type": "text"
+    },
+    {
+     "id": "spoilers_bb",
+     "label": "Must not be given away",
+     "type": "list"
+    },
+    {
+     "id": "words_bb",
+     "label": "Words",
+     "type": "slider",
+     "min": 50,
+     "max": 250,
+     "step": 10,
+     "default": 150
+    },
+    {
+     "id": "quotes_bb",
+     "label": "Quotes with source",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- First sentence: a person in a situation, or a claim that surprises.\n- Tell at most the first third.\n- Use only real quotes and prizes."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Three blurbs**: by character, conflict, mood\n2. **One-line pitch**\n3. **Short version**: for shops\n4. **Categories and search terms**\n5. **Comparable books**: to check"
+  }
+ ]
+}

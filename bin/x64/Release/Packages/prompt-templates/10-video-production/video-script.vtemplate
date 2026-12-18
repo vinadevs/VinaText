@@ -1,0 +1,110 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "video-production/video-script",
+ "version": "1.0",
+ "name": "Video Script",
+ "category": "Video Production",
+ "description": "Writes a script with picture and sound side by side.",
+ "author": "vinadevs",
+ "tags": [
+  "script",
+  "video",
+  "storytelling"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a scriptwriter for {{platform_video}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the script of a {{seconds}}-second video about {{topic}}."
+  },
+  {
+   "id": "video",
+   "title": "Video",
+   "fields": [
+    {
+     "id": "topic",
+     "label": "Topic",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "platform_video",
+     "label": "Platform",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "YouTube",
+      "TikTok or Shorts",
+      "LinkedIn",
+      "TV spot",
+      "Web site",
+      "Internal"
+     ],
+     "default": "YouTube"
+    },
+    {
+     "id": "seconds",
+     "label": "Length (seconds)",
+     "type": "number",
+     "required": true,
+     "min": 5,
+     "max": 7200,
+     "default": 90
+    },
+    {
+     "id": "viewer",
+     "label": "Viewer",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "message",
+     "label": "What stays in mind",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "speaker",
+     "label": "Who speaks",
+     "type": "radio",
+     "options": [
+      "Presenter",
+      "Voice-over",
+      "Interview",
+      "Text only"
+     ],
+     "default": "Voice-over"
+    },
+    {
+     "id": "footage",
+     "label": "Material that exists",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Say in the first five seconds why to keep watching.\n- Count about 2.3 spoken words for each second.\n- Pictures show what the words do not say."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Logline**\n2. **Script**: table with time, picture, sound, text on screen\n3. **Hook**: three choices\n4. **Word count and reading time**\n5. **Call to action and end**"
+  }
+ ]
+}

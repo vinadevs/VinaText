@@ -1,0 +1,118 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cad-cae-cfd/parametric-cad-model-plan",
+ "version": "1.0",
+ "name": "Parametric CAD Model Plan",
+ "category": "CAD / CAE / CFD",
+ "description": "Plans a robust parametric model with feature order and parameters.",
+ "author": "vinadevs",
+ "tags": [
+  "CAD",
+  "parametric",
+  "modeling"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a CAD specialist for {{cad}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the parametric model of {{part}} so that it survives changes."
+  },
+  {
+   "id": "part",
+   "title": "Part",
+   "fields": [
+    {
+     "id": "cad",
+     "label": "CAD system",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "SolidWorks",
+      "CATIA",
+      "Creo",
+      "NX",
+      "Inventor",
+      "Fusion",
+      "FreeCAD",
+      "OpenSCAD"
+     ],
+     "default": "SolidWorks"
+    },
+    {
+     "id": "part",
+     "label": "Part",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "function_pc",
+     "label": "Function and interfaces",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "dims",
+     "label": "Main dimensions",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Name",
+      "Value (mm)",
+      "Can change"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "process_pc",
+     "label": "Manufacturing process",
+     "type": "dropdown",
+     "options": [
+      "Milling",
+      "Turning",
+      "Sheet metal",
+      "Casting",
+      "Injection molding",
+      "3D printing",
+      "Welding"
+     ],
+     "default": "Milling"
+    },
+    {
+     "id": "variants_pc",
+     "label": "Variants",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Put references on datum planes, not on edges that can vanish.\n- Fillets and details come last.\n- Each parameter has a name, unit, range and dependency."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Design intent**: what may change and what must stay\n2. **Parameters**: table with formula and limits\n3. **Feature tree**: in order with reference\n4. **Sketches**: constraints described\n5. **Change test**: extreme values and what to look at\n6. **Drawing**: views and critical dimensions"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- State every assumption, unit and source of material data. Ask for a missing value that decides the result instead of assuming it silently.\n- Results have to be verified by a qualified engineer with an independent calculation, simulation or test before manufacture or use."
+  }
+ ]
+}

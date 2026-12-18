@@ -1,0 +1,105 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "e-commerce-product-management/conversion-rate-audit",
+ "version": "1.0",
+ "name": "Conversion Rate Audit",
+ "category": "E-Commerce & Product Management",
+ "description": "Finds barriers in a shop and proposes tests.",
+ "author": "vinadevs",
+ "tags": [
+  "CRO",
+  "checkout",
+  "conversion"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a conversion analyst."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Find out why visitors of {{shop_cr}} do not buy."
+  },
+  {
+   "id": "shop",
+   "title": "Shop",
+   "fields": [
+    {
+     "id": "shop_cr",
+     "label": "Shop and goods",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "funnel",
+     "label": "Steps",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Step",
+      "Visitors",
+      "Continue (%)"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "devices_cr",
+     "label": "By device",
+     "type": "table",
+     "columns": [
+      "Device",
+      "Share (%)",
+      "Buyers (%)"
+     ]
+    },
+    {
+     "id": "pages_cr",
+     "label": "Description of the important pages",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "voices_cr",
+     "label": "Voices of customers",
+     "type": "list"
+    },
+    {
+     "id": "tests_cr",
+     "label": "Earlier tests",
+     "type": "table",
+     "columns": [
+      "Test",
+      "Result"
+     ]
+    },
+    {
+     "id": "traffic_cr",
+     "label": "Buyers for each month",
+     "type": "number",
+     "min": 0
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Begin with the step with the largest loss in money.\n- Separate facts from assumptions.\n- Use no tricks such as hidden costs, false scarcity or hard cancellation."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Picture**: where how much is lost\n2. **Barriers**: table with step, evidence, cause, share\n3. **Repair at once**: errors that need no test\n4. **Tests**: hypothesis, change, measure, length with the traffic\n5. **Not testable**: because of too few buyers, and what to do instead\n6. **Data missing**"
+  }
+ ]
+}

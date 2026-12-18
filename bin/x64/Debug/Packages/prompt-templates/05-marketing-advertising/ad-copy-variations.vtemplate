@@ -1,0 +1,104 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "marketing-advertising/ad-copy-variations",
+ "version": "1.0",
+ "name": "Ad Copy Variations",
+ "category": "Marketing & Advertising",
+ "description": "Creates ad texts within platform limits, ready for a test.",
+ "author": "vinadevs",
+ "tags": [
+  "ad copy",
+  "PPC",
+  "testing"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a performance copywriter for {{platform}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write {{count}} clearly different ads for {{offer}} on {{platform}}."
+  },
+  {
+   "id": "ad",
+   "title": "Ad",
+   "fields": [
+    {
+     "id": "platform",
+     "label": "Platform",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Google Search",
+      "Facebook and Instagram",
+      "LinkedIn",
+      "YouTube",
+      "TikTok",
+      "X"
+     ],
+     "default": "Google Search"
+    },
+    {
+     "id": "offer",
+     "label": "Offer",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "pain",
+     "label": "Problem it solves",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "proof",
+     "label": "Proof",
+     "type": "list",
+     "placeholder": "4.8 stars from 1,200 reviews"
+    },
+    {
+     "id": "action",
+     "label": "Call to action",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "count",
+     "label": "Number of ads",
+     "type": "slider",
+     "required": true,
+     "min": 3,
+     "max": 15,
+     "default": 6
+    },
+    {
+     "id": "url_text",
+     "label": "Landing page text",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Respect the character limits of the platform and print the count after each line.\n- Each ad tests one idea: problem, gain, proof, objection, urgency, curiosity.\n- No claim without proof, no false urgency, no personal attributes of the reader."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Ads**: table with idea, headline, text, characters\n2. **Test plan**: which ads against each other and what would be learned\n3. **Negative keywords or audiences to exclude**\n4. **Match with the landing page**: promises it does not keep"
+  }
+ ]
+}

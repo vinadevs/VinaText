@@ -10,6 +10,7 @@
 #include "Resource.h"
 #include "DialogBase.h"
 #include "IconManager.h"
+#include "ResourceText.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -91,6 +92,8 @@ END_MESSAGE_MAP()
 BOOL CDlgBase::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
+	// the labels and buttons of the template; the code of the dialog comes after this
+	ResourceText::ApplyDialog(GetSafeHwnd(), static_cast<UINT>(reinterpret_cast<UINT_PTR>(m_lpszTemplateName)));
 
 	if (!(GetStyle() & WS_CHILD))
 	{

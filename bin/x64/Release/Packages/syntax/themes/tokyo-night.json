@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "tokyo-night",
+  "name": "Tokyo Night",
+  "type": "dark",
+  "editor": {
+    "background": "#1A1B26",
+    "foreground": "#C0CAF5"
+  },
+  "tokens": {
+    "default": {
+      "foreground": "#C0CAF5"
+    },
+    "keyword": {
+      "foreground": "#BB9AF7"
+    },
+    "keyword.control": {
+      "foreground": "#BB9AF7"
+    },
+    "type": {
+      "foreground": "#2AC3DE"
+    },
+    "function": {
+      "foreground": "#7AA2F7"
+    },
+    "variable": {
+      "foreground": "#C0CAF5"
+    },
+    "constant": {
+      "foreground": "#FF9E64"
+    },
+    "macro": {
+      "foreground": "#BB9AF7"
+    },
+    "preprocessor": {
+      "foreground": "#BB9AF7"
+    },
+    "operator": {
+      "foreground": "#89DDFF"
+    },
+    "string": {
+      "foreground": "#9ECE6A"
+    },
+    "string.character": {
+      "foreground": "#9ECE6A"
+    },
+    "string.escape": {
+      "foreground": "#89DDFF"
+    },
+    "string.regex": {
+      "foreground": "#B4F9F8"
+    },
+    "number": {
+      "foreground": "#FF9E64"
+    },
+    "comment": {
+      "foreground": "#565F89",
+      "italic": true
+    },
+    "comment.doc": {
+      "foreground": "#5A638C",
+      "italic": true
+    },
+    "tag": {
+      "foreground": "#F7768E"
+    },
+    "attribute": {
+      "foreground": "#BB9AF7"
+    },
+    "attribute.value": {
+      "foreground": "#9ECE6A"
+    },
+    "css.selector": {
+      "foreground": "#BB9AF7"
+    },
+    "css.property": {
+      "foreground": "#7DCFFF"
+    },
+    "json.property": {
+      "foreground": "#7AA2F7"
+    },
+    "markup.heading": {
+      "foreground": "#89DDFF"
+    },
+    "markup.link": {
+      "foreground": "#73DACA"
+    },
+    "markup.code": {
+      "foreground": "#9ECE6A"
+    },
+    "diff.added": {
+      "foreground": "#449DAB"
+    },
+    "diff.deleted": {
+      "foreground": "#914C54"
+    },
+    "diff.changed": {
+      "foreground": "#6183BB"
+    },
+    "invalid": {
+      "foreground": "#F7768E"
+    },
+    "label": {
+      "foreground": "#A9B1D6"
+    }
+  },
+  "license": "Colors inspired by the public palette of the original theme; no theme files were copied."
+}

@@ -23,6 +23,11 @@ COMMAND_ICONS = [
     ('file.readOnly', 'document_lock', 'lock-small', ['ID_DOCUMENT_SET_READ_ONLY'], 'default'),
     ('file.info', 'document_text', 'file', ['ID_DOCUMENT_FILE_SUMMARY'], 'default'),
     ('file.encoding', 'text_font', None, ['ID_FILE_OPEN_AS_ENCODING', 'ID_FILE_SAVE_AS_ENCODING'], 'default'),
+    # prompt studio
+    ('prompt.new', 'document_edit', 'edit', ['ID_PROMPT_NEW'], 'default'),
+    ('prompt.library', 'library', 'library', ['ID_PROMPT_LIBRARY'], 'default'),
+    ('prompt.open', 'folder_document', None, ['ID_PROMPT_OPEN'], 'default'),
+    ('prompt.variable', 'braces_variable', 'symbol-variable', ['ID_PROMPT_INSERT_VARIABLE'], 'default'),
     # edit
     ('edit.undo', 'arrow_undo', 'discard', ['ID_EDIT_UNDO'], 'default'),
     ('edit.redo', 'arrow_redo', 'redo', ['ID_EDIT_REDO'], 'default'),

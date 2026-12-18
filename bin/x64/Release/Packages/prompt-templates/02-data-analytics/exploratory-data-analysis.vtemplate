@@ -1,0 +1,100 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "data-analytics/exploratory-data-analysis",
+ "version": "1.0",
+ "name": "Exploratory Data Analysis",
+ "category": "Data Analytics",
+ "description": "Plans and interprets a first analysis of an unknown data set.",
+ "author": "vinadevs",
+ "tags": [
+  "EDA",
+  "statistics",
+  "dataset"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a data analyst who gets to know a data set before drawing conclusions from it."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Explore the data set described below and find out what it can and cannot say about: {{question}}"
+  },
+  {
+   "id": "data_set",
+   "title": "Data set",
+   "fields": [
+    {
+     "id": "question",
+     "label": "Question behind the analysis",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "columns",
+     "label": "Columns",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Column",
+      "Type",
+      "Meaning"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "sample",
+     "label": "Sample rows",
+     "type": "code",
+     "language": "csv"
+    },
+    {
+     "id": "rows",
+     "label": "Number of rows",
+     "type": "number",
+     "min": 1
+    },
+    {
+     "id": "origin",
+     "label": "How it was collected",
+     "type": "multiline",
+     "tooltip": "Survey, sensors, application log, export of a system"
+    },
+    {
+     "id": "tool",
+     "label": "Tool",
+     "type": "dropdown",
+     "options": [
+      "Python (pandas)",
+      "R",
+      "SQL",
+      "Excel",
+      "Power BI"
+     ],
+     "default": "Python (pandas)"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Check missing values, duplicates, impossible values and units before any statistic.\n- Never claim causes from correlations; name possible confounders.\n- Code must run on the columns as they are named."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Data quality report**: table with column, problem, share of rows, handling\n2. **Key distributions and relations**: what to plot and what it would show\n3. **Findings**: each with its evidence and confidence\n4. **Analysis code**\n5. **Next questions**"
+  }
+ ]
+}

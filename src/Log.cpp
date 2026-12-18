@@ -58,6 +58,34 @@ namespace Log
 				if (c == L'\r') { if (i + 1 < in.size() && in[i + 1] == L'\n') continue; out += L'\n'; continue; }
 				if (c == L'\n' || c == L'\t' || c >= 0x20) { if (c != 0x7F && !(c >= 0x200E && c <= 0x200F) && !(c >= 0x202A && c <= 0x202E)) out += c; }
 			}
+			// the path of an archive entry ("D:\\a.zip|3-17\\main.cpp", VirtualFile.h): what is in an archive is not logged
+			for (size_t bar = out.find(L'|'); bar != std::wstring::npos; bar = out.find(L'|', bar + 1))
+			{
+				size_t end = bar + 1;
+				while (end < out.size() && (iswdigit(out[end]) || out[end] == L'-')) ++end;
+				if (end == bar + 1 || end >= out.size() || out[end] != L'\\') continue;
+				size_t from = out.rfind(L":\\", bar);
+				if (from != std::wstring::npos && from > 0) --from;
+				else from = out.rfind(L"\\\\", bar);
+				if (from == std::wstring::npos) from = bar;
+				size_t to = out.find_first_of(L"\n\"", end);
+				if (to == std::wstring::npos) to = out.size();
+				out.replace(from, to - from, L"(archive entry)");
+				bar = from;
+			}
+			// and the form that is shown to the user ("D:\\a.zip!/src/main.cpp")
+			for (size_t mark = out.find(L"!/"); mark != std::wstring::npos; mark = out.find(L"!/", mark + 1))
+			{
+				const size_t line = out.rfind(L'\n', mark);
+				size_t from = out.rfind(L":\\", mark);
+				if (from != std::wstring::npos && from > 0) --from;
+				else from = out.rfind(L"\\\\", mark);
+				if (from == std::wstring::npos || (line != std::wstring::npos && from < line)) continue;
+				size_t to = out.find_first_of(L"\n\"", mark);
+				if (to == std::wstring::npos) to = out.size();
+				out.replace(from, to - from, L"(archive entry)");
+				mark = from;
+			}
 			while (!out.empty() && (out.back() == L'\n' || out.back() == L' ')) out.pop_back();
 			size_t start = 0;
 			while (start < out.size() && out[start] == L'\n') ++start;
@@ -452,11 +480,6 @@ namespace Log
 		State& s = S();
 		std::lock_guard<std::mutex> lock(s.mutex);
 		return s.config.directory.empty() ? DefaultDirectory() : s.config.directory;
-	}
-
-	std::wstring CurrentFile()
-	{
-		return Directory() + L"\\vinatext.log";
 	}
 
 	void Flush()

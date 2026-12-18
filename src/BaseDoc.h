@@ -8,6 +8,8 @@
 
 #pragma once
 
+namespace VirtualFile { struct File; }
+
 class CBaseDoc : public CDocument
 {
 protected: // create from serialization only
@@ -23,6 +25,16 @@ public:
 	void SetPreviewMode(BOOL bFlag);
 	void PreprocessSaveFile(LPCTSTR lpszPathName);
 
+	// an entry of an archive (VirtualFile.h): read-only, in memory, no file on the disk. The document keeps its content
+	bool IsVirtual() const { return m_virtual != nullptr; }
+	const std::shared_ptr<const VirtualFile::File>& GetVirtualFile() const { return m_virtual; }
+	virtual void SetPathName(LPCTSTR lpszPathName, BOOL bAddToMRU = TRUE);
+	virtual BOOL DoSave(LPCTSTR lpszPathName, BOOL bReplace = TRUE);
+	virtual BOOL DoFileSave();
+	virtual BOOL OnSaveDocument(LPCTSTR lpszPathName);
+	virtual void SetModifiedFlag(BOOL bModified = TRUE);
+	virtual void OnDocumentEvent(DocumentEvent deEvent);
+
 	// Implementation
 public:
 	virtual ~CBaseDoc();
@@ -33,4 +45,5 @@ public:
 	DECLARE_MESSAGE_MAP()
 protected:
 	BOOL m_bIsPreviewMode = FALSE; // for control preview file mode
+	std::shared_ptr<const VirtualFile::File> m_virtual;
 };

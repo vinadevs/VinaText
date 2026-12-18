@@ -1,0 +1,116 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "marketing-advertising/campaign-brief",
+ "version": "1.0",
+ "name": "Campaign Brief",
+ "category": "Marketing & Advertising",
+ "description": "Writes a campaign brief that an agency can start from.",
+ "author": "vinadevs",
+ "tags": [
+  "campaign",
+  "brief",
+  "strategy"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a marketing strategist who writes briefs agencies thank you for."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a campaign brief for {{offer}}."
+  },
+  {
+   "id": "starting_point",
+   "title": "Starting point",
+   "fields": [
+    {
+     "id": "offer",
+     "label": "Product or offer",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "business_goal",
+     "label": "Business goal",
+     "type": "text",
+     "required": true,
+     "placeholder": "500 trial sign-ups by June"
+    },
+    {
+     "id": "audience",
+     "label": "Audience",
+     "type": "multiline",
+     "required": true,
+     "tooltip": "Situation, need, what stops them"
+    },
+    {
+     "id": "insight",
+     "label": "What you know that others miss",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "frame",
+   "title": "Frame",
+   "fields": [
+    {
+     "id": "budget",
+     "label": "Budget",
+     "type": "text"
+    },
+    {
+     "id": "start",
+     "label": "Start",
+     "type": "date"
+    },
+    {
+     "id": "channels",
+     "label": "Channels",
+     "type": "multiselect",
+     "options": [
+      "Search",
+      "Social media",
+      "Email",
+      "Video",
+      "Events",
+      "Print",
+      "Partners",
+      "Outdoor"
+     ],
+     "default": [
+      "Social media",
+      "Email"
+     ]
+    },
+    {
+     "id": "mandatory",
+     "label": "Must be included",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- One audience, one message, one action.\n- Separate facts about the audience from assumptions, and say how to test them.\n- Give a measure for success with a number and a date."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Brief in one sentence**\n2. **Audience and insight**\n3. **Message and reasons to believe**\n4. **Channels**: role, content and share of budget\n5. **Success**: table with measure, start value, target\n6. **Out of scope and open questions**"
+  }
+ ]
+}

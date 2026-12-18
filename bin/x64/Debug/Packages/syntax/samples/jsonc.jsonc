@@ -1,0 +1,5 @@
+{
+  // comment
+  "editor.tabSize": 4, /* block */
+  "files.exclude": { "**/.git": true }
+}

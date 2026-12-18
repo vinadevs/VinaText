@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vt, fixtures
 
 REQUIRED = ['VinaText.exe', 'VinaTextCrashReporter.exe', 'crashpad_handler.exe', 'VinaTextEditor.dll', 'VinaTextLexer.dll',
-            'pdfium.dll', 'Packages', 'license', os.path.join('license', 'THIRD-PARTY-NOTICES.md')]
+            'VinaTextArchive.dll', 'pdfium.dll', 'Packages', 'license', os.path.join('license', 'THIRD-PARTY-NOTICES.md'), os.path.join('Packages', 'prompt-templates')]
 
 
 def main():

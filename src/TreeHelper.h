@@ -39,31 +39,18 @@ public:
 	CTreeAdvance();
 	virtual ~CTreeAdvance() = default;
 	void SetParrentWindow(CWnd* pWnd) { m_pParrentCtrl = pWnd; }
-	HTREEITEM AddRowItem(LPCTSTR lpcLabel = NULL, HTREEITEM pParent = NULL, int nImage = -1, DWORD_PTR dwDatar = NULL, BOOL bHaveChild = FALSE);
-	HTREEITEM AddRowItemCheck(LPCTSTR lpcLabel = NULL, BOOL IsChecked = TRUE, HTREEITEM pParent = NULL, int nImage = -1, DWORD_PTR dwPtr = NULL, BOOL bHaveChild = FALSE);
 	CImageList* SetImageList(CImageList * pImageList);
 	void SetBoldTreeItem(HTREEITEM pItem, BOOL bBold);
-	void SetCheckTreeItem(HTREEITEM pItem, BOOL bCheck);
 	virtual void ExpandItem(HTREEITEM hItem, BOOL bExpand = TRUE);
-	void SelectTreeItem(HTREEITEM hItem);
-	void GetSelectedTreeItem(CList<HTREEITEM, HTREEITEM>& itemList) const;
-	int GetAllChildItem(HTREEITEM hItem, std::vector<HTREEITEM>& vecChild) const;
-	HTREEITEM GetNextBelowItem(HTREEITEM hItem);
 	BOOL IsBold(HTREEITEM hItem) const;
 	BOOL IsExpanded(HTREEITEM hItem) const;
 	BOOL IsChecked(HTREEITEM hItem) const;
-	BOOL HasCheckbox(HTREEITEM hItem) const;
 	BOOL IsSelected(HTREEITEM hItem) const;
 	virtual void ExpandAll(HTREEITEM hItem = NULL, BOOL bExpand = TRUE);
-	void SetCheckAll(HTREEITEM hItem = NULL, BOOL bCheck = TRUE);
-	void SetBoldAll(HTREEITEM hItem = NULL, BOOL bBold = TRUE);
-	std::vector<CString> GetAllItemTexts();
-	void InitilizeTreeItem();
 	void AdjustLayout() {};
 	void ClearSelection(HTREEITEM hItemExcept = NULL, HTREEITEM hItemRoot = NULL);
 	BOOL SelectItemRange(HTREEITEM hItemFrom, HTREEITEM hItemTo);
 	BOOL SelectItemRange_Join(HTREEITEM hItemFrom, HTREEITEM hItemTo);
-	void SetNewStyle(long lStyleMask, BOOL bSetBits);
 	void EnableSetBoldDbClick(BOOL bEnable = FALSE) { m_EnableSetBoldDbclick = bEnable; }
 
 protected:

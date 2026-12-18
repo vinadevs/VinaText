@@ -1,5 +1,7 @@
 All files (*.*)
 Text file (*.txt)
+Archive, read-only (*.zip;*.rar;*.7z)
+VinaText prompt (*.vprompt)
 Python file (*.py;*.pyw)
 C source file (*.c;*.lex)
 C# source file (*.cs)

@@ -39,7 +39,7 @@ namespace
 		{
 			CDlgBase::OnInitDialog();
 			CString s;
-			s.Format(m_bRetry ? _T("The password is wrong. Enter the password to open\n%s") : _T("This document is protected. Enter the password to open\n%s"), (LPCTSTR)m_strFile);
+			s = m_bRetry ? Loc::F("pdf.password_wrong", L"The password is wrong. Enter the password to open\n{1}", m_strFile) : Loc::F("pdf.password_enter", L"This document is protected. Enter the password to open\n{1}", m_strFile);
 			SetDlgItemText(IDC_PDF_PASSWORD_LABEL, s);
 			GetDlgItem(IDC_PDF_PASSWORD_EDIT)->SetFocus();
 			return FALSE;

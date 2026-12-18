@@ -176,7 +176,7 @@ void CWindowsPrinter::PrintText(BOOL bShowPrinterDlg, CEditorCtrl* pEditorCtrl)
     // Convert page size to logical units and we're done!
     DPtoLP(hdc, static_cast<LPPOINT>(&ptPage), 1);
 
-    DOCINFO      di      = { sizeof(DOCINFO), TEXT("Printing Text..."), nullptr, nullptr, 0 };
+    DOCINFO      di      = { sizeof(DOCINFO), Loc::T("print.printing_text", L"Printing Text..."), nullptr, nullptr, 0 };
     di.lpszDocName       = m_strDocumentPath;
     di.lpszOutput        = nullptr;
     di.lpszDatatype      = nullptr;
@@ -302,7 +302,7 @@ void CWindowsPrinter::PrintImage(BOOL bShowPrinterDlg, CImageView* pView)
 		HDC hdcMem = CreateCompatibleDC(hdc);
 		HBITMAP hbmOld = (HBITMAP)SelectObject(hdcMem, hBitmap);
 
-		DOCINFO  di = { sizeof(DOCINFO), TEXT("Printing Image..."), nullptr, nullptr, 0 };
+		DOCINFO  di = { sizeof(DOCINFO), Loc::T("print.printing_image", L"Printing Image..."), nullptr, nullptr, 0 };
 		di.lpszDocName = m_strDocumentPath;
 		di.lpszOutput = nullptr;
 		di.lpszDatatype = nullptr;

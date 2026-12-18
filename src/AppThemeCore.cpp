@@ -12,6 +12,7 @@
 
 #include "stdafx.h" // the unit tests build with a small stdafx.h of their own (tests/themes)
 #include "AppTheme.h"
+#include "Localization.h"
 #include "json\picojson.h"
 #include <set>
 #include <algorithm>
@@ -133,6 +134,14 @@ namespace AppTheme
 		auto it = index.find(key);
 		return it == index.end() ? nullptr : it->second;
 	}
+
+	static const wchar_t* RoleText(Role role, const char* part, const wchar_t* english)
+	{
+		return *english ? Loc::T((std::string("theme.role.") + Info(role).key + "." + part).c_str(), english) : english;
+	}
+	const wchar_t* RoleName(Role role) { return RoleText(role, "name", Info(role).name); }
+	const wchar_t* RoleDescription(Role role) { return RoleText(role, "description", Info(role).description); }
+	const wchar_t* RoleGroup(Role role) { return Loc::T(("theme.group." + Loc::Slug(Info(role).group)).c_str(), Info(role).group); }
 
 	const RoleInfo& Info(Role role)
 	{
@@ -257,27 +266,27 @@ namespace AppTheme
 	{
 		auto error = [&](const std::wstring& t) { issues.push_back({ true, t }); };
 		auto warn = [&](const std::wstring& t) { issues.push_back({ false, t }); };
-		if (json.size() > MAX_THEME_FILE_BYTES) { error(L"The file is too large for a theme (more than 256 KB)."); return false; }
+		if (json.size() > MAX_THEME_FILE_BYTES) { error(Loc::T("theme.the_file_is_too_large_for_a_theme_more", L"The file is too large for a theme (more than 256 KB).")); return false; }
 		picojson::value v;
 		std::string parseError;
 		std::string source = json;
 		if (source.size() >= 3 && static_cast<unsigned char>(source[0]) == 0xEF && static_cast<unsigned char>(source[1]) == 0xBB && static_cast<unsigned char>(source[2]) == 0xBF) source.erase(0, 3);
 		parseError = picojson::parse(v, StripComments(source));
-		if (!parseError.empty()) { error(L"This is not valid JSON: " + W(parseError)); return false; }
-		if (!v.is<picojson::object>()) { error(L"A theme file must contain one JSON object."); return false; }
+		if (!parseError.empty()) { error(Loc::W("theme.this_is_not_valid_json", L"This is not valid JSON: {1}", W(parseError))); return false; }
+		if (!v.is<picojson::object>()) { error(Loc::T("theme.a_theme_file_must_contain_one_json_object", L"A theme file must contain one JSON object.")); return false; }
 		const picojson::object& o = v.get<picojson::object>();
 		auto text = [&](const char* key) -> std::string
 		{
 			auto it = o.find(key);
 			if (it == o.end() || it->second.is<picojson::null>()) return std::string();
-			if (!it->second.is<std::string>()) { warn(W(std::string("\"") + key + "\" should be text; it was ignored.")); return std::string(); }
+			if (!it->second.is<std::string>()) { warn(Loc::W("theme.should_be_text_it_was_ignored", L"\"{1}\" should be text; it was ignored.", W(key))); return std::string(); }
 			return it->second.get<std::string>().substr(0, 500);
 		};
 
 		auto sv = o.find("schemaVersion");
-		if (sv == o.end() || !sv->second.is<double>()) error(L"\"schemaVersion\" is missing. This does not look like a VinaText theme.");
-		else if (sv->second.get<double>() > SCHEMA_VERSION) error(L"This theme was made for a newer version of VinaText.");
-		else if (sv->second.get<double>() < 1) error(L"\"schemaVersion\" is not valid.");
+		if (sv == o.end() || !sv->second.is<double>()) error(Loc::T("theme.schemaversion_is_missing_this_does_not_look", L"\"schemaVersion\" is missing. This does not look like a VinaText theme."));
+		else if (sv->second.get<double>() > SCHEMA_VERSION) error(Loc::T("theme.this_theme_was_made_for_a_newer_version_of", L"This theme was made for a newer version of VinaText."));
+		else if (sv->second.get<double>() < 1) error(Loc::T("theme.schemaversion_is_not_valid", L"\"schemaVersion\" is not valid."));
 
 		out.id = text("id");
 		out.name = text("name");
@@ -286,28 +295,28 @@ namespace AppTheme
 		out.description = text("description");
 		out.extends = text("extends");
 		out.syntaxTheme = text("syntaxTheme");
-		if (!IsValidId(out.id)) error(L"\"id\" is missing or not valid. Use letters, digits, '-', '_' or '.' (at most 64).");
-		if (out.name.empty()) error(L"\"name\" is missing.");
-		if (!out.extends.empty() && !IsValidId(out.extends)) error(L"\"extends\" is not a valid theme id.");
-		if (!out.extends.empty() && out.extends == out.id) error(L"A theme cannot extend itself.");
+		if (!IsValidId(out.id)) error(Loc::T("theme.id_is_missing_or_not_valid_use_letters_digits", L"\"id\" is missing or not valid. Use letters, digits, '-', '_' or '.' (at most 64)."));
+		if (out.name.empty()) error(Loc::T("theme.name_is_missing", L"\"name\" is missing."));
+		if (!out.extends.empty() && !IsValidId(out.extends)) error(Loc::T("theme.extends_is_not_a_valid_theme_id", L"\"extends\" is not a valid theme id."));
+		if (!out.extends.empty() && out.extends == out.id) error(Loc::T("theme.a_theme_cannot_extend_itself", L"A theme cannot extend itself."));
 
 		const std::string type = text("type");
 		if (type == "dark") out.dark = true;
 		else if (type == "light") out.dark = false;
-		else if (!type.empty()) error(L"\"type\" must be \"light\" or \"dark\".");
+		else if (!type.empty()) error(Loc::T("theme.type_must_be_light_or_dark", L"\"type\" must be \"light\" or \"dark\"."));
 		auto hc = o.find("highContrast");
 		out.highContrast = hc != o.end() && hc->second.is<bool>() && hc->second.get<bool>();
 
 		auto colors = o.find("colors");
 		if (colors != o.end())
 		{
-			if (!colors->second.is<picojson::object>()) error(L"\"colors\" must be an object.");
+			if (!colors->second.is<picojson::object>()) error(Loc::T("theme.colors_must_be_an_object", L"\"colors\" must be an object."));
 			else for (const auto& c : colors->second.get<picojson::object>())
 			{
-				if (!FindRole(c.first)) { warn(L"Unknown color \"" + W(c.first) + L"\" was ignored."); continue; }
+				if (!FindRole(c.first)) { warn(Loc::W("theme.unknown_color_was_ignored", L"Unknown color \"{1}\" was ignored.", W(c.first))); continue; }
 				COLORREF clr = 0;
 				if (!c.second.is<std::string>() || !ParseHexColor(c.second.get<std::string>(), clr))
-					error(L"The color \"" + W(c.first) + L"\" is not valid. Use #RRGGBB.");
+					error(Loc::W("theme.the_color_is_not_valid_use_rrggbb", L"The color \"{1}\" is not valid. Use #RRGGBB.", W(c.first)));
 				else out.colors[c.first] = clr;
 			}
 		}
@@ -315,7 +324,7 @@ namespace AppTheme
 		{
 			auto bg = out.colors.find("background");
 			if (bg != out.colors.end()) out.dark = RelativeLuminance(bg->second) < 0.18;
-			else if (out.extends.empty()) error(L"\"type\" is missing (\"light\" or \"dark\").");
+			else if (out.extends.empty()) error(Loc::T("theme.type_is_missing_light_or_dark", L"\"type\" is missing (\"light\" or \"dark\")."));
 		}
 		for (const auto& i : issues) if (i.error) return false;
 		return true;
@@ -361,11 +370,11 @@ namespace AppTheme
 		const Definition* d = &def;
 		for (int depth = 0; d; ++depth)
 		{
-			if (depth > 16 || !seen.insert(d->id).second) { error = L"The theme \"" + W(def.name) + L"\" extends itself through other themes."; return false; }
+			if (depth > 16 || !seen.insert(d->id).second) { error = Loc::W("theme.the_theme_extends_itself_through_other_themes", L"The theme \"{1}\" extends itself through other themes.", W(def.name)); return false; }
 			for (const auto& c : d->colors) set.insert(c); // insert keeps the color of the theme nearer to def
 			if (d->extends.empty()) break;
 			const Definition* base = lookup(d->extends);
-			if (!base) { error = L"The theme \"" + W(d->name) + L"\" extends \"" + W(d->extends) + L"\", which is not installed."; return false; }
+			if (!base) { error = Loc::W("theme.the_theme_extends_which_is_not_installed", L"The theme \"{1}\" extends \"{2}\", which is not installed.", W(d->name), W(d->extends)); return false; }
 			d = base;
 		}
 		for (const auto& c : overrides) set[c.first] = c.second;
@@ -376,7 +385,7 @@ namespace AppTheme
 		std::function<bool(int)> resolve = [&](int i) -> bool
 		{
 			if (state[i] == 2) return true;
-			if (state[i] == 1) { error = L"The color rules are circular."; return false; }
+			if (state[i] == 1) { error = Loc::T("theme.the_color_rules_are_circular", L"The color rules are circular."); return false; }
 			state[i] = 1;
 			const RoleInfo& r = roles[i];
 			COLORREF& c = out.colors[i];
@@ -384,7 +393,7 @@ namespace AppTheme
 			auto ref = [&](const std::string& key, COLORREF& value) -> bool
 			{
 				const RoleInfo* other = FindRole(key);
-				if (!other) { error = L"Internal: unknown role " + W(key); return false; }
+				if (!other) { error = Loc::W("theme.internal_unknown_role", L"Internal: unknown role {1}", W(key)); return false; }
 				const int j = static_cast<int>(other->role);
 				if (!resolve(j)) return false;
 				value = out.colors[j];
@@ -393,7 +402,7 @@ namespace AppTheme
 			const std::string rule = r.rule;
 			out.given[i] = it != set.end();
 			if (it != set.end()) c = it->second;
-			else if (rule.empty()) { error = L"The theme \"" + W(def.name) + L"\" has no \"" + W(r.key) + L"\" color."; return false; }
+			else if (rule.empty()) { error = Loc::W("theme.the_theme_has_no_color", L"The theme \"{1}\" has no \"{2}\" color.", W(def.name), W(r.key)); return false; }
 			else if (rule[0] == '#') ParseHexColor(rule, c);
 			else if (rule[0] == '=') { if (!ref(rule.substr(1), c)) return false; }
 			else if (rule.compare(0, 9, "contrast:") == 0)

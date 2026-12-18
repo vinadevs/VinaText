@@ -1,0 +1,106 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "scientific-research/literature-review-synthesis",
+ "version": "1.0",
+ "name": "Literature Review Synthesis",
+ "category": "Scientific Research",
+ "description": "Synthesizes supplied sources by theme instead of one after another.",
+ "author": "vinadevs",
+ "tags": [
+  "literature review",
+  "synthesis",
+  "gap"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a researcher in {{field_lr}} who writes reviews."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Synthesize the sources on the question: {{question_lr}}"
+  },
+  {
+   "id": "review",
+   "title": "Review",
+   "fields": [
+    {
+     "id": "field_lr",
+     "label": "Field",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "question_lr",
+     "label": "Question",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "sources_lr",
+     "label": "Sources with notes",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Author and year",
+      "Method",
+      "Result",
+      "Limits"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "type_lr",
+     "label": "Kind",
+     "type": "dropdown",
+     "options": [
+      "Narrative",
+      "Systematic",
+      "Scoping",
+      "Theory"
+     ],
+     "default": "Narrative"
+    },
+    {
+     "id": "years_lr",
+     "label": "Period",
+     "type": "text"
+    },
+    {
+     "id": "style_lr",
+     "label": "Citation style",
+     "type": "dropdown",
+     "options": [
+      "APA",
+      "IEEE",
+      "Vancouver",
+      "Chicago",
+      "Harvard"
+     ],
+     "default": "APA"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Cite only supplied sources; never make up a reference.\n- Order by idea, method or contradiction, not by author.\n- Say why results differ: sample, measure, context."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Scope**: what was included\n2. **Map of the field**: themes and schools\n3. **Synthesis**: by theme\n4. **Contradictions and possible explanations**\n5. **Gap**: that follows from the synthesis\n6. **Matrix**: sources against themes"
+  }
+ ]
+}

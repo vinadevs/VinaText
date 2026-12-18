@@ -284,11 +284,11 @@ namespace SearchFileText
 		switch (status)
 		{
 		case LoadStatus::Ok: return _T("ok");
-		case LoadStatus::NotFound: return _T("file not found");
-		case LoadStatus::ReadFailed: return _T("cannot be read");
-		case LoadStatus::Binary: return _T("binary file");
-		case LoadStatus::TooLarge: return _T("file too large");
-		case LoadStatus::Undecodable: return _T("unknown text encoding");
+		case LoadStatus::NotFound: return Loc::T("search.file_not_found", L"file not found");
+		case LoadStatus::ReadFailed: return Loc::T("search.cannot_be_read", L"cannot be read");
+		case LoadStatus::Binary: return Loc::T("search.binary_file", L"binary file");
+		case LoadStatus::TooLarge: return Loc::T("search.file_too_large", L"file too large");
+		case LoadStatus::Undecodable: return Loc::T("search.unknown_text_encoding", L"unknown text encoding");
 		}
 		return _T("error");
 	}
@@ -298,10 +298,10 @@ namespace SearchFileText
 		switch (status)
 		{
 		case SaveStatus::Ok: return _T("ok");
-		case SaveStatus::ChangedOnDisk: return _T("changed on disk during the replacement, not written");
+		case SaveStatus::ChangedOnDisk: return Loc::T("search.changed_on_disk_during_the_replacement_not", L"changed on disk during the replacement, not written");
 		case SaveStatus::ReadOnly: return _T("read-only");
-		case SaveStatus::Unencodable: return _T("replacement text cannot be stored in the encoding of the file");
-		case SaveStatus::WriteFailed: return _T("cannot be written");
+		case SaveStatus::Unencodable: return Loc::T("search.replacement_text_cannot_be_stored_in_the", L"replacement text cannot be stored in the encoding of the file");
+		case SaveStatus::WriteFailed: return Loc::T("search.cannot_be_written", L"cannot be written");
 		}
 		return _T("error");
 	}

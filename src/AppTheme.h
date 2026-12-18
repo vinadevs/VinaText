@@ -77,6 +77,10 @@ namespace AppTheme
 	const std::vector<RoleInfo>& Roles();
 	const RoleInfo* FindRole(const std::string& key);
 	const RoleInfo& Info(Role role);
+	// in the current language
+	const wchar_t* RoleName(Role role);
+	const wchar_t* RoleGroup(Role role);
+	const wchar_t* RoleDescription(Role role);
 
 	// a theme as written in its file
 	struct Definition
@@ -171,7 +175,6 @@ namespace AppTheme
 		bool Apply(const Choice& choice, std::wstring* error = nullptr);
 		// a theme shown for a moment (Settings Center, Theme Designer); EndPreview goes back to the applied one
 		bool Preview(const Definition& def, std::wstring* error = nullptr);
-		bool PreviewId(const std::string& id, std::wstring* error = nullptr);
 		void EndPreview();
 		bool InPreview() const { return m_bPreview; }
 

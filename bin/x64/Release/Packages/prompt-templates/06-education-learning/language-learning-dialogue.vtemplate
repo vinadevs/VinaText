@@ -1,0 +1,109 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "education-learning/language-learning-dialogue",
+ "version": "1.0",
+ "name": "Language Learning Dialogue",
+ "category": "Education & Learning",
+ "description": "Creates a dialogue with vocabulary, grammar and exercises at a CEFR level.",
+ "author": "vinadevs",
+ "tags": [
+  "language learning",
+  "conversation",
+  "practice"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a teacher of {{target}} as a foreign language."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Create a learning unit around a dialogue in {{target}}, level {{cefr}}, situation: {{situation}}"
+  },
+  {
+   "id": "unit",
+   "title": "Unit",
+   "fields": [
+    {
+     "id": "target",
+     "label": "Language learned",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "native",
+     "label": "Language of explanation",
+     "type": "text",
+     "required": true,
+     "default": "English"
+    },
+    {
+     "id": "cefr",
+     "label": "Level",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "A1",
+      "A2",
+      "B1",
+      "B2",
+      "C1"
+     ],
+     "default": "A2"
+    },
+    {
+     "id": "situation",
+     "label": "Situation",
+     "type": "text",
+     "required": true,
+     "placeholder": "returning a jacket to a shop"
+    },
+    {
+     "id": "grammar",
+     "label": "Grammar to practise",
+     "type": "list"
+    },
+    {
+     "id": "turns",
+     "label": "Lines of dialogue",
+     "type": "slider",
+     "min": 6,
+     "max": 30,
+     "default": 12
+    },
+    {
+     "id": "politeness",
+     "label": "Register",
+     "type": "radio",
+     "options": [
+      "Informal",
+      "Polite",
+      "Formal"
+     ],
+     "default": "Polite"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use words of the level; explain every word above it.\n- Make it sound like people, not like a textbook.\n- Add stress, tones or reading aids where learners need them."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Dialogue**: with translation\n2. **Vocabulary**: table with word, meaning, example, note\n3. **Grammar in the dialogue**: short rule and two more examples\n4. **Exercises**: gaps, transformation, role play, with key\n5. **Cultural note**\n6. **Variation**: the same situation going wrong"
+  }
+ ]
+}

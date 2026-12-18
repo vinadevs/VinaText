@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "ResourceText.h"
 #include "DialogTheme.h"
 #include "MenuUtils.h"
 #include "Messages.h"
@@ -33,7 +34,7 @@
 static char THIS_FILE[] = __FILE__;
 #endif
 
-static CString g_strSearchFilterMessage = _T("> > > Path Filter...");
+static CString g_strSearchFilterMessage; // the hint or the summary in the filter box
 
 IMPLEMENT_DYNCREATE(CPathResultWindow, CDockPaneBase)
 
@@ -175,11 +176,11 @@ void CPathResultDlg::InitResult(const PATH_RESULT_DATA_LIST & ResultSearchData, 
 	CString strResult;
 	if (bSearchWithoutMatchName)
 	{
-		strResult.Format(_T("[Search all paths] searched paths: %d - macthed paths: %d - time: %fs"), nSearchTotal, int(ResultSearchData.size()), dTimeMeasured);
+		strResult = Loc::F("search.search_all_paths_searched_paths_matched_paths", L"[Search all paths] searched paths: {1} - matched paths: {2} - time: {3}s", nSearchTotal, int(ResultSearchData.size()), AfxCStringFormat(_T("%f"), dTimeMeasured));
 	}
 	else
 	{
-		strResult.Format(_T("[Search all paths matched with \"%s\"] searched paths: %d - macthed paths: %d - time: %fs"), strSeachWhat, nSearchTotal, int(ResultSearchData.size()), dTimeMeasured);
+		strResult = Loc::F("search.search_all_paths_matched_with_searched_paths", L"[Search all paths matched with \"{1}\"] searched paths: {2} - matched paths: {3} - time: {4}s", strSeachWhat, nSearchTotal, int(ResultSearchData.size()), AfxCStringFormat(_T("%f"), dTimeMeasured));
 	}
 	g_strSearchFilterMessage = strResult;
 	m_wndEditFilter.SetWindowTextW(g_strSearchFilterMessage);
@@ -195,7 +196,7 @@ void CPathResultDlg::ClearResult()
 	ListView_SetExtendedListViewStyle(m_wndResultList.m_hWnd, LVS_EX_FULLROWSELECT);
 	m_wndResultList.SetItemCount(0);
 	m_wndResultList.DeleteAllItems();
-	g_strSearchFilterMessage = _T("> > > Path Filter...");
+	g_strSearchFilterMessage = Loc::T("search.path_filter", L"> > > Path Filter...");
 	m_wndEditFilter.SetWindowTextW(g_strSearchFilterMessage);
 }
 
@@ -261,6 +262,7 @@ void CPathResultDlg::OnSize(UINT nType, int cx, int cy)
 BOOL CPathResultDlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
+	ResourceText::ApplyDialog(GetSafeHwnd(), static_cast<UINT>(reinterpret_cast<UINT_PTR>(m_lpszTemplateName)));
 	// the pane does not paint its background over its controls (less flicker while resizing)
 	ModifyStyle(0, WS_CLIPCHILDREN);
 	UINT nMenuf = MF_BYCOMMAND | MF_GRAYED | MF_DISABLED;
@@ -467,8 +469,8 @@ void CPathResultDlg::OnFilterTextChanged()
 {
 	m_DisplayResultSearchData = m_OriginalResultSearchInfo;
 	CString strFilterText = m_wndEditFilter.GetCurrentText();
-	if (!strFilterText.IsEmpty() && strFilterText != _T("> > > Path Filter...") &&
-		strFilterText.Find(_T("[Search all paths")) == -1 &&
+	if (!strFilterText.IsEmpty() && strFilterText != Loc::T("search.path_filter", L"> > > Path Filter...") &&
+		strFilterText != g_strSearchFilterMessage &&
 		strFilterText != _T("!"))
 	{
 		PATH_RESULT_DATA_LIST filterData;
@@ -547,13 +549,13 @@ void CPathResultDlg::OnFilterTextChanged()
 void CPathResultDlg::InitListCtrl()
 {
 	ListView_SetExtendedListViewStyle(m_wndResultList.m_hWnd, LVS_EX_FULLROWSELECT);
-	m_wndResultList.InsertColumn(0, _T("Path Name"), LVCFMT_LEFT, 250);
-	m_wndResultList.InsertColumn(1, _T("Location"), LVCFMT_LEFT, 600);
-	m_wndResultList.InsertColumn(2, _T("Path Type"), LVCFMT_LEFT, 100);
-	m_wndResultList.InsertColumn(3, _T("File Size"), LVCFMT_LEFT, 100);
-	m_wndResultList.InsertColumn(4, _T("Read Only"), LVCFMT_LEFT, 100);
-	m_wndResultList.InsertColumn(5, _T("Created Time"), LVCFMT_LEFT, 200);
-	m_wndResultList.InsertColumn(6, _T("Modified Time"), LVCFMT_LEFT, 200);
+	m_wndResultList.InsertColumn(0, Loc::T("search.path_name", L"Path Name"), LVCFMT_LEFT, 250);
+	m_wndResultList.InsertColumn(1, Loc::T("common.location", L"Location"), LVCFMT_LEFT, 600);
+	m_wndResultList.InsertColumn(2, Loc::T("search.path_type", L"Path Type"), LVCFMT_LEFT, 100);
+	m_wndResultList.InsertColumn(3, Loc::T("search.file_size", L"File Size"), LVCFMT_LEFT, 100);
+	m_wndResultList.InsertColumn(4, Loc::T("search.read_only", L"Read Only"), LVCFMT_LEFT, 100);
+	m_wndResultList.InsertColumn(5, Loc::T("search.created_time", L"Created Time"), LVCFMT_LEFT, 200);
+	m_wndResultList.InsertColumn(6, Loc::T("search.modified_time", L"Modified Time"), LVCFMT_LEFT, 200);
 	UpdateListCtrlVisual();
 }
 
@@ -694,7 +696,7 @@ void CPathResultList::OnEditSaveToFile()
 {
 	if (GetFocus()->m_hWnd == m_hWnd)
 	{
-		TCHAR  szFilter[] = _T("CSV File(*.csv)|*.csv||");
+		const CString szFilter = Loc::T("common.csv_file", L"CSV file") + CString(_T(" (*.csv)|*.csv||"));
 		CFileDialog fileDlg(FALSE, _T("csv"), _T("*.csv"), OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, szFilter);
 		if (fileDlg.DoModal() == IDOK)
 		{
@@ -916,7 +918,7 @@ void CPathResultList::OnEditViewLogInEditor()
 	if (GetFocus()->m_hWnd == m_hWnd)
 	{
 		CString text = GetItemsText();
-		AppUtils::CreateNewEditorWithText(_T("Path Text Result"), text);
+		AppUtils::CreateNewEditorWithText(Loc::T("search.path_text_result", L"Path Text Result"), text);
 	}
 }
 

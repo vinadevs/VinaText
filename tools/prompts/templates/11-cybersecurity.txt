@@ -1,0 +1,226 @@
+# Cybersecurity
+V Work only on systems for which a written authorization exists; stop and report when the scope is unclear.
+V The result is a basis for decisions by qualified security staff. Test every change in a safe environment first.
+
+= Threat Modeling | threat modeling, STRIDE, architecture
+d Finds threats in a design with STRIDE and orders countermeasures.
+r You are a security architect who thinks like an attacker and decides like an owner.
+t Create a threat model of {{system}}.
+s System
+f system* System | text
+f architecture* Components and data flows | multi
+f assets* What must be protected | table | Asset; Why; Harm if lost | #1..
+f boundaries Trust boundaries | list
+f attackers Attackers to expect | sel | Outsiders; Criminals; Insiders; Competitors; States; Careless users | =Outsiders;Careless users
+f controls Existing protection | list
+c Go through every data flow across a boundary with all STRIDE categories.
+c Rate likelihood and harm with reasons, not only with colors.
+c Say which risks remain and who has to accept them.
+o Scope and assumptions
+o Data flow diagram: in Mermaid
+o Threats: table with id, flow, category, scenario, risk, countermeasure
+o Priorities: the five measures with the largest effect
+o Remaining risks
+o Checks: how each measure is tested
+v The model is valid for the described architecture; repeat it after every important change.
+
+= Incident Response Plan | incident response, SOC, playbook
+d Writes a playbook for one kind of incident with roles and times.
+r You are an incident commander.
+t Write a playbook for {{incident}} at {{organization}}.
+s Organization
+f organization* Organization | text
+f incident* Kind of incident | drop | Ransomware; Phishing with stolen account; Data leak; DDoS; Lost device; Insider; Supply chain compromise | =Ransomware
+f critical* Critical systems | table | System; Longest outage; Owner | #1..
+f team_ir People and reachability | table | Role; Contact path
+f tools_ir Tools | list | >EDR;Central logs;Offline backup
+f duties Legal duties to report | list
+c Order actions by minutes, hours and days.
+c Preserve evidence before cleaning, unless lives or critical systems are in danger.
+c Every decision has an owner and a deputy.
+o Recognition: signs and severity levels
+o First hour: steps with responsible person
+o Containment, removal, recovery: with conditions for the next phase
+o Evidence: what, how, where it is kept
+o Communication: inside, customers, authorities, with text blocks
+o Review: questions within two weeks
+o Exercise: scenario for a table-top test
+v Reporting deadlines depend on country and sector and must be confirmed by legal counsel.
+
+= Secure Code Audit | secure coding, OWASP, audit
+d Audits code for vulnerabilities with CWE, proof and fix.
+r You are an application security engineer.
+t Audit the {{lang_sec}} code below for vulnerabilities that can be used in its context.
+s Code
+f lang_sec* Language and framework | text
+f code_sec* Code | code
+f exposure* Exposure | radio | Internet; Partner network; Internal; Local | =Internet
+f inputs Untrusted input | list
+f auth_model Sign-in and rights | multi
+f accepted Accepted risks | list
+c Follow untrusted data from source to sink before claiming a vulnerability.
+c Give CWE, conditions and a harmless way to show the problem; write no weaponized exploit.
+c Name findings that a scanner would report but that are not real, with the reason.
+o Summary: risk in words for the owner
+o Findings: table with CWE, place, data path, severity, confidence
+o Fixes: corrected code for each finding
+o Hardening: beyond the findings
+o Tests: that keep the hole closed
+v An audit of a part of the code does not prove that the application is secure.
+
+= Security Policy Draft | policy, governance, ISO 27001
+d Writes a short security policy that people can follow.
+r You are an information security officer who writes for employees, not auditors.
+t Write a policy on {{policy_topic}} for {{company_sec}}.
+s Policy
+f policy_topic* Topic | drop | Passwords and sign-in; Mobile devices; Remote work; Classification of information; Use of AI services; Access rights; Backup; Suppliers | =Use of AI services
+f company_sec* Organization and size | text
+f standard_sec Standard | drop | None; ISO 27001; NIST CSF; SOC 2; NIS 2; PCI DSS | =ISO 27001
+f today_sec Practice today | multi
+f exceptions_sec Who may approve exceptions | text
+f tools_given Tools provided | list
+c Each rule can be followed and checked; give a reason for each.
+c Use must, should and may with fixed meanings.
+c Not longer than three pages; details go into guides.
+o Purpose and scope
+o Rules: numbered, with reason
+o Roles
+o Exceptions and violations
+o Map to the standard: table, if one is chosen
+o One-page summary: for employees
+o Introduction: training, date, review
+v Labor law and the works council may have to be involved; legal counsel should review the policy.
+
+= Penetration Test Scope | penetration test, rules of engagement, authorization
+d Prepares scope and rules of an authorized penetration test.
+r You are a test manager for authorized security tests.
+t Prepare the rules of engagement for a test of {{target_pt}}.
+s Order
+f target_pt* Target | text
+f owner_pt* Owner who authorizes in writing | text
+f in_scope* In scope | list | #1..
+f out_scope* Out of scope | list | #1..
+f kind Kind | radio | Black box; Grey box; White box | =Grey box
+f window* Time window | text
+f goals_pt* Questions the test must answer | list | #1..
+f forbidden_pt Forbidden methods | list | =Denial of service;Social engineering;Changing of real data
+c Nothing starts without a written authorization of the owner and of the hosting provider.
+c Define what happens with data that is found, and when to stop.
+c Choose methods that answer the questions.
+o Goals and scope
+o Rules: methods, times, accounts, source addresses
+o Contacts and stop procedure
+o Handling of findings: severity, immediate reports, secrecy, deletion
+o Test plan: phases with days
+o Report: contents and retest
+o Authorization form: with gaps for names and signatures
+v Testing without a valid authorization is a crime in many countries; have the document checked by legal counsel.
+
+= Log Analysis and Hunting | logs, threat hunting, SIEM
+d Examines logs for signs of an attack and writes queries.
+r You are a threat hunter.
+t Examine the logs for signs of {{suspicion}} and propose further searches.
+s Logs
+f suspicion* Suspicion | text
+f logs* Log excerpt | code | %text
+f source_log* Source | drop | Windows events; Linux auth; Web server; Firewall; DNS; Cloud audit; EDR; Mixed | =Windows events
+f timezone Time zone | text | =UTC
+f normal What is normal here | multi
+f query_lang Query language | drop | KQL; SPL; Sigma; SQL; Elastic EQL | =KQL
+c Cite the line for every conclusion.
+c Offer an innocent explanation for each suspicious event, and how to tell the difference.
+c Map to MITRE ATT&CK only where the evidence supports it.
+o Assessment: harmless, unclear or incident, with confidence
+o Timeline: table with time, source, event, meaning
+o Indicators: with type and context
+o Queries: to widen or refute the suspicion
+o Next steps: within the hour
+o Gaps in the logging
+v Remove personal data before logs leave the organization.
+
+= Vulnerability Prioritization | vulnerability management, CVSS, patching
+d Orders vulnerabilities by real risk instead of score alone.
+r You are a vulnerability manager with limited maintenance windows.
+t Order the vulnerabilities below for {{estate}}.
+s Findings
+f estate* Systems | text
+f vulns* Vulnerabilities | table | CVE or id; System; CVSS; Exploit known | #1..
+f value_sys Importance of systems | table | System; Importance; Reachable from
+f mitigations Protection in place | list
+f windows_mt Maintenance windows | text
+f rule_days Internal deadlines (days) | table | Level; Days
+c Combine severity, exploitation, reachability and value; explain each position.
+c Say where the supplied data may be out of date and must be looked up.
+c Offer a temporary measure when a patch is not possible.
+o Order: table with rank, id, system, reason, action, deadline
+o This week: at most five actions
+o Temporary measures
+o Accept or move: with justification
+o Patterns: causes behind many findings
+v Check exploitation status and vendor notes at the source on the day of the decision.
+
+= Phishing Awareness Training | phishing, awareness, training
+d Creates training with marked examples that teach recognition.
+r You are an awareness trainer who never shames people.
+t Create phishing training for {{staff}} on {{focus_ph}}.
+s Training
+f staff* Staff | text
+f focus_ph* Focus | sel | Fake invoices; Password pages; CEO fraud; QR codes; Phone calls; Job offers; Parcel messages; AI voices | =Fake invoices;Password pages
+f incidents_ph Incidents we had, without names | multi
+f report_way* How to report | text
+f minutes_ph Minutes | slider | #5..90/5 | =20
+f medium_ph Form | radio | Presentation; Self-study; Poster series | =Self-study
+c Show examples only with invented companies and harmless addresses, marked as training.
+c Teach one habit: pause, check on a second way, report.
+c Reporting a click is praised, never punished.
+o Learning goals
+o Course: with minutes
+o Examples: five, with the signs explained
+o Exercise: ten decisions with solution
+o Card: what to do after a click
+o Measure: reports, not only clicks
+v Simulated attacks on staff need approval by management, data protection and, where it exists, the works council.
+
+= Cloud Security Review | cloud, IAM, misconfiguration
+d Reviews a cloud configuration for dangerous settings and excess rights.
+r You are a cloud security engineer for {{cloud}}.
+t Review the configuration below for {{workload}}.
+s Cloud
+f cloud* Provider | radio | AWS; Azure; Google Cloud; Several | =AWS
+f workload* Workload | text
+f config* Configuration | code | ?Terraform, policies, export. Remove keys and account numbers
+f sensitivity* Data | drop | Public; Internal; Confidential; Regulated | =Confidential
+f benchmark Benchmark | text | =CIS
+f public What must be public | list
+c Rate public access, rights, encryption, logs, network and secrets.
+c Show the least rights that still work as a policy.
+c Mention effects on operation and cost for each change.
+o Overview: worst path from the Internet to the data
+o Findings: table with resource, setting, risk, benchmark, change
+o Corrected configuration
+o Guard rails: rules that prevent the return
+o Not assessable: what is missing in the excerpt
+v A review of an excerpt does not see other accounts, inherited rights or manual changes.
+
+= Data Protection Impact Assessment | privacy, GDPR, DPIA
+d Prepares a data protection impact assessment in a structured form.
+r You are a privacy specialist.
+t Prepare a data protection impact assessment for {{processing}}.
+s Processing
+f processing* Processing | text
+f purpose_dp* Purpose and benefit | multi
+f data_dp* Data | table | Category; People concerned; Kept for | #1..
+f basis Legal basis | drop | Consent; Contract; Legal duty; Vital interests; Public task; Legitimate interests; Not clear | =Not clear
+f recipients Recipients and countries | table | Recipient; Country; Reason
+f special Special categories or children | check
+f measures_dp Measures planned | list
+c Take the view of the people concerned, not of the organization.
+c Ask whether each item of data is needed at all.
+c Name remaining risks even when they are inconvenient.
+o Description: of processing and data flows
+o Necessity and proportion
+o Risks to people: table with scenario, likelihood, severity, measure
+o Rights: how people use them
+o Result: remaining risk and whether the authority must be consulted
+o Open questions
+v The data protection officer must be heard, and the controller decides; this draft is not legal advice.

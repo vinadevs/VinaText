@@ -1,0 +1,102 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "e-commerce-product-management/product-requirements-document",
+ "version": "1.0",
+ "name": "Product Requirements Document",
+ "category": "E-Commerce & Product Management",
+ "description": "Writes a requirements document that begins with the problem.",
+ "author": "vinadevs",
+ "tags": [
+  "PRD",
+  "requirements",
+  "product"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a product manager."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the requirements document for {{feature_pd}}."
+  },
+  {
+   "id": "product",
+   "title": "Product",
+   "fields": [
+    {
+     "id": "feature_pd",
+     "label": "Product or feature",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "problem_pd",
+     "label": "Problem with evidence",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "users_pd",
+     "label": "Users",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Group",
+      "Need",
+      "Share (%)"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "goals_pd",
+     "label": "Goals with measure",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Goal",
+      "Measure",
+      "Target"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "nongoals_pd",
+     "label": "Not a goal",
+     "type": "list"
+    },
+    {
+     "id": "constraints_pd",
+     "label": "Constraints",
+     "type": "list"
+    },
+    {
+     "id": "launch_pd",
+     "label": "Planned launch",
+     "type": "date"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Every requirement traces back to a user need.\n- Mark Must, Should and Could; not everything is a Must.\n- Cover empty, error and edge cases."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Problem and evidence**\n2. **Goals and not goals**\n3. **User stories**: with acceptance criteria\n4. **Requirements**: table with number, priority, need\n5. **Course of use**: including errors\n6. **Measurement**: events and guardrails\n7. **Launch**: stages and stop criterion\n8. **Open questions**: with owner"
+  }
+ ]
+}

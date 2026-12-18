@@ -36,12 +36,7 @@ public:
 	BOOL Open();
 	BOOL Close();
 	void Write(LPCTSTR szText);
-	void WriteLine(LPCTSTR szLine = _T(""));
-	void SetOutputToNamedPipe(BOOL bOutToNamedPipe);
-	void SetNamedPipeName(const CString& stPipeName);
 	void CreateNamedPipe();
-	void CloseNamedPipe();
-	BOOL IsOutputToNamedPipe();
 	CConsoleHepler();
 	~CConsoleHepler();
 	SINGLETON_CUSTOM_CON_DESTRUCTOR(CConsoleHepler)

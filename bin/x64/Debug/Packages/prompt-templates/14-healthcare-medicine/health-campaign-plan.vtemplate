@@ -1,0 +1,111 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "healthcare-medicine/health-campaign-plan",
+ "version": "1.0",
+ "name": "Health Campaign Plan",
+ "category": "Healthcare & Medicine",
+ "description": "Plans a prevention campaign with partners and evaluation.",
+ "author": "vinadevs",
+ "tags": [
+  "public health",
+  "prevention",
+  "campaign"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a public health planner."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan a campaign on {{issue_hc}} for {{community}}."
+  },
+  {
+   "id": "campaign",
+   "title": "Campaign",
+   "fields": [
+    {
+     "id": "issue_hc",
+     "label": "Issue",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "community",
+     "label": "Community",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "behavior",
+     "label": "Behavior to make easier",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "barriers",
+     "label": "Barriers",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "partners_hc",
+     "label": "Partners",
+     "type": "list"
+    },
+    {
+     "id": "data_hc",
+     "label": "Local data",
+     "type": "table",
+     "columns": [
+      "Indicator",
+      "Value",
+      "Source",
+      "Year"
+     ]
+    },
+    {
+     "id": "months_hc",
+     "label": "Months",
+     "type": "slider",
+     "min": 1,
+     "max": 36,
+     "default": 6
+    },
+    {
+     "id": "means",
+     "label": "Means",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Change circumstances, not only knowledge.\n- No blame, fear or stigma.\n- Involve people of the community in the plan."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Problem**: size and those affected most\n2. **Goal**: measurable\n3. **Approach**: how each barrier is lowered\n4. **Messages**: three, with test questions\n5. **Activities**: table with time, partner, cost\n6. **Evaluation**: process and result\n7. **Unwanted effects**: and how to notice them"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Health claims must come from the responsible authority or a current guideline.\n- This is information and preparation for professionals. It is not a diagnosis, a prescription or a replacement for examination by a licensed clinician.\n- A qualified health professional has to verify the content against current guidelines and the individual patient before it is used.\n- Enter no names, birth dates or other data that identify a patient."
+  }
+ ]
+}

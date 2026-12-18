@@ -48,12 +48,26 @@ namespace Settings
 		int flags;
 		double scale;             // shown number = stored number * scale (Double)
 		const char* parent;       // Bool setting that must be on for this one to matter
-		std::vector<Choice> Choices() const;
+		std::vector<Choice> Choices() const;      // with the labels of the current language
+		// the texts of the current language (the members above are English: identifiers of the code and of the search)
+		const wchar_t* Name() const;
+		const wchar_t* Description() const;
+		const wchar_t* Section() const;
+		const wchar_t* CategoryName() const;
 		bool Is(int flag) const { return (flags & flag) != 0; }
 		bool Visible() const { return !Is(Hidden) && !Is(Runtime); }
 	};
 
-	struct Category { const wchar_t* name; const wchar_t* description; const char* icon; };
+	struct Category
+	{
+		const wchar_t* name;
+		const wchar_t* description;
+		const char* icon;
+		const wchar_t* Name() const;
+		const wchar_t* Description() const;
+	};
+	const wchar_t* CategoryText(const std::wstring& name);   // English name -> current language
+	const wchar_t* SectionText(const wchar_t* section);
 
 	using Values = std::map<std::string, std::wstring>;
 

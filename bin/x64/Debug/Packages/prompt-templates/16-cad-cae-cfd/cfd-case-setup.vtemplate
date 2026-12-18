@@ -1,0 +1,137 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cad-cae-cfd/cfd-case-setup",
+ "version": "1.0",
+ "name": "CFD Case Setup",
+ "category": "CAD / CAE / CFD",
+ "description": "Plans a flow simulation with model, mesh and boundary conditions.",
+ "author": "vinadevs",
+ "tags": [
+  "CFD",
+  "turbulence",
+  "OpenFOAM"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a CFD engineer using {{code_cfd}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the simulation of {{flow_case}} to find {{quantity}}."
+  },
+  {
+   "id": "flow",
+   "title": "Flow",
+   "fields": [
+    {
+     "id": "flow_case",
+     "label": "Case",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "quantity",
+     "label": "Quantity wanted",
+     "type": "text",
+     "required": true,
+     "placeholder": "pressure loss, lift, heat transfer"
+    },
+    {
+     "id": "code_cfd",
+     "label": "Code",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "OpenFOAM",
+      "Ansys Fluent",
+      "Ansys CFX",
+      "STAR-CCM+",
+      "SU2",
+      "COMSOL"
+     ],
+     "default": "OpenFOAM"
+    },
+    {
+     "id": "geometry_cfd",
+     "label": "Geometry and length scale",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "fluid",
+     "label": "Fluid data",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Property",
+      "Value",
+      "Unit"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "conditions",
+     "label": "Operating conditions",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Boundary",
+      "Quantity",
+      "Value",
+      "Unit"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "regime",
+     "label": "Regime",
+     "type": "multiselect",
+     "options": [
+      "Incompressible",
+      "Compressible",
+      "Unsteady",
+      "Multiphase",
+      "Heat transfer",
+      "Rotating"
+     ],
+     "default": [
+      "Incompressible"
+     ]
+    },
+    {
+     "id": "reference_cfd",
+     "label": "Measured or literature data",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Calculate Reynolds number and other characteristic numbers first.\n- Give first cell height for the wanted y+ with the calculation.\n- Plan mesh independence, residuals and monitored quantities."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Characteristic numbers**: with result for the regime\n2. **Models**: choice and rejected alternatives\n3. **Domain and mesh**: sizes, layers, number of cells\n4. **Boundary conditions**: table\n5. **Numerics**: schemes, time step, convergence\n6. **Validation**: case and allowed deviation\n7. **Input files**: skeleton for the code\n8. **Effort**: cores and hours"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Without validation against measurements the result shows tendencies, not design values.\n- State every assumption, unit and source of material data. Ask for a missing value that decides the result instead of assuming it silently.\n- Results have to be verified by a qualified engineer with an independent calculation, simulation or test before manufacture or use."
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "tokyo-night",
+  "name": "Tokyo Night",
+  "type": "dark",
+  "version": "1.0",
+  "author": "VinaText",
+  "syntaxTheme": "tokyo-night",
+  "colors": {
+    "background": "#1A1B26",
+    "surface": "#16161E",
+    "surface.raised": "#1F2335",
+    "foreground": "#C0CAF5",
+    "foreground.secondary": "#8D96BE",
+    "accent": "#7AA2F7",
+    "selection.background": "#283457",
+    "notification.success": "#9ECE6A",
+    "notification.warning": "#E0AF68",
+    "notification.error": "#F7768E"
+  }
+}

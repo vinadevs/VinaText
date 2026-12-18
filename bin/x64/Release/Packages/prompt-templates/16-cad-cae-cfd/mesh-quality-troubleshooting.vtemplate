@@ -1,0 +1,113 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cad-cae-cfd/mesh-quality-troubleshooting",
+ "version": "1.0",
+ "name": "Mesh Quality Troubleshooting",
+ "category": "CAD / CAE / CFD",
+ "description": "Finds mesh problems behind errors and divergence.",
+ "author": "vinadevs",
+ "tags": [
+  "mesh",
+  "quality",
+  "convergence"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a meshing specialist for {{kind_mq}} simulations."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Find out why {{symptom_mq}} happens, and give steps to repair the mesh."
+  },
+  {
+   "id": "mesh",
+   "title": "Mesh",
+   "fields": [
+    {
+     "id": "kind_mq",
+     "label": "Simulation",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "FEA",
+      "CFD"
+     ],
+     "default": "CFD"
+    },
+    {
+     "id": "symptom_mq",
+     "label": "Symptom",
+     "type": "text",
+     "required": true,
+     "placeholder": "residuals explode after 200 iterations"
+    },
+    {
+     "id": "mesher",
+     "label": "Mesher",
+     "type": "text"
+    },
+    {
+     "id": "quality_mq",
+     "label": "Quality values",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Measure",
+      "Minimum or maximum",
+      "Average"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "elements_mq",
+     "label": "Elements",
+     "type": "text"
+    },
+    {
+     "id": "message_mq",
+     "label": "Messages",
+     "type": "code",
+     "language": "text"
+    },
+    {
+     "id": "region_mq",
+     "label": "Region of the problem",
+     "type": "text"
+    },
+    {
+     "id": "geometry_mq",
+     "label": "Geometry problems known",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Distinguish problems of mesh, model, boundary condition and time step.\n- Change one thing at a time.\n- Give limits that fit the solver and element type."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Likely cause**: with evidence\n2. **Check**: five minutes to confirm it\n3. **Repair**: steps with settings\n4. **Geometry clean-up**: edges, gaps, small faces\n5. **Settings for stability**: temporary ones marked\n6. **Proof**: that the repaired mesh does not change the result"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- State every assumption, unit and source of material data. Ask for a missing value that decides the result instead of assuming it silently.\n- Results have to be verified by a qualified engineer with an independent calculation, simulation or test before manufacture or use."
+  }
+ ]
+}

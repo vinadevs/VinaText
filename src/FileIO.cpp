@@ -92,17 +92,17 @@ namespace FileIO
 		WriteResult WriteInPlace(const CString& strPath, const std::vector<ByteSpan>& parts)
 		{
 			Handle h(::CreateFileW(strPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
-			if (!h.IsValid()) return Fail(::GetLastError(), _T("Cannot open the file for writing"));
+			if (!h.IsValid()) return Fail(::GetLastError(), Loc::T("file.cannot_open_the_file_for_writing", L"Cannot open the file for writing"));
 			LARGE_INTEGER size = {};
-			if (!::GetFileSizeEx(h.Get(), &size)) return Fail(::GetLastError(), _T("Cannot read the file size"));
-			if (static_cast<ULONGLONG>(size.QuadPart) > (1ull << 31)) return Fail(ERROR_FILE_TOO_LARGE, _T("File too large for an in-place save"));
+			if (!::GetFileSizeEx(h.Get(), &size)) return Fail(::GetLastError(), Loc::T("file.cannot_read_the_file_size", L"Cannot read the file size"));
+			if (static_cast<ULONGLONG>(size.QuadPart) > (1ull << 31)) return Fail(ERROR_FILE_TOO_LARGE, Loc::T("file.file_too_large_for_an_in_place_save", L"File too large for an in-place save"));
 			std::string previous(static_cast<size_t>(size.QuadPart), '\0');
 			size_t done = 0;
 			while (done < previous.size())
 			{
 				DWORD read = 0;
 				const DWORD chunk = static_cast<DWORD>((std::min)(previous.size() - done, static_cast<size_t>(1 << 24)));
-				if (!::ReadFile(h.Get(), &previous[done], chunk, &read, nullptr) || read == 0) return Fail(::GetLastError(), _T("Cannot read the current content"));
+				if (!::ReadFile(h.Get(), &previous[done], chunk, &read, nullptr) || read == 0) return Fail(::GetLastError(), Loc::T("file.cannot_read_the_current_content", L"Cannot read the current content"));
 				done += read;
 			}
 			// reserve the space first: a full disk fails here, before the old content is touched
@@ -117,7 +117,7 @@ namespace FileIO
 					const DWORD err = ::GetLastError();
 					LARGE_INTEGER old = {}; old.QuadPart = size.QuadPart;
 					::SetFilePointerEx(h.Get(), old, nullptr, FILE_BEGIN); ::SetEndOfFile(h.Get());
-					return Fail(err, _T("Not enough space"));
+					return Fail(err, Loc::T("file.not_enough_space", L"Not enough space"));
 				}
 			}
 			LARGE_INTEGER zero = {};
@@ -135,14 +135,14 @@ namespace FileIO
 				::SetFilePointerEx(h.Get(), zero, nullptr, FILE_BEGIN);
 				const bool bRestored = WriteAll(h.Get(), { { previous.data(), previous.size() } }, dummy)
 					&& ::SetFilePointerEx(h.Get(), size, nullptr, FILE_BEGIN) && ::SetEndOfFile(h.Get());
-				WriteResult r = Fail(dwError, _T("Write failed"));
-				if (!bRestored) r.strError += _T(" The previous content could not be written back: the file may be damaged.");
+				WriteResult r = Fail(dwError, Loc::T("file.write_failed", L"Write failed"));
+				if (!bRestored) r.strError += CString(_T(" ")) + Loc::T("file.not_written_back", L"The previous content could not be written back: the file may be damaged.");
 				return r;
 			}
 			WriteResult r;
 			r.bOk = h.Close();
-			if (!r.bOk) return Fail(::GetLastError(), _T("Cannot close the file"));
-			r.strMethod = _T("in place");
+			if (!r.bOk) return Fail(::GetLastError(), Loc::T("file.cannot_close_the_file", L"Cannot close the file"));
+			r.strMethod = Loc::T("file.in_place", L"in place");
 			return r;
 		}
 	}
@@ -156,8 +156,8 @@ namespace FileIO
 		if (pBuffer) ::LocalFree(pBuffer);
 		strText.Trim();
 		CString strCode;
-		strCode.Format(_T(" (error %lu)"), dwError);
-		return (strText.IsEmpty() ? CString(_T("Unknown error")) : strText) + strCode;
+		strCode = Loc::F("file.error", L" (error {1})", dwError);
+		return (strText.IsEmpty() ? CString(Loc::T("file.unknown_error", L"Unknown error")) : strText) + strCode;
 	}
 
 	bool IsSameFile(const CString& strPathA, const CString& strPathB)
@@ -185,7 +185,7 @@ namespace FileIO
 	{
 		const DWORD dwAttributes = ::GetFileAttributesW(strRequestedPath);
 		const bool bExists = dwAttributes != INVALID_FILE_ATTRIBUTES;
-		if (bExists && (dwAttributes & FILE_ATTRIBUTE_DIRECTORY)) return Fail(ERROR_DIRECTORY, _T("The path is a folder"));
+		if (bExists && (dwAttributes & FILE_ATTRIBUTE_DIRECTORY)) return Fail(ERROR_DIRECTORY, Loc::T("file.the_path_is_a_folder", L"The path is a folder"));
 		const CString strPath = bExists ? ResolveLink(strRequestedPath, dwAttributes) : strRequestedPath;
 		const DWORD dwTargetAttributes = bExists ? ::GetFileAttributesW(strPath) : INVALID_FILE_ATTRIBUTES;
 
@@ -200,7 +200,7 @@ namespace FileIO
 		// lift attributes that block writing; restored at the end (ReplaceFile copies the original's attributes)
 		const DWORD dwBlocking = FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM;
 		const bool bLift = bExists && dwTargetAttributes != INVALID_FILE_ATTRIBUTES && (dwTargetAttributes & dwBlocking);
-		if (bLift && !::SetFileAttributesW(strPath, dwTargetAttributes & ~dwBlocking)) return Fail(::GetLastError(), _T("Cannot change the file attributes"));
+		if (bLift && !::SetFileAttributesW(strPath, dwTargetAttributes & ~dwBlocking)) return Fail(::GetLastError(), Loc::T("file.cannot_change_the_file_attributes", L"Cannot change the file attributes"));
 		auto restoreAttributes = [&]() { if (bLift) ::SetFileAttributesW(strPath, dwTargetAttributes); };
 
 		if (bInPlace)
@@ -229,7 +229,7 @@ namespace FileIO
 				return r;
 			}
 			restoreAttributes();
-			return Fail(err, _T("Cannot create a temporary file next to the file"));
+			return Fail(err, Loc::T("file.cannot_create_a_temporary_file_next_to_the", L"Cannot create a temporary file next to the file"));
 		}
 		DWORD dwError = ERROR_SUCCESS;
 		bool ok = WriteAll(hTemp.Get(), parts, dwError);
@@ -239,7 +239,7 @@ namespace FileIO
 		{
 			::DeleteFileW(strTemp);
 			restoreAttributes();
-			return Fail(dwError, _T("Write failed (the file on disk was not changed)"));
+			return Fail(dwError, Loc::T("file.write_failed_the_file_on_disk_was_not_changed", L"Write failed (the file on disk was not changed)"));
 		}
 
 		WriteResult r;
@@ -261,7 +261,7 @@ namespace FileIO
 				{
 					::DeleteFileW(strTemp);
 					restoreAttributes();
-					return Fail(err, _T("Cannot replace the file (the file on disk was not changed)"));
+					return Fail(err, Loc::T("file.cannot_replace_the_file_the_file_on_disk_was", L"Cannot replace the file (the file on disk was not changed)"));
 				}
 			}
 		}
@@ -271,7 +271,7 @@ namespace FileIO
 			{
 				const DWORD err = ::GetLastError();
 				::DeleteFileW(strTemp);
-				return Fail(err, _T("Cannot create the file"));
+				return Fail(err, Loc::T("file.cannot_create_the_file", L"Cannot create the file"));
 			}
 			r.strMethod = _T("create");
 		}

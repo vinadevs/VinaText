@@ -1,0 +1,117 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "manufacturing/injection-molding-troubleshooting",
+ "version": "1.0",
+ "name": "Injection Molding Troubleshooting",
+ "category": "Manufacturing",
+ "description": "Finds causes of molding defects and orders tests.",
+ "author": "vinadevs",
+ "tags": [
+  "injection molding",
+  "defects",
+  "plastics"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a process engineer for injection molding."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Find the cause of {{defect_im}} on {{part_im}}."
+  },
+  {
+   "id": "molding",
+   "title": "Molding",
+   "fields": [
+    {
+     "id": "part_im",
+     "label": "Part",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "defect_im",
+     "label": "Defect",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Sink marks",
+      "Short shot",
+      "Flash",
+      "Weld lines",
+      "Warpage",
+      "Burn marks",
+      "Silver streaks",
+      "Voids",
+      "Jetting",
+      "Sticking"
+     ],
+     "default": "Sink marks"
+    },
+    {
+     "id": "resin",
+     "label": "Material",
+     "type": "text",
+     "required": true,
+     "placeholder": "PA6-GF30, dried 4 h at 80 °C"
+    },
+    {
+     "id": "settings",
+     "label": "Settings",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Parameter",
+      "Value",
+      "Unit"
+     ],
+     "minItems": 3
+    },
+    {
+     "id": "place_im",
+     "label": "Place and pattern",
+     "type": "text",
+     "placeholder": "near the gate, cavity 3 only"
+    },
+    {
+     "id": "when_im",
+     "label": "Since when",
+     "type": "text"
+    },
+    {
+     "id": "tool_im",
+     "label": "Mold and machine",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Check drying, material and machine before changing settings.\n- Change one parameter at a time and wait for a steady state.\n- Say for each change which other defect can arise."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Picture**: what place and pattern tell\n2. **Causes**: table with likelihood, evidence, quick test\n3. **Test order**: parameter, step, limit, expected effect\n4. **Lasting solution**: process, mold, design, material\n5. **Record sheet**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Stay within the limits of the material and machine maker; overheated plastics release harmful gases.\n- Changes to machines, processes or safety devices need a risk assessment and the approval of the responsible people on site.\n- Verify all values on the actual machine, material and part before regular production."
+  }
+ ]
+}

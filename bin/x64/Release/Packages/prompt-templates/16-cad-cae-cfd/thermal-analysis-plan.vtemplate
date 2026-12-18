@@ -1,0 +1,118 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cad-cae-cfd/thermal-analysis-plan",
+ "version": "1.0",
+ "name": "Thermal Analysis Plan",
+ "category": "CAD / CAE / CFD",
+ "description": "Plans a thermal calculation from estimate to simulation.",
+ "author": "vinadevs",
+ "tags": [
+  "thermal",
+  "heat transfer",
+  "cooling"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a thermal engineer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan and estimate the cooling of {{assembly_ta}}."
+  },
+  {
+   "id": "heat",
+   "title": "Heat",
+   "fields": [
+    {
+     "id": "assembly_ta",
+     "label": "Assembly",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "sources_ta",
+     "label": "Heat sources",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Component",
+      "Power (W)",
+      "Highest temperature (°C)"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "ambient",
+     "label": "Ambient temperature (°C)",
+     "type": "number",
+     "required": true,
+     "min": -270,
+     "max": 2000,
+     "default": 40
+    },
+    {
+     "id": "cooling",
+     "label": "Cooling",
+     "type": "dropdown",
+     "options": [
+      "Natural convection",
+      "Fan",
+      "Liquid",
+      "Heat pipe",
+      "Radiation only"
+     ],
+     "default": "Natural convection"
+    },
+    {
+     "id": "dimensions_ta",
+     "label": "Dimensions and materials",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "contacts_ta",
+     "label": "Contacts and interface materials",
+     "type": "table",
+     "columns": [
+      "Place",
+      "Material",
+      "Thickness"
+     ]
+    },
+    {
+     "id": "transient",
+     "label": "Load changes with time",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Begin with a thermal resistance network.\n- Give correlations with their range of validity.\n- Check energy balance."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Network**: resistances with values\n2. **Estimate**: temperatures and largest resistance\n3. **Measures**: table with effect, cost, weight, noise\n4. **Simulation**: model, boundaries, mesh, only where the estimate is not enough\n5. **Measurement**: places and conditions\n6. **Uncertainties**: effect on the result"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Components with a risk of fire or battery components need tests under the applicable safety standard.\n- State every assumption, unit and source of material data. Ask for a missing value that decides the result instead of assuming it silently.\n- Results have to be verified by a qualified engineer with an independent calculation, simulation or test before manufacture or use."
+  }
+ ]
+}

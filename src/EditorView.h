@@ -198,9 +198,7 @@ public:
 	afx_msg void OnOptionsAddBookmark();
 	afx_msg void OnUpdateOptionsAddBookmark(CCmdUI* pCmdUI);
 	afx_msg void OnOptionsDeleteBookmark();
-	afx_msg void OnUpdateOptionsDeleteBookmark(CCmdUI* pCmdUI);
 	afx_msg void OnOptionsDeleteAllBookmark();
-	afx_msg void OnUpdateOptionsDeleteAllBookmark(CCmdUI* pCmdUI);
 	afx_msg void OnOptionsToggleAutoComplete();
 	afx_msg void OnUpdateOptionsToggleAutoComplete(CCmdUI* pCmdUI);
 	afx_msg void OnOptionsFindNextBookmark();
@@ -249,9 +247,6 @@ public:
 	afx_msg void OnOptionsInsertLineAbove();
 	afx_msg void OnOptionsInsertLineBelow();
 	afx_msg void OnOptionsDuplicateSelection();
-	afx_msg void OnOptionsIncreaseSelectionToWordLeft();
-	afx_msg void OnOptionsIncreaseSelectionToWordRight();
-	afx_msg void OnOptionsIncreaseSelectionToPartLeft();
 	afx_msg void OnOptionsIncreaseSelectionToPartRight();
 	afx_msg void OnOptionsIncreaseSelectionToQuote();
 	afx_msg void OnOptionsIncreaseSelectionToLine();
@@ -448,6 +443,9 @@ public:
 	afx_msg LRESULT OnUndoSelectionRestore(WPARAM wParam, LPARAM lParam);
 
 	// from Tools menu
+	void ShowGeneratedValue(const CString& strName, const CString& strValue);
+	void ShowHashOfSelection(LPCTSTR szName, CString(*hash)(const std::string&));
+	void RunActiveFile(bool bAdmin);
 	afx_msg void OnToolCreateGUID();
 	afx_msg void OnToolCreateMd5();
 	afx_msg void OnToolCreateCRC();
@@ -472,7 +470,6 @@ protected:
 	BOOL CommentEachSelection(const std::function<BOOL()>& operation, BOOL bLineBased);
 	BOOL CanResetHightlight();
 	void DoFileSaveAs();
-	BOOL IsCommentLineCode(const CString& strLine);
 	void PushTextToClipBoard(const CString & str);
 	void ConvertSlash(int option);
 	void TextAlignment(CTextAlignment::Alignment option);

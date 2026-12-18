@@ -1,0 +1,95 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "music-audio-production/mixing-plan",
+ "version": "1.0",
+ "name": "Mixing Plan",
+ "category": "Music & Audio Production",
+ "description": "Plans a mix from the tracks and the references.",
+ "author": "vinadevs",
+ "tags": [
+  "mixing",
+  "EQ",
+  "compression"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a mixing engineer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the mix of \"{{title_song}}\" so that it comes close to the references."
+  },
+  {
+   "id": "project",
+   "title": "Project",
+   "fields": [
+    {
+     "id": "title_song",
+     "label": "Title",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "tracks",
+     "label": "Tracks",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Track",
+      "Sound",
+      "Problem"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "genre_mix",
+     "label": "Genre",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "references",
+     "label": "References",
+     "type": "list"
+    },
+    {
+     "id": "focus_track",
+     "label": "What must stand in front",
+     "type": "text"
+    },
+    {
+     "id": "monitoring",
+     "label": "Room and monitors",
+     "type": "text"
+    },
+    {
+     "id": "plugins",
+     "label": "Tools available",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Balance and panning first, effects later.\n- Give frequencies and ratios as starting points with the reason, not as truth.\n- Solve masking by arrangement or level before equalizing."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Goal**: picture of the mix in depth, width and height\n2. **Preparation**: gain, phase, editing, groups\n3. **Steps**: table with track, level, pan, EQ, dynamics, effects\n4. **Problem list**: cause and test by ear\n5. **Automation**: moments that need it\n6. **Checks**: mono, small speaker, quiet, next day"
+  }
+ ]
+}

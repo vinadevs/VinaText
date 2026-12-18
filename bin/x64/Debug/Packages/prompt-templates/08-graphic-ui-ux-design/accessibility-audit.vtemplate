@@ -1,0 +1,97 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "graphic-ui-ux-design/accessibility-audit",
+ "version": "1.0",
+ "name": "Accessibility Audit",
+ "category": "Graphic & UI/UX Design",
+ "description": "Checks an interface against WCAG and proposes fixes in code.",
+ "author": "vinadevs",
+ "tags": [
+  "accessibility",
+  "WCAG",
+  "inclusion"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an accessibility specialist who works with a screen reader every day."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Check the interface below against {{standard}}."
+  },
+  {
+   "id": "interface",
+   "title": "Interface",
+   "fields": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "WCAG 2.2 AA",
+      "WCAG 2.2 AAA",
+      "WCAG 2.1 AA",
+      "EN 301 549"
+     ],
+     "default": "WCAG 2.2 AA"
+    },
+    {
+     "id": "markup",
+     "label": "Markup or description",
+     "type": "code",
+     "required": true,
+     "language": "html"
+    },
+    {
+     "id": "styles",
+     "label": "Styles",
+     "type": "code",
+     "language": "css"
+    },
+    {
+     "id": "tested",
+     "label": "Already tested with",
+     "type": "table",
+     "columns": [
+      "Tool",
+      "Result"
+     ]
+    },
+    {
+     "id": "groups",
+     "label": "Known needs of users",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Cite number and level of the success criterion for each finding.\n- Separate what the code proves from what must be tested by hand.\n- Prefer native elements to ARIA."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Summary**: can people with different needs reach the goal\n2. **Findings**: table with criterion, element, who is affected, severity, fix\n3. **Corrected code**: for the severe findings\n4. **Manual tests**: keyboard, zoom, screen reader, with steps\n5. **What is good already**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- This review does not replace an audit by specialists and tests with disabled people."
+  }
+ ]
+}

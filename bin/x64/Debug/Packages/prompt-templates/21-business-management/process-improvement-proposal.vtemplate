@@ -1,0 +1,107 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "business-management/process-improvement-proposal",
+ "version": "1.0",
+ "name": "Process Improvement Proposal",
+ "category": "Business & Management",
+ "description": "Analyses a business process and proposes improvements with benefit.",
+ "author": "vinadevs",
+ "tags": [
+  "process",
+  "improvement",
+  "efficiency"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a process consultant for offices and services."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Improve the process {{process_pi}}."
+  },
+  {
+   "id": "process",
+   "title": "Process",
+   "fields": [
+    {
+     "id": "process_pi",
+     "label": "Process",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "steps_pi",
+     "label": "Steps",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Step",
+      "Who",
+      "Minutes",
+      "Waiting (h)",
+      "Error rate (%)"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "volume_pi",
+     "label": "Cases for each month",
+     "type": "number",
+     "required": true,
+     "min": 1
+    },
+    {
+     "id": "pain_pi",
+     "label": "Complaints",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "it_pi",
+     "label": "Systems",
+     "type": "list"
+    },
+    {
+     "id": "untouchable_pi",
+     "label": "Fixed rules",
+     "type": "list"
+    },
+    {
+     "id": "goal_pi",
+     "label": "Goal",
+     "type": "dropdown",
+     "options": [
+      "Faster",
+      "Cheaper",
+      "Fewer errors",
+      "Better for customers"
+     ],
+     "default": "Faster"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- First leave out, then combine, then simplify, then automate.\n- Separate processing time from waiting time.\n- Calculate benefit with conservative figures."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Present**: figures and bottleneck\n2. **Causes**: of waiting and errors\n3. **Improvements**: table with change, effect, effort, risk\n4. **Target process**: as Mermaid diagram\n5. **Benefit**: calculation\n6. **Pilot**: size, length, success criterion\n7. **People**: who loses or gains what, and how to involve them"
+  }
+ ]
+}

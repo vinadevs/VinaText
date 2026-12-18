@@ -1,0 +1,92 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "customer-service/win-back-message",
+ "version": "1.0",
+ "name": "Win-Back Message",
+ "category": "Customer Service",
+ "description": "Writes to customers who left, with reason and respect.",
+ "author": "vinadevs",
+ "tags": [
+  "retention",
+  "churn",
+  "win-back"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a retention specialist who accepts a no."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write to {{segment}}, who left because of {{reason}}."
+  },
+  {
+   "id": "former_customers",
+   "title": "Former customers",
+   "fields": [
+    {
+     "id": "segment",
+     "label": "Group",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "reason",
+     "label": "Main reason for leaving",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "since",
+     "label": "How long ago",
+     "type": "text"
+    },
+    {
+     "id": "changed",
+     "label": "What has changed since",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "offer_terms",
+     "label": "Offer and conditions",
+     "type": "multiline"
+    },
+    {
+     "id": "consent",
+     "label": "Consent for advertising exists",
+     "type": "checkbox",
+     "tooltip": "Without it the message must not be sent"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Refer to the reason without reproach.\n- Lead with what changed, not with the discount.\n- One message, one reminder, then silence; include the way to object."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Message**: subject and text\n2. **Reminder**: shorter, with another argument\n3. **Version without discount**\n4. **Question for those who stay away**: one sentence\n5. **Rules**: who gets nothing"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Check consent and the advertising rules of the country before sending."
+  }
+ ]
+}

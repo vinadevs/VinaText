@@ -30,7 +30,7 @@ namespace EncodingCatalog
 		int nCodePage;      // CP_ACP (= ANSI), 65001, 1200, 1201, 12000, 12001 or a Windows code page
 		bool bBOM;          // conversion target with a byte order mark
 		LPCTSTR szName;
-		LPCTSTR szGroup;    // Character Sets submenu
+		Loc::Item szGroup;    // Character Sets submenu
 	};
 
 	const std::vector<Encoding>& UnicodeReload();   // ANSI, UTF-8, UTF-16 LE/BE, UTF-32 LE/BE

@@ -1,0 +1,108 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "legal-compliance/terms-of-service-draft",
+ "version": "1.0",
+ "name": "Terms of Service Draft",
+ "category": "Legal & Compliance",
+ "description": "Drafts terms for an online service in understandable language.",
+ "author": "vinadevs",
+ "tags": [
+  "terms",
+  "conditions",
+  "online service"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a technology lawyer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Draft terms of service for {{service_ts}}."
+  },
+  {
+   "id": "service",
+   "title": "Service",
+   "fields": [
+    {
+     "id": "service_ts",
+     "label": "Service",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "provider",
+     "label": "Provider and seat",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "customers_ts",
+     "label": "Customers",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "Consumers",
+      "Businesses",
+      "Both"
+     ],
+     "default": "Both"
+    },
+    {
+     "id": "market_ts",
+     "label": "Countries",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "payment_ts",
+     "label": "Prices and payment",
+     "type": "multiline"
+    },
+    {
+     "id": "content_ts",
+     "label": "Users publish content",
+     "type": "checkbox"
+    },
+    {
+     "id": "rules_ts",
+     "label": "Rules of use",
+     "type": "list"
+    },
+    {
+     "id": "ending",
+     "label": "Term and termination",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Keep consumer rights apart from rules for businesses.\n- Avoid surprising clauses; put important limits where they are seen.\n- Match the real ordering process."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Terms**: numbered\n2. **Summary**: in ten sentences\n3. **Consumer information**: withdrawal and duties to inform, as far as they apply\n4. **Risky clauses**: with reason and milder version\n5. **Product changes needed**: for example confirmation buttons"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Terms that deviate from mandatory consumer law are void and can lead to warnings or fines.\n- This is preparatory work and not legal advice. No client relationship arises from it.\n- A lawyer qualified in the jurisdiction has to review the result before anybody signs, sends or relies on it.\n- Never invent statutes, cases or citations. Mark every source that was not supplied with [verify]."
+  }
+ ]
+}

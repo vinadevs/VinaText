@@ -90,7 +90,7 @@ BOOL CQuickSearch::OnInitDialog()
 	CDlgBase::OnInitDialog();
 	InitComboSearchOption();
 	InitComboSearchResult();
-	m_comboSearchWhat.SetCueBanner(_T("target..."));
+	m_comboSearchWhat.SetCueBanner(Loc::T("search.target", L"target..."));
 	LoadDialogState();
 	UpdateData(FALSE);
 	return TRUE;
@@ -233,7 +233,7 @@ void CQuickSearch::OnBnClickedEditorQuickSearchAll()
 				ResultSearchData._strSearchWhat = strSearchWhat;
 				ResultSearchData._bAppendResult = FALSE;
 				ResultSearchData._bShowFileNameOnly = FALSE;
-				ResultSearchData._strScope = _T("Current File");
+				ResultSearchData._strScope = Loc::T("search.current_file", L"Current File");
 				// send data to log window
 				CMainFrame* pFrame = DYNAMIC_DOWNCAST(CMainFrame, AfxGetMainWnd());
 				ASSERT(pFrame); if (!pFrame) return;
@@ -321,9 +321,9 @@ void CQuickSearch::UpdateQuickSearchResultCombo()
 void CQuickSearch::InitComboSearchResult()
 {
 	m_comboSearchResult.ResetContent();
-	m_comboSearchResult.AddString(_T("  Search All Results"));
-	m_comboSearchResult.AddString(_T("  Select All Results"));
-	m_comboSearchResult.AddString(_T("  Bookmark All Results"));
+	m_comboSearchResult.AddString(Loc::T("search.search_all_results", L"  Search All Results"));
+	m_comboSearchResult.AddString(Loc::T("search.select_all_results", L"  Select All Results"));
+	m_comboSearchResult.AddString(Loc::T("search.bookmark_all_results", L"  Bookmark All Results"));
 }
 
 void CQuickSearch::OnCbnSelchangeEditorQuickSearchOptionCombo()
@@ -386,11 +386,11 @@ void CQuickSearch::SaveSearchString(const CString& strSearch)
 void CQuickSearch::InitComboSearchOption()
 {
 	m_comboSearchOption.ResetContent();
-	m_comboSearchOption.AddString(_T("  Default Mode"));
-	m_comboSearchOption.AddString(_T("  Match Case Mode"));
-	m_comboSearchOption.AddString(_T("  Match Whole Word Mode"));
-	m_comboSearchOption.AddString(_T("  Match Case & Whole Word Mode"));
-	m_comboSearchOption.AddString(_T("  Use Regular Expressions"));
+	m_comboSearchOption.AddString(Loc::T("search.default_mode", L"  Default Mode"));
+	m_comboSearchOption.AddString(Loc::T("search.match_case_mode", L"  Match Case Mode"));
+	m_comboSearchOption.AddString(Loc::T("search.match_whole_word_mode", L"  Match Whole Word Mode"));
+	m_comboSearchOption.AddString(Loc::T("search.match_case_whole_word_mode", L"  Match Case & Whole Word Mode"));
+	m_comboSearchOption.AddString(Loc::T("search.use_regular_expressions", L"  Use Regular Expressions"));
 }
 
 void CQuickSearch::SaveDialogState()

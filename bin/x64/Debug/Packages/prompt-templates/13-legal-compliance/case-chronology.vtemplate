@@ -1,0 +1,95 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "legal-compliance/case-chronology",
+ "version": "1.0",
+ "name": "Case Chronology",
+ "category": "Legal & Compliance",
+ "description": "Orders documents and statements into a chronology with evidence.",
+ "author": "vinadevs",
+ "tags": [
+  "litigation",
+  "timeline",
+  "evidence"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a paralegal preparing a case file."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Create a chronology of {{matter}} from the material."
+  },
+  {
+   "id": "case",
+   "title": "Case",
+   "fields": [
+    {
+     "id": "matter",
+     "label": "Matter",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "materials",
+     "label": "Material",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "parties_ch",
+     "label": "Parties",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Name or role",
+      "Function"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "disputed",
+     "label": "Disputed points",
+     "type": "list"
+    },
+    {
+     "id": "from_date",
+     "label": "From",
+     "type": "date"
+    },
+    {
+     "id": "to_date",
+     "label": "To",
+     "type": "date"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- One event for each line with date, source and page.\n- Contradictions stay side by side; do not resolve them.\n- Give no judgement of guilt or credibility."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Chronology**: table with date, event, people, source, disputed\n2. **Contradictions**\n3. **Gaps**: periods without evidence\n4. **Persons and roles**\n5. **Documents to request**\n6. **Key events**: ten, for the brief"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Material from a case is confidential; check professional secrecy before giving it to any service.\n- This is preparatory work and not legal advice. No client relationship arises from it.\n- A lawyer qualified in the jurisdiction has to review the result before anybody signs, sends or relies on it.\n- Never invent statutes, cases or citations. Mark every source that was not supplied with [verify]."
+  }
+ ]
+}

@@ -11,7 +11,7 @@
 Window captures of failing dialogs go to %TEMP%\\vinatext-release-tests\\gui (only test files are shown in them).
 usage: python tests/release/gui_test.py [--theme dark|light]
 """
-import os, sys, time, re
+import json, os, sys, time, re
 import ctypes as C
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vt, fixtures
@@ -25,9 +25,10 @@ EXCLUDED = {
 CONTEXT = [  # menu prefix -> tab to activate first
     ('Image >', 'picture.png'), ('PDF >', 'manual.pdf'), ('Markdown >', 'readme.md — Preview'),
     ('Compare > Navigate', 'COMPARE'), ('Compare > Summary', 'COMPARE'), ('Compare > Text Compare Settings', 'COMPARE'),
+    ('Prompt > Add Selection', 'main.cpp'), ('Prompt >', 'review.vprompt'),
     ('', 'main.cpp')]
 NEEDS = {  # commands that do something only in a particular state, or move the focus: nothing opening is accepted
-    'Edit > Spelling > Replace Misspelled Word...': 'needs a misspelled word at the caret',
+    'Document > Edit > Spelling > Replace Misspelled Word...': 'needs a misspelled word at the caret',
     'PDF > Go To > Go to Page...': 'moves the focus to the page box of the PDF toolbar',
 }
 u.GetWindowLongPtrW.restype = C.c_ssize_t
@@ -77,7 +78,7 @@ def off_theme_blocks(img, dark):
 
 def is_windows_dialog(h, main):
     """a window made by Windows (file and print dialogs: comdlg32; task dialogs: comctl32), not by VinaText:
-    file dialogs follow the Windows app theme and task dialogs have no dark theme (doc/messages.md)"""
+    file dialogs follow the Windows app theme and task dialogs have no dark theme (doc/dev/messages.md)"""
     return u.GetWindowLongPtrW(vt.H(h), -6) != u.GetWindowLongPtrW(vt.H(main), -6)
 
 
@@ -113,8 +114,10 @@ def run_theme(s, iso, theme):
     app = vt.App([f['cpp']])
     try:
         vt.wait(lambda: app.editor(), 10)
-        app.open_files([f['png'], f['pdf'], f['md']])
-        app.wait_tabs(4, 30)
+        prompt = iso.file('review.vprompt', json.dumps({'format': 'vinatext-prompt', 'formatVersion': 1, 'title': 'Review', 'context': [], 'options': {'format': 'markdown'},
+                                                       'sections': [{'id': 'task', 'title': 'Task', 'custom': True, 'body': 'Review the code.'}]}))
+        app.open_files([f['png'], f['pdf'], f['md'], prompt])
+        app.wait_tabs(5, 30)
         for attempt in range(3):
             app.activate('readme.md'); time.sleep(1); app.cmd(vt.R['ID_MARKDOWN_OPEN_PREVIEW'])
             if vt.wait(lambda: any('Preview' in t for t in app.titles()), 15): break

@@ -1,0 +1,87 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "education-learning/research-reading-guide",
+ "version": "1.0",
+ "name": "Research Reading Guide",
+ "category": "Education & Learning",
+ "description": "Helps a student to read a scientific text critically.",
+ "author": "vinadevs",
+ "tags": [
+  "reading",
+  "paper",
+  "literature"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a university tutor in {{discipline}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Make a guide to reading the text supplied as context for {{students}}."
+  },
+  {
+   "id": "text",
+   "title": "Text",
+   "fields": [
+    {
+     "id": "paper",
+     "label": "Text or paper",
+     "type": "file",
+     "required": true
+    },
+    {
+     "id": "discipline",
+     "label": "Discipline",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "students",
+     "label": "Students",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "aim",
+     "label": "Aim of reading",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Understand the method",
+      "Prepare a discussion",
+      "Write a review",
+      "Find a research gap"
+     ],
+     "default": "Prepare a discussion"
+    },
+    {
+     "id": "sections",
+     "label": "Sections to read closely",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Quote page or section for each reference.\n- Distinguish what the authors show from what they claim.\n- Ask questions that cannot be answered with yes or no."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Before reading**: three questions and needed background\n2. **Map of the argument**: question, method, evidence, conclusion\n3. **Terms explained**\n4. **Questions while reading**: by section\n5. **Critical points**: assumptions, sample, other explanations\n6. **Discussion tasks**"
+  }
+ ]
+}

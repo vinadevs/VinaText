@@ -9,6 +9,8 @@
 // Image viewer chrome: toolbar, canvas input, filmstrip, information panel, edit panel, full screen window.
 
 #include "stdafx.h"
+#include "ResourceText.h"
+#include "LanguageUI.h"
 #include "VinaTextApp.h"
 #include "ImageDoc.h"
 #include "ImageView.h"
@@ -125,37 +127,45 @@ BEGIN_MESSAGE_MAP(CImageToolbar, CWnd)
 	ON_WM_MOUSELEAVE()
 	ON_WM_LBUTTONUP()
 	ON_WM_SIZE()
+	ON_REGISTERED_MESSAGE(LanguageUI::WM_CHANGED, &CImageToolbar::OnLanguageChanged)
 END_MESSAGE_MAP()
+
+LRESULT CImageToolbar::OnLanguageChanged(WPARAM, LPARAM)
+{
+	LanguageUI::RetextItems(m_items);
+	Relayout();
+	return 0;
+}
 
 void CImageToolbar::Build()
 {
 	m_items =
 	{
-		{ ID_IMAGE_OPEN, "file.open", nullptr, _T("Open Image (Ctrl+O)"), 0 },
+		{ ID_IMAGE_OPEN, "file.open", nullptr, Loc::T("image.open_image_ctrl_o", L"Open Image (Ctrl+O)"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_IMAGE_PREVIOUS, "explorer.back", nullptr, _T("Previous Image (Left)"), 0 },
-		{ 0, nullptr, nullptr, _T("Position in the folder"), 3 },
-		{ ID_IMAGE_NEXT, "explorer.forward", nullptr, _T("Next Image (Right)"), 0 },
+		{ ID_IMAGE_PREVIOUS, "explorer.back", nullptr, Loc::T("image.previous_image_left", L"Previous Image (Left)"), 0 },
+		{ 0, nullptr, nullptr, Loc::T("image.position_in_the_folder", L"Position in the folder"), 3 },
+		{ ID_IMAGE_NEXT, "explorer.forward", nullptr, Loc::T("image.next_image_right", L"Next Image (Right)"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_IMAGE_ZOOM_OUT, "view.zoomOut", nullptr, _T("Zoom Out (Ctrl+Minus)"), 0 },
-		{ ID_IMAGE_ZOOM_MENU, nullptr, nullptr, _T("Zoom"), 2 },
-		{ ID_IMAGE_ZOOM_IN, "view.zoomIn", nullptr, _T("Zoom In (Ctrl+Plus)"), 0 },
-		{ ID_IMAGE_ZOOM_FIT, "view.zoomFit", nullptr, _T("Fit Window (Ctrl+9)"), 0 },
-		{ ID_IMAGE_ZOOM_ACTUAL, "view.zoomReset", nullptr, _T("Actual Size (Ctrl+0)"), 0 },
+		{ ID_IMAGE_ZOOM_OUT, "view.zoomOut", nullptr, Loc::T("image.zoom_out_ctrl_minus", L"Zoom Out (Ctrl+Minus)"), 0 },
+		{ ID_IMAGE_ZOOM_MENU, nullptr, nullptr, Loc::T("image.zoom", L"Zoom"), 2 },
+		{ ID_IMAGE_ZOOM_IN, "view.zoomIn", nullptr, Loc::T("image.zoom_in_ctrl_plus", L"Zoom In (Ctrl+Plus)"), 0 },
+		{ ID_IMAGE_ZOOM_FIT, "view.zoomFit", nullptr, Loc::T("image.fit_window_ctrl_9", L"Fit Window (Ctrl+9)"), 0 },
+		{ ID_IMAGE_ZOOM_ACTUAL, "view.zoomReset", nullptr, Loc::T("image.actual_size_ctrl_0", L"Actual Size (Ctrl+0)"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_IMAGE_LEFT_ROTATE, "image.rotateLeft", nullptr, _T("Rotate Left (Ctrl+L, view only)"), 0 },
-		{ ID_IMAGE_RIGHT_ROTATE, "image.rotateRight", nullptr, _T("Rotate Right (Ctrl+R, view only)"), 0 },
+		{ ID_IMAGE_LEFT_ROTATE, "image.rotateLeft", nullptr, Loc::T("image.rotate_left_ctrl_l_view_only", L"Rotate Left (Ctrl+L, view only)"), 0 },
+		{ ID_IMAGE_RIGHT_ROTATE, "image.rotateRight", nullptr, Loc::T("image.rotate_right_ctrl_r_view_only", L"Rotate Right (Ctrl+R, view only)"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_IMAGE_EDIT, "image.adjust", nullptr, _T("Edit Image (Ctrl+E)"), 0 },
-		{ ID_IMAGE_CROP, "image.crop", nullptr, _T("Crop and Rotate"), 0 },
-		{ ID_IMAGE_RESIZE, "image.resize", nullptr, _T("Resize Image"), 0 },
+		{ ID_IMAGE_EDIT, "image.adjust", nullptr, Loc::T("image.edit_image_ctrl_e", L"Edit Image (Ctrl+E)"), 0 },
+		{ ID_IMAGE_CROP, "image.crop", nullptr, Loc::T("image.crop_and_rotate", L"Crop and Rotate"), 0 },
+		{ ID_IMAGE_RESIZE, "image.resize", nullptr, Loc::T("image.resize_image", L"Resize Image"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 4 },
-		{ ID_IMAGE_SLIDESHOW, "image.slideshow", nullptr, _T("Slideshow"), 0 },
-		{ ID_IMAGE_FULLSCREEN, "view.fullScreen", nullptr, _T("Full Screen (F11)"), 0 },
-		{ ID_IMAGE_INFO, "status.info", nullptr, _T("Image Information (Ctrl+I)"), 0 },
-		{ ID_IMAGE_FILMSTRIP, "image.filmstrip", nullptr, _T("Filmstrip"), 0 },
-		{ ID_IMAGE_DELETE, "explorer.delete", nullptr, _T("Delete (Delete)"), 0 },
-		{ ID_IMAGE_MORE, "image.more", nullptr, _T("More Options"), 0 },
+		{ ID_IMAGE_SLIDESHOW, "image.slideshow", nullptr, Loc::T("image.slideshow", L"Slideshow"), 0 },
+		{ ID_IMAGE_FULLSCREEN, "view.fullScreen", nullptr, Loc::T("image.full_screen_f11", L"Full Screen (F11)"), 0 },
+		{ ID_IMAGE_INFO, "status.info", nullptr, Loc::T("image.image_information_ctrl_i", L"Image Information (Ctrl+I)"), 0 },
+		{ ID_IMAGE_FILMSTRIP, "image.filmstrip", nullptr, Loc::T("image.filmstrip", L"Filmstrip"), 0 },
+		{ ID_IMAGE_DELETE, "explorer.delete", nullptr, Loc::T("image.delete_delete", L"Delete (Delete)"), 0 },
+		{ ID_IMAGE_MORE, "image.more", nullptr, Loc::T("image.more_options", L"More Options"), 0 },
 	};
 	m_font.CreatePointFont(90, _T("Segoe UI"));
 	m_tips.Create(this, TTS_ALWAYSTIP);
@@ -468,35 +478,35 @@ void CImageCanvas::OnContextMenu(CWnd*, CPoint pt)
 	menu.CreatePopupMenu();
 	auto add = [&](UINT id, LPCTSTR text) { menu.AppendMenu(MF_STRING | (v->IsCommandEnabled(id) ? 0 : MF_GRAYED) | (v->IsCommandChecked(id) ? MF_CHECKED : 0), id, text); };
 	auto line = [&]() { menu.AppendMenu(MF_SEPARATOR); };
-	if (v->m_bEditMode) { add(ID_IMAGE_EDIT_APPLY, _T("Apply Edits")); add(ID_IMAGE_EDIT_CANCEL, _T("Cancel Edits\tEsc")); line(); }
-	add(ID_IMAGE_PREVIOUS, _T("Previous Image\tLeft"));
-	add(ID_IMAGE_NEXT, _T("Next Image\tRight"));
+	if (v->m_bEditMode) { add(ID_IMAGE_EDIT_APPLY, Loc::T("image.apply_edits", L"Apply Edits")); add(ID_IMAGE_EDIT_CANCEL, Loc::T("image.cancel_edits", L"Cancel Edits\tEsc")); line(); }
+	add(ID_IMAGE_PREVIOUS, Loc::T("image.previous_image", L"Previous Image\tLeft"));
+	add(ID_IMAGE_NEXT, Loc::T("image.next_image", L"Next Image\tRight"));
 	line();
-	add(ID_IMAGE_ZOOM_IN, _T("Zoom In\tCtrl+Plus"));
-	add(ID_IMAGE_ZOOM_OUT, _T("Zoom Out\tCtrl+Minus"));
-	add(ID_IMAGE_ZOOM_FIT, _T("Fit Window\tCtrl+9"));
-	add(ID_IMAGE_ZOOM_ACTUAL, _T("Actual Size\tCtrl+0"));
+	add(ID_IMAGE_ZOOM_IN, Loc::T("image.zoom_in", L"Zoom In\tCtrl+Plus"));
+	add(ID_IMAGE_ZOOM_OUT, Loc::T("image.zoom_out", L"Zoom Out\tCtrl+Minus"));
+	add(ID_IMAGE_ZOOM_FIT, Loc::T("image.fit_window", L"Fit Window\tCtrl+9"));
+	add(ID_IMAGE_ZOOM_ACTUAL, Loc::T("image.actual_size", L"Actual Size\tCtrl+0"));
 	line();
-	add(ID_IMAGE_LEFT_ROTATE, _T("Rotate Left (View)\tCtrl+L"));
-	add(ID_IMAGE_RIGHT_ROTATE, _T("Rotate Right (View)\tCtrl+R"));
-	add(ID_IMAGE_MIRROR, _T("Flip Horizontal (View)"));
-	add(ID_IMAGE_FLIP, _T("Flip Vertical (View)"));
-	add(ID_IMAGE_RETURN_ORIGINAL, _T("Reset View"));
+	add(ID_IMAGE_LEFT_ROTATE, Loc::T("image.rotate_left_view", L"Rotate Left (View)\tCtrl+L"));
+	add(ID_IMAGE_RIGHT_ROTATE, Loc::T("image.rotate_right_view", L"Rotate Right (View)\tCtrl+R"));
+	add(ID_IMAGE_MIRROR, Loc::T("image.flip_horizontal_view", L"Flip Horizontal (View)"));
+	add(ID_IMAGE_FLIP, Loc::T("image.flip_vertical_view", L"Flip Vertical (View)"));
+	add(ID_IMAGE_RETURN_ORIGINAL, Loc::T("image.reset_view", L"Reset View"));
 	line();
-	add(ID_IMAGE_EDIT, _T("Edit Image...\tCtrl+E"));
-	add(ID_IMAGE_CROP, _T("Crop and Rotate..."));
-	add(ID_IMAGE_RESIZE, _T("Resize..."));
+	add(ID_IMAGE_EDIT, Loc::T("image.edit_image", L"Edit Image...\tCtrl+E"));
+	add(ID_IMAGE_CROP, Loc::T("image.crop_and_rotate_2", L"Crop and Rotate..."));
+	add(ID_IMAGE_RESIZE, Loc::T("image.resize", L"Resize..."));
 	line();
-	add(ID_IMAGE_EDIT_COPY, _T("Copy Image\tCtrl+C"));
-	add(ID_IMAGE_COPY_PATH, _T("Copy File Path"));
-	add(ID_IMAGE_OPEN_LOCATION, _T("Open File Location"));
-	add(ID_IMAGE_OPEN_DEFAULT_APP, _T("Open with Default Application"));
-	add(ID_IMAGE_RENAME, _T("Rename...\tF2"));
+	add(ID_IMAGE_EDIT_COPY, Loc::T("image.copy_image", L"Copy Image\tCtrl+C"));
+	add(ID_IMAGE_COPY_PATH, Loc::T("image.copy_file_path", L"Copy File Path"));
+	add(ID_IMAGE_OPEN_LOCATION, Loc::T("image.open_file_location", L"Open File Location"));
+	add(ID_IMAGE_OPEN_DEFAULT_APP, Loc::T("image.open_with_default_application", L"Open with Default Application"));
+	add(ID_IMAGE_RENAME, Loc::T("image.rename", L"Rename...\tF2"));
 	line();
-	add(ID_IMAGE_DELETE, _T("Delete\tDelete"));
+	add(ID_IMAGE_DELETE, Loc::T("image.delete", L"Delete\tDelete"));
 	line();
-	add(ID_IMAGE_SHOW_SYSTEM_MENU, _T("Windows Context Menu"));
-	add(ID_IMAGE_INFO, _T("Image Information\tCtrl+I"));
+	add(ID_IMAGE_SHOW_SYSTEM_MENU, Loc::T("image.windows_context_menu", L"Windows Context Menu"));
+	add(ID_IMAGE_INFO, Loc::T("image.image_information_2", L"Image Information\tCtrl+I"));
 	IconMgr.ApplyToMenu(menu.GetSafeHmenu());
 	menu.TrackPopupMenu(TPM_LEFTALIGN | TPM_RIGHTBUTTON, pt.x, pt.y, v);
 }
@@ -614,7 +624,7 @@ void CImageFilmstrip::OnPaint()
 		dc.SetBkMode(TRANSPARENT);
 		dc.SetTextColor(BarSubText());
 		CRect r = b.rc;
-		dc.DrawText(m_pView->m_bFolderListed ? _T("No other images in this folder") : _T("Reading folder..."), r, DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+		dc.DrawText(m_pView->m_bFolderListed ? Loc::T("image.no_other_images_in_this_folder", L"No other images in this folder") : Loc::T("image.reading_folder", L"Reading folder..."), r, DT_SINGLELINE | DT_VCENTER | DT_CENTER);
 	}
 }
 
@@ -696,10 +706,10 @@ void CImageInfoPanel::OnPaint()
 	int y = static_cast<int>(12 * k) - m_nScroll;
 	CFont* pOld = dc.SelectObject(&m_fontBold);
 	dc.SetTextColor(BarText());
-	dc.TextOut(pad, y, _T("Information"));
+	dc.TextOut(pad, y, Loc::T("image.information", L"Information"));
 	const int lineH = dc.GetTextExtent(_T("Ag")).cy;
 	dc.SelectObject(&m_font);
-	const CString copy = _T("Copy");
+	const CString copy = Loc::T("common.copy", L"Copy");
 	const CSize cs = dc.GetTextExtent(copy);
 	m_rcCopy = CRect(b.rc.right - pad - cs.cx - static_cast<int>(12 * k), y - static_cast<int>(3 * k), b.rc.right - pad, y + lineH + static_cast<int>(3 * k));
 	DrawButton(dc, m_rcCopy, copy, m_bCopyHot, false, false, true, k);
@@ -718,9 +728,9 @@ void CImageInfoPanel::OnPaint()
 			y += lineH;
 			dc.SetTextColor(BarText());
 			CRect r(pad, y, pad + w, y + 2000);
-			const int hText = dc.DrawText(item.value.c_str(), r, DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL | DT_CALCRECT);
+			const int hText = dc.DrawText(item.value.c_str(), r, DT_WORDBREAK | ResourceText::WrapFlag(item.value.c_str()) | DT_NOPREFIX | DT_EDITCONTROL | DT_CALCRECT);
 			r = CRect(pad, y, pad + w, y + hText);
-			dc.DrawText(item.value.c_str(), r, DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL);
+			dc.DrawText(item.value.c_str(), r, DT_WORDBREAK | ResourceText::WrapFlag(item.value.c_str()) | DT_NOPREFIX | DT_EDITCONTROL);
 			y += hText + static_cast<int>(8 * k);
 		}
 		y += static_cast<int>(8 * k);
@@ -803,7 +813,7 @@ void CImageEditPanel::Create(CImageView* pView, CWnd* pParent)
 	CWnd::CreateEx(0, AfxRegisterWndClass(0, ::LoadCursor(nullptr, IDC_ARROW)), _T("ImageEditPanel"), WS_CHILD | WS_CLIPCHILDREN, CRect(0, 0, 10, 10), pParent, 7);
 	m_font.CreatePointFont(90, _T("Segoe UI"));
 	m_fontBold.CreateFont(-MulDiv(10, static_cast<int>(96 * pView->m_dpi), 72), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, _T("Segoe UI"));
-	static const LPCTSTR labels[7] = { _T("Brightness"), _T("Contrast"), _T("Saturation"), _T("Exposure"), _T("Line width"), _T("Opacity"), _T("Text size") };
+	const LPCTSTR labels[7] = { Loc::T("image.brightness", L"Brightness"), Loc::T("image.contrast", L"Contrast"), Loc::T("image.saturation", L"Saturation"), Loc::T("image.exposure", L"Exposure"), Loc::T("image.line_width", L"Line width"), Loc::T("image.opacity", L"Opacity"), Loc::T("image.text_size", L"Text size") };
 	for (int i = 0; i < 7; ++i)
 	{
 		m_slider[i].Create(WS_CHILD | TBS_HORZ | TBS_NOTICKS | TBS_BOTH | WS_TABSTOP, CRect(0, 0, 10, 10), this, 100 + i);
@@ -816,17 +826,17 @@ void CImageEditPanel::Create(CImageView* pView, CWnd* pParent)
 	m_slider[6].SetRange(8, 200);
 	m_buttons =
 	{
-		{ CMD_TAB_CROP, _T("Crop"), CRect(), -1 }, { CMD_TAB_ADJUST, _T("Adjust"), CRect(), -1 }, { CMD_TAB_MARKUP, _T("Markup"), CRect(), -1 },
+		{ CMD_TAB_CROP, Loc::T("image.crop_2", L"Crop"), CRect(), -1 }, { CMD_TAB_ADJUST, Loc::T("image.adjust_2", L"Adjust"), CRect(), -1 }, { CMD_TAB_MARKUP, Loc::T("image.markup_3", L"Markup"), CRect(), -1 },
 		{ CMD_RATIO, _T(""), CRect(), 0 },
-		{ CMD_ROTATE_LEFT, _T("\x27F2 Rotate left"), CRect(), 0 }, { CMD_ROTATE_RIGHT, _T("Rotate right \x27F3"), CRect(), 0 },
-		{ CMD_FLIP_H, _T("Flip horizontal"), CRect(), 0 }, { CMD_FLIP_V, _T("Flip vertical"), CRect(), 0 },
-		{ CMD_RESET_CROP, _T("Reset crop"), CRect(), 0 },
-		{ CMD_GRAYSCALE, _T("Grayscale"), CRect(), 1 }, { CMD_RESET_ADJUST, _T("Reset adjustments"), CRect(), 1 },
-		{ CMD_TOOL_FIRST + 0, _T("Select"), CRect(), 2 }, { CMD_TOOL_FIRST + 1, _T("Pen"), CRect(), 2 }, { CMD_TOOL_FIRST + 2, _T("Line"), CRect(), 2 },
-		{ CMD_TOOL_FIRST + 3, _T("Arrow"), CRect(), 2 }, { CMD_TOOL_FIRST + 4, _T("Rectangle"), CRect(), 2 }, { CMD_TOOL_FIRST + 5, _T("Ellipse"), CRect(), 2 },
-		{ CMD_TOOL_FIRST + 6, _T("Text"), CRect(), 2 }, { CMD_COLOR, _T("Color"), CRect(), 2 }, { CMD_DELETE_MARK, _T("Delete selected"), CRect(), 2 },
-		{ CMD_UNDO, _T("Undo"), CRect(), -1 }, { CMD_REDO, _T("Redo"), CRect(), -1 }, { CMD_RESET, _T("Reset"), CRect(), -1 },
-		{ CMD_CANCEL, _T("Cancel"), CRect(), -1 }, { CMD_APPLY, _T("Apply"), CRect(), -1 },
+		{ CMD_ROTATE_LEFT, Loc::T("image.rotate_left", L"\x27F2 Rotate left"), CRect(), 0 }, { CMD_ROTATE_RIGHT, Loc::T("image.rotate_right", L"Rotate right \x27F3"), CRect(), 0 },
+		{ CMD_FLIP_H, Loc::T("image.flip_horizontal", L"Flip horizontal"), CRect(), 0 }, { CMD_FLIP_V, Loc::T("image.flip_vertical", L"Flip vertical"), CRect(), 0 },
+		{ CMD_RESET_CROP, Loc::T("image.reset_crop", L"Reset crop"), CRect(), 0 },
+		{ CMD_GRAYSCALE, Loc::T("image.grayscale", L"Grayscale"), CRect(), 1 }, { CMD_RESET_ADJUST, Loc::T("image.reset_adjustments", L"Reset adjustments"), CRect(), 1 },
+		{ CMD_TOOL_FIRST + 0, Loc::T("image.select", L"Select"), CRect(), 2 }, { CMD_TOOL_FIRST + 1, Loc::T("image.pen", L"Pen"), CRect(), 2 }, { CMD_TOOL_FIRST + 2, Loc::T("image.line", L"Line"), CRect(), 2 },
+		{ CMD_TOOL_FIRST + 3, Loc::T("image.arrow", L"Arrow"), CRect(), 2 }, { CMD_TOOL_FIRST + 4, Loc::T("image.rectangle", L"Rectangle"), CRect(), 2 }, { CMD_TOOL_FIRST + 5, Loc::T("image.ellipse", L"Ellipse"), CRect(), 2 },
+		{ CMD_TOOL_FIRST + 6, Loc::T("image.text_2", L"Text"), CRect(), 2 }, { CMD_COLOR, Loc::T("image.color", L"Color"), CRect(), 2 }, { CMD_DELETE_MARK, Loc::T("image.delete_selected", L"Delete selected"), CRect(), 2 },
+		{ CMD_UNDO, Loc::T("image.undo", L"Undo"), CRect(), -1 }, { CMD_REDO, Loc::T("image.redo", L"Redo"), CRect(), -1 }, { CMD_RESET, Loc::T("common.reset", L"Reset"), CRect(), -1 },
+		{ CMD_CANCEL, Loc::T("common.cancel", L"Cancel"), CRect(), -1 }, { CMD_APPLY, Loc::T("common.apply", L"Apply"), CRect(), -1 },
 	};
 	for (auto& s : m_slider) s.SetFont(&m_font);
 }
@@ -941,14 +951,14 @@ void CImageEditPanel::OnPaint()
 	{
 		CRect r = m_rcInfo;
 		dc.SetTextColor(BarText());
-		dc.DrawText(_T("Aspect ratio"), r, DT_SINGLELINE | DT_LEFT | DT_VCENTER);
+		dc.DrawText(Loc::T("image.aspect_ratio", L"Aspect ratio"), r, DT_SINGLELINE | DT_LEFT | DT_VCENTER);
 		const D2D1_RECT_F c = m_pView->CropRect();
 		CString s;
 		s.Format(_T("%d x %d px"), static_cast<int>(c.right - c.left + 0.5f), static_cast<int>(c.bottom - c.top + 0.5f));
 		dc.SetTextColor(BarSubText());
 		dc.DrawText(s, r, DT_SINGLELINE | DT_RIGHT | DT_VCENTER);
 	}
-	static const LPCTSTR ratios[] = { _T("Freeform"), _T("Original"), _T("Square (1:1)"), _T("4:3"), _T("3:2"), _T("16:9"), _T("9:16"), _T("4:5") };
+	const LPCTSTR ratios[] = { Loc::T("image.freeform", L"Freeform"), Loc::T("common.original", L"Original"), Loc::T("image.square_1_1", L"Square (1:1)"), _T("4:3"), _T("3:2"), _T("16:9"), _T("9:16"), _T("4:5") };
 	for (size_t i = 0; i < m_buttons.size(); ++i)
 	{
 		const Button& btn = m_buttons[i];
@@ -1085,7 +1095,7 @@ void CImageEditPanel::RunCommand(int nCmd, CRect rcButton)
 		case CMD_TAB_CROP: case CMD_TAB_ADJUST: case CMD_TAB_MARKUP: v->m_nEditTab = btn.nCmd - CMD_TAB_CROP; v->m_nSelectedMark = -1; Relayout(); break;
 		case CMD_RATIO:
 		{
-			static const LPCTSTR ratios[] = { _T("Freeform"), _T("Original"), _T("Square (1:1)"), _T("4:3"), _T("3:2"), _T("16:9"), _T("9:16"), _T("4:5") };
+			const LPCTSTR ratios[] = { Loc::T("image.freeform", L"Freeform"), Loc::T("common.original", L"Original"), Loc::T("image.square_1_1", L"Square (1:1)"), _T("4:3"), _T("3:2"), _T("16:9"), _T("9:16"), _T("4:5") };
 			CMenu menu;
 			menu.CreatePopupMenu();
 			for (int i = 0; i < 8; ++i) menu.AppendMenu(MF_STRING | (i == v->m_nCropRatio ? MF_CHECKED : 0), 1000 + i, ratios[i]);

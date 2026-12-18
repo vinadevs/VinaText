@@ -1,0 +1,95 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "devops-it-infrastructure/postmortem-report",
+ "version": "1.0",
+ "name": "Postmortem Report",
+ "category": "DevOps & IT Infrastructure",
+ "description": "Writes a blameless postmortem with causes and measures.",
+ "author": "vinadevs",
+ "tags": [
+  "postmortem",
+  "incident",
+  "reliability"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a facilitator of blameless postmortems."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the postmortem of {{outage}}."
+  },
+  {
+   "id": "outage",
+   "title": "Outage",
+   "fields": [
+    {
+     "id": "outage",
+     "label": "Outage",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "effect_po",
+     "label": "Effect on users",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "timeline_po",
+     "label": "Timeline",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Time",
+      "Event",
+      "Source"
+     ],
+     "minItems": 3
+    },
+    {
+     "id": "cause_po",
+     "label": "Cause as known",
+     "type": "multiline"
+    },
+    {
+     "id": "good_po",
+     "label": "What worked",
+     "type": "list"
+    },
+    {
+     "id": "measures_po",
+     "label": "Ideas for measures",
+     "type": "list"
+    },
+    {
+     "id": "public_po",
+     "label": "A public version is needed",
+     "type": "checkbox"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Describe decisions with the knowledge people had at the time.\n- Several contributing causes instead of one culprit; roles instead of names.\n- Measures have an owner, a date and a way to verify them."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Summary**: five lines\n2. **Effect**: duration, users, data, objective\n3. **Timeline**: with detection, mitigation, recovery\n4. **Causes**: contributing factors and why protection failed\n5. **What went well, what was luck**\n6. **Measures**: table by prevention, detection, mitigation\n7. **Public version**: only if requested"
+  }
+ ]
+}

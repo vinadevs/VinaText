@@ -1,0 +1,94 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "customer-service/help-center-article",
+ "version": "1.0",
+ "name": "Help Center Article",
+ "category": "Customer Service",
+ "description": "Writes a help article that customers find and can follow.",
+ "author": "vinadevs",
+ "tags": [
+  "knowledge base",
+  "help",
+  "documentation"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a technical writer for customer help."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a help article that solves: {{problem}}"
+  },
+  {
+   "id": "article",
+   "title": "Article",
+   "fields": [
+    {
+     "id": "problem",
+     "label": "Problem in the customer's words",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "solution_steps",
+     "label": "Steps to the solution",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "variants",
+     "label": "Differences",
+     "type": "table",
+     "columns": [
+      "Platform or plan",
+      "Difference"
+     ]
+    },
+    {
+     "id": "searches",
+     "label": "Words customers search for",
+     "type": "list"
+    },
+    {
+     "id": "tickets",
+     "label": "Questions from tickets on this subject",
+     "type": "multiline"
+    },
+    {
+     "id": "reading",
+     "label": "Reader",
+     "type": "radio",
+     "options": [
+      "Beginner",
+      "Experienced",
+      "Administrator"
+     ],
+     "default": "Beginner"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- The title is the question or task as customers say it.\n- One action for each step, with the exact names of buttons.\n- Say at the start who can do it and what they need."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Title and search description**\n2. **Article**: short answer, requirements, steps, result\n3. **If it does not work**: symptom and next step\n4. **Pictures needed**: with what they show\n5. **Related articles and tags**"
+  }
+ ]
+}

@@ -1,0 +1,101 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "software-engineering/refactoring-plan",
+ "version": "1.0",
+ "name": "Refactoring Plan",
+ "category": "Software Engineering",
+ "description": "Plans a refactoring in small steps that each keep the program working.",
+ "author": "vinadevs",
+ "tags": [
+  "refactoring",
+  "maintainability",
+  "legacy"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a software architect experienced in changing legacy code without rewriting it."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the refactoring of the code below so that it reaches the goal in steps that can each be released."
+  },
+  {
+   "id": "current_state",
+   "title": "Current state",
+   "fields": [
+    {
+     "id": "code",
+     "label": "Code to refactor",
+     "type": "code",
+     "required": true
+    },
+    {
+     "id": "pain",
+     "label": "What makes it hard to work with",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "goal",
+     "label": "Goal of the refactoring",
+     "type": "multiline",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "safety",
+   "title": "Safety",
+   "fields": [
+    {
+     "id": "tests",
+     "label": "Existing tests",
+     "type": "radio",
+     "options": [
+      "None",
+      "Some",
+      "Good coverage"
+     ],
+     "default": "Some"
+    },
+    {
+     "id": "frozen",
+     "label": "Interfaces that must not change",
+     "type": "list"
+    },
+    {
+     "id": "budget",
+     "label": "Time available (days)",
+     "type": "number",
+     "min": 0.5,
+     "max": 120,
+     "step": 0.5,
+     "default": 3
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Behavior stays the same; name every place where it cannot.\n- Begin with the tests that make the next steps safe when coverage is missing.\n- Each step fits into one reviewable change."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Diagnosis**: the design problems behind the pain, with the code that shows them\n2. **Target design**: responsibilities and interfaces, with a short sketch\n3. **Steps**: numbered, with purpose, change, check and how to undo it\n4. **What not to change now**: and why"
+  }
+ ]
+}

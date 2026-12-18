@@ -1,0 +1,110 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "robotics-automation/robot-cell-concept",
+ "version": "1.0",
+ "name": "Robot Cell Concept",
+ "category": "Robotics & Automation",
+ "description": "Develops a concept for a robot cell with cycle time and safety.",
+ "author": "vinadevs",
+ "tags": [
+  "robot cell",
+  "concept",
+  "integration"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a robot cell integrator."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop a concept for a cell that does: {{task_rc}}"
+  },
+  {
+   "id": "work_to_be_automated",
+   "title": "Work to be automated",
+   "fields": [
+    {
+     "id": "task_rc",
+     "label": "Task",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "parts_rc",
+     "label": "Parts",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Part",
+      "Size (mm)",
+      "Weight (kg)",
+      "Position"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "cycle",
+     "label": "Cycle time (seconds)",
+     "type": "number",
+     "required": true,
+     "min": 0.5
+    },
+    {
+     "id": "space_rc",
+     "label": "Space",
+     "type": "text",
+     "placeholder": "4 x 5 m, height 3 m"
+    },
+    {
+     "id": "operation_rc",
+     "label": "People in the cell",
+     "type": "radio",
+     "options": [
+      "Fenced",
+      "Collaborative",
+      "Open with scanners"
+     ],
+     "default": "Fenced"
+    },
+    {
+     "id": "interfaces_rc",
+     "label": "Machines and signals",
+     "type": "list"
+    },
+    {
+     "id": "budget_rc",
+     "label": "Budget",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Calculate payload with gripper, reach and cycle time.\n- Consider feeding, rejects, faults and cleaning as much as the robot.\n- Compare with a solution without a robot."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Concept**: in a paragraph and a text layout\n2. **Cycle**: table of movements with seconds\n3. **Robot**: payload, reach, reserve, class\n4. **Gripper and feeding**\n5. **Safety**: zones, devices, open points\n6. **Control**: signals and states\n7. **Risks and tests before ordering**\n8. **Rough cost**: by group"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- A risk assessment under ISO 12100 and ISO 10218 is needed before construction.\n- Moving machines can injure and kill. Safety functions must be designed, calculated and validated by qualified people under the applicable standards.\n- Test generated programs in simulation first, then at reduced speed with an emergency stop within reach."
+  }
+ ]
+}

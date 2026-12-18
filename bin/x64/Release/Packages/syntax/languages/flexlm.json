@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "flexlm",
+  "displayName": "FlexLM License",
+  "aliases": [
+    "flexlm",
+    "FLEXlm"
+  ],
+  "category": "Other",
+  "description": "FlexLM License (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "FLEXlm",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "python"
+  },
+  "supportLevel": "approximate",
+  "extensions": [
+    ".lic"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {
+    "0": "INCREMENT uncounted HOSTID SIGN ISSUED"
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null,
+  "supportNote": "Uses the Python lexer"
+}

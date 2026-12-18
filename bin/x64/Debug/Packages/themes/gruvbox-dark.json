@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "gruvbox-dark",
+  "name": "Gruvbox Dark",
+  "type": "dark",
+  "version": "1.0",
+  "author": "VinaText",
+  "syntaxTheme": "gruvbox-dark",
+  "colors": {
+    "background": "#282828",
+    "surface": "#1D2021",
+    "surface.raised": "#32302F",
+    "foreground": "#EBDBB2",
+    "accent": "#D79921",
+    "selection.background": "#504945",
+    "notification.success": "#98971A",
+    "notification.warning": "#D79921",
+    "notification.error": "#CC241D"
+  }
+}

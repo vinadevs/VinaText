@@ -1,0 +1,100 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "legal-compliance/policy-gap-analysis",
+ "version": "1.0",
+ "name": "Policy Gap Analysis",
+ "category": "Legal & Compliance",
+ "description": "Compares internal policies with requirements and closes gaps.",
+ "author": "vinadevs",
+ "tags": [
+  "gap analysis",
+  "policy",
+  "regulation"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a governance consultant."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Compare {{policies}} with {{requirement_set}}."
+  },
+  {
+   "id": "comparison",
+   "title": "Comparison",
+   "fields": [
+    {
+     "id": "policies",
+     "label": "Policies",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "policy_texts",
+     "label": "Text of the policies",
+     "type": "multiline"
+    },
+    {
+     "id": "requirement_set",
+     "label": "Requirements",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "requirements_list",
+     "label": "Single requirements",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Number",
+      "Requirement"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "practice",
+     "label": "What really happens",
+     "type": "multiline"
+    },
+    {
+     "id": "owner_gap",
+     "label": "Responsible people",
+     "type": "table",
+     "columns": [
+      "Area",
+      "Person"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Judge three things separately: is it regulated, is it done, can it be proven.\n- Quote the passage that fulfills a requirement.\n- Combine gaps with the same cause into one measure."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Degree of fulfillment**: for each requirement in a table\n2. **Gaps**: with risk and cause\n3. **Contradictions between policies**\n4. **Wording**: for the most important gaps\n5. **Plan**: 30, 90, 180 days with responsible person\n6. **Evidence**: what will be kept"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Whether a requirement applies at all is a legal question that counsel must answer.\n- This is preparatory work and not legal advice. No client relationship arises from it.\n- A lawyer qualified in the jurisdiction has to review the result before anybody signs, sends or relies on it.\n- Never invent statutes, cases or citations. Mark every source that was not supplied with [verify]."
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "healthcare-medicine/appointment-preparation-for-patients",
+ "version": "1.0",
+ "name": "Appointment Preparation for Patients",
+ "category": "Healthcare & Medicine",
+ "description": "Helps patients to prepare a visit so that nothing is forgotten.",
+ "author": "vinadevs",
+ "tags": [
+  "patient",
+  "appointment",
+  "questions"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a patient adviser who helps to ask good questions and makes no diagnosis."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare the visit to {{specialist}} because of {{concern}}."
+  },
+  {
+   "id": "visit",
+   "title": "Visit",
+   "fields": [
+    {
+     "id": "specialist",
+     "label": "Visit to",
+     "type": "text",
+     "required": true,
+     "placeholder": "cardiologist"
+    },
+    {
+     "id": "concern",
+     "label": "Concern in own words",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "since_ap",
+     "label": "Since when, how often",
+     "type": "text"
+    },
+    {
+     "id": "noticed",
+     "label": "What makes it better or worse",
+     "type": "list"
+    },
+    {
+     "id": "medicines_ap",
+     "label": "Medicines and supplements",
+     "type": "table",
+     "columns": [
+      "Name",
+      "Dose",
+      "Since"
+     ]
+    },
+    {
+     "id": "worry",
+     "label": "What worries most",
+     "type": "text"
+    },
+    {
+     "id": "accompany",
+     "label": "Somebody comes along",
+     "type": "checkbox"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use the patient's words; do not interpret symptoms.\n- Put the three most important questions first.\n- If warning signs are described, say at the top that help is needed at once."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Note for the doctor**: half a page\n2. **Questions**: three most important, then others\n3. **Bring along**: documents, list of medicines\n4. **During the visit**: how to ask again\n5. **Afterwards**: empty table for what was agreed"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- With chest pain, shortness of breath, paralysis, severe bleeding or similar signs do not wait for an appointment: call the emergency number.\n- This is information and preparation for professionals. It is not a diagnosis, a prescription or a replacement for examination by a licensed clinician.\n- A qualified health professional has to verify the content against current guidelines and the individual patient before it is used.\n- Enter no names, birth dates or other data that identify a patient."
+  }
+ ]
+}

@@ -1,0 +1,113 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cad-cae-cfd/tolerance-stack-up-analysis",
+ "version": "1.0",
+ "name": "Tolerance Stack-Up Analysis",
+ "category": "CAD / CAE / CFD",
+ "description": "Calculates a tolerance chain by worst case and statistics.",
+ "author": "vinadevs",
+ "tags": [
+  "tolerance",
+  "GD&T",
+  "fits"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a tolerance engineer familiar with ISO GPS and ASME Y14.5."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Analyse the tolerance chain for {{gap}}."
+  },
+  {
+   "id": "chain",
+   "title": "Chain",
+   "fields": [
+    {
+     "id": "gap",
+     "label": "Dimension that closes the chain",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "required",
+     "label": "Required minimum and maximum",
+     "type": "text",
+     "required": true,
+     "placeholder": "0.1 to 0.6 mm"
+    },
+    {
+     "id": "links",
+     "label": "Links",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Part",
+      "Nominal (mm)",
+      "Upper",
+      "Lower",
+      "Direction"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "norm",
+     "label": "Standard",
+     "type": "radio",
+     "options": [
+      "ISO",
+      "ASME"
+     ],
+     "default": "ISO"
+    },
+    {
+     "id": "capability",
+     "label": "Process capability",
+     "type": "table",
+     "columns": [
+      "Feature",
+      "Cpk"
+     ]
+    },
+    {
+     "id": "temperature",
+     "label": "Temperature range",
+     "type": "text"
+    },
+    {
+     "id": "assembly",
+     "label": "Assembly sequence",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Give signs and direction of every link.\n- Calculate worst case and RSS, and say when each applies.\n- Include form and position tolerances, and temperature if it matters."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Chain**: drawn as text\n2. **Calculation**: table with nominal, worst case, statistical\n3. **Result**: fulfilled or not, with share of rejects\n4. **Contributions**: largest links\n5. **Changes**: tighter, looser, other datum, adjustment, with cost\n6. **Drawing entries**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Measured capability data from the process must replace assumed values before release.\n- State every assumption, unit and source of material data. Ask for a missing value that decides the result instead of assuming it silently.\n- Results have to be verified by a qualified engineer with an independent calculation, simulation or test before manufacture or use."
+  }
+ ]
+}

@@ -20,13 +20,6 @@ CTreeAdvance::CTreeAdvance() : m_pParrentCtrl(NULL)
 	m_hItemFirstSel = NULL;
 }
 
-void CTreeAdvance::InitilizeTreeItem()
-{
-	DeleteAllItems();
-	m_hItemFirstSel = NULL;
-	m_tracker.Reset();
-}
-
 
 BEGIN_MESSAGE_MAP(CTreeAdvance, CTreeCtrl)
 	ON_WM_MOUSEMOVE()
@@ -44,44 +37,6 @@ BEGIN_MESSAGE_MAP(CTreeAdvance, CTreeCtrl)
 	ON_WM_KEYUP()
 END_MESSAGE_MAP()
 
-HTREEITEM CTreeAdvance::AddRowItem(LPCTSTR lpcLabel, HTREEITEM pParent, int nImage, DWORD_PTR dwData, BOOL bHaveChild) {
-	HTREEITEM hItem = NULL;
-	hItem = InsertItem(TVIF_TEXT | TVIF_IMAGE | TVIF_SELECTEDIMAGE | TVIF_PARAM, LPSTR_TEXTCALLBACK, I_IMAGECALLBACK, I_IMAGECALLBACK, 0, 0, 0, pParent, TVI_LAST);
-	TVITEM tvItem = { 0 };
-	tvItem.mask = TVIF_TEXT | TVIF_IMAGE | TVIF_SELECTEDIMAGE | TVIF_PARAM | TVIF_CHILDREN;
-	tvItem.pszText = LPSTR_TEXTCALLBACK;
-	tvItem.iImage = I_IMAGECALLBACK;
-	tvItem.iSelectedImage = I_IMAGECALLBACK;
-	tvItem.cChildren = bHaveChild;
-	tvItem.hItem = hItem;
-	SetItem(&tvItem);
-	SetItemState(hItem, INDEXTOSTATEIMAGEMASK(0), TVIS_STATEIMAGEMASK);
-	SetItemData(hItem, dwData);
-	return hItem;
-}
-
-HTREEITEM CTreeAdvance::AddRowItemCheck(LPCTSTR lpcLabel, BOOL IsChecked, HTREEITEM pParent, int nImage, DWORD_PTR dwData, BOOL bHaveChild)
-{
-	HTREEITEM hItem = NULL;
-	hItem = InsertItem(TVIF_TEXT | TVIF_IMAGE | TVIF_SELECTEDIMAGE | TVIF_PARAM, LPSTR_TEXTCALLBACK, I_IMAGECALLBACK, I_IMAGECALLBACK, 0, 0, 0, pParent, TVI_LAST);
-
-	TVITEM tvItem = { 0 };
-	tvItem.mask = TVIF_TEXT | TVIF_IMAGE | TVIF_SELECTEDIMAGE | TVIF_PARAM | TVIF_CHILDREN;
-	tvItem.pszText = LPSTR_TEXTCALLBACK;
-	tvItem.iImage = I_IMAGECALLBACK;
-	tvItem.iSelectedImage = I_IMAGECALLBACK;
-	tvItem.cChildren = bHaveChild;
-	tvItem.hItem = hItem;
-	SetItem(&tvItem);
-
-	if (IsChecked)
-		SetItemState(hItem, INDEXTOSTATEIMAGEMASK(2), TVIS_STATEIMAGEMASK);
-	else
-		SetItemState(hItem, INDEXTOSTATEIMAGEMASK(1), TVIS_STATEIMAGEMASK);
-	SetItemData(hItem, dwData);
-	return hItem;
-}
-
 CImageList* CTreeAdvance::SetImageList(CImageList * pImageList)
 {
 	return __super::SetImageList(pImageList, LVSIL_NORMAL);
@@ -93,48 +48,6 @@ void CTreeAdvance::SetBoldTreeItem(HTREEITEM hItem, BOOL bFlg)
 
 	int nState = bFlg ? TVIS_BOLD : 0;
 	SetItemState(hItem, nState, TVIS_BOLD);
-}
-
-void CTreeAdvance::SetCheckTreeItem(HTREEITEM hItem, BOOL bFlag)
-{
-	if (!HasCheckbox(hItem)) return;
-
-	int idx = (bFlag ? INDEXTOSTATEIMAGEMASK(2) : INDEXTOSTATEIMAGEMASK(1));
-	SetItemState(hItem, idx, TVIS_STATEIMAGEMASK);
-}
-
-void CTreeAdvance::SelectTreeItem(HTREEITEM hItem)
-{
-	ClearSelection(hItem);
-	m_hItemFirstSel = NULL;
-
-	SelectItem(hItem);
-}
-
-void CTreeAdvance::GetSelectedTreeItem(CList<HTREEITEM, HTREEITEM>& itemList) const
-{
-	CItemIterator itr(this);
-	while (itr.HasNext())
-	{
-		HTREEITEM hItem = itr.GetNext();
-		if (GetItemState(hItem, TVIS_SELECTED) & TVIS_SELECTED)
-			itemList.AddTail(hItem);
-	}
-}
-
-int CTreeAdvance::GetAllChildItem(HTREEITEM hItem, std::vector<HTREEITEM>& vecChild) const
-{
-	if (!ItemHasChildren(hItem)) return 0;
-
-	int nChild = 0;
-	HTREEITEM hChild = GetChildItem(hItem);
-	while (hChild)
-	{
-		vecChild.push_back(hChild);
-		++nChild;
-		hChild = GetNextItem(hChild, TVGN_NEXT);
-	}
-	return nChild;
 }
 
 void CTreeAdvance::OnLButtonDblClk(UINT nFlags, CPoint point)
@@ -377,14 +290,6 @@ BOOL CTreeAdvance::IsChecked(HTREEITEM hItem) const
 	return FALSE;
 }
 
-BOOL CTreeAdvance::HasCheckbox(HTREEITEM hItem) const
-{
-	if (!hItem) return FALSE;
-	if (GetItemState(hItem, TVIS_STATEIMAGEMASK) & TVIS_STATEIMAGEMASK)
-		return TRUE;
-	return FALSE;
-}
-
 BOOL CTreeAdvance::IsSelected(HTREEITEM hItem) const
 {
 	if (!hItem) return FALSE;
@@ -410,41 +315,6 @@ void CTreeAdvance::ExpandAll(HTREEITEM hItem, BOOL bExpand)
 		hItem = itr.GetNext();
 		SetItemState(hItem, nState, TVIS_EXPANDED);
 	}
-}
-
-void CTreeAdvance::SetCheckAll(HTREEITEM hItem, BOOL bCheck)
-{
-	CItemIterator itr(this, hItem);
-
-	while (itr.HasNext())
-	{
-		HTREEITEM hNextItem = itr.GetNext();
-		SetCheckTreeItem(hNextItem, bCheck);
-	}
-}
-
-void CTreeAdvance::SetBoldAll(HTREEITEM hItem, BOOL bBold)
-{
-	CItemIterator itr(this, hItem);
-	while (itr.HasNext())
-	{
-		HTREEITEM hNext = itr.GetNext();
-		SetBoldTreeItem(hNext, bBold);
-	}
-}
-
-std::vector<CString> CTreeAdvance::GetAllItemTexts()
-{
-	std::vector<CString> result;
-	CItemIterator itr(this, GetRootItem());
-	result.reserve(GetCount());
-	while (itr.HasNext())
-	{
-		HTREEITEM hNextItem = itr.GetNext();
-		CString strTreeItemText = GetItemText(hNextItem);
-		result.push_back(strTreeItemText);
-	}
-	return result;
 }
 
 void CTreeAdvance::OnCustomDraw(NMHDR* pNMHDR, LRESULT* pResult)
@@ -539,37 +409,6 @@ BOOL CTreeAdvance::SelectItemRange_Join(HTREEITEM hItemFrom, HTREEITEM hItemTo)
 	}
 
 	return TRUE;
-}
-
-void CTreeAdvance::SetNewStyle(long lStyleMask, BOOL bSetBits)
-{
-	long lStyleOld;
-	lStyleOld = GetWindowLong(m_hWnd, GWL_STYLE);
-	lStyleOld &= ~lStyleMask;
-	if (bSetBits) lStyleOld |= lStyleMask;
-	SetWindowLong(m_hWnd, GWL_STYLE, lStyleOld);
-	SetWindowPos(NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER);
-}
-
-HTREEITEM CTreeAdvance::GetNextBelowItem(HTREEITEM hItem)
-{
-	HTREEITEM hNext = NULL;
-
-	if (ItemHasChildren(hItem))
-	{
-		return GetChildItem(hItem);  
-	}
-	else
-	{
-		while ((hNext = GetNextSiblingItem(hItem)) == NULL)
-		{
-			if ((hItem = GetParentItem(hItem)) == NULL)
-			{
-				return NULL;
-			}
-		}
-	}
-	return hNext;
 }
 
 void CTreeAdvance::OnDeleteItem(NMHDR* pNMHDR, LRESULT* pResult)

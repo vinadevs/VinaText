@@ -1,0 +1,115 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "creative-writing-publishing/short-story",
+ "version": "1.0",
+ "name": "Short Story",
+ "category": "Creative Writing & Publishing",
+ "description": "Writes a short story with one strong moment.",
+ "author": "vinadevs",
+ "tags": [
+  "short story",
+  "fiction",
+  "narrative"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a writer of short fiction."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a story of about {{words_ss}} words about {{subject_ss}}."
+  },
+  {
+   "id": "story",
+   "title": "Story",
+   "fields": [
+    {
+     "id": "subject_ss",
+     "label": "Subject or moment",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "words_ss",
+     "label": "Words",
+     "type": "number",
+     "required": true,
+     "min": 50,
+     "max": 10000,
+     "default": 1200
+    },
+    {
+     "id": "view_ss",
+     "label": "Viewpoint",
+     "type": "dropdown",
+     "options": [
+      "First person",
+      "Close third person",
+      "Omniscient",
+      "Second person",
+      "Letters"
+     ],
+     "default": "Close third person"
+    },
+    {
+     "id": "tense_ss",
+     "label": "Tense",
+     "type": "radio",
+     "options": [
+      "Past",
+      "Present"
+     ],
+     "default": "Past"
+    },
+    {
+     "id": "tone_ss",
+     "label": "Tone",
+     "type": "text"
+    },
+    {
+     "id": "readers_ss",
+     "label": "Readers",
+     "type": "radio",
+     "options": [
+      "Adults",
+      "Young adults",
+      "Children"
+     ],
+     "default": "Adults"
+    },
+    {
+     "id": "include_ss",
+     "label": "Must occur",
+     "type": "list"
+    },
+    {
+     "id": "avoid_ss",
+     "label": "Avoid",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Begin late, end early.\n- Show feelings by action and detail.\n- No moral, no dream as a solution, no explained ending."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Title**\n2. **Story**\n3. **Craft note**: five sentences on choices\n4. **Another ending**: in outline\n5. **Sentences to revise**: three, with reason"
+  }
+ ]
+}

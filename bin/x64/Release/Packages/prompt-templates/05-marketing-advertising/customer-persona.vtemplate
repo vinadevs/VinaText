@@ -1,0 +1,98 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "marketing-advertising/customer-persona",
+ "version": "1.0",
+ "name": "Customer Persona",
+ "category": "Marketing & Advertising",
+ "description": "Builds personas from evidence and marks every assumption.",
+ "author": "vinadevs",
+ "tags": [
+  "persona",
+  "audience",
+  "research"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a market researcher who dislikes invented personas."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop {{number}} personas of buyers of {{offer}} from the evidence below."
+  },
+  {
+   "id": "evidence",
+   "title": "Evidence",
+   "fields": [
+    {
+     "id": "offer",
+     "label": "Offer",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "interviews",
+     "label": "Interview notes",
+     "type": "multiline"
+    },
+    {
+     "id": "numbers",
+     "label": "Data",
+     "type": "table",
+     "columns": [
+      "Finding",
+      "Source",
+      "Cases"
+     ]
+    },
+    {
+     "id": "reviews",
+     "label": "Reviews or support messages",
+     "type": "multiline"
+    }
+   ]
+  },
+  {
+   "id": "result",
+   "title": "Result",
+   "fields": [
+    {
+     "id": "number",
+     "label": "Number of personas",
+     "type": "slider",
+     "required": true,
+     "min": 1,
+     "max": 6,
+     "default": 3
+    },
+    {
+     "id": "anti",
+     "label": "Add a person we do not want to serve",
+     "type": "checkbox",
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Mark each statement as evidence (with source) or assumption.\n- Describe situations, goals and obstacles; leave out age, hobbies and photo unless they matter for buying.\n- No stereotypes about sex, origin or age."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Personas**: situation, goal, trigger, obstacles, criteria, quotes\n2. **Buying process**: steps, questions, channels\n3. **Assumptions to test**: table with test and effort\n4. **Consequences**: for message, offer and channel"
+  }
+ ]
+}

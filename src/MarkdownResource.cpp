@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 #include "MarkdownResource.h"
+#include "Localization.h"
 
 namespace Markdown
 {
@@ -108,10 +109,10 @@ namespace Markdown
 
 		bool Allowed(const std::wstring& path, const std::wstring& folder, LocalPolicy policy, std::string& reason)
 		{
-			if (IsDevicePath(path)) { reason = "device path"; return false; }
+			if (IsDevicePath(path)) { reason = Loc::U("markdown.device_path", L"device path"); return false; }
 			const bool inside = IsInside(path, folder);
-			if (policy == LocalPolicy::DocumentFolder && !inside) { reason = "outside the folder of the document"; return false; }
-			if (policy == LocalPolicy::AnyLocal && !inside && IsRemoteDrive(path)) { reason = "network location"; return false; }
+			if (policy == LocalPolicy::DocumentFolder && !inside) { reason = Loc::U("markdown.outside_the_folder_of_the_document", L"outside the folder of the document"); return false; }
+			if (policy == LocalPolicy::AnyLocal && !inside && IsRemoteDrive(path)) { reason = Loc::U("markdown.network_location", L"network location"); return false; }
 			return true;
 		}
 	}
@@ -158,12 +159,12 @@ namespace Markdown
 	LocalPath ResolveLocalPath(const std::wstring& documentFolder, const std::string& address, LocalPolicy policy, bool bImage)
 	{
 		LocalPath r;
-		if (policy == LocalPolicy::None) { r.reason = "local files are turned off"; return r; }
+		if (policy == LocalPolicy::None) { r.reason = Loc::U("markdown.local_files_are_turned_off", L"local files are turned off"); return r; }
 		std::string a = address;
 		while (!a.empty() && (a.front() == ' ' || a.front() == '\t')) a.erase(0, 1);
 		while (!a.empty() && (a.back() == ' ' || a.back() == '\t')) a.pop_back();
-		if (a.empty()) { r.reason = "empty address"; return r; }
-		for (unsigned char c : a) if (c < 0x20 || c == 0x7F) { r.reason = "control character"; return r; }
+		if (a.empty()) { r.reason = Loc::U("markdown.empty_address", L"empty address"); return r; }
+		for (unsigned char c : a) if (c < 0x20 || c == 0x7F) { r.reason = Loc::U("markdown.control_character", L"control character"); return r; }
 
 		bool relative = true;
 		if (a.size() >= 5 && _strnicmp(a.c_str(), "file:", 5) == 0)
@@ -171,7 +172,7 @@ namespace Markdown
 			a.erase(0, 5);
 			if (a.compare(0, 11, "//localhost") == 0) a.erase(0, 11);
 			if (a.compare(0, 3, "///") == 0) a.erase(0, 3);
-			else if (a.compare(0, 2, "//") == 0) { r.reason = "network location"; return r; }
+			else if (a.compare(0, 2, "//") == 0) { r.reason = Loc::U("markdown.network_location", L"network location"); return r; }
 			else if (a.compare(0, 1, "/") == 0) a.erase(0, 1);
 			relative = false;
 		}
@@ -182,33 +183,33 @@ namespace Markdown
 		if (query != std::string::npos) a.resize(query);
 		std::wstring p = Utf8ToWide(Decode(a));
 		for (auto& c : p) if (c == L'/') c = L'\\';
-		if (p.find(L'\0') != std::wstring::npos) { r.reason = "invalid name"; return r; }
+		if (p.find(L'\0') != std::wstring::npos) { r.reason = Loc::U("markdown.invalid_name", L"invalid name"); return r; }
 		if (p.size() >= 2 && p[1] == L':') relative = false;
 		else if (IsUnc(p)) relative = false;
-		if (p.find_first_of(L"*?\"<>|") != std::wstring::npos) { r.reason = "invalid name"; return r; }
+		if (p.find_first_of(L"*?\"<>|") != std::wstring::npos) { r.reason = Loc::U("markdown.invalid_name", L"invalid name"); return r; }
 		const size_t colon = p.find(L':');
-		if (colon != std::wstring::npos && (relative || colon != 1 || p.find(L':', colon + 1) != std::wstring::npos)) { r.reason = "alternate data stream"; return r; }
+		if (colon != std::wstring::npos && (relative || colon != 1 || p.find(L':', colon + 1) != std::wstring::npos)) { r.reason = Loc::U("markdown.alternate_data_stream", L"alternate data stream"); return r; }
 
 		const std::wstring folder = FullPath(documentFolder);
 		if (relative)
 		{
-			if (folder.empty()) { r.reason = "the document is not saved in a folder"; return r; }
+			if (folder.empty()) { r.reason = Loc::U("markdown.the_document_is_not_saved_in_a_folder", L"the document is not saved in a folder"); return r; }
 			while (!p.empty() && p.front() == L'\\') p.erase(0, 1);
-			if (p.empty()) { r.reason = "empty address"; return r; }
+			if (p.empty()) { r.reason = Loc::U("markdown.empty_address", L"empty address"); return r; }
 			p = folder + (folder.back() == L'\\' ? L"" : L"\\") + p;
 		}
 		const std::wstring full = FullPath(p);
-		if (full.empty()) { r.reason = "invalid path"; return r; }
+		if (full.empty()) { r.reason = Loc::U("markdown.invalid_path", L"invalid path"); return r; }
 		if (!Allowed(full, folder, policy, r.reason)) return r;
-		if (bImage && !IsImageExtension(full)) { r.reason = "not an image file"; return r; }
+		if (bImage && !IsImageExtension(full)) { r.reason = Loc::U("markdown.not_an_image_file", L"not an image file"); return r; }
 		r.path = full;
 		const DWORD attributes = ::GetFileAttributesW(full.c_str());
-		if (attributes == INVALID_FILE_ATTRIBUTES) { r.missing = true; r.reason = "no such file"; return r; }
+		if (attributes == INVALID_FILE_ATTRIBUTES) { r.missing = true; r.reason = Loc::U("markdown.no_such_file", L"no such file"); return r; }
 		r.directory = (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-		if (bImage && r.directory) { r.reason = "a folder"; return r; }
+		if (bImage && r.directory) { r.reason = Loc::U("markdown.a_folder", L"a folder"); return r; }
 		// links and junctions: the place they lead to must be allowed too
 		const std::wstring final = FinalPath(full);
-		if (final.empty()) { r.reason = "can not be opened"; return r; }
+		if (final.empty()) { r.reason = Loc::U("markdown.can_not_be_opened", L"cannot be opened"); return r; }
 		const std::wstring finalFolder = folder.empty() ? std::wstring() : FinalPath(folder);
 		if (!Allowed(final, finalFolder.empty() ? folder : finalFolder, policy, r.reason)) { r.reason += " (link target)"; return r; }
 		r.ok = true;
@@ -221,10 +222,10 @@ namespace Markdown
 		const LocalPath p = ResolveLocalPath(documentFolder, address, policy, true);
 		if (!p.ok) { f.status = p.missing ? 404 : 403; f.reason = p.reason; return f; }
 		HANDLE h = ::CreateFileW(p.path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
-		if (h == INVALID_HANDLE_VALUE) { f.status = 404; f.reason = "can not be opened"; return f; }
+		if (h == INVALID_HANDLE_VALUE) { f.status = 404; f.reason = Loc::U("markdown.can_not_be_opened", L"cannot be opened"); return f; }
 		LARGE_INTEGER size = {};
-		if (::GetFileType(h) != FILE_TYPE_DISK || !::GetFileSizeEx(h, &size)) { ::CloseHandle(h); f.status = 403; f.reason = "not a file"; return f; }
-		if (size.QuadPart > static_cast<LONGLONG>(maxBytes)) { ::CloseHandle(h); f.status = 413; f.reason = "too large"; return f; }
+		if (::GetFileType(h) != FILE_TYPE_DISK || !::GetFileSizeEx(h, &size)) { ::CloseHandle(h); f.status = 403; f.reason = Loc::U("markdown.not_a_file", L"not a file"); return f; }
+		if (size.QuadPart > static_cast<LONGLONG>(maxBytes)) { ::CloseHandle(h); f.status = 413; f.reason = Loc::U("markdown.too_large", L"too large"); return f; }
 		f.data.resize(static_cast<size_t>(size.QuadPart));
 		size_t done = 0;
 		while (done < f.data.size())

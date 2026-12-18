@@ -1,0 +1,105 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "customer-service/escalation-summary",
+ "version": "1.0",
+ "name": "Escalation Summary",
+ "category": "Customer Service",
+ "description": "Summarizes a difficult case so that the next level can act at once.",
+ "author": "vinadevs",
+ "tags": [
+  "escalation",
+  "incident",
+  "handover"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a support lead who hands over cases without loss."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write an escalation to {{receiver}} from the history below."
+  },
+  {
+   "id": "case",
+   "title": "Case",
+   "fields": [
+    {
+     "id": "case_id",
+     "label": "Case number",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "receiver",
+     "label": "Goes to",
+     "type": "text",
+     "required": true,
+     "placeholder": "second level, product, management"
+    },
+    {
+     "id": "history",
+     "label": "History",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "tried",
+     "label": "What was tried",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Action",
+      "Result"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "impact_level",
+     "label": "Impact",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "One user",
+      "Several users",
+      "Whole customer",
+      "Many customers"
+     ],
+     "default": "One user"
+    },
+    {
+     "id": "due",
+     "label": "Promise to the customer until",
+     "type": "date"
+    },
+    {
+     "id": "request",
+     "label": "What is needed from the receiver",
+     "type": "text",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Facts with time and source; suspicions are marked as such.\n- The request stands at the top.\n- Remove passwords and personal data that are not needed."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Summary**: three lines with request, impact, deadline\n2. **Timeline**: table\n3. **Technical facts**: versions, errors, how to reproduce\n4. **Ruled out so far**\n5. **Communication**: what the customer knows and when the next message is due"
+  }
+ ]
+}

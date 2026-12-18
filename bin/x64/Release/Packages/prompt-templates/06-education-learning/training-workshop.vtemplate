@@ -1,0 +1,101 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "education-learning/training-workshop",
+ "version": "1.0",
+ "name": "Training Workshop",
+ "category": "Education & Learning",
+ "description": "Plans a hands-on workshop for adults at work.",
+ "author": "vinadevs",
+ "tags": [
+  "workshop",
+  "training",
+  "adults"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a trainer of adults who lets participants do the work."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan a workshop on {{skill}} for {{group}}."
+  },
+  {
+   "id": "workshop",
+   "title": "Workshop",
+   "fields": [
+    {
+     "id": "skill",
+     "label": "Skill",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "group",
+     "label": "Group",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "size",
+     "label": "Participants",
+     "type": "number",
+     "min": 2,
+     "max": 200,
+     "default": 12
+    },
+    {
+     "id": "duration",
+     "label": "Duration",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "90 minutes",
+      "Half a day",
+      "One day",
+      "Two days"
+     ],
+     "default": "Half a day"
+    },
+    {
+     "id": "situations",
+     "label": "Situations from their work",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "problems",
+     "label": "Why it does not work today",
+     "type": "multiline"
+    },
+    {
+     "id": "online",
+     "label": "Online",
+     "type": "checkbox"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Begin with a case from their work, not with theory.\n- Change the form of work at least every 25 minutes; plan breaks.\n- End with a commitment to one action and a check after weeks."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Goals and preparation of participants**\n2. **Schedule**: table with time, goal, method, material\n3. **Exercises**: instruction, time, debriefing questions\n4. **Trainer notes**: difficult moments and answers\n5. **Transfer**: action sheet and follow-up after two and six weeks"
+  }
+ ]
+}

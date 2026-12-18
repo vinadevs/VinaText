@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "ResourceText.h"
 #include "MenuUtils.h"
 #include "Messages.h"
 #include "Editor.h"
@@ -253,6 +254,7 @@ void CBookmarkDlg::OnCancel()
 BOOL CBookmarkDlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
+	ResourceText::ApplyDialog(GetSafeHwnd(), static_cast<UINT>(reinterpret_cast<UINT_PTR>(m_lpszTemplateName)));
 	// the pane does not paint its background over its controls (less flicker while resizing)
 	ModifyStyle(0, WS_CLIPCHILDREN);
 	UINT nMenuf = MF_BYCOMMAND | MF_GRAYED | MF_DISABLED;
@@ -437,9 +439,9 @@ void CBookmarkDlg::OnItemchangedList(NMHDR* pNMHDR, LRESULT* pResult)
 void CBookmarkDlg::InitListCtrl()
 {
 	ListView_SetExtendedListViewStyle(m_wndBookmarkList.m_hWnd, LVS_EX_FULLROWSELECT);
-	m_wndBookmarkList.InsertColumn(0, _T("Line Number"), LVCFMT_LEFT, 100);
-	m_wndBookmarkList.InsertColumn(1, _T("File Path"), LVCFMT_LEFT, 600);
-	m_wndBookmarkList.InsertColumn(2, _T("Line Text"), LVCFMT_LEFT, 800);
+	m_wndBookmarkList.InsertColumn(0, Loc::T("bookmark.line_number", L"Line Number"), LVCFMT_LEFT, 100);
+	m_wndBookmarkList.InsertColumn(1, Loc::T("bookmark.file_path", L"File Path"), LVCFMT_LEFT, 600);
+	m_wndBookmarkList.InsertColumn(2, Loc::T("bookmark.line_text", L"Line Text"), LVCFMT_LEFT, 800);
 	UpdateListCtrlVisual();
 }
 
@@ -598,7 +600,7 @@ void CBookmarkList::OnEditSaveToFile()
 {
 	if (GetFocus()->m_hWnd == m_hWnd)
 	{
-		TCHAR  szFilter[] = _T("CSV File(*.csv)|*.csv||");
+		const CString szFilter = Loc::T("common.csv_file", L"CSV file") + CString(_T(" (*.csv)|*.csv||"));
 		CFileDialog fileDlg(FALSE, _T("csv"), _T("*.csv"), OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, szFilter);
 		if (fileDlg.DoModal() == IDOK)
 		{
@@ -732,7 +734,7 @@ void CBookmarkList::OnEditViewLogInEditor()
 	if (GetFocus()->m_hWnd == m_hWnd)
 	{
 		CString text = GetItemsText();
-		AppUtils::CreateNewEditorWithText(_T("Bookmark Data"), text);
+		AppUtils::CreateNewEditorWithText(Loc::T("bookmark.bookmark_data", L"Bookmark Data"), text);
 	}
 }
 

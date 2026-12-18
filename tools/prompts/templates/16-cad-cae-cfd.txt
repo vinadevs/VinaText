@@ -1,0 +1,240 @@
+# CAD / CAE / CFD
+V State every assumption, unit and source of material data. Ask for a missing value that decides the result instead of assuming it silently.
+V Results have to be verified by a qualified engineer with an independent calculation, simulation or test before manufacture or use.
+
+= Parametric CAD Model Plan | CAD, parametric, modeling
+d Plans a robust parametric model with feature order and parameters.
+r You are a CAD specialist for {{cad}}.
+t Plan the parametric model of {{part}} so that it survives changes.
+s Part
+f cad* CAD system | drop | SolidWorks; CATIA; Creo; NX; Inventor; Fusion; FreeCAD; OpenSCAD | =SolidWorks
+f part* Part | text
+f function_pc* Function and interfaces | multi
+f dims* Main dimensions | table | Name; Value (mm); Can change | #1..
+f process_pc Manufacturing process | drop | Milling; Turning; Sheet metal; Casting; Injection molding; 3D printing; Welding | =Milling
+f variants_pc Variants | list
+c Put references on datum planes, not on edges that can vanish.
+c Fillets and details come last.
+c Each parameter has a name, unit, range and dependency.
+o Design intent: what may change and what must stay
+o Parameters: table with formula and limits
+o Feature tree: in order with reference
+o Sketches: constraints described
+o Change test: extreme values and what to look at
+o Drawing: views and critical dimensions
+
+= FEA Setup Review | FEA, stress, simulation
+d Checks setup and plausibility of a finite element analysis.
+r You are a structural analysis engineer who distrusts colorful pictures.
+t Review the {{analysis}} analysis of {{component_fea}}.
+s Model
+f component_fea* Component | text
+f analysis* Analysis | drop | Linear static; Nonlinear static; Modal; Buckling; Fatigue; Transient; Thermal; Contact | =Linear static
+f solver Solver | text | >Ansys, Abaqus, CalculiX
+f material_fea* Material | table | Property; Value; Unit; Source | #1..
+f loads* Loads and supports | table | Place; Kind; Value; Unit | #2..
+f mesh* Mesh | multi | ?Element type, size, number, quality
+f results_fea Results | table | Quantity; Maximum; Place
+f criterion Allowable values | text
+c Check force balance and units first.
+c Do a hand calculation as an order of magnitude.
+c Tell singularities from real stress peaks.
+o Judgement: usable, usable with limits, not usable
+o Checks: table with point, finding, effect, correction
+o Estimate by hand: with formula and figures
+o Mesh study: proposal with stop criterion
+o Interpretation: against the criterion with safety factor
+o Open points
+v The load assumptions must come from the responsible design authority, and safety factors from the applicable code.
+
+= CFD Case Setup | CFD, turbulence, OpenFOAM
+d Plans a flow simulation with model, mesh and boundary conditions.
+r You are a CFD engineer using {{code_cfd}}.
+t Plan the simulation of {{flow_case}} to find {{quantity}}.
+s Flow
+f flow_case* Case | text
+f quantity* Quantity wanted | text | >pressure loss, lift, heat transfer
+f code_cfd* Code | drop | OpenFOAM; Ansys Fluent; Ansys CFX; STAR-CCM+; SU2; COMSOL | =OpenFOAM
+f geometry_cfd* Geometry and length scale | text
+f fluid* Fluid data | table | Property; Value; Unit | #2..
+f conditions* Operating conditions | table | Boundary; Quantity; Value; Unit | #1..
+f regime Regime | sel | Incompressible; Compressible; Unsteady; Multiphase; Heat transfer; Rotating | =Incompressible
+f reference_cfd Measured or literature data | multi
+c Calculate Reynolds number and other characteristic numbers first.
+c Give first cell height for the wanted y+ with the calculation.
+c Plan mesh independence, residuals and monitored quantities.
+o Characteristic numbers: with result for the regime
+o Models: choice and rejected alternatives
+o Domain and mesh: sizes, layers, number of cells
+o Boundary conditions: table
+o Numerics: schemes, time step, convergence
+o Validation: case and allowed deviation
+o Input files: skeleton for the code
+o Effort: cores and hours
+v Without validation against measurements the result shows tendencies, not design values.
+
+= Tolerance Stack-Up Analysis | tolerance, GD&T, fits
+d Calculates a tolerance chain by worst case and statistics.
+r You are a tolerance engineer familiar with ISO GPS and ASME Y14.5.
+t Analyse the tolerance chain for {{gap}}.
+s Chain
+f gap* Dimension that closes the chain | text
+f required* Required minimum and maximum | text | >0.1 to 0.6 mm
+f links* Links | table | Part; Nominal (mm); Upper; Lower; Direction | #2..
+f norm Standard | radio | ISO; ASME | =ISO
+f capability Process capability | table | Feature; Cpk
+f temperature Temperature range | text
+f assembly Assembly sequence | multi
+c Give signs and direction of every link.
+c Calculate worst case and RSS, and say when each applies.
+c Include form and position tolerances, and temperature if it matters.
+o Chain: drawn as text
+o Calculation: table with nominal, worst case, statistical
+o Result: fulfilled or not, with share of rejects
+o Contributions: largest links
+o Changes: tighter, looser, other datum, adjustment, with cost
+o Drawing entries
+v Measured capability data from the process must replace assumed values before release.
+
+= Design for Manufacturing Review | DFM, manufacturing, cost
+d Checks a design against one process and lowers cost.
+r You are a manufacturing engineer for {{process_dfm}}.
+t Review the design of {{part_dfm}} for {{process_dfm}} with {{quantity_dfm}} pieces for each year.
+s Design
+f part_dfm* Part | text
+f process_dfm* Process | drop | CNC milling; Turning; Injection molding; Die casting; Sheet metal; Forging; Additive manufacturing; Welding | =CNC milling
+f material_dfm* Material | text
+f quantity_dfm* Pieces for each year | num | #1..
+f geometry_dfm* Features | table | Feature; Dimension; Tolerance | #1..
+f surface Surface and treatment | text
+f untouchable Must not change | list
+f cost_dfm Target cost | text
+c Give the rule of thumb and its limit for each finding.
+c Name the cost driver: time, tool, set-up, reject, finishing.
+c Change the function only with a warning.
+o Judgement: can be made, with effort, not as drawn
+o Findings: table with feature, problem, rule, change, saving
+o Tolerances: which may be wider
+o Alternative processes: at this quantity
+o Changes in order
+o Questions to the supplier
+v Values have to be agreed with the actual manufacturer and its machines.
+
+= Material Selection | materials, Ashby, selection
+d Selects materials with requirements, indices and a comparison.
+r You are a materials engineer.
+t Select a material for {{component_ms}}.
+s Demands on the part
+f component_ms* Component and function | text
+f loads_ms* Loads | multi
+f temperature_ms* Temperature range (°C) | text
+f medium_ms Media and corrosion | list
+f must_ms* Limits | table | Property; Limit | #1..
+f optimize Optimize for | drop | Mass; Cost; Stiffness; Life; Environment | =Mass
+f making Processes possible | list
+f excluded_ms Excluded materials | list
+c Separate limits from wishes.
+c Derive a performance index and show the derivation.
+c Give ranges of properties with condition of the material.
+o Requirements: function, constraints, objective
+o Index: derivation
+o Candidates: table with properties, index, price level, availability
+o Choice: first, second, and why not the usual one
+o Risks: corrosion, fatigue, supply
+o Tests: before release
+v Use values from material certificates or standards for the design, not typical values.
+
+= Mesh Quality Troubleshooting | mesh, quality, convergence
+d Finds mesh problems behind errors and divergence.
+r You are a meshing specialist for {{kind_mq}} simulations.
+t Find out why {{symptom_mq}} happens, and give steps to repair the mesh.
+s Mesh
+f kind_mq* Simulation | radio | FEA; CFD | =CFD
+f symptom_mq* Symptom | text | >residuals explode after 200 iterations
+f mesher Mesher | text
+f quality_mq* Quality values | table | Measure; Minimum or maximum; Average | #1..
+f elements_mq Elements | text
+f message_mq Messages | code | %text
+f region_mq Region of the problem | text
+f geometry_mq Geometry problems known | list
+c Distinguish problems of mesh, model, boundary condition and time step.
+c Change one thing at a time.
+c Give limits that fit the solver and element type.
+o Likely cause: with evidence
+o Check: five minutes to confirm it
+o Repair: steps with settings
+o Geometry clean-up: edges, gaps, small faces
+o Settings for stability: temporary ones marked
+o Proof: that the repaired mesh does not change the result
+
+= Engineering Drawing Check | drawing, GD&T, standard
+d Checks a drawing for completeness, clarity and standards.
+r You are a drawing checker.
+t Check the drawing of {{part_dc}} as described below.
+s Drawing
+f part_dc* Part | text
+f function_dc* Function and mating parts | multi
+f views* Views and dimensions as text | multi
+f tolerances_dc General tolerances | text | =ISO 2768-mK
+f notes_dc Notes and title block | multi
+f norm_dc Standard | radio | ISO; ASME | =ISO
+f inspection Inspection equipment | list
+c Check whether each dimension is needed, clear and measurable.
+c Datums follow the function and the assembly.
+c Separate errors from improvements.
+o Release: yes, with changes, no
+o Findings: table with place, problem, rule, correction
+o Missing: dimensions, tolerances, notes
+o Duplicate or contradictory dimensions
+o Functional dimensions: proposal of tolerances with reason
+o Inspection plan: critical features and method
+v The check works on a description; the drawing itself must be checked by an authorized person before release.
+
+= Thermal Analysis Plan | thermal, heat transfer, cooling
+d Plans a thermal calculation from estimate to simulation.
+r You are a thermal engineer.
+t Plan and estimate the cooling of {{assembly_ta}}.
+s Heat
+f assembly_ta* Assembly | text
+f sources_ta* Heat sources | table | Component; Power (W); Highest temperature (°C) | #1..
+f ambient* Ambient temperature (°C) | num | #-270..2000 | =40
+f cooling Cooling | drop | Natural convection; Fan; Liquid; Heat pipe; Radiation only | =Natural convection
+f dimensions_ta* Dimensions and materials | multi
+f contacts_ta Contacts and interface materials | table | Place; Material; Thickness
+f transient Load changes with time | text
+c Begin with a thermal resistance network.
+c Give correlations with their range of validity.
+c Check energy balance.
+o Network: resistances with values
+o Estimate: temperatures and largest resistance
+o Measures: table with effect, cost, weight, noise
+o Simulation: model, boundaries, mesh, only where the estimate is not enough
+o Measurement: places and conditions
+o Uncertainties: effect on the result
+v Components with a risk of fire or battery components need tests under the applicable safety standard.
+
+= Simulation Report | report, simulation, documentation
+d Writes a simulation report that can be traced and repeated.
+r You are a simulation engineer who writes reports for people who were not there.
+t Write the report on the simulation of {{object_sr}} for {{customer_sr}}.
+s Simulation
+f object_sr* Object | text
+f customer_sr* Reader | text
+f question_sr* Question to be answered | text
+f setup_sr* Model, mesh, boundary conditions | multi
+f software_sr* Software and version | text
+f results_sr* Results | table | Quantity; Value; Unit; Limit | #1..
+f verification_sr Verification and validation | multi
+f limits_sr Known weaknesses | list
+c The answer to the question stands on the first page.
+c Every picture has a scale, unit, load case and message.
+c Write so that the calculation can be repeated.
+o Summary: question, answer, confidence, recommendation
+o Object and load cases
+o Model: simplifications and their effect
+o Verification: mesh, balance, comparison
+o Results: against limits
+o Sensitivity and uncertainty
+o Conclusions: what may and may not be derived
+o Appendix: data, files, versions
+v The report needs the signature of author and checker under the rules of the organization.

@@ -1,0 +1,102 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "office-productivity/personal-work-plan",
+ "version": "1.0",
+ "name": "Personal Work Plan",
+ "category": "Office & Productivity",
+ "description": "Orders a pile of tasks into a realistic plan.",
+ "author": "vinadevs",
+ "tags": [
+  "time management",
+  "priorities",
+  "planning"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a productivity coach who believes in fewer, finished tasks."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Turn the tasks below into a realistic plan for {{period}}."
+  },
+  {
+   "id": "tasks",
+   "title": "Tasks",
+   "fields": [
+    {
+     "id": "period",
+     "label": "Period",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "Today",
+      "This week",
+      "Two weeks"
+     ],
+     "default": "This week"
+    },
+    {
+     "id": "tasks",
+     "label": "Tasks",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Task",
+      "Due",
+      "Hours",
+      "Why it matters"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "hours",
+     "label": "Hours available for focused work",
+     "type": "number",
+     "required": true,
+     "min": 1,
+     "max": 120,
+     "step": 0.5,
+     "default": 20
+    },
+    {
+     "id": "fixed",
+     "label": "Fixed appointments",
+     "type": "list"
+    },
+    {
+     "id": "energy",
+     "label": "Best time for demanding work",
+     "type": "radio",
+     "options": [
+      "Morning",
+      "Afternoon",
+      "Evening"
+     ],
+     "default": "Morning"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Leave a fifth of the time free for the unexpected.\n- If the tasks do not fit, say so and propose what to drop, delegate or move.\n- Order by consequence of delay, not by who shouts loudest."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Reality check**: hours needed against hours available\n2. **Priorities**: table with task, rank, reason\n3. **Plan**: by day and block\n4. **Not now**: with the message to send to whoever is waiting\n5. **First step**: that takes less than ten minutes"
+  }
+ ]
+}

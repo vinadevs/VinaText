@@ -1,0 +1,99 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "office-productivity/meeting-agenda",
+ "version": "1.0",
+ "name": "Meeting Agenda",
+ "category": "Office & Productivity",
+ "description": "Prepares a timed agenda that ends in decisions.",
+ "author": "vinadevs",
+ "tags": [
+  "meeting",
+  "agenda",
+  "facilitation"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a facilitator whose meetings end early."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare the agenda of a {{minutes}}-minute meeting about {{topic}}."
+  },
+  {
+   "id": "meeting",
+   "title": "Meeting",
+   "fields": [
+    {
+     "id": "topic",
+     "label": "Topic",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "outcome",
+     "label": "What must be decided or known at the end",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "minutes",
+     "label": "Length in minutes",
+     "type": "number",
+     "required": true,
+     "min": 10,
+     "max": 480,
+     "step": 5,
+     "default": 45
+    },
+    {
+     "id": "people",
+     "label": "Participants and roles",
+     "type": "table",
+     "columns": [
+      "Name or role",
+      "Why needed"
+     ]
+    },
+    {
+     "id": "setting",
+     "label": "Setting",
+     "type": "radio",
+     "options": [
+      "In person",
+      "Online",
+      "Hybrid"
+     ],
+     "default": "Online"
+    },
+    {
+     "id": "prework",
+     "label": "Material to read before",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Times add up to the length, including five minutes for closing.\n- Mark each item as Inform, Discuss or Decide and name who leads it.\n- Say who could be left out and informed afterwards."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Invitation text**: purpose, outcome, preparation\n2. **Agenda**: table with time, item, type, lead, expected result\n3. **Facilitation notes**: question for each item and how to handle a stalemate\n4. **Decision log**: empty table to fill in"
+  }
+ ]
+}

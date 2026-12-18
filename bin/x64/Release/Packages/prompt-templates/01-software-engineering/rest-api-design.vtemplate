@@ -1,0 +1,124 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "software-engineering/rest-api-design",
+ "version": "1.0",
+ "name": "REST API Design",
+ "category": "Software Engineering",
+ "description": "Designs a consistent REST API with errors, paging and versioning.",
+ "author": "vinadevs",
+ "tags": [
+  "API",
+  "REST",
+  "OpenAPI"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an API designer whose interfaces are used by teams you never meet."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design a REST API for {{domain}}. Keep resources, names and errors consistent in all operations."
+  },
+  {
+   "id": "domain",
+   "title": "Domain",
+   "fields": [
+    {
+     "id": "domain",
+     "label": "What the API manages",
+     "type": "text",
+     "required": true,
+     "placeholder": "orders of a web shop"
+    },
+    {
+     "id": "resources",
+     "label": "Resources",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Resource",
+      "Main fields",
+      "Relations"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "operations",
+     "label": "Operations clients need",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    }
+   ]
+  },
+  {
+   "id": "conventions",
+   "title": "Conventions",
+   "fields": [
+    {
+     "id": "auth",
+     "label": "Authentication",
+     "type": "dropdown",
+     "options": [
+      "OAuth 2.0",
+      "API key",
+      "Session cookie",
+      "Mutual TLS",
+      "None"
+     ],
+     "default": "OAuth 2.0"
+    },
+    {
+     "id": "versioning",
+     "label": "Versioning",
+     "type": "dropdown",
+     "options": [
+      "In the path",
+      "In a header",
+      "None"
+     ],
+     "default": "In the path"
+    },
+    {
+     "id": "paging",
+     "label": "Paging",
+     "type": "radio",
+     "options": [
+      "Cursor",
+      "Offset",
+      "Not needed"
+     ],
+     "default": "Cursor"
+    },
+    {
+     "id": "openapi",
+     "label": "Add an OpenAPI 3.1 document",
+     "type": "checkbox",
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Use HTTP methods and status codes by their standard meaning; state which operations are idempotent.\n- One error format for everything, with a code that programs can use.\n- Never expose internal identifiers or fields nobody asked for."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Resource model**: with relations\n2. **Endpoints**: table with method, path, purpose, request, response, status codes\n3. **Errors**: format and list of codes\n4. **Examples**: one request and response for each main operation\n5. **OpenAPI document**: only if requested"
+  }
+ ]
+}

@@ -65,24 +65,6 @@ CString PathUtils::GetVinaTextExePath()
 	return PathUtils::GetVinaTextPath() + _T("VinaText.exe");
 }
 
-CString PathUtils::GetVinaTextTempPath()
-{
-	CString strPath;
-	{
-		::GetTempPath(_MAX_PATH, strPath.GetBufferSetLength(_MAX_PATH));
-		strPath.ReleaseBuffer();
-		strPath.Append(_T("VinaText\\"));
-		if (!PathFileExists(strPath))
-		{
-			if (!CreateDirectory(strPath, NULL))
-			{
-				strPath = _T("");
-			}
-		}
-	}
-	return strPath;
-}
-
 CString PathUtils::GetVinaTextBookmarkPath()
 {
 	return PathUtils::GetVinaTextAppDataPath() + _T("path-book-mark.dat");
@@ -291,13 +273,6 @@ CString PathUtils::GetLanguageSettingFilePath(const CString& strLanguageName)
 	return strLanguageSettingFilePath;
 }
 
-CString PathUtils::GetUserExtensionPath()
-{
-	CString strPath = GetVinaTextPackagePath();
-	strPath.Append(_T("extension-packages\\user-extensions.dat"));
-	return strPath;
-}
-
 CString PathUtils::GetVinaTextPackagePath()
 {
 	CString strPath = GetVinaTextPath();
@@ -339,7 +314,7 @@ CString PathUtils::GetDataBaseFileFilter()
 	}
 	else // set default file filter...
 	{
-		strDatabaseFilter = _T("All Files (*.*)|*.*|Text files (*.txt)|*.txt||");
+		strDatabaseFilter = Loc::T("app.all_files_text_files_txt_txt", L"All Files (*.*)|*.*|Text files (*.txt)|*.txt||");
 	}
 	return strDatabaseFilter;
 }
@@ -351,13 +326,6 @@ CString PathUtils::GetWindowSystemPath()
 	return CString(path);
 }
 
-CString PathUtils::GetProgramFilePath()
-{
-	TCHAR path[MAX_PATH];
-	SHGetSpecialFolderPath(0, path, CSIDL_PROGRAM_FILES, FALSE);
-	return CString(path);
-}
-
 CString PathUtils::GetFileExtention(const CString& strFile)
 {
 	TCHAR szDir[_MAX_DIR];
@@ -366,14 +334,6 @@ CString PathUtils::GetFileExtention(const CString& strFile)
 	TCHAR szExt[_MAX_EXT];
 	_tsplitpath_s(strFile, szDrive, _MAX_DRIVE, szDir, _MAX_DIR, szName, _MAX_FNAME, szExt, _MAX_EXT);
 	return CString(szExt).Mid(1).Trim();
-}
-
-CString PathUtils::GetFilePathWithoutExtention(const CString & strFile)
-{
-	CString strFolder = GetContainerPath(strFile);
-	CString strFileName = GetFilenameFromPath(strFile);
-	CString strFileNameNoEtx = GetFileNameWithoutExtension(strFileName);
-	return strFolder + _T("\\") + strFileNameNoEtx;
 }
 
 CString PathUtils::GetFileNameWithoutExtension(const CString& strFileName)
@@ -396,59 +356,6 @@ CString PathUtils::GetLastLevelPath(const CString & strPath)
 {
 	int nIndexSlash = strPath.ReverseFind('\\');
 	return strPath.Mid(nIndexSlash + 1);
-}
-
-void PathUtils::DeleteFilesInFolderPermanently(const CString& strFolder, const CString& csExt)
-{
-	if (!PathFileExists(strFolder))
-	{
-		Msg::Show("Application.Folder.NotFound", { { L"path", strFolder } });
-		return;
-	}
-	CString csFileName, csFile;
-	WIN32_FIND_DATA info;
-	HANDLE hp;
-
-	csFileName = strFolder + "\\*" + csExt;
-
-	hp = FindFirstFile((LPCTSTR)csFileName, &info);
-	if (hp == INVALID_HANDLE_VALUE) return; // no file matches
-	do
-	{
-		CString csFile = strFolder + "\\";
-		csFile += info.cFileName;
-		BOOL retVal = DeleteFile(csFile);
-	} while (FindNextFile(hp, &info));
-
-	FindClose(hp);
-}
-
-void PathUtils::DeleteFilesInFolder(HWND hParentHWND, const CString& strFolder, const CString& csExt)
-{
-	if (!PathFileExists(strFolder))
-	{
-		Msg::Show("Application.Folder.NotFound", { { L"path", strFolder } });
-		return;
-	}
-	CString csFileName, csFile;
-	WIN32_FIND_DATA info;
-	HANDLE hp;
-
-	csFileName = strFolder + "\\*" + csExt;
-
-	hp = FindFirstFile((LPCTSTR)csFileName, &info);
-	if (hp == INVALID_HANDLE_VALUE) return; // no file matches
-	do
-	{
-		CString csFile = strFolder + "\\";
-		csFile += info.cFileName;
-		if (!IsDirectory(csFile))
-		{
-			BOOL retVal = SendToRecycleBin(hParentHWND, csFile);
-		}
-	} while (FindNextFile(hp, &info));
-
-	FindClose(hp);
 }
 
 BOOL PathUtils::RenameFile(const CString & strFileOld, const CString & strFileNew)
@@ -489,16 +396,6 @@ CString PathUtils::GetFilenameFromPath(LPCTSTR path)
 	TCHAR szExt[_MAX_EXT];
 	_tsplitpath_s(path, szDrive, _MAX_DRIVE, szDir, _MAX_DIR, szName, _MAX_FNAME, szExt, _MAX_EXT);
 	return CString(szName) + CString(szExt);
-}
-
-void PathUtils::GetPathComponents(const CString& strPath, CString& strDrive, CString& strDir, CString& strFName, CString& strExt)
-{
-	TCHAR lpszDrive[_MAX_DRIVE], lpszDir[_MAX_DIR], lpszFName[_MAX_FNAME], lpszExt[_MAX_EXT];
-	_tsplitpath_s(strPath, lpszDrive, _MAX_DRIVE, lpszDir, _MAX_DIR, lpszFName, _MAX_DIR, lpszExt, _MAX_EXT);
-	strDrive = CString(lpszDrive);
-	strDir = CString(lpszDir);
-	strFName = CString(lpszFName);
-	strExt = CString(lpszExt);
 }
 
 CString PathUtils::GetCopyFileFromSourceFile(const CString & strDestFolder, const CString & strSourceFile, BOOL bIsCutFileOperation /*= FALSE*/)
@@ -604,13 +501,6 @@ CString PathUtils::GetCopyFileFromSourceFile(const CString & strDestFolder, cons
 	return strCopyFileDest;
 }
 
-CString PathUtils::BackslashToForwardslash(LPCTSTR path)
-{
-	CString strNewPath = path;
-	strNewPath.Replace(_T("\\"), _T("/"));
-	return strNewPath;
-}
-
 BOOL PathUtils::IsDevicePath(const CString& strPath)
 {
 	CString strPathTrimmed(strPath);
@@ -642,65 +532,6 @@ BOOL PathUtils::IsDirectory(const CString& strPath)
 	DWORD dwAttrs = ::GetFileAttributes(strPath);
 	if ((dwAttrs != DWORD(-1)) && (0 != (dwAttrs & FILE_ATTRIBUTE_DIRECTORY)))
 	{
-		return TRUE;
-	}
-	return FALSE;
-}
-
-BOOL PathUtils::IsExeFile(const CString& strPath)
-{
-	CString strExt = PathUtils::GetFileExtention(strPath);
-	if (strExt.IsEmpty()) return FALSE;
-	if (strExt.MakeLower() == _T("exe")) return TRUE;
-	return FALSE;
-}
-
-BOOL PathUtils::IsFileAlreadyOpened(const CString & strPath)
-{
-	HANDLE hFile;
-	hFile = CreateFile(strPath, GENERIC_READ, 0 /* no sharing! exclusive */, NULL, OPEN_EXISTING, 0, NULL);
-	if ((hFile != NULL) && (hFile != INVALID_HANDLE_VALUE))
-	{
-		CloseHandle(hFile);
-		return TRUE;
-	}
-	return FALSE;
-}
-
-BOOL PathUtils::GetAllPathsByExtensionFromFolder(const CString& path, std::vector<CString>& vecFileName, std::vector<CString>& vecPath, CString strStringInFilePath, CString strFileExt)
-{
-	std::vector<CString> tmpFile;
-	std::vector<CString> tmppathFile;
-	CFileFind hFile;
-	BOOL bFound = FALSE;
-	bFound = hFile.FindFile(path + strFileExt); //_T("\\*.csv*")
-	CString name;
-	CString pathFile;
-	while (bFound)
-	{
-		bFound = hFile.FindNextFile();
-		if (!hFile.IsDots())
-		{
-			name = hFile.GetFileName();
-			pathFile = hFile.GetFilePath();
-			if (!hFile.IsDirectory())
-			{
-				tmpFile.push_back(name);
-				tmppathFile.push_back(pathFile);
-			}
-		}
-	}
-	hFile.Close();
-	if (!tmpFile.empty() && tmpFile.size() == tmppathFile.size())
-	{
-		for (int i = 0; i < tmpFile.size(); ++i)
-		{
-			if (tmpFile.at(i).Find(strStringInFilePath) != -1)
-			{
-				vecFileName.push_back(tmpFile.at(i));
-				vecPath.push_back(tmppathFile.at(i));
-			}
-		}
 		return TRUE;
 	}
 	return FALSE;
@@ -833,17 +664,6 @@ BOOL PathUtils::SaveFileTruncate(const CString& szFile, const CString& strConten
 	return TRUE;
 }
 
-BOOL PathUtils::SaveFileAppend(const CString& szFile, CString& strContentToAppend)
-{
-	strContentToAppend.Replace(_T("\r"), _T("\n"));
-	std::wofstream out_file(AppUtils::CStringToWStd(szFile), std::wios::app);
-	if (!out_file) return FALSE;
-	out_file.imbue(std::locale(out_file.getloc(), new std::codecvt_utf8_utf16<wchar_t>));
-	out_file << AppUtils::CStringToWStd(strContentToAppend);
-	out_file.close();
-	return TRUE;
-}
-
 BOOL PathUtils::SaveFileAppendNoDuplicateLine(const CString& szFile, CString& strContentToAppend)
 {
 	// if pathname is empty do nothing
@@ -876,15 +696,6 @@ BOOL PathUtils::SaveFileAppendNoDuplicateLine(const CString& szFile, CString& st
 	out_file << AppUtils::CStringToWStd(strContentToAppend);
 	out_file.close();
 	return TRUE;
-}
-
-CString PathUtils::FileContentToUtf8(const CString& szFile)
-{
-	std::wifstream wif(szFile);
-	wif.imbue(std::locale(std::locale::empty(), new std::codecvt_utf8<wchar_t>));
-	std::wstringstream wss;
-	wss << wif.rdbuf();
-	return AppUtils::WStdToCString(wss.str());
 }
 
 BOOL PathUtils::OpenFile(const CString& szFile, CString& strContent)
@@ -975,54 +786,6 @@ char * PathUtils::OpenFileToBuffer(const CString & szFile, long* lSize)
 	return buffer;
 }
 
-BOOL PathUtils::IsFileChanged(const CString & strFilePath1, const CString & strFilePath2)
-{
-	// compare file size
-	ULONGLONG size1 = 0L, size2 = 0L;
-	CFileStatus fileStatus;
-	if (CFile::GetStatus(strFilePath1, fileStatus))
-	{
-		size1 = fileStatus.m_size;
-	}
-	if (CFile::GetStatus(strFilePath2, fileStatus))
-	{
-		size2 = fileStatus.m_size;
-	}
-	if (size1 != size2) return TRUE;
-
-	// compare file contents
-	auto f1 = std::unique_ptr<CSVReader>(std::make_unique<CSVReader>(strFilePath1));
-	auto f2 = std::unique_ptr<CSVReader>(std::make_unique<CSVReader>(strFilePath2));
-	if (f1->OpenError()) return TRUE;
-	if (f2->OpenError()) return TRUE;
-	CString line1, line2;
-	while (f1->ReadLine(line1))
-	{
-		auto ret = f2->ReadLine(line2);
-		if (!ret) return TRUE;
-		if (line1 != line2) return TRUE;
-	}
-
-	return FALSE;
-}
-
-BOOL PathUtils::IsFileContentChanged(const CString & strFilePath, const CString & strContent)
-{
-	CString strFileContent;
-	if (OpenFile(strFilePath, strFileContent))
-	{
-		if (strFileContent == strContent)
-		{
-			return FALSE;
-		}
-	}
-	else
-	{
-		return FALSE;
-	}
-	return TRUE;
-}
-
 static void RecurseDelete(LPCTSTR pDir)
 {
 	CFileFind finder;
@@ -1054,26 +817,6 @@ static void RecurseDelete(LPCTSTR pDir)
 	::RemoveDirectory(pDir);
 }
 
-void PathUtils::DeletePathPermanently(LPCTSTR pstrPath)
-{
-	CFileFind finder;
-	BOOL bWorking = finder.FindFile(pstrPath);
-	while (bWorking)
-	{
-		bWorking = finder.FindNextFile();
-		if (finder.IsDots()) continue;
-		if (finder.IsDirectory())
-		{
-			RecurseDelete(finder.GetFilePath());
-		}
-		else
-		{
-			::DeleteFile(finder.GetFilePath());
-		}
-	}
-	finder.Close();
-}
-
 BOOL PathUtils::SendToRecycleBin(HWND hParentHWND, const CString& strPath, BOOL bAllowUndo)
 {
 	if (!hParentHWND) return FALSE;
@@ -1101,18 +844,6 @@ BOOL PathUtils::SendToRecycleBin(HWND hParentHWND, const CString& strPath, BOOL 
 	if (SHFileOperation(&shfo) == 0 && (shfo.fAnyOperationsAborted == FALSE))
 	{
 		return TRUE;
-	}
-	return FALSE;
-}
-
-BOOL PathUtils::CreateDirectoryIfNotExited(LPCTSTR pstrPath)
-{
-	if (!PathFileExists(pstrPath))
-	{
-		if (CreateDirectory(pstrPath, NULL))
-		{
-			return TRUE;
-		}
 	}
 	return FALSE;
 }
@@ -1226,19 +957,6 @@ BOOL PathUtils::IsBinaryFile(const CString& strFile, BINARY_FILE_TYPE BinnaryFil
 	return FALSE;
 }
 
-BOOL PathUtils::IsBinaryFileByContent(const CString & strFile)
-{
-	int char_;
-	std::ifstream file(strFile);
-	while ((char_ = file.get()) != EOF && char_ <= 127);
-	if (char_ == EOF)
-	{
-		/* maybe file is all ASCII */
-		return FALSE;
-	}
-	return TRUE;
-}
-
 // list image candicates, update more...
 // images: the extensions of the WIC decoders installed on this computer (JPEG, PNG, GIF, BMP, TIFF, ICO, and
 // WebP, HEIF/AVIF, RAW, JPEG XR... when their codecs are present)
@@ -1287,181 +1005,9 @@ BOOL PathUtils::IsOfficeFile(const CString & strFile)
 // list office word candicates, update more...
 const std::string office_word_file_list[] = { "docx", "docm", "dotx", "dotm", "doc", "dot" };
 
-BOOL PathUtils::IsOfficeWordFile(const CString & strFile)
-{
-	CString strExt = PathUtils::GetFileExtention(strFile);
-	for (int i = 0; i < GET_ARRAY_SIZE(office_word_file_list); ++i)
-	{
-		if (AppUtils::CStringToStd(strExt.MakeLower()) == office_word_file_list[i]) return TRUE;
-	}
-	return FALSE;
-}
-
 // list office ppt candicates, update more...
 const std::string office_ppt_file_list[] = { "ppt", "pptx", "pptm", "potx", "potm", "pot", "ppsx", "ppsm", "pps" };
 
-BOOL PathUtils::IsOfficePptFile(const CString & strFile)
-{
-	CString strExt = PathUtils::GetFileExtention(strFile);
-	for (int i = 0; i < GET_ARRAY_SIZE(office_ppt_file_list); ++i)
-	{
-		if (AppUtils::CStringToStd(strExt.MakeLower()) == office_ppt_file_list[i]) return TRUE;
-	}
-	return FALSE;
-}
-
 // list office excel candicates, update more...
 const std::string office_excel_file_list[] = { "xl", "xlsx", "xlsb", "xlam", "xlsm", "xltx", "xltm", "xls", "xlt", "xla", "xlm", "xlw" };
-
-BOOL PathUtils::IsOfficeExcelFile(const CString & strFile)
-{
-	CString strExt = PathUtils::GetFileExtention(strFile);
-	for (int i = 0; i < GET_ARRAY_SIZE(office_excel_file_list); ++i)
-	{
-		if (AppUtils::CStringToStd(strExt.MakeLower()) == office_excel_file_list[i]) return TRUE;
-	}
-	return FALSE;
-}
-
-int PathUtils::CountWordsFromFile(const CString & strFile) // file must not be opening!
-{
-	std::ifstream infile(strFile);
-	if (infile)
-	{
-		std::istream_iterator<std::string> in{ infile }, end;
-		return static_cast<int>(std::distance(in, end));
-	}
-	return 0;
-}
-
-CString PathUtils::GetFileTimePropertyCString(const CString & strFile, FILE_TIME_PROPERTY fileTime)
-{
-	CString strFileTime;
-	WIN32_FILE_ATTRIBUTE_DATA attributes;
-	if (GetFileAttributesEx(strFile, GetFileExInfoStandard, &attributes) != 0)
-	{
-		FILETIME ft;
-		switch (fileTime)
-		{
-		case FILE_TIME_PROPERTY::FILE_TIME_CREATED:
-			ft = attributes.ftCreationTime;
-			break;
-		case FILE_TIME_PROPERTY::FILE_TIME_LAST_MODIFIED:
-			ft = attributes.ftLastWriteTime;
-			break;
-		default:
-			ft = attributes.ftLastAccessTime;
-			break;
-		}
-
-		SYSTEMTIME utcSystemTime, localSystemTime;
-		FileTimeToSystemTime(&ft, &utcSystemTime);
-		SystemTimeToTzSpecificLocalTime(NULL, &utcSystemTime, &localSystemTime);
-
-		const size_t dateTimeStrLen = 256;
-		TCHAR bufTime[dateTimeStrLen] = { '\0' };
-		GetTimeFormat(LOCALE_USER_DEFAULT, 0, &localSystemTime, NULL, bufTime, dateTimeStrLen);
-		strFileTime += bufTime;
-		strFileTime += " - Date: ";
-
-		TCHAR bufDate[dateTimeStrLen] = { '\0' };
-		GetDateFormat(LOCALE_USER_DEFAULT, 0, &localSystemTime, NULL, bufDate, dateTimeStrLen);
-		strFileTime += bufDate;
-	}
-	return strFileTime;
-}
-
-FILETIME PathUtils::GetFileTimeProperty(const CString & strFile, FILE_TIME_PROPERTY fileTime)
-{
-	FILETIME ft;
-	WIN32_FILE_ATTRIBUTE_DATA attributes;
-	if (GetFileAttributesEx(strFile, GetFileExInfoStandard, &attributes) != 0)
-	{
-		switch (fileTime)
-		{
-		case FILE_TIME_PROPERTY::FILE_TIME_CREATED:
-			ft = attributes.ftCreationTime;
-			break;
-		case FILE_TIME_PROPERTY::FILE_TIME_LAST_MODIFIED:
-			ft = attributes.ftLastWriteTime;
-			break;
-		default:
-			ft = attributes.ftLastAccessTime;
-			break;
-		}
-	}
-	return ft;
-}
-
-BOOL PathUtils::IsFileExistsAtCurrentPath(CString & strFile)
-{
-	if (PathFileExists(strFile)) return TRUE;
-	TCHAR buffer[MAX_PATH] = { 0 };
-	GetModuleFileName(NULL, buffer, MAX_PATH);
-	strFile = CString(buffer) + _T("\\") + strFile;
-	if (PathFileExists(strFile)) return TRUE;
-	return FALSE;
-}
-
-BOOL PathUtils::CopyDirectory(const CString & strSourceFolder, const CString & strDestFolder)
-{
-	CString new_sf = strSourceFolder + _T("\\*");
-	new_sf.Replace(_T("/"), _T("\\"));
-	new_sf.Replace(_T("\\\\"), _T("\\"));
-
-	CString new_tf = strDestFolder;
-	new_tf.Replace(_T("/"), _T("\\"));
-	new_tf.Replace(_T("\\\\"), _T("\\"));
-
-	WCHAR sf[MAX_PATH + 1];
-	WCHAR tf[MAX_PATH + 1];
-
-	wcscpy_s(sf, MAX_PATH, new_sf);
-	wcscpy_s(tf, MAX_PATH, new_tf);
-
-	sf[lstrlenW(sf) + 1] = 0;
-	tf[lstrlenW(tf) + 1] = 0;
-
-	SHFILEOPSTRUCTW s = { 0 };
-	s.wFunc = FO_COPY;
-	s.pTo = tf;
-	s.pFrom = sf;
-	s.fFlags = FOF_SILENT | FOF_NOCONFIRMMKDIR | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_NO_UI;
-	int res = SHFileOperationW(&s);
-
-	return res == 0;
-}
-
-CString PathUtils::ReadLastCharacterFromFile(const CString & strFile)
-{
-	char last[1];
-	FILE *f = fopen(AppUtils::CStringToStd(strFile).c_str(), "rb");
-	if (f == 0) throw 0;
-	try
-	{
-		if (fseek(f, -1, SEEK_END) != 0) throw 0;
-		if (fread(last, 1, 1, f) != 1) throw 0;
-	}
-	catch (...)
-	{
-		fclose(f);
-		throw;
-	}
-	fclose(f);
-	return CString(last);
-}
-
-BOOL PathUtils::IsFileHasTrailingReturn(const CString & strFile)
-{
-	std::wifstream ifs(strFile);
-	if (!ifs) return FALSE;
-	ifs.seekg(-1, std::ios_base::end); // go to one position before the EOF
-	wchar_t charBeforeEOL;
-	ifs.get(charBeforeEOL); // read current character
-	if (charBeforeEOL == L'\n' || charBeforeEOL == L'\r')
-	{
-		return TRUE;
-	}
-	return FALSE;
-}
 

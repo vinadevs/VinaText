@@ -46,14 +46,14 @@ END_MESSAGE_MAP()
 
 BOOL MisspelledReplaceWithDlg::OnInitDialog()
 {
-	m_strDlgCaption = _T("Replace Misspelled Word");
+	m_strDlgCaption = Loc::T("app.replace_misspelled_word", L"Replace Misspelled Word");
 	CDlgBase::OnInitDialog();
 	SetDlgItemText(IDC_EDIT_MISSPELLED_REPLACE, m_strTargetWord);
 	// the best suggestion first (the order of the spell checker)
 	for (const auto& word : m_suggestionList) m_ListSuggestion.AddString(word);
 	if (m_suggestionList.empty())
 	{
-		m_ListSuggestion.AddString(_T("(No spelling suggestions)"));
+		m_ListSuggestion.AddString(Loc::T("app.no_spelling_suggestions", L"(No spelling suggestions)"));
 		m_ListSuggestion.EnableWindow(FALSE);
 		SetDlgItemText(IDC_EDIT_MISSPELLED_WITH, m_strTargetWord);
 	}

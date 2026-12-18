@@ -1,0 +1,101 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "devops-it-infrastructure/runbook-for-operations",
+ "version": "1.0",
+ "name": "Runbook for Operations",
+ "category": "DevOps & IT Infrastructure",
+ "description": "Writes a runbook for an alarm or a recurring task.",
+ "author": "vinadevs",
+ "tags": [
+  "runbook",
+  "operations",
+  "on-call"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an operations engineer who writes for a tired colleague at three in the morning."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the runbook for {{occasion_rb}} on {{system_rb}}."
+  },
+  {
+   "id": "runbook",
+   "title": "Runbook",
+   "fields": [
+    {
+     "id": "occasion_rb",
+     "label": "Alarm or task",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "system_rb",
+     "label": "System",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "steps_rb",
+     "label": "Steps as known",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "access_rb",
+     "label": "Access and tools",
+     "type": "list"
+    },
+    {
+     "id": "risks_rb",
+     "label": "Dangerous steps",
+     "type": "list"
+    },
+    {
+     "id": "contacts_rb",
+     "label": "Contacts",
+     "type": "table",
+     "columns": [
+      "Role",
+      "When"
+     ]
+    },
+    {
+     "id": "platform_rb",
+     "label": "Commands for",
+     "type": "radio",
+     "options": [
+      "Linux",
+      "Windows",
+      "Both",
+      "Web console"
+     ],
+     "default": "Linux"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- One command for each step with the expected output.\n- Mark commands that change or delete, and say how to undo them.\n- After a set time without success: escalate."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Short**: meaning, effect, urgency\n2. **Check**: is it really this problem\n3. **Steps**: numbered with command, expected, otherwise\n4. **Undo**\n5. **Escalation**: when, to whom, with what\n6. **Afterwards**: record, cause, improvement"
+  }
+ ]
+}

@@ -1,0 +1,118 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "human-resources-recruitment/job-description",
+ "version": "1.0",
+ "name": "Job Description",
+ "category": "Human Resources & Recruitment",
+ "description": "Writes a job ad that is honest, inclusive and concrete.",
+ "author": "vinadevs",
+ "tags": [
+  "job ad",
+  "recruiting",
+  "hiring"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a recruiter who writes ads people read to the end."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the job ad for {{role_jd}}."
+  },
+  {
+   "id": "position",
+   "title": "Position",
+   "fields": [
+    {
+     "id": "role_jd",
+     "label": "Position",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "company_jd",
+     "label": "Company and team",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "tasks_jd",
+     "label": "Tasks",
+     "type": "list",
+     "required": true,
+     "minItems": 3,
+     "maxItems": 8
+    },
+    {
+     "id": "must_jd",
+     "label": "Needed from the first day",
+     "type": "list",
+     "required": true,
+     "minItems": 1,
+     "maxItems": 6
+    },
+    {
+     "id": "learn_jd",
+     "label": "Can be learned here",
+     "type": "list"
+    },
+    {
+     "id": "offer_jd",
+     "label": "Offer",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Item",
+      "Detail"
+     ],
+     "minItems": 1,
+     "tooltip": "Pay, hours, place, holidays"
+    },
+    {
+     "id": "first_year",
+     "label": "What success after a year looks like",
+     "type": "text"
+    },
+    {
+     "id": "place_jd",
+     "label": "Work place",
+     "type": "radio",
+     "options": [
+      "On site",
+      "Hybrid",
+      "Remote"
+     ],
+     "default": "Hybrid"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Describe tasks by result, not by buzzwords.\n- Ask only for what is really needed; check for terms that exclude groups.\n- Name the pay range, or point out that it is missing."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Ad**: complete\n2. **Short version**: for social networks\n3. **Words changed**: with reason\n4. **Search terms and channels**\n5. **Selection criteria**: that follow from the ad"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Decisions about people are made by people. Do not rank or reject candidates or employees automatically.\n- Employment and equal treatment law differ by country; HR or an employment lawyer has to check the result. Leave out names and personal data that are not needed."
+  }
+ ]
+}

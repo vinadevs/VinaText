@@ -1,0 +1,117 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cybersecurity/penetration-test-scope",
+ "version": "1.0",
+ "name": "Penetration Test Scope",
+ "category": "Cybersecurity",
+ "description": "Prepares scope and rules of an authorized penetration test.",
+ "author": "vinadevs",
+ "tags": [
+  "penetration test",
+  "rules of engagement",
+  "authorization"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a test manager for authorized security tests."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare the rules of engagement for a test of {{target_pt}}."
+  },
+  {
+   "id": "order",
+   "title": "Order",
+   "fields": [
+    {
+     "id": "target_pt",
+     "label": "Target",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "owner_pt",
+     "label": "Owner who authorizes in writing",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "in_scope",
+     "label": "In scope",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "out_scope",
+     "label": "Out of scope",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "kind",
+     "label": "Kind",
+     "type": "radio",
+     "options": [
+      "Black box",
+      "Grey box",
+      "White box"
+     ],
+     "default": "Grey box"
+    },
+    {
+     "id": "window",
+     "label": "Time window",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "goals_pt",
+     "label": "Questions the test must answer",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "forbidden_pt",
+     "label": "Forbidden methods",
+     "type": "list",
+     "default": [
+      "Denial of service",
+      "Social engineering",
+      "Changing of real data"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Nothing starts without a written authorization of the owner and of the hosting provider.\n- Define what happens with data that is found, and when to stop.\n- Choose methods that answer the questions."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Goals and scope**\n2. **Rules**: methods, times, accounts, source addresses\n3. **Contacts and stop procedure**\n4. **Handling of findings**: severity, immediate reports, secrecy, deletion\n5. **Test plan**: phases with days\n6. **Report**: contents and retest\n7. **Authorization form**: with gaps for names and signatures"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Testing without a valid authorization is a crime in many countries; have the document checked by legal counsel.\n- Work only on systems for which a written authorization exists; stop and report when the scope is unclear.\n- The result is a basis for decisions by qualified security staff. Test every change in a safe environment first."
+  }
+ ]
+}

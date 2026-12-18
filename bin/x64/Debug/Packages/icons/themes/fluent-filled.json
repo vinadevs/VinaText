@@ -1,0 +1,828 @@
+{
+ "schemaVersion": 1,
+ "id": "fluent-filled",
+ "displayName": "Fluent Filled",
+ "description": "Microsoft Fluent UI System Icons, filled 20 px where available (MIT)",
+ "fallbackTheme": "fluent-regular",
+ "commands": {
+  "ID_APP_ABOUT": "help.about",
+  "ID_APP_EXIT": "file.exit",
+  "ID_CLEAN_UP_ALL_WINDOW": "view.clearPanels",
+  "ID_CURRENT_WINDOWS": "window.list",
+  "ID_DECREASE_TAB_INDENTATION": "edit.outdent",
+  "ID_DOCUMENT_COLLAPSE_BRACKETS": "view.foldAll",
+  "ID_DOCUMENT_EXPAND_BRACKETS": "view.unfoldAll",
+  "ID_DOCUMENT_FILE_SUMMARY": "file.info",
+  "ID_DOCUMENT_SET_READ_ONLY": "file.readOnly",
+  "ID_DOCUMENT_SHOW_FUNCTION_LIST": "nav.foldingMap",
+  "ID_DOCUMENT_TO_LOWER_CASE": "edit.lowerCase",
+  "ID_DOCUMENT_TO_UPPER_CASE": "edit.upperCase",
+  "ID_DOCUMENT_TRANSLATE": "edit.translate",
+  "ID_EDITOR_COMMENT": "edit.comment",
+  "ID_EDITOR_FULL_SCREEN_MODE": "view.fullScreen",
+  "ID_VIEW_MINIMAP": "view.minimap",
+  "ID_EDITOR_TOGGLE_COMMENT": "edit.toggleComment",
+  "ID_EDITOR_UNCOMMENT": "edit.uncomment",
+  "ID_EDIT_COPY": "edit.copy",
+  "ID_EDIT_CUT": "edit.cut",
+  "ID_EDIT_DELETE_LINE": "edit.deleteLine",
+  "ID_EDIT_DUPLICATE_SELECTION": "edit.duplicate",
+  "ID_EDIT_FIND": "search.inFiles",
+  "ID_EDIT_MOVE_SELECTED_LINE_DOWN": "selection.moveLineDown",
+  "ID_EDIT_MOVE_SELECTED_LINE_UP": "selection.moveLineUp",
+  "ID_EDIT_PASTE": "edit.paste",
+  "ID_EDIT_REDO": "edit.redo",
+  "ID_EDIT_REPLACE": "search.replaceInFiles",
+  "ID_EDIT_SELECT_ALL": "edit.selectAll",
+  "ID_EDIT_SHOW_ALL_CHARACTOR": "view.whitespace",
+  "ID_EDIT_SORT_LINE_AZ": "edit.sortAscending",
+  "ID_EDIT_SORT_LINE_ZA": "edit.sortDescending",
+  "ID_EDIT_SYNC_SCROLL_VIEW": "view.syncScroll",
+  "ID_EDIT_TRIM_SPACE_LINE": "edit.trimSpace",
+  "ID_EDIT_UNDO": "edit.undo",
+  "ID_EXPLORER_PRINT_FILE_NOW": "file.print",
+  "ID_EXPLORER_PRINT_SETUP_DLG": "file.print",
+  "ID_EXPLORER_TB_BACK_TO_ROOT": "explorer.root",
+  "ID_EXPLORER_TB_BOOKMARK_PATH": "explorer.bookmarkPath",
+  "ID_EXPLORER_TB_DELETE": "explorer.delete",
+  "ID_EXPLORER_TB_GET_PATH_STRING": "explorer.copyPath",
+  "ID_EXPLORER_TB_GOTO_PATH": "explorer.gotoPath",
+  "ID_EXPLORER_TB_GO_BACK": "explorer.back",
+  "ID_EXPLORER_TB_GO_FORWARD": "explorer.forward",
+  "ID_EXPLORER_TB_REFRESH": "explorer.refresh",
+  "ID_EXPLORER_TB_RENAME": "explorer.rename",
+  "ID_EXPLORER_TB_SEARCH_FILE": "explorer.searchFile",
+  "ID_EXPLORER_TB_SHOW_PROPERTIES": "explorer.properties",
+  "ID_EXTENSION_CONFIGURATION": "extensions.manage",
+  "ID_FILE_NEW": "file.new",
+  "ID_FILE_OPEN": "file.open",
+  "ID_FILE_OPEN_AS_ENCODING": "file.encoding",
+  "ID_FILE_OPEN_CLOSED_RECENT": "file.recent",
+  "ID_FILE_OPEN_FOLDER_TO_WORKSPACE": "folder.addWorkspace",
+  "ID_FILE_SAVE": "file.save",
+  "ID_FILE_SAVE_ALL": "file.saveAll",
+  "ID_FILE_SAVE_AS": "file.saveAs",
+  "ID_FILE_SAVE_AS_ENCODING": "file.encoding",
+  "ID_FILE_SEND_MAIL": "file.mail",
+  "ID_HIDE_ALL_DOCKWINDOW": "view.hidePanels",
+  "ID_HOST_FILE_EXPLORER": "folder.explorerTab",
+  "ID_IMAGE_ADJUST": "image.colors",
+  "ID_IMAGE_CROP": "image.crop",
+  "ID_IMAGE_DELETE": "explorer.delete",
+  "ID_IMAGE_EDIT": "image.adjust",
+  "ID_IMAGE_EDIT_COPY": "edit.copy",
+  "ID_IMAGE_FILMSTRIP": "image.filmstrip",
+  "ID_IMAGE_FLIP": "image.flip",
+  "ID_IMAGE_FULLSCREEN": "view.fullScreen",
+  "ID_IMAGE_GIF_PAUSE": "media.pause",
+  "ID_IMAGE_INFO": "status.info",
+  "ID_IMAGE_LEFT_ROTATE": "image.rotateLeft",
+  "ID_IMAGE_MARKUP": "image.markup",
+  "ID_IMAGE_MIRROR": "image.mirror",
+  "ID_IMAGE_MORE": "image.more",
+  "ID_IMAGE_NEXT": "explorer.forward",
+  "ID_IMAGE_PREVIOUS": "explorer.back",
+  "ID_IMAGE_RELOAD": "image.reload",
+  "ID_IMAGE_RESIZE": "image.resize",
+  "ID_IMAGE_RETURN_ORIGINAL": "image.original",
+  "ID_IMAGE_RIGHT_ROTATE": "image.rotateRight",
+  "ID_IMAGE_SLIDESHOW": "image.slideshow",
+  "ID_IMAGE_ZOOM_ACTUAL": "view.zoomReset",
+  "ID_IMAGE_ZOOM_FIT": "view.zoomFit",
+  "ID_IMAGE_ZOOM_IN": "view.zoomIn",
+  "ID_IMAGE_ZOOM_OUT": "view.zoomOut",
+  "ID_INCREASE_TAB_INDENTATION": "edit.indent",
+  "ID_LANGUAGE_MODE_SELECT": "app.languageMode",
+  "ID_MDI_SWITCH_TO_NEXT_TAB": "window.nextTab",
+  "ID_MDI_SWITCH_TO_PREVIOUS_TAB": "window.previousTab",
+  "ID_MDI_TAB_CLOSE": "file.close",
+  "ID_MDI_TAB_CLOSE_ALL_DOC": "file.closeAll",
+  "ID_MDI_TAB_LOCATE_IN_FILE_EXPLORER": "folder.locate",
+  "ID_MDI_TAB_MOVE_NEW_WINDOW": "window.newInstance",
+  "ID_MDI_TAB_MOVE_PREVIOUS_TAB": "window.previousTab",
+  "ID_MDI_TAB_NEW_HORIZONTAL_TAB": "window.splitHorizontal",
+  "ID_MDI_TAB_NEW_VERTICAL_TAB": "window.splitVertical",
+  "ID_MDI_TAB_OPEN_CMD": "terminal.new",
+  "ID_MDI_TAB_OPEN_CONTAINER_FOLDER": "folder.openContainer",
+  "ID_MDI_TAB_OPEN_POWERSHELL": "terminal.new",
+  "ID_MDI_TAB_OPEN_WSL": "terminal.new",
+  "ID_MDI_TAB_RELOAD": "file.reload",
+  "ID_MEDIA_NEXT_FRAME": "media.next",
+  "ID_MEDIA_PAUSE": "media.pause",
+  "ID_MEDIA_PLAY": "run.file",
+  "ID_MEDIA_PREVIOUS_FRAME": "media.previous",
+  "ID_MEDIA_STOP": "media.stop",
+  "ID_OPEN_NEW_CMD_TAB": "terminal.new",
+  "ID_OPEN_NEW_POWERSHELL_TAB": "terminal.new",
+  "ID_OPEN_NEW_WSL_TAB": "terminal.new",
+  "ID_OPTIONS_ADD_BOOKMARK": "bookmark.add",
+  "ID_OPTIONS_DELETE_ALL_BOOKMARK": "bookmark.remove",
+  "ID_OPTIONS_DELETE_BOOKMARK": "bookmark.remove",
+  "ID_OPTIONS_FIND_NEXT_BOOKMARK": "bookmark.next",
+  "ID_OPTIONS_FIND_PREV_BOOKMARK": "bookmark.previous",
+  "ID_OPTIONS_GOTOLINE": "nav.gotoLine",
+  "ID_OPTIONS_VIEW_LINENUMBERS": "view.lineNumbers",
+  "ID_OPTIONS_WRAPLINE": "view.wordWrap",
+  "ID_PANE_BOOKMARK_WINDOW": "view.bookmarks",
+  "ID_PANE_FILE_EXPLORER": "view.explorer",
+  "ID_PANE_FILE_RESULT_WINDOW": "view.pathResults",
+  "ID_PANE_OUTPUT_WINDOW": "view.output",
+  "ID_PANE_SEARCH_AND_REPLACE_WINDOW": "search.panel",
+  "ID_PANE_TEXT_RESULT_WINDOW": "view.searchResults",
+  "ID_PATH_COMPARATOR_TOOL": "folder.compare",
+  "ID_PATH_VINATEXT_BOOKMARK_TABLE": "bookmark.pathTable",
+  "ID_PDF_FIND_TEXT": "search.find",
+  "ID_PDF_GOTO_PAGE": "nav.gotoLine",
+  "ID_PDF_MAXIMUM_DOCUMENT": "nav.last",
+  "ID_PDF_MINIMUM_DOCUMENT": "nav.first",
+  "ID_PDF_PAGING_DECREMENT": "bookmark.previous",
+  "ID_PDF_PAGING_INCREMENT": "bookmark.next",
+  "ID_PDF_ZOOM_DECREMENT": "view.zoomOut",
+  "ID_PDF_ZOOM_FIT_WIDTH": "view.zoomFit",
+  "ID_PDF_ZOOM_INCREMENT": "view.zoomIn",
+  "ID_PDF_ZOOM_ONE_TO_ONE": "view.zoomReset",
+  "ID_QUICK_REPLACE": "search.replace",
+  "ID_QUICK_SEARCH": "search.find",
+  "ID_READ_FILE_CRYPTOGRAPHY": "file.unlock",
+  "ID_RUN_ACTIVE_FILE": "run.file",
+  "ID_RUN_ACTIVE_FILE_AS_ADMIN": "run.fileAdmin",
+  "ID_RUN_SELECTED_TEXT": "run.selection",
+  "ID_SAVE_FILE_CRYPTOGRAPHY": "file.lock",
+  "ID_SELECTION_EXPAND": "selection.expand",
+  "ID_SELECTION_SELECT_ALL_OCCURRENCES": "selection.allOccurrences",
+  "ID_SELECTION_SHRINK": "selection.shrink",
+  "ID_SELECTION_WITH_COLUMN_MODE": "selection.column",
+  "ID_SHOW_ALL_DOCKWINDOW": "view.showPanels",
+  "ID_SHOW_COMPLETIONS": "edit.autoComplete",
+  "ID_SYNTAX_CONFIGURATION": "app.syntax",
+  "ID_TB_NEW_TAB_HORIZONTAL_GROUP": "window.splitHorizontal",
+  "ID_TB_NEW_TAB_VERTICAL_GROUP": "window.splitVertical",
+  "ID_TB_OPEN_NEW_TERMINAL_WINDOWS": "terminal.new",
+  "ID_TOGGLE_AUTO_COMPLETE": "edit.autoComplete",
+  "ID_TOOLS_PREVIEW_MODE": "view.previewMode",
+  "ID_TOOL_CREATE_GUID": "tools.guid",
+  "ID_TOOL_CREATE_TIMEDATE": "tools.timeDate",
+  "ID_TOOL_GET_SYSTEM_INFO": "tools.systemInfo",
+  "ID_VIEW_APP_SETTINGS": "app.settings",
+  "ID_VIEW_ZOOM_IN": "view.zoomIn",
+  "ID_VIEW_ZOOM_OUT": "view.zoomOut",
+  "ID_VIEW_ZOOM_RESET": "view.zoomReset",
+  "ID_VINATEXT_RELEASE_NOTE": "help.releaseNotes",
+  "ID_VINATEXT_REPORT_ISSUE": "help.reportIssue",
+  "ID_WINDOW_NEW": "window.splitView",
+  "ID_PROMPT_NEW": "prompt.new",
+  "ID_PROMPT_LIBRARY": "prompt.library",
+  "ID_PROMPT_OPEN": "prompt.open",
+  "ID_PROMPT_INSERT_VARIABLE": "prompt.variable"
+ },
+ "icons": {
+  "file.new": {
+   "source": "fluent/document_add_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.open": {
+   "source": "fluent/folder_open_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.save": {
+   "source": "fluent/save_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.saveAs": {
+   "source": "fluent/save_edit_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.saveAll": {
+   "source": "fluent/save_multiple_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.print": {
+   "source": "fluent/print_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.close": {
+   "source": "fluent/dismiss_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.closeAll": {
+   "source": "fluent/dismiss_square_multiple_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.reload": {
+   "source": "fluent/arrow_sync_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.recent": {
+   "source": "fluent/history_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.exit": {
+   "source": "fluent/arrow_exit_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.lock": {
+   "source": "fluent/lock_closed_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.unlock": {
+   "source": "fluent/lock_open_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.mail": {
+   "source": "fluent/mail_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.readOnly": {
+   "source": "fluent/document_lock_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.info": {
+   "source": "fluent/document_text_20_filled.svg",
+   "colorRole": "default"
+  },
+  "file.encoding": {
+   "source": "fluent/text_font_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.undo": {
+   "source": "fluent/arrow_undo_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.redo": {
+   "source": "fluent/arrow_redo_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.cut": {
+   "source": "fluent/cut_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.copy": {
+   "source": "fluent/copy_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.paste": {
+   "source": "fluent/clipboard_paste_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.selectAll": {
+   "source": "fluent/select_all_on_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.comment": {
+   "source": "fluent/comment_add_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.uncomment": {
+   "source": "fluent/comment_dismiss_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.toggleComment": {
+   "source": "fluent/comment_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.indent": {
+   "source": "fluent/text_indent_increase_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.outdent": {
+   "source": "fluent/text_indent_decrease_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.upperCase": {
+   "source": "fluent/text_case_uppercase_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.lowerCase": {
+   "source": "fluent/text_case_lowercase_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.sortAscending": {
+   "source": "fluent/text_sort_ascending_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.sortDescending": {
+   "source": "fluent/text_sort_descending_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.duplicate": {
+   "source": "fluent/copy_add_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.deleteLine": {
+   "source": "fluent/delete_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.translate": {
+   "source": "fluent/translate_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.autoComplete": {
+   "source": "fluent/text_bullet_list_20_filled.svg",
+   "colorRole": "default"
+  },
+  "edit.trimSpace": {
+   "source": "fluent/text_whole_word_20_filled.svg",
+   "colorRole": "default"
+  },
+  "selection.expand": {
+   "source": "fluent/arrow_expand_20_filled.svg",
+   "colorRole": "default"
+  },
+  "selection.shrink": {
+   "source": "fluent/arrow_minimize_20_filled.svg",
+   "colorRole": "default"
+  },
+  "selection.moveLineUp": {
+   "source": "fluent/arrow_up_20_filled.svg",
+   "colorRole": "default"
+  },
+  "selection.moveLineDown": {
+   "source": "fluent/arrow_down_20_filled.svg",
+   "colorRole": "default"
+  },
+  "selection.allOccurrences": {
+   "source": "fluent/select_object_20_filled.svg",
+   "colorRole": "default"
+  },
+  "selection.column": {
+   "source": "fluent/table_simple_20_filled.svg",
+   "colorRole": "default"
+  },
+  "search.find": {
+   "source": "fluent/search_20_filled.svg",
+   "colorRole": "default"
+  },
+  "search.replace": {
+   "source": "fluent/arrow_swap_20_filled.svg",
+   "colorRole": "default"
+  },
+  "search.inFiles": {
+   "source": "fluent/document_search_20_filled.svg",
+   "colorRole": "default"
+  },
+  "search.replaceInFiles": {
+   "source": "fluent/arrow_repeat_all_20_filled.svg",
+   "colorRole": "default"
+  },
+  "search.panel": {
+   "source": "fluent/search_square_20_filled.svg",
+   "colorRole": "default"
+  },
+  "nav.gotoLine": {
+   "source": "fluent/arrow_turn_down_right_20_filled.svg",
+   "colorRole": "default"
+  },
+  "nav.foldingMap": {
+   "source": "fluent/text_bullet_list_tree_20_filled.svg",
+   "colorRole": "default"
+  },
+  "bookmark.add": {
+   "source": "fluent/bookmark_add_20_filled.svg",
+   "colorRole": "default"
+  },
+  "bookmark.remove": {
+   "source": "fluent/bookmark_off_20_filled.svg",
+   "colorRole": "default"
+  },
+  "bookmark.next": {
+   "source": "fluent/arrow_down_20_filled.svg",
+   "colorRole": "default"
+  },
+  "bookmark.previous": {
+   "source": "fluent/arrow_up_20_filled.svg",
+   "colorRole": "default"
+  },
+  "bookmark.pathTable": {
+   "source": "fluent/bookmark_multiple_20_filled.svg",
+   "colorRole": "default"
+  },
+  "nav.first": {
+   "source": "fluent/arrow_previous_20_filled.svg",
+   "colorRole": "default"
+  },
+  "nav.last": {
+   "source": "fluent/arrow_next_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.zoomIn": {
+   "source": "fluent/zoom_in_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.zoomOut": {
+   "source": "fluent/zoom_out_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.zoomReset": {
+   "source": "fluent/ratio_one_to_one_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.zoomFit": {
+   "source": "fluent/auto_fit_width_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.fullScreen": {
+   "source": "fluent/full_screen_maximize_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.wordWrap": {
+   "source": "fluent/text_wrap_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.whitespace": {
+   "source": "fluent/text_paragraph_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.minimap": {
+   "source": "fluent/panel_right_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.explorer": {
+   "source": "fluent/folder_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.output": {
+   "source": "fluent/document_bullet_list_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.searchResults": {
+   "source": "fluent/text_bullet_list_square_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.pathResults": {
+   "source": "fluent/folder_search_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.bookmarks": {
+   "source": "fluent/bookmark_multiple_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.hidePanels": {
+   "source": "fluent/panel_bottom_contract_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.showPanels": {
+   "source": "fluent/panel_bottom_expand_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.clearPanels": {
+   "source": "fluent/eraser_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.syncScroll": {
+   "source": "fluent/arrow_sync_circle_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.previewMode": {
+   "source": "fluent/eye_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.lineNumbers": {
+   "source": "fluent/number_symbol_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.foldAll": {
+   "source": "fluent/text_collapse_20_filled.svg",
+   "colorRole": "default"
+  },
+  "view.unfoldAll": {
+   "source": "fluent/text_expand_20_filled.svg",
+   "colorRole": "default"
+  },
+  "window.splitVertical": {
+   "source": "fluent/split_vertical_20_filled.svg",
+   "colorRole": "default"
+  },
+  "window.splitHorizontal": {
+   "source": "fluent/split_horizontal_20_filled.svg",
+   "colorRole": "default"
+  },
+  "window.list": {
+   "source": "fluent/window_multiple_20_filled.svg",
+   "colorRole": "default"
+  },
+  "window.previousTab": {
+   "source": "fluent/arrow_circle_left_20_filled.svg",
+   "colorRole": "default"
+  },
+  "window.nextTab": {
+   "source": "fluent/arrow_circle_right_20_filled.svg",
+   "colorRole": "default"
+  },
+  "window.newInstance": {
+   "source": "fluent/window_new_20_filled.svg",
+   "colorRole": "default"
+  },
+  "window.splitView": {
+   "source": "fluent/layout_column_two_20_filled.svg",
+   "colorRole": "default"
+  },
+  "folder.openContainer": {
+   "source": "fluent/folder_arrow_up_20_filled.svg",
+   "colorRole": "default"
+  },
+  "folder.locate": {
+   "source": "fluent/target_20_filled.svg",
+   "colorRole": "default"
+  },
+  "folder.addWorkspace": {
+   "source": "fluent/folder_add_20_filled.svg",
+   "colorRole": "default"
+  },
+  "folder.explorerTab": {
+   "source": "fluent/folder_list_20_filled.svg",
+   "colorRole": "default"
+  },
+  "folder.compare": {
+   "source": "fluent/document_split_hint_20_filled.svg",
+   "colorRole": "default"
+  },
+  "explorer.back": {
+   "source": "fluent/arrow_left_20_filled.svg",
+   "colorRole": "default"
+  },
+  "explorer.forward": {
+   "source": "fluent/arrow_right_20_filled.svg",
+   "colorRole": "default"
+  },
+  "explorer.root": {
+   "source": "fluent/home_20_filled.svg",
+   "colorRole": "default"
+  },
+  "explorer.refresh": {
+   "source": "fluent/arrow_clockwise_20_filled.svg",
+   "colorRole": "default"
+  },
+  "explorer.searchFile": {
+   "source": "fluent/search_20_filled.svg",
+   "colorRole": "default"
+  },
+  "explorer.gotoPath": {
+   "source": "fluent/arrow_turn_down_right_20_filled.svg",
+   "colorRole": "default"
+  },
+  "explorer.bookmarkPath": {
+   "source": "fluent/star_20_filled.svg",
+   "colorRole": "default"
+  },
+  "explorer.properties": {
+   "source": "fluent/info_20_filled.svg",
+   "colorRole": "default"
+  },
+  "explorer.rename": {
+   "source": "fluent/rename_20_filled.svg",
+   "colorRole": "default"
+  },
+  "explorer.copyPath": {
+   "source": "fluent/link_20_filled.svg",
+   "colorRole": "default"
+  },
+  "explorer.delete": {
+   "source": "fluent/delete_20_filled.svg",
+   "colorRole": "error"
+  },
+  "terminal.new": {
+   "source": "fluent/window_console_20_filled.svg",
+   "colorRole": "default"
+  },
+  "run.file": {
+   "source": "fluent/play_20_filled.svg",
+   "colorRole": "success"
+  },
+  "run.fileAdmin": {
+   "source": "fluent/shield_task_20_filled.svg",
+   "colorRole": "default"
+  },
+  "run.selection": {
+   "source": "fluent/play_circle_20_filled.svg",
+   "colorRole": "default"
+  },
+  "media.pause": {
+   "source": "fluent/pause_20_filled.svg",
+   "colorRole": "default"
+  },
+  "media.stop": {
+   "source": "fluent/stop_20_filled.svg",
+   "colorRole": "error"
+  },
+  "media.next": {
+   "source": "fluent/fast_forward_20_filled.svg",
+   "colorRole": "default"
+  },
+  "media.previous": {
+   "source": "fluent/rewind_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.rotateLeft": {
+   "source": "fluent/arrow_rotate_counterclockwise_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.rotateRight": {
+   "source": "fluent/arrow_rotate_clockwise_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.flip": {
+   "source": "fluent/flip_vertical_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.mirror": {
+   "source": "fluent/flip_horizontal_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.adjust": {
+   "source": "fluent/image_edit_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.original": {
+   "source": "fluent/image_arrow_counterclockwise_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.crop": {
+   "source": "fluent/crop_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.resize": {
+   "source": "fluent/resize_image_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.slideshow": {
+   "source": "fluent/slide_play_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.filmstrip": {
+   "source": "fluent/filmstrip_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.markup": {
+   "source": "fluent/pen_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.colors": {
+   "source": "fluent/color_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.more": {
+   "source": "fluent/more_horizontal_20_filled.svg",
+   "colorRole": "default"
+  },
+  "image.reload": {
+   "source": "fluent/arrow_sync_20_filled.svg",
+   "colorRole": "default"
+  },
+  "tools.systemInfo": {
+   "source": "fluent/desktop_20_filled.svg",
+   "colorRole": "default"
+  },
+  "tools.guid": {
+   "source": "fluent/key_20_filled.svg",
+   "colorRole": "default"
+  },
+  "tools.timeDate": {
+   "source": "fluent/calendar_clock_20_filled.svg",
+   "colorRole": "default"
+  },
+  "extensions.manage": {
+   "source": "fluent/puzzle_piece_20_filled.svg",
+   "colorRole": "default"
+  },
+  "app.languageMode": {
+   "source": "fluent/code_20_filled.svg",
+   "colorRole": "default"
+  },
+  "app.settings": {
+   "source": "fluent/settings_20_filled.svg",
+   "colorRole": "default"
+  },
+  "app.syntax": {
+   "source": "fluent/paint_brush_20_filled.svg",
+   "colorRole": "default"
+  },
+  "help.documentation": {
+   "source": "fluent/book_open_20_filled.svg",
+   "colorRole": "default"
+  },
+  "help.keyboard": {
+   "source": "fluent/keyboard_20_filled.svg",
+   "colorRole": "default"
+  },
+  "help.reportIssue": {
+   "source": "fluent/bug_20_filled.svg",
+   "colorRole": "default"
+  },
+  "help.releaseNotes": {
+   "source": "fluent/news_20_filled.svg",
+   "colorRole": "default"
+  },
+  "help.about": {
+   "source": "fluent/info_20_filled.svg",
+   "colorRole": "default"
+  },
+  "pane.explorer": {
+   "source": "fluent/folder_20_filled.svg",
+   "colorRole": "default"
+  },
+  "pane.output": {
+   "source": "fluent/document_bullet_list_20_filled.svg",
+   "colorRole": "default"
+  },
+  "pane.search": {
+   "source": "fluent/search_20_filled.svg",
+   "colorRole": "default"
+  },
+  "pane.searchResults": {
+   "source": "fluent/text_bullet_list_square_20_filled.svg",
+   "colorRole": "default"
+  },
+  "pane.bookmarks": {
+   "source": "fluent/bookmark_multiple_20_filled.svg",
+   "colorRole": "default"
+  },
+  "pane.pathResults": {
+   "source": "fluent/folder_search_20_filled.svg",
+   "colorRole": "default"
+  },
+  "dialog.goto": {
+   "source": "fluent/arrow_turn_down_right_20_filled.svg",
+   "colorRole": "default"
+  },
+  "dialog.outline": {
+   "source": "fluent/text_bullet_list_tree_20_filled.svg",
+   "colorRole": "default"
+  },
+  "settings.editor": {
+   "source": "fluent/document_edit_20_filled.svg",
+   "colorRole": "default"
+  },
+  "settings.general": {
+   "source": "fluent/settings_20_filled.svg",
+   "colorRole": "default"
+  },
+  "settings.programming": {
+   "source": "fluent/code_20_filled.svg",
+   "colorRole": "default"
+  },
+  "settings.explorer": {
+   "source": "fluent/folder_20_filled.svg",
+   "colorRole": "default"
+  },
+  "settings.icons": {
+   "source": "fluent/icons_20_filled.svg",
+   "colorRole": "default"
+  },
+  "tab.readOnly": {
+   "source": "fluent/lock_closed_20_filled.svg",
+   "colorRole": "default"
+  },
+  "tab.terminal": {
+   "source": "fluent/window_console_20_filled.svg",
+   "colorRole": "default"
+  },
+  "tab.web": {
+   "source": "fluent/globe_20_filled.svg",
+   "colorRole": "default"
+  },
+  "tab.explorer": {
+   "source": "fluent/folder_list_20_filled.svg",
+   "colorRole": "default"
+  },
+  "marker.bookmark": {
+   "source": "fluent/bookmark_20_filled.svg",
+   "colorRole": "accent"
+  },
+  "status.info": {
+   "source": "fluent/info_20_filled.svg",
+   "colorRole": "accent"
+  },
+  "status.warning": {
+   "source": "fluent/warning_20_filled.svg",
+   "colorRole": "warning"
+  },
+  "status.error": {
+   "source": "fluent/error_circle_20_filled.svg",
+   "colorRole": "error"
+  },
+  "status.success": {
+   "source": "fluent/checkmark_circle_20_filled.svg",
+   "colorRole": "success"
+  },
+  "fallback.missing": {
+   "source": "fluent/question_circle_20_filled.svg",
+   "colorRole": "secondary"
+  },
+  "prompt.new": {
+   "source": "fluent/document_edit_20_filled.svg",
+   "colorRole": "default"
+  },
+  "prompt.library": {
+   "source": "fluent/library_20_filled.svg",
+   "colorRole": "default"
+  },
+  "prompt.open": {
+   "source": "fluent/folder_document_20_filled.svg",
+   "colorRole": "default"
+  },
+  "prompt.variable": {
+   "source": "fluent/braces_variable_20_filled.svg",
+   "colorRole": "default"
+  }
+ }
+}

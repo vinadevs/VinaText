@@ -65,9 +65,7 @@ namespace StringHelper
 {
 	int xisalnum(wint_t c);
 	int xisspecial(wint_t c);
-	int xisalpha(wint_t c);
 	int xisalnum(wint_t c);
-	int xisspace(wint_t c);
 	bool IsMBSTrail(const TCHAR *pszChars, int nCol);
 	bool isUrlSchemeStartChar(TCHAR const c);
 	bool isUrlSchemeDelimiter(TCHAR const c);

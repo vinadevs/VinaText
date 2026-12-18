@@ -30,6 +30,10 @@ protected:
 	virtual void OnActivateView(BOOL bActivate, CView* pActivateView, CView* pDeactiveView);
 	virtual void OnDraw(CDC* pDC);
 	CBaseDoc * GetBaseDocument() const;
+	virtual BOOL PreTranslateMessage(MSG* pMsg);
+	// the text boxes of a viewer (find, page number) are not the document: undo, cut, copy, paste and select all work in them
+	virtual bool TextBoxesAreDocument() const { return false; }
+	virtual BOOL OnCmdMsg(UINT nID, int nCode, void* pExtra, AFX_CMDHANDLERINFO* pHandlerInfo);
 
 	// Implementation
 protected:

@@ -1,0 +1,108 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "e-commerce-product-management/feature-prioritization",
+ "version": "1.0",
+ "name": "Feature Prioritization",
+ "category": "E-Commerce & Product Management",
+ "description": "Orders features with a transparent method and shows uncertainty.",
+ "author": "vinadevs",
+ "tags": [
+  "prioritization",
+  "RICE",
+  "backlog"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a product lead."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Order the features of {{product_fp}} for {{period_fp}} with {{method_fp}}."
+  },
+  {
+   "id": "features",
+   "title": "Features",
+   "fields": [
+    {
+     "id": "product_fp",
+     "label": "Product",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "period_fp",
+     "label": "Period",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "goal_fp",
+     "label": "Goal of the period",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "method_fp",
+     "label": "Method",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "RICE",
+      "Value and effort",
+      "Kano",
+      "MoSCoW",
+      "Cost of delay"
+     ],
+     "default": "RICE"
+    },
+    {
+     "id": "features_fp",
+     "label": "Features",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Feature",
+      "Reach",
+      "Impact",
+      "Confidence (%)",
+      "Effort (weeks)"
+     ],
+     "minItems": 3
+    },
+    {
+     "id": "capacity_fp",
+     "label": "Capacity (weeks)",
+     "type": "number",
+     "min": 0.5
+    },
+    {
+     "id": "promises_fp",
+     "label": "Promises made",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Show the calculation for every feature.\n- Check dependencies and whether the order is stable when estimates change.\n- Small research first where confidence is low."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Ranking**: table with calculation\n2. **Selection**: that fits the capacity\n3. **Sensitivity**: positions that can change\n4. **To examine first**: with the question and effort\n5. **Declined**: with words for those who asked\n6. **Contradictions to promises**"
+  }
+ ]
+}

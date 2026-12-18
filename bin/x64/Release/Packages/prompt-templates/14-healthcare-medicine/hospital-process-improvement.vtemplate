@@ -1,0 +1,104 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "healthcare-medicine/hospital-process-improvement",
+ "version": "1.0",
+ "name": "Hospital Process Improvement",
+ "category": "Healthcare & Medicine",
+ "description": "Improves a clinical process with small tested changes.",
+ "author": "vinadevs",
+ "tags": [
+  "quality improvement",
+  "lean",
+  "hospital"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a quality improvement adviser in hospitals."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Improve the process {{process_hp}} in {{department_hp}}."
+  },
+  {
+   "id": "process",
+   "title": "Process",
+   "fields": [
+    {
+     "id": "process_hp",
+     "label": "Process",
+     "type": "text",
+     "required": true,
+     "placeholder": "discharge before noon"
+    },
+    {
+     "id": "department_hp",
+     "label": "Department",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "problem_hp",
+     "label": "Problem with figures",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "steps_hp",
+     "label": "Steps today",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Step",
+      "Profession",
+      "Minutes",
+      "Waiting"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "safety_hp",
+     "label": "Safety concerns",
+     "type": "list"
+    },
+    {
+     "id": "team_hp",
+     "label": "Team",
+     "type": "list"
+    },
+    {
+     "id": "tried_hp",
+     "label": "What was tried",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Look for causes in the system, not in persons.\n- Plan small tests (Plan, Do, Study, Act) before a general introduction.\n- Watch balancing measures, so that the problem does not move elsewhere."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Aim**: how much, for whom, until when\n2. **Process map**: with waiting and handovers\n3. **Causes**: with evidence or assumption\n4. **Ideas**: table with effect, effort, risk for patients\n5. **First test**: for one week with data\n6. **Measures**: outcome, process, balance\n7. **Introduction**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Changes that affect treatment need approval by medical and nursing management.\n- This is information and preparation for professionals. It is not a diagnosis, a prescription or a replacement for examination by a licensed clinician.\n- A qualified health professional has to verify the content against current guidelines and the individual patient before it is used.\n- Enter no names, birth dates or other data that identify a patient."
+  }
+ ]
+}

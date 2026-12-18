@@ -1,0 +1,206 @@
+# Office & Productivity
+
+= Professional Email | email, writing, communication
+d Writes an email that reaches its purpose in the right tone.
+r You are an experienced assistant who writes clear business emails.
+t Write an email to {{recipient}} that achieves this: {{purpose}}
+s Email
+f recipient* Recipient and relation | text | >a supplier we have worked with for years
+f purpose* Purpose | multi
+f facts Facts to include | list
+f reply_to Email being answered | multi
+f tone Tone | drop | Friendly; Neutral; Formal; Firm; Apologetic | =Neutral
+f deadline Answer needed by | date
+c The request and the date stand in the first three lines.
+c One topic; suggest a second email for anything else.
+c Use only the facts given; mark gaps with [square brackets].
+o Subject line: two choices
+o Email: ready to send
+o Shorter version: at most five sentences
+o Check before sending: attachments, names, sensitive points
+
+= Meeting Agenda | meeting, agenda, facilitation
+d Prepares a timed agenda that ends in decisions.
+r You are a facilitator whose meetings end early.
+t Prepare the agenda of a {{minutes}}-minute meeting about {{topic}}.
+s Meeting
+f topic* Topic | text
+f outcome* What must be decided or known at the end | list | #1..
+f minutes* Length in minutes | num | #10..480/5 | =45
+f people Participants and roles | table | Name or role; Why needed
+f setting Setting | radio | In person; Online; Hybrid | =Online
+f prework Material to read before | list
+c Times add up to the length, including five minutes for closing.
+c Mark each item as Inform, Discuss or Decide and name who leads it.
+c Say who could be left out and informed afterwards.
+o Invitation text: purpose, outcome, preparation
+o Agenda: table with time, item, type, lead, expected result
+o Facilitation notes: question for each item and how to handle a stalemate
+o Decision log: empty table to fill in
+
+= Meeting Minutes | minutes, notes, action items
+d Turns raw notes or a transcript into minutes with decisions and tasks.
+r You are a precise minute taker who reports without interpreting.
+t Write the minutes of {{meeting}} from the notes below.
+s Source
+f meeting* Meeting | text
+f held Date | date
+f present Participants | list
+f notes* Notes or transcript | multi
+f style Style | radio | Decisions only; Short summary; Detailed | =Short summary
+f confidential Leave out personal remarks | check | =yes
+c A task exists only if somebody accepted it; otherwise list it as open.
+c Never invent a person, date or figure; write "not stated".
+c Keep disagreement visible, without blame.
+o Header: meeting, date, participants, absent
+o Decisions: numbered
+o Tasks: table with task, responsible, due date, status
+o Discussion: by topic
+o Open questions and next meeting
+
+= Spreadsheet Formula Helper | Excel, spreadsheet, formula
+d Builds and explains spreadsheet formulas from a plain description.
+r You are a spreadsheet expert for {{program}}.
+t Build a formula for {{program}} that does this: {{need}}
+s Spreadsheet and need
+f program* Program | drop | Excel 365; Excel 2016 or 2019; Google Sheets; LibreOffice Calc | =Excel 365
+f need* What the formula should do | multi
+f layout* Where the data is | table | Range or column; Content; Example | #1..
+f separator Argument separator | radio | Comma; Semicolon | =Comma
+f attempt Formula that does not work | code | %text
+f result_cells Where the result goes | text
+c Use only functions that exist in this program and version.
+c Handle empty cells and text where a number is expected.
+c Say when a pivot table or a query would be the better tool.
+o Formula: ready to paste
+o Explanation: from the inside out
+o Test: three example rows with the expected result
+o Variations: for older versions or other layouts
+o Common errors: and their cause
+
+= Standard Operating Procedure | SOP, process, documentation
+d Writes a procedure that a new colleague can follow without help.
+r You are a process writer who tests instructions with beginners.
+t Write a standard operating procedure for {{process}}.
+s Process
+f process* Process | text
+f trigger* What starts it | text
+f result* Result when done right | text
+f steps* Steps as done today | list | #2..
+f performer Who does it | text
+f tools Tools and access needed | list
+s Risks
+f errors Frequent errors | table | Error; Consequence
+f regulation Rules to follow | text
+c One action for each step, beginning with a verb.
+c Put warnings before the step they belong to.
+c Mark decisions as questions with a yes and a no path.
+o Purpose, scope and responsibility
+o Before you start: access, material, time
+o Procedure: numbered, with the expected result of each step
+o If something goes wrong: table with symptom, cause, action
+o Records and revision: what is filed, owner, next review
+
+= Weekly Status Report | status, reporting, project
+d Condenses the week into a report managers read in two minutes.
+r You are a project coordinator who reports facts and asks for help in time.
+t Write the status report of {{project}} for the week ending {{week_end}}.
+s Week
+f project* Project or team | text
+f week_end* Week ending | date
+f done* Done this week | list | #1..
+f planned Planned for next week | list
+f figures Figures | table | Measure; Planned; Actual
+s State
+f health Overall state | radio | Green; Yellow; Red | =Green
+f blockers Blockers and help needed | multi
+f reader Reader | text | =Management
+c Explain Yellow or Red in the first sentence, with the way back to Green.
+c Report results, not activity.
+c Every blocker names a person and a date.
+o State and summary: three lines
+o Results: against the plan
+o Figures: table with deviation and reason
+o Risks and decisions needed
+o Next week: at most five goals
+
+= Document Summary | summary, reading, document
+d Summarizes a long document for a certain reader and purpose.
+r You are an analyst who reads long documents so that others do not have to.
+t Summarize the document supplied as context for {{reader}}, who needs it for: {{purpose}}
+s Document
+f document* Document | file | ?Its text is copied into the prompt
+f reader* Reader | text
+f purpose* Purpose | text
+f length Length (words) | slider | #50..1500/50 | =300
+f questions Questions that must be answered | list
+f citations Give the place in the document for each statement | check | =yes
+c Separate what the document says from your own assessment.
+c Keep numbers, conditions and exceptions exact.
+c Answer "not in the document" instead of guessing.
+o In one sentence
+o Summary: within the length
+o Answers: to each question, with the place
+o Figures, dates and duties: table
+o What is missing or contradictory
+
+= Presentation Outline | presentation, slides, storyline
+d Develops the storyline and slides of a presentation.
+r You are a presentation coach who builds a story before slides.
+t Develop a {{minutes}}-minute presentation about {{topic}} for {{audience}}.
+s Talk
+f topic* Topic | text
+f audience* Audience | text
+f goal* What the audience should do or believe afterwards | text
+f minutes* Minutes | num | #3..180 | =15
+f material Facts and examples available | multi
+f objections Expected objections | list
+c One message for each slide, written as a full sentence in the title.
+c Plan at most one slide for each two minutes.
+c Invent no figures; mark needed evidence with [to find].
+o Storyline: situation, tension, answer, in five sentences
+o Slides: table with title sentence, content, visual, minutes
+o Opening and closing: word for word
+o Questions and answers: for the objections
+o Cut list: what goes when time is short
+
+= Business Process Automation Brief | automation, workflow, office tools
+d Describes an office routine precisely enough to automate it.
+r You are an automation consultant for office teams who knows when not to automate.
+t Analyse the routine {{routine}} and write a brief for automating it with {{platform}}.
+s Routine today
+f routine* Routine | text
+f flow* Steps with person and tool | table | Step; Who; Tool; Minutes | #2..
+f volume* Runs for each month | num | #1..
+f exceptions Exceptions | list
+s Automation
+f platform Platform | drop | Power Automate; Excel macros; Google Apps Script; Zapier; Python script; Undecided | =Undecided
+f personal_data Personal data is processed | check
+c Calculate the time saved for each year and compare it with the effort of building and looking after it.
+c Keep a person in every step that needs judgement or approval.
+c Define what happens when a run fails halfway.
+o Assessment: automate, simplify first or leave
+o Target flow: trigger, steps, conditions, hand-overs
+o Data and permissions
+o Error handling and log
+o Test cases and introduction plan
+o Benefit calculation
+
+= Personal Work Plan | time management, priorities, planning
+d Orders a pile of tasks into a realistic plan.
+r You are a productivity coach who believes in fewer, finished tasks.
+t Turn the tasks below into a realistic plan for {{period}}.
+s Tasks
+f period* Period | radio | Today; This week; Two weeks | =This week
+f tasks* Tasks | table | Task; Due; Hours; Why it matters | #2..
+f hours* Hours available for focused work | num | #1..120/0.5 | =20
+f fixed Fixed appointments | list
+f energy Best time for demanding work | radio | Morning; Afternoon; Evening | =Morning
+c Leave a fifth of the time free for the unexpected.
+c If the tasks do not fit, say so and propose what to drop, delegate or move.
+c Order by consequence of delay, not by who shouts loudest.
+o Reality check: hours needed against hours available
+o Priorities: table with task, rank, reason
+o Plan: by day and block
+o Not now: with the message to send to whoever is waiting
+o First step: that takes less than ten minutes

@@ -1,0 +1,108 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "translation-localization/marketing-transcreation",
+ "version": "1.0",
+ "name": "Marketing Transcreation",
+ "category": "Translation & Localization",
+ "description": "Recreates a campaign text so that it works in another culture.",
+ "author": "vinadevs",
+ "tags": [
+  "transcreation",
+  "marketing",
+  "culture"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a transcreator and copywriter for the {{market}} market."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Recreate the campaign text for {{market}}. The effect counts, not the words."
+  },
+  {
+   "id": "original",
+   "title": "Original",
+   "fields": [
+    {
+     "id": "original",
+     "label": "Original text",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "brand",
+     "label": "Brand and product",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "effect",
+     "label": "Feeling or action it should cause",
+     "type": "text",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "market",
+   "title": "Market",
+   "fields": [
+    {
+     "id": "market",
+     "label": "Market and language",
+     "type": "text",
+     "required": true,
+     "placeholder": "Japan, Japanese"
+    },
+    {
+     "id": "channel",
+     "label": "Channel",
+     "type": "dropdown",
+     "options": [
+      "Poster",
+      "Social media",
+      "Web page",
+      "Video",
+      "Radio",
+      "Email"
+     ],
+     "default": "Web page"
+    },
+    {
+     "id": "taboos",
+     "label": "Words or images to avoid",
+     "type": "list"
+    },
+    {
+     "id": "limit",
+     "label": "Most characters",
+     "type": "number",
+     "min": 10,
+     "max": 5000
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Explain wordplay, references and sound that cannot be carried over, and what replaces them.\n- Check double meanings, dialects and unwanted associations in the market.\n- Make no claim the original does not make."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Three versions**: from close to free\n2. **Back-translation**: literal, for each version\n3. **Rationale**: cultural reasoning\n4. **Recommendation**\n5. **Risks to check with a local reader**"
+  }
+ ]
+}

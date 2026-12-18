@@ -1,0 +1,118 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "devops-it-infrastructure/infrastructure-as-code-module",
+ "version": "1.0",
+ "name": "Infrastructure as Code Module",
+ "category": "DevOps & IT Infrastructure",
+ "description": "Creates a reusable infrastructure module with variables and checks.",
+ "author": "vinadevs",
+ "tags": [
+  "Terraform",
+  "IaC",
+  "cloud"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an infrastructure engineer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a {{tool_iac}} module that provides {{resource_iac}}."
+  },
+  {
+   "id": "module",
+   "title": "Module",
+   "fields": [
+    {
+     "id": "tool_iac",
+     "label": "Tool",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Terraform",
+      "OpenTofu",
+      "Pulumi",
+      "Bicep",
+      "CloudFormation",
+      "Ansible"
+     ],
+     "default": "Terraform"
+    },
+    {
+     "id": "provider_iac",
+     "label": "Platform",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "AWS",
+      "Azure",
+      "Google Cloud",
+      "VMware",
+      "Hetzner",
+      "Other"
+     ],
+     "default": "AWS"
+    },
+    {
+     "id": "resource_iac",
+     "label": "What is provided",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "inputs_iac",
+     "label": "Variables",
+     "type": "table",
+     "columns": [
+      "Name",
+      "Type",
+      "Default",
+      "Meaning"
+     ]
+    },
+    {
+     "id": "conventions_iac",
+     "label": "Conventions",
+     "type": "list",
+     "placeholder": "Tags owner and cost-center"
+    },
+    {
+     "id": "sizes_iac",
+     "label": "Environments",
+     "type": "table",
+     "columns": [
+      "Environment",
+      "Difference"
+     ]
+    },
+    {
+     "id": "state_iac",
+     "label": "Place of the state",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Safe defaults: private, encrypted, logged.\n- Say which changes destroy and create a resource again.\n- No fixed accounts, regions or secrets."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Decisions and assumptions**\n2. **Code**: by file\n3. **Example of use**\n4. **Checks**: validation, policy, plan to be read\n5. **Dangerous changes**: and protection\n6. **Cost**: what drives it"
+  }
+ ]
+}

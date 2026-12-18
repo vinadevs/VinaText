@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "github-light",
+  "name": "GitHub Light",
+  "type": "light",
+  "version": "1.0",
+  "author": "VinaText",
+  "syntaxTheme": "github-light",
+  "colors": {
+    "background": "#FFFFFF",
+    "surface": "#F6F8FA",
+    "surface.raised": "#FFFFFF",
+    "foreground": "#1F2328",
+    "accent": "#0969DA",
+    "border": "#D0D7DE",
+    "selection.background": "#DDF4FF",
+    "notification.success": "#1A7F37",
+    "notification.warning": "#9A6700",
+    "notification.error": "#CF222E"
+  }
+}

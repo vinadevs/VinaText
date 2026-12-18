@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "nord",
+  "name": "Nord",
+  "type": "dark",
+  "editor": {
+    "background": "#2E3440",
+    "foreground": "#D8DEE9"
+  },
+  "tokens": {
+    "default": {
+      "foreground": "#D8DEE9"
+    },
+    "keyword": {
+      "foreground": "#81A1C1"
+    },
+    "keyword.control": {
+      "foreground": "#81A1C1"
+    },
+    "type": {
+      "foreground": "#8FBCBB"
+    },
+    "function": {
+      "foreground": "#88C0D0"
+    },
+    "variable": {
+      "foreground": "#D8DEE9"
+    },
+    "constant": {
+      "foreground": "#B48EAD"
+    },
+    "macro": {
+      "foreground": "#5E81AC"
+    },
+    "preprocessor": {
+      "foreground": "#5E81AC"
+    },
+    "operator": {
+      "foreground": "#81A1C1"
+    },
+    "string": {
+      "foreground": "#A3BE8C"
+    },
+    "string.character": {
+      "foreground": "#EBCB8B"
+    },
+    "string.escape": {
+      "foreground": "#EBCB8B"
+    },
+    "string.regex": {
+      "foreground": "#EBCB8B"
+    },
+    "number": {
+      "foreground": "#B48EAD"
+    },
+    "comment": {
+      "foreground": "#616E88"
+    },
+    "comment.doc": {
+      "foreground": "#616E88"
+    },
+    "tag": {
+      "foreground": "#81A1C1"
+    },
+    "attribute": {
+      "foreground": "#8FBCBB"
+    },
+    "attribute.value": {
+      "foreground": "#A3BE8C"
+    },
+    "css.selector": {
+      "foreground": "#81A1C1"
+    },
+    "css.property": {
+      "foreground": "#88C0D0"
+    },
+    "json.property": {
+      "foreground": "#8FBCBB"
+    },
+    "markup.heading": {
+      "foreground": "#88C0D0"
+    },
+    "markup.link": {
+      "foreground": "#88C0D0"
+    },
+    "markup.code": {
+      "foreground": "#A3BE8C"
+    },
+    "diff.added": {
+      "foreground": "#81B88B"
+    },
+    "diff.deleted": {
+      "foreground": "#C74E39"
+    },
+    "diff.changed": {
+      "foreground": "#E2C08D"
+    },
+    "invalid": {
+      "foreground": "#BF616A"
+    },
+    "label": {
+      "foreground": "#C8C8C8"
+    }
+  },
+  "license": "Colors inspired by the public palette of the original theme; no theme files were copied."
+}

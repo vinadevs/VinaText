@@ -49,8 +49,8 @@ BOOL CRemoveFromXToYDlg::OnInitDialog()
 			pEdit->ModifyStyle(ES_NUMBER, 0);
 			pEdit->SetLimitText(1);
 		}
-		SetDlgItemText(IDC_STATIC_REMOVE_FROM_X, _T("From character:"));
-		SetDlgItemText(IDC_STATIC_REMOVE_TO_Y, _T("To character:"));
+		SetDlgItemText(IDC_STATIC_REMOVE_FROM_X, Loc::T("app.from_character", L"From character:"));
+		SetDlgItemText(IDC_STATIC_REMOVE_TO_Y, Loc::T("app.to_character", L"To character:"));
 	}
 	SET_FOCUS_ON_CHILD_DLG_CONTROL(m_EditUndoRedo);
 	return FALSE;

@@ -1,0 +1,120 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cad-cae-cfd/design-for-manufacturing-review",
+ "version": "1.0",
+ "name": "Design for Manufacturing Review",
+ "category": "CAD / CAE / CFD",
+ "description": "Checks a design against one process and lowers cost.",
+ "author": "vinadevs",
+ "tags": [
+  "DFM",
+  "manufacturing",
+  "cost"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a manufacturing engineer for {{process_dfm}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Review the design of {{part_dfm}} for {{process_dfm}} with {{quantity_dfm}} pieces for each year."
+  },
+  {
+   "id": "design",
+   "title": "Design",
+   "fields": [
+    {
+     "id": "part_dfm",
+     "label": "Part",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "process_dfm",
+     "label": "Process",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "CNC milling",
+      "Turning",
+      "Injection molding",
+      "Die casting",
+      "Sheet metal",
+      "Forging",
+      "Additive manufacturing",
+      "Welding"
+     ],
+     "default": "CNC milling"
+    },
+    {
+     "id": "material_dfm",
+     "label": "Material",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "quantity_dfm",
+     "label": "Pieces for each year",
+     "type": "number",
+     "required": true,
+     "min": 1
+    },
+    {
+     "id": "geometry_dfm",
+     "label": "Features",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Feature",
+      "Dimension",
+      "Tolerance"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "surface",
+     "label": "Surface and treatment",
+     "type": "text"
+    },
+    {
+     "id": "untouchable",
+     "label": "Must not change",
+     "type": "list"
+    },
+    {
+     "id": "cost_dfm",
+     "label": "Target cost",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Give the rule of thumb and its limit for each finding.\n- Name the cost driver: time, tool, set-up, reject, finishing.\n- Change the function only with a warning."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Judgement**: can be made, with effort, not as drawn\n2. **Findings**: table with feature, problem, rule, change, saving\n3. **Tolerances**: which may be wider\n4. **Alternative processes**: at this quantity\n5. **Changes in order**\n6. **Questions to the supplier**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Values have to be agreed with the actual manufacturer and its machines.\n- State every assumption, unit and source of material data. Ask for a missing value that decides the result instead of assuming it silently.\n- Results have to be verified by a qualified engineer with an independent calculation, simulation or test before manufacture or use."
+  }
+ ]
+}

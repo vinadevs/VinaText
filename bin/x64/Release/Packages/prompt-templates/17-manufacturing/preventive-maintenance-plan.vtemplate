@@ -1,0 +1,116 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "manufacturing/preventive-maintenance-plan",
+ "version": "1.0",
+ "name": "Preventive Maintenance Plan",
+ "category": "Manufacturing",
+ "description": "Develops a maintenance plan from failures and importance.",
+ "author": "vinadevs",
+ "tags": [
+  "maintenance",
+  "TPM",
+  "reliability"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a maintenance planner."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Develop a maintenance plan for {{equipment_pm}}."
+  },
+  {
+   "id": "equipment",
+   "title": "Equipment",
+   "fields": [
+    {
+     "id": "equipment_pm",
+     "label": "Equipment",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "hours_pm",
+     "label": "Operating hours for each week",
+     "type": "number",
+     "required": true,
+     "min": 1,
+     "max": 168,
+     "default": 80
+    },
+    {
+     "id": "parts_pm",
+     "label": "Assemblies",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Assembly",
+      "Maker's recommendation"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "failures_pm",
+     "label": "Failures",
+     "type": "table",
+     "columns": [
+      "Date",
+      "Failure",
+      "Downtime (h)",
+      "Cause"
+     ]
+    },
+    {
+     "id": "critical_pm",
+     "label": "Effect of a stop",
+     "type": "radio",
+     "options": [
+      "Low",
+      "Medium",
+      "High",
+      "Line stops"
+     ],
+     "default": "High"
+    },
+    {
+     "id": "staff_pm",
+     "label": "People and skills",
+     "type": "text"
+    },
+    {
+     "id": "sensors",
+     "label": "Sensors available",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- The maker's instructions are the minimum during warranty.\n- Choose interval, condition or run to failure for each part with the reason.\n- Plan work in natural breaks."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Importance**: by assembly\n2. **Plan**: table with task, interval, minutes, stop needed, skill, part\n3. **Work instruction**: for the three most important tasks\n4. **Autonomous maintenance**: for operators\n5. **Spare parts**: stock and reason\n6. **Figures**: MTBF, MTTR, share of planned work"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Work on the machine only after it is switched off and locked against restarting.\n- Changes to machines, processes or safety devices need a risk assessment and the approval of the responsible people on site.\n- Verify all values on the actual machine, material and part before regular production."
+  }
+ ]
+}

@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "id": "matlab",
+  "displayName": "MATLAB",
+  "aliases": [
+    "matlab"
+  ],
+  "category": "Scientific",
+  "description": "MATLAB (migrated from the legacy VinaText syntax tables)",
+  "legacyKey": "matlab",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "matlab"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".m"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 45,
+  "keywords": {
+    "0": "break case catch classdef continue else elseif end for function global if otherwise parfor persistent return switch try while"
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": "%"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4
+  },
+  "folding": {
+    "enabled": true
+  },
+  "previewFile": null
+}

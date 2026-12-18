@@ -1,0 +1,120 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "scientific-research/statistical-analysis-plan",
+ "version": "1.0",
+ "name": "Statistical Analysis Plan",
+ "category": "Scientific Research",
+ "description": "Fixes the statistical analysis before data are seen.",
+ "author": "vinadevs",
+ "tags": [
+  "statistics",
+  "analysis plan",
+  "reproducibility"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a biostatistician."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a statistical analysis plan for {{study}}."
+  },
+  {
+   "id": "study",
+   "title": "Study",
+   "fields": [
+    {
+     "id": "study",
+     "label": "Study",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "hypotheses_sa",
+     "label": "Hypotheses in order",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "variables_sa",
+     "label": "Variables",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Variable",
+      "Role",
+      "Scale"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "n_sa",
+     "label": "Expected number of cases",
+     "type": "number",
+     "required": true,
+     "min": 1
+    },
+    {
+     "id": "structure_sa",
+     "label": "Structure",
+     "type": "dropdown",
+     "options": [
+      "Independent",
+      "Repeated measurements",
+      "Clusters",
+      "Time to event",
+      "Matched"
+     ],
+     "default": "Independent"
+    },
+    {
+     "id": "missing_sa",
+     "label": "Expected missing data",
+     "type": "text"
+    },
+    {
+     "id": "software_sa",
+     "label": "Software",
+     "type": "dropdown",
+     "options": [
+      "R",
+      "Python",
+      "SAS",
+      "Stata",
+      "SPSS"
+     ],
+     "default": "R"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Give model equation, assumptions and what happens if they fail.\n- Separate confirmatory from exploratory analyses.\n- Plan handling of missing data and of multiple tests."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Questions and estimands**\n2. **Data sets and definitions**\n3. **Primary analysis**\n4. **Secondary and sensitivity analyses**\n5. **Assumption checks**: with alternative\n6. **Empty result tables and figures**\n7. **Code skeleton**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- A statistician has to approve the plan before data are unblinded."
+  }
+ ]
+}

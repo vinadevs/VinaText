@@ -29,7 +29,6 @@ public:
     // height to zero if you don't want to enable the scrollbar in the
     // corresponding direction.
     void   SetDisplaySize(int displayWidth, int displayHeight);
-    const CSize& GetDisplaySize() const;
 
     // Get current scroll position. This is needed if you are scrolling
     // a custom CWnd which implements its own drawing in OnPaint().
@@ -38,8 +37,6 @@ public:
     // Get current page size. Useful for debugging purposes.
     const CSize& GetPageSize() const;
 
-    // Scroll back to top, left, or top-left corner of the window.
-    void   ScrollToOrigin(bool scrollLeft, bool scrollTop);
 
     // Message handling.
     void   OnHScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);

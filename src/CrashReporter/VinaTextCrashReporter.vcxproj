@@ -97,6 +97,8 @@
   <ItemGroup>
     <ClCompile Include="ReporterMain.cpp" />
     <ClCompile Include="ReporterTheme.cpp" />
+    <ClCompile Include="..\Localization.cpp" />
+    <ClCompile Include="..\ResourceText.cpp" />
     <ClCompile Include="..\crash\CrashCore.cpp" />
     <ClCompile Include="..\crash\CrashpadGlue.cpp">
       <LanguageStandard>stdcpplatest</LanguageStandard>

@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "id": "bazel",
+  "displayName": "Bazel / Starlark",
+  "aliases": [
+    "bazel"
+  ],
+  "category": "Build",
+  "description": "Bazel / Starlark",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "python"
+  },
+  "supportLevel": "approximate",
+  "extensions": [
+    ".bzl",
+    ".bazel",
+    ".star"
+  ],
+  "filenames": [
+    "BUILD",
+    "BUILD.bazel",
+    "WORKSPACE",
+    "WORKSPACE.bazel",
+    "MODULE.bazel"
+  ],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {
+    "0": "and as assert break class continue def del elif else except False finally for from global if import in is lambda load None nonlocal not or pass raise return True try while with yield"
+  },
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4,
+    "insertSpaces": true
+  },
+  "folding": {
+    "enabled": true,
+    "method": "indentation"
+  },
+  "previewFile": null
+}

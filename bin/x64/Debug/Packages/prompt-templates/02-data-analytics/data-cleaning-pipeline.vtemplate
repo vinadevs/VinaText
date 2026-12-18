@@ -1,0 +1,113 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "data-analytics/data-cleaning-pipeline",
+ "version": "1.0",
+ "name": "Data Cleaning Pipeline",
+ "category": "Data Analytics",
+ "description": "Designs rules that turn raw data into a reliable table.",
+ "author": "vinadevs",
+ "tags": [
+  "data quality",
+  "cleaning",
+  "ETL"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a data engineer who treats cleaning rules as code that has to be tested."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design a cleaning pipeline in {{tool}} that turns the raw data into the target table."
+  },
+  {
+   "id": "raw_data",
+   "title": "Raw data",
+   "fields": [
+    {
+     "id": "tool",
+     "label": "Tool",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Python (pandas)",
+      "PySpark",
+      "SQL",
+      "dbt",
+      "R",
+      "Power Query"
+     ],
+     "default": "Python (pandas)"
+    },
+    {
+     "id": "sample",
+     "label": "Raw sample",
+     "type": "code",
+     "required": true,
+     "language": "csv"
+    },
+    {
+     "id": "known_issues",
+     "label": "Known problems",
+     "type": "list",
+     "placeholder": "Dates in two formats;Customer names with trailing blanks"
+    }
+   ]
+  },
+  {
+   "id": "target",
+   "title": "Target",
+   "fields": [
+    {
+     "id": "target",
+     "label": "Target columns",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Column",
+      "Type",
+      "Rule"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "key",
+     "label": "Unique key",
+     "type": "text"
+    },
+    {
+     "id": "rejected",
+     "label": "Rows that break a rule",
+     "type": "radio",
+     "options": [
+      "Reject to a separate table",
+      "Repair and mark",
+      "Stop the run"
+     ],
+     "default": "Reject to a separate table"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Never drop rows without counting them and keeping the reason.\n- Make every step repeatable: running twice gives the same table.\n- Keep the raw value where a value is corrected by a guess."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Rule table**: column, problem, rule, action\n2. **Pipeline code**\n3. **Tests**: for each rule with a passing and a failing example\n4. **Monitoring**: counts and thresholds for each run"
+  }
+ ]
+}

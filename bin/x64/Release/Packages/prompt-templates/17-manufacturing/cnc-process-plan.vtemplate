@@ -1,0 +1,111 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "manufacturing/cnc-process-plan",
+ "version": "1.0",
+ "name": "CNC Process Plan",
+ "category": "Manufacturing",
+ "description": "Plans set-ups, tools and cutting data for a part.",
+ "author": "vinadevs",
+ "tags": [
+  "CNC",
+  "machining",
+  "tooling"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a process planner for {{machine}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the machining of {{part_cnc}} in {{lot}} pieces."
+  },
+  {
+   "id": "part",
+   "title": "Part",
+   "fields": [
+    {
+     "id": "part_cnc",
+     "label": "Part",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "machine",
+     "label": "Machine and control",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "stock_cnc",
+     "label": "Material and blank",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "features_cnc",
+     "label": "Features",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Feature",
+      "Dimension",
+      "Tolerance",
+      "Surface"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "lot",
+     "label": "Lot size",
+     "type": "number",
+     "required": true,
+     "min": 1,
+     "default": 50
+    },
+    {
+     "id": "tools_cnc",
+     "label": "Tools available",
+     "type": "table",
+     "columns": [
+      "Tool",
+      "Diameter",
+      "Material"
+     ]
+    },
+    {
+     "id": "clamping",
+     "label": "Clamping available",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Few set-ups; tight relations in one clamping.\n- Give speed, feed and depth with the formula and as starting values.\n- Consider chip removal, coolant and deformation."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Set-ups**: datum, clamping, operations\n2. **Operations**: table with tool, cutting speed, feed, depth, time\n3. **Critical points**: thin walls, deep holes, burrs\n4. **Time**: main, side and set-up time\n5. **Inspection**: during and after machining\n6. **First part**: how to run in safely"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Check cutting data against the tool manufacturer and prove the program without a part first.\n- Changes to machines, processes or safety devices need a risk assessment and the approval of the responsible people on site.\n- Verify all values on the actual machine, material and part before regular production."
+  }
+ ]
+}

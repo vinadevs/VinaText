@@ -16,6 +16,7 @@
 #include "LexerParser.h"
 #include "EditorDatabase.h"
 #include "AppSettings.h"
+#include "VirtualFile.h"
 #include "AppTheme.h"
 #include "TemporarySettings.h"
 #include "VinaTextApp.h"
@@ -627,23 +628,6 @@ void CEditorCtrl::InsertText(const CString& strText, int pos)
 	}
 }
 
-void CEditorCtrl::InsertTextAtCurrentPos(const CString& strText)
-{
-	if (strText.GetLength() <= 0) return;
-
-	int nSelections = GetSelectionNumber();
-
-	if (nSelections > SINGLE_SELECTION) return;
-
-	CT2A bufferUTF8(strText, TF_UTF8);
-	LPCTSTR szUTF8 = (LPCTSTR)bufferUTF8.m_psz;
-	if (szUTF8 != NULL)
-	{
-		DoCommand(SCI_INSERTTEXT, GetCurrentPosition(), reinterpret_cast<LPARAM>(szUTF8));
-		SetCurrentPosition(GetCurrentPosition() + strText.GetLength());
-	}
-}
-
 void CEditorCtrl::InsertTextAtSelectionNumber(const CString& strText, int lSelectionCaretPosN)
 {
 	CT2A bufferUTF8(strText, TF_UTF8);
@@ -662,46 +646,6 @@ int CEditorCtrl::GetSelectionNumberCaret(int nSelectionNumber)
 int CEditorCtrl::GetSelectionNumberAnchor(int nSelectionNumber)
 {
 	return (int)DoCommand(SCI_GETSELECTIONNANCHOR, nSelectionNumber);
-}
-
-void CEditorCtrl::InsertTextInMultiSelectionMode(const CString& strText, int nSelections, BOOL bIsBracket)
-{
-	std::vector<int> vecCaret;
-	vecCaret.reserve(nSelections);
-	for (int i = 0; i < nSelections; ++i)
-	{
-		int lSelectionCaretPosN = GetSelectionNumberCaret(i);
-		vecCaret.push_back(lSelectionCaretPosN);
-		InsertTextAtSelectionNumber(strText, lSelectionCaretPosN + strText.GetLength());
-	}
-	if (bIsBracket)
-	{
-		for (int i = 0; i < vecCaret.size(); ++i)
-		{
-			if (i == 0)
-			{
-				DoCommand(SCI_SETSELECTION, vecCaret[i] + strText.GetLength() - 1, vecCaret[i] + strText.GetLength() - 1);
-			}
-			else
-			{
-				DoCommand(SCI_ADDSELECTION, vecCaret[i] + strText.GetLength() - 1, vecCaret[i] + strText.GetLength() - 1);
-			}
-		}
-	}
-	else
-	{
-		for (int i = 0; i < vecCaret.size(); ++i)
-		{
-			if (i == 0)
-			{
-				DoCommand(SCI_SETSELECTION, vecCaret[i] + strText.GetLength(), vecCaret[i] + strText.GetLength());
-			}
-			else
-			{
-				DoCommand(SCI_ADDSELECTION, vecCaret[i] + strText.GetLength(), vecCaret[i] + strText.GetLength());
-			}
-		}
-	}
 }
 
 void CEditorCtrl::AppendText(const CString& strText, int pos)
@@ -743,62 +687,9 @@ void CEditorCtrl::ReplaceSelectionWithText(const CString& strText)
 	}
 }
 
-void CEditorCtrl::ReplaceSelectionNWithText(const CString& strText, int nSel)
-{
-	int anchorPos = GetSelectionNumberAnchor(nSel);
-	int curPos = GetSelectionNumberCaret(nSel);
-	CString strSelectedText;
-	if (anchorPos > curPos)
-	{
-		RemoveTextRange(curPos, anchorPos - curPos);
-	}
-	else if (anchorPos < curPos)
-	{
-		RemoveTextRange(anchorPos, curPos - anchorPos);
-	}
-	else
-	{
-		int lLine = GetLineFromPosition(curPos);
-		RemoveLine(lLine);
-	}
-}
-
-void CEditorCtrl::ReplaceCurrentWord(const CString& strNewWord)
-{
-	int currentPos = int(DoCommand(SCI_GETCURRENTPOS));
-	int startPos = int(DoCommand(SCI_WORDSTARTPOSITION, currentPos, 1));
-	int endPos = int(DoCommand(SCI_WORDENDPOSITION, currentPos, true));
-	SetSelectionRange(startPos, endPos);
-	ReplaceSelectionWithText(strNewWord);
-}
-
-void CEditorCtrl::ReplaceLine(int lLine, const CString& strText)
-{
-	if (lLine < 0) return;
-	int StartLinePos = GetLineStartPosition(lLine);
-	int EndLinePos = GetLineEndPosition(lLine);
-	SetStartSelection(StartLinePos);
-	SetEndSelection(EndLinePos);
-	ReplaceSelectionWithText(strText);
-}
-
-void CEditorCtrl::RemoveLine(int lLine)
-{
-	if (lLine < 0) return;
-	int StartLinePos = GetLineStartPosition(lLine);
-	int EndLinePos = GetLineEndPosition(lLine);
-	RemoveTextRange(StartLinePos, GetLineLength(lLine));
-}
-
 void CEditorCtrl::RemoveTextRange(int lStart, int lLengthDelete)
 {
 	DoCommand(SCI_DELETERANGE, lStart, lLengthDelete);
-}
-
-void CEditorCtrl::RemoveSelectionText()
-{
-	DoCommand(SCI_TARGETFROMSELECTION, 0, 0);
-	DoCommand(SCI_REPLACETARGET, 0, reinterpret_cast<LPARAM>(""));
 }
 
 void CEditorCtrl::GetTextFromLine(int nline, CString& strText)
@@ -834,13 +725,6 @@ void CEditorCtrl::GetTextFromLine(int nline, CString& strText)
 	}
 }
 
-CString CEditorCtrl::GetTextFromCurrentLine()
-{
-	CString strLine;
-	GetTextFromLine(GetCurrentLine(), strLine);
-	return strLine;
-}
-
 CString CEditorCtrl::GetRecentAddedText()
 {
 	CString strWord;
@@ -848,16 +732,6 @@ CString CEditorCtrl::GetRecentAddedText()
 	int startPos = int(DoCommand(SCI_WORDSTARTPOSITION, curPos, 1));
 	if (curPos == startPos) return strWord;
 	GetTextRange(strWord, startPos, curPos);
-	return strWord;
-}
-
-CString CEditorCtrl::GetCurrentWord()
-{
-	int currentPos = int(DoCommand(SCI_GETCURRENTPOS));
-	int startPos = int(DoCommand(SCI_WORDSTARTPOSITION, currentPos, 1));
-	int endPos = int(DoCommand(SCI_WORDENDPOSITION, currentPos, true));
-	CString strWord;
-	GetTextRange(strWord, startPos, endPos);
 	return strWord;
 }
 
@@ -893,11 +767,6 @@ void CEditorCtrl::CopyText(const CString& strText, int length)
 		DoCommand(SCI_COPYTEXT, length, reinterpret_cast<LPARAM>(bufUtf8));
 	}
 	DELETE_POINTER_CPP_ARRAY(bufUtf8);
-}
-
-void CEditorCtrl::CopyRange(int posStart, int posEnd)
-{
-	DoCommand(SCI_COPYRANGE, posStart, posEnd);
 }
 
 void CEditorCtrl::Paste()
@@ -937,6 +806,25 @@ int CEditorCtrl::GetSelectionStartPosition()
 int CEditorCtrl::GetSelectionEndPosition()
 {
 	return (int)DoCommand(SCI_GETSELECTIONEND);
+}
+
+std::string CEditorCtrl::GetSelectedBytes()
+{
+	std::string bytes;
+	const int n = GetSelectionNumber();
+	for (int i = 0; i < n; ++i)
+	{
+		const int nStart = GetMultiSelectionStart(i), nEnd = GetMultiSelectionEnd(i);
+		if (nEnd <= nStart) continue;
+		std::vector<char> text(static_cast<size_t>(nEnd - nStart) + 1);
+		Sci_TextRange range = {};
+		range.chrg.cpMin = nStart;
+		range.chrg.cpMax = nEnd;
+		range.lpstrText = text.data();
+		DoCommand(SCI_GETTEXTRANGE, 0, reinterpret_cast<sptr_t>(&range));
+		bytes.append(text.data(), text.size() - 1);
+	}
+	return bytes;
 }
 
 CString CEditorCtrl::GetSelectedText()
@@ -1014,12 +902,6 @@ void CEditorCtrl::SetKeywords(const char* keywords, int nKeyWordSet)
 	DoCommand(SCI_SETKEYWORDS, nKeyWordSet, reinterpret_cast<LPARAM>(keywords));
 }
 
-int CEditorCtrl::GetLineIndentPos(int nLine)
-{
-	int nIndPos = (int)DoCommand(SCI_GETLINEINDENTPOSITION, (WPARAM)nLine);
-	return nIndPos;
-}
-
 int CEditorCtrl::GetCurrentLine()
 {
 	int lPos = (int)DoCommand(SCI_GETCURRENTPOS);
@@ -1044,13 +926,6 @@ CString CEditorCtrl::GetWordFromPosition(int lPosition)
 	DoCommand(SCI_GETTEXTRANGE, 0, sptr_t(&tr));
 	CString strWord(word);
 	return strWord;
-}
-
-void CEditorCtrl::SelectWordFromPosition(int lPosition)
-{
-	int wordStart = GetWordStartPosition(lPosition, TRUE);
-	int wordEnd = GetWordEndPosition(lPosition, TRUE);
-	SetSelectionRange(wordStart, wordEnd);
 }
 
 int CEditorCtrl::GetWordStartPosition(int lPosition, BOOL bOnlyWordCharacters)
@@ -1121,11 +996,6 @@ int CEditorCtrl::GetFirstVisibleDocumentLine()
 	return GetDocumentLineFromVisibleLine(nFirstVisibleLine);
 }
 
-int CEditorCtrl::GetVisibleLineFromDocumentLine(int nDocLine)
-{
-	return (int)DoCommand(SCI_VISIBLEFROMDOCLINE, nDocLine);
-}
-
 int CEditorCtrl::GetDocumentLineFromVisibleLine(int nVisibleLine)
 {
 	return (int)DoCommand(SCI_DOCLINEFROMVISIBLE, nVisibleLine);
@@ -1166,11 +1036,6 @@ void CEditorCtrl::GotoPosition(int lPos)
 	DoCommand(SCI_GOTOPOS, lPos, 0);
 }
 
-void CEditorCtrl::GotoPointXY(int lX, int lY)
-{	int lPos = (int)DoCommand(SCI_POSITIONFROMPOINT, lX, lY);
-	GotoPosition(lPos);
-}
-
 int CEditorCtrl::GetLineNumberWidth(int nLineOnScreen)
 {
 	LRESULT lrFirstVisibleLineVis = DoCommand(SCI_GETFIRSTVISIBLELINE);
@@ -1195,42 +1060,6 @@ int CEditorCtrl::GetLineNumberWidth(int nLineOnScreen)
 	}
 	lineNumberDigits = lineNumberDigits < 3 ? 3 : lineNumberDigits;
 	return 8 + lineNumberDigits * static_cast<int>(DoCommand(SCI_TEXTWIDTH, STYLE_LINENUMBER, reinterpret_cast<LPARAM>("8")));
-}
-
-int CEditorCtrl::GetLinenumberChars()
-{
-	LRESULT lLines = DoCommand(SCI_GETLINECOUNT, 0, 0);
-
-	int nChars = 2; // Added an extra char to allow until 9999 lines even with maximum zoom
-	while (lLines > 0)
-	{
-		lLines = lLines / 10;
-		nChars++;
-	}
-	return nChars;
-}
-
-void CEditorCtrl::IndentAll()
-{
-	DoCommand(SCI_SELECTALL);
-	DoCommand(SCI_TAB);
-}
-
-BOOL CEditorCtrl::IsBraceCharacter(int nCharValue)
-{
-	switch (nCharValue)
-	{
-	case '(':
-	case ')':
-	case '[':
-	case ']':
-	case '{':
-	case '}':
-	case '<':
-	case '>':
-		return TRUE;
-	}
-	return FALSE;
 }
 
 int CEditorCtrl::GetCharacterAtPosition(int nPos)
@@ -1450,100 +1279,6 @@ SearchResult CEditorCtrl::FindCloseXmlHTMLTag(const std::string& tagName, sptr_t
 	} while (result.success && !validCloseTag);
 
 	return closeTagFound;
-}
-
-std::vector<std::pair<sptr_t, sptr_t>> CEditorCtrl::GetAttributesPos(sptr_t start, sptr_t end)
-{
-	std::vector<std::pair<sptr_t, sptr_t>> attributes;
-
-	auto          bufLen = end - start + 1;
-	auto          bufferText = std::make_unique<char[]>(bufLen + 1);
-	Sci_TextRange tr{};
-	tr.chrg.cpMin = static_cast<Sci_PositionCR>(start);
-	tr.chrg.cpMax = static_cast<Sci_PositionCR>(end);
-	tr.lpstrText = bufferText.get();
-	DoCommand(SCI_GETTEXTRANGE, 0, reinterpret_cast<LPARAM>(&tr));
-
-	enum class AttrStates
-	{
-		Attr_Invalid,
-		Attr_Key,
-		Attr_Pre_Assign,
-		Attr_Assign,
-		Attr_String,
-		Attr_Value,
-		Attr_Valid
-	} state = AttrStates::Attr_Invalid;
-
-	sptr_t startPos = -1;
-	sptr_t oneMoreChar = 1;
-	sptr_t i = 0;
-	for (; i < bufLen; i++)
-	{
-		switch (bufferText[i])
-		{
-		case ' ':
-		case '\t':
-		case '\n':
-		case '\r':
-		{
-			if (state == AttrStates::Attr_Key)
-				state = AttrStates::Attr_Pre_Assign;
-			else if (state == AttrStates::Attr_Value)
-			{
-				state = AttrStates::Attr_Valid;
-				oneMoreChar = 0;
-			}
-		}
-		break;
-
-		case '=':
-		{
-			if (state == AttrStates::Attr_Key || state == AttrStates::Attr_Pre_Assign)
-				state = AttrStates::Attr_Assign;
-			else if (state == AttrStates::Attr_Assign || state == AttrStates::Attr_Value)
-				state = AttrStates::Attr_Invalid;
-		}
-		break;
-
-		case '"':
-		{
-			if (state == AttrStates::Attr_String)
-			{
-				state = AttrStates::Attr_Valid;
-				oneMoreChar = 1;
-			}
-			else if (state == AttrStates::Attr_Key || state == AttrStates::Attr_Pre_Assign || state == AttrStates::Attr_Value)
-				state = AttrStates::Attr_Invalid;
-			else if (state == AttrStates::Attr_Assign)
-				state = AttrStates::Attr_String;
-		}
-		break;
-
-		default:
-		{
-			if (state == AttrStates::Attr_Invalid)
-			{
-				state = AttrStates::Attr_Key;
-				startPos = i;
-			}
-			else if (state == AttrStates::Attr_Pre_Assign)
-				state = AttrStates::Attr_Invalid;
-			else if (state == AttrStates::Attr_Assign)
-				state = AttrStates::Attr_Value;
-		}
-		}
-
-		if (state == AttrStates::Attr_Valid)
-		{
-			attributes.push_back(std::pair<sptr_t, sptr_t>(start + startPos, start + i + oneMoreChar));
-			state = AttrStates::Attr_Invalid;
-		}
-	}
-	if (state == AttrStates::Attr_Value)
-		attributes.push_back(std::pair<sptr_t, sptr_t>(start + startPos, start + i - 1));
-
-	return attributes;
 }
 
 bool CEditorCtrl::GetXmlHtmlTagsPosition(XmlHtmlTagsPosition& tagPositions)
@@ -1831,14 +1566,6 @@ void CEditorCtrl::DoXMLHTMLTagsHightlight()
 		DoCommand(SCI_INDICATORFILLRANGE, tagPositions.tagOpenStart, tagPositions.tagNameEnd - tagPositions.tagOpenStart);
 		DoCommand(SCI_INDICATORFILLRANGE, tagPositions.tagOpenEnd - openTagTailLen, openTagTailLen);
 
-		// Coloring its attributes
-		/*auto attributes = GetAttributesPos(tagPositions.tagNameEnd, tagPositions.tagOpenEnd - openTagTailLen);
-		DoCommand(SCI_SETINDICATORCURRENT, INDIC_TAGATTR);
-		for (const auto& iter : attributes)
-		{
-			DoCommand(SCI_INDICATORFILLRANGE, iter.first, iter.second - iter.first);
-		}*/
-
 		// Coloring indent guide line position
 		if (DoCommand(SCI_GETINDENTATIONGUIDES) != 0)
 		{
@@ -1982,27 +1709,6 @@ void CEditorCtrl::SetDisplayFolding(BOOL bFlag)
 		DoCommand(SCI_SETMARGINWIDTHN, 2, 0);
 }
 
-int CEditorCtrl::GetCurrentStyle()
-{
-	int lPos = (int)DoCommand(SCI_GETCURRENTPOS, 0, 0);
-	return (int)DoCommand(SCI_GETSTYLEAT, lPos, 0);
-}
-
-int CEditorCtrl::GetCurrentLineFoldinglevel(int lLine)
-{
-	int levelFolding = (DoCommand(SCI_GETFOLDLEVEL, lLine, 0)) & SC_FOLDLEVELNUMBERMASK;
-	return levelFolding - 1024;
-}
-
-BOOL CEditorCtrl::IsLineHasFoldingLevel(int lLine)
-{
-	if (DoCommand(SCI_GETFOLDLEVEL, lLine) & SC_FOLDLEVELHEADERFLAG)
-	{
-		return TRUE;
-	}
-	return FALSE;
-}
-
 BOOL CEditorCtrl::IsLineExpanded(int lLine)
 {
 	return static_cast<BOOL>(DoCommand(SCI_GETFOLDEXPANDED, lLine));
@@ -2032,11 +1738,6 @@ void CEditorCtrl::GotoLine(int lLine)
 	EnsureLineVisible(lLine - 1);
 	DoCommand(SCI_GOTOLINE, lLine - 1, 0);
 	SetLineCenterDisplay(GetCurrentLine());
-}
-
-void CEditorCtrl::SetScrollCaret()
-{
-	DoCommand(SCI_SCROLLCARET);
 }
 
 void CEditorCtrl::SetLineCenterDisplay(int lLine)
@@ -2475,21 +2176,24 @@ namespace
 
 BOOL CEditorCtrl::LoadFile(const CString& strFilePath, int nLoadEncoding, BOOL bCreateIfMissing)
 {
-	if (!PathFileExists(strFilePath))
+	// an archive entry: its content is in memory, and the editor is read-only whatever happens
+	const VirtualFile::FilePtr virtualFile = VirtualFile::Is(strFilePath) ? VirtualFile::Find(strFilePath) : nullptr;
+	if (virtualFile ? !virtualFile->bytes : !PathFileExists(strFilePath))
 	{
 		UndoRedoRecordingStart();
 		return FALSE;
 	}
 	auto startMeasureTime = OSUtils::StartBenchmark();
 
-	ScopedFileHandle hFile(CreateFile(strFilePath, GENERIC_READ, FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, bCreateIfMissing ? CREATE_NEW : OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
-	if (!hFile.IsValid())
+	ScopedFileHandle hFile(virtualFile ? INVALID_HANDLE_VALUE : CreateFile(strFilePath, GENERIC_READ, FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, bCreateIfMissing ? CREATE_NEW : OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
+	if (!virtualFile && !hFile.IsValid())
 	{
 		m_dwLastLoadError = ::GetLastError();
 		return FALSE;
 	}
-	BY_HANDLE_FILE_INFORMATION fi;
-	if (!GetFileInformationByHandle(hFile, &fi))
+	BY_HANDLE_FILE_INFORMATION fi = {};
+	if (virtualFile) fi.nFileSizeLow = static_cast<DWORD>(virtualFile->bytes->size());   // at most 1 GB
+	else if (!GetFileInformationByHandle(hFile, &fi))
 	{
 		m_dwLastLoadError = ::GetLastError();
 		return FALSE;
@@ -2552,10 +2256,18 @@ BOOL CEditorCtrl::LoadFile(const CString& strFilePath, int nLoadEncoding, BOOL b
 	bool  encodingSet = nLoadEncoding != TF_INT;
 	bool  bFailed = false;
 	ULONGLONG nTotalRead = 0;
+	auto readBlock = [&](void* pTo, DWORD nBytes, DWORD* pRead) -> BOOL
+	{
+		if (!virtualFile) return ReadFile(hFile, pTo, nBytes, pRead, nullptr);
+		const size_t nLeft = virtualFile->bytes->size() - static_cast<size_t>(nTotalRead);
+		*pRead = static_cast<DWORD>((std::min)(nLeft, static_cast<size_t>(nBytes)));
+		if (*pRead) memcpy(pTo, virtualFile->bytes->data() + nTotalRead, *pRead);
+		return TRUE;
+	};
 	do
 	{
 		DWORD nRead = 0;
-		if (!ReadFile(hFile, m_data + incompleteMultiByteChar, ReadBlockSize - incompleteMultiByteChar, &nRead, nullptr))
+		if (!readBlock(m_data + incompleteMultiByteChar, ReadBlockSize - incompleteMultiByteChar, &nRead))
 		{
 			m_dwLastLoadError = ::GetLastError();
 			bFailed = true;
@@ -2742,13 +2454,13 @@ BOOL CEditorCtrl::LoadFile(const CString& strFilePath, int nLoadEncoding, BOOL b
 		// some bytes could not be decoded and are shown as U+FFFD: saving would write U+FFFD instead of them
 		m_bIsReadOnlyEditor = true;
 		Log::Writef(Log::Level::Info, Log::Component::FileIO, _T("%s contains bytes that are not valid in the detected encoding (%d): opened as read-only to protect the file."), (LPCTSTR)strFilePath, m_encodingLoading);
-		if (!TemporarySettings.m_bIsReloadByPreviewMode)
+		if (!TemporarySettings.m_bIsReloadByPreviewMode && !virtualFile)
 		{
 			Msg::Show("File.Open.InvalidBytes", { { L"file", strFilePath } });
 		}
 	}
 
-	if (m_bIsReadOnlyEditor || m_bIsFileHasROAttribute || m_bIsWriteProtected)
+	if (m_bIsReadOnlyEditor || m_bIsFileHasROAttribute || m_bIsWriteProtected || virtualFile)
 	{
 		DoCommand(SCI_SETREADONLY, true);
 		m_bIsReadOnlyEditor = true;
@@ -2760,7 +2472,7 @@ BOOL CEditorCtrl::LoadFile(const CString& strFilePath, int nLoadEncoding, BOOL b
 
 	if (!TemporarySettings.m_bIsReloadByPreviewMode && !TemporarySettings.m_bIsReloadDocument)
 	{
-		CString strMsg = AfxCStringFormat(_T("Opened %s"), (LPCTSTR)strFilePath);
+		CString strMsg = Loc::F("editor.opened", L"Opened {1}", (LPCTSTR)strFilePath);
 		OSUtils::LogStopBenchmark(Log::Component::FileIO, startMeasureTime, strMsg);
 	}
 	return TRUE;
@@ -2835,7 +2547,7 @@ bool CEditorCtrl::EncodeDocument(std::string& bom, std::string& encoded, const c
 	}
 	if (lengthDoc > static_cast<size_t>(INT_MAX))
 	{
-		strError = _T("The document is too large to be converted to this encoding. Save it as UTF-8.");
+		strError = Loc::T("editor.the_document_is_too_large_to_be_converted_to", L"The document is too large to be converted to this encoding. Save it as UTF-8.");
 		return false;
 	}
 	std::wstring wide;
@@ -2844,7 +2556,7 @@ bool CEditorCtrl::EncodeDocument(std::string& bom, std::string& encoded, const c
 		const int nWide = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, pDoc, static_cast<int>(lengthDoc), nullptr, 0);
 		if (nWide <= 0)
 		{
-			strError = _T("The document contains bytes that are not valid text (they were kept from the original file). It can only be saved as UTF-8 without losing them.");
+			strError = Loc::T("editor.the_document_contains_bytes_that_are_not", L"The document contains bytes that are not valid text (they were kept from the original file). It can only be saved as UTF-8 without losing them.");
 			return false;
 		}
 		wide.resize(nWide);
@@ -2898,7 +2610,7 @@ bool CEditorCtrl::EncodeDocument(std::string& bom, std::string& encoded, const c
 			const int nBytes = ::WideCharToMultiByte(encoding, 0, wide.data(), static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
 			if (nBytes <= 0)
 			{
-				strError.Format(_T("Windows cannot convert the text to code page %d."), encoding);
+				strError = Loc::F("editor.windows_cannot_convert_the_text_to_code_page", L"Windows cannot convert the text to code page {1}.", encoding);
 				return false;
 			}
 			encoded.resize(nBytes);
@@ -2911,8 +2623,8 @@ bool CEditorCtrl::EncodeDocument(std::string& bom, std::string& encoded, const c
 				size_t i = 0;
 				while (i < wide.size() && i < back.size() && wide[i] == back[i]) ++i;
 				CString strChar;
-				if (i < wide.size()) strChar.Format(_T("U+%04X '%c' on line %d"), static_cast<unsigned>(wide[i]), wide[i], lineOf(i));
-				strError.Format(_T("The document contains characters that %s cannot store (first: %s)."), (LPCTSTR)EncodingCatalog::DisplayName(encoding, false), (LPCTSTR)strChar);
+				if (i < wide.size()) strChar = Loc::F("editor.u_on_line", L"U+{1} '{2}' on line {3}", AfxCStringFormat(_T("%04X"), static_cast<unsigned>(wide[i])), wide[i], lineOf(i));
+				strError = Loc::F("editor.the_document_contains_characters_that_cannot", L"The document contains characters that {1} cannot store (first: {2}).", (LPCTSTR)EncodingCatalog::DisplayName(encoding, false), (LPCTSTR)strChar);
 				return false;
 			}
 		}
@@ -2931,7 +2643,7 @@ BOOL CEditorCtrl::WriteDocumentToFile(const CString& strFilePath, CString& strEr
 	size_t nText = 0;
 	if (!EncodeDocument(bom, encoded, pText, nText, strError))
 	{
-		strError += _T("\nNothing was written. Use Document > Encoding > Convert to UTF-8, or remove these characters.");
+		strError += Loc::T("editor.nothing_was_written_use_document_encoding", L"\nNothing was written. Use Document > Encoding > Convert to UTF-8, or remove these characters.");
 		dwError = ERROR_NO_UNICODE_TRANSLATION;
 		return FALSE;
 	}
@@ -2971,11 +2683,11 @@ BOOL CEditorCtrl::SaveFile(const CString& strFilePath)
 	CString strMsg;
 	if (TemporarySettings.m_bIsOpenInAdminMode)
 	{
-		strMsg = AfxCStringFormat(_T("Saved %s with administrator rights"), (LPCTSTR)strFilePath);
+		strMsg = Loc::F("editor.saved_with_administrator_rights", L"Saved {1} with administrator rights", (LPCTSTR)strFilePath);
 	}
 	else
 	{
-		strMsg = AfxCStringFormat(_T("Saved %s"), (LPCTSTR)strFilePath);
+		strMsg = Loc::F("editor.saved", L"Saved {1}", (LPCTSTR)strFilePath);
 	}
 	OSUtils::LogStopBenchmark(Log::Component::FileIO, startMeasureTime, strMsg);
 	return TRUE;
@@ -3091,7 +2803,7 @@ BOOL CEditorCtrl::LoadDataFileToEditor(const CString& szFile, CString& m_strLexe
 
 	if (!TemporarySettings.m_bIsReloadByPreviewMode)
 	{
-		CString strMsg = AfxCStringFormat(_T("Opened %s"), szFile);
+		CString strMsg = Loc::F("editor.opened", L"Opened {1}", szFile);
 		OSUtils::LogStopBenchmark(Log::Component::FileIO, startMeasureTime, strMsg);
 	}
 
@@ -3173,7 +2885,7 @@ BOOL CEditorCtrl::SaveEditorDataToFile(const CString& szFile, CString& m_strLexe
 	}
 	tf_out->Close();
 
-	CString strMsg = AfxCStringFormat(_T("Saved %s"), szFile);
+	CString strMsg = Loc::F("editor.saved", L"Saved {1}", szFile);
 	OSUtils::LogStopBenchmark(Log::Component::FileIO, startMeasureTime, strMsg);
 
 	DoCommand(SCI_SETSAVEPOINT, 0, 0);
@@ -3222,42 +2934,6 @@ CString CEditorCtrl::GetLexerNameFromExtension(const CString& szExtension)
 	return LEXER_PLAIN_TEXT;
 }
 
-void CEditorCtrl::SetFontname(int nStyle, CString szFontname)
-{
-	char* bufUtf8 = NULL;
-	CREATE_BUFFER_FROM_CSTRING(bufUtf8, szFontname);
-	if (bufUtf8 != NULL)
-	{
-		DoCommand(SCI_STYLESETFONT, nStyle, reinterpret_cast<LPARAM>(bufUtf8));
-	}
-	DELETE_POINTER_CPP_ARRAY(bufUtf8);
-}
-
-void CEditorCtrl::SetFontheight(int nStyle, int nHeight)
-{
-	DoCommand(SCI_STYLESETSIZE, nStyle, (int)nHeight);
-}
-
-void CEditorCtrl::SetForeground(int nStyle, COLORREF crForeground)
-{
-	DoCommand(SCI_STYLESETFORE, nStyle, (int)crForeground);
-}
-
-void CEditorCtrl::SetBackground(int nStyle, COLORREF crBackground)
-{
-	DoCommand(SCI_STYLESETBACK, nStyle, (int)crBackground);
-}
-
-void CEditorCtrl::SetBold(int nStyle, BOOL bFlag)
-{
-	DoCommand(SCI_STYLESETBOLD, nStyle, (int)bFlag);
-}
-
-void CEditorCtrl::SetItalic(int nStyle, BOOL bFlag)
-{
-	DoCommand(SCI_STYLESETITALIC, nStyle, (int)bFlag);
-}
-
 void CEditorCtrl::SetUnderline(int nStyle, BOOL bFlag)
 {
 	DoCommand(SCI_STYLESETUNDERLINE, nStyle, (int)bFlag);
@@ -3304,7 +2980,7 @@ void CEditorCtrl::FindPreviousBookmark()
 
 BOOL CEditorCtrl::AddBookMark(int lLine, const CString& strFileName)
 {
-	if (lLine < 0 || IsLineHasBookMark(lLine))
+	if (lLine < 0 || IsLineHasBookMark(lLine) || VirtualFile::Is(strFileName))   // bookmarks are saved: none for archive entries
 	{
 		return FALSE;
 	}
@@ -3333,16 +3009,6 @@ BOOL CEditorCtrl::IsLineHasBookMark(int lLine)
 {
 	const int nMarker = static_cast<int>(DoCommand(SCI_MARKERGET, lLine - 1));
 	if (nMarker & (1 << SC_MARKER_BOOKMARK))
-	{
-		return TRUE;
-	}
-	return FALSE;
-}
-
-BOOL CEditorCtrl::HasBookmarks()
-{
-	int lLine = static_cast<int>(DoCommand(SCI_MARKERNEXT, 0, 1 << SC_MARKER_BOOKMARK));
-	if (lLine >= 0)
 	{
 		return TRUE;
 	}
@@ -3401,15 +3067,6 @@ int CEditorCtrl::ReplaceAllInRange(const std::string& find, const std::string& r
 		}
 	}
 	return nCount;
-}
-
-void CEditorCtrl::ReplaceSearchedText(const CString& strText)
-{
-	if (strText.IsEmpty()) return;
-	const std::string replace = SearchTextToUtf8(strText);
-	DoCommand(SCI_SETSEARCHFLAGS, m_nSearchflags);
-	DoCommand(SCI_TARGETFROMSELECTION, 0, 0);
-	ReplaceTargetUtf8(replace);
 }
 
 int CEditorCtrl::ReplaceNext(const CString& strSearchWhat, const CString& strReplaceWith)
@@ -3559,12 +3216,6 @@ int CEditorCtrl::GetLineCount()
 	return lineCount;
 }
 
-int CEditorCtrl::GetLineEnd()
-{
-	int endPos = (int)DoCommand(SCI_GETLENGTH);
-	return (int)DoCommand(SCI_LINEFROMPOSITION, endPos);
-}
-
 void CEditorCtrl::RemoveIndicatorSpellCheck()
 {
 	sptr_t startFilePosition = 0;
@@ -3585,30 +3236,6 @@ void CEditorCtrl::RemoveEachIndicatorHightLight(sptr_t startPosition, sptr_t end
 {
 	DoCommand(SCI_SETINDICATORCURRENT, INDIC_HIGHLIGHT_GENERAL);
 	DoCommand(SCI_INDICATORCLEARRANGE, startPosition, endPosition - startPosition);
-}
-
-void CEditorCtrl::RemoveAllIndicators()
-{
-	sptr_t startFilePosition = 0;
-	sptr_t endFilePosition = DoCommand(SCI_GETLENGTH);
-	DoCommand(SCI_SETINDICATORCURRENT, INDIC_TAGMATCH);
-	DoCommand(SCI_INDICATORCLEARRANGE, startFilePosition, endFilePosition - startFilePosition);
-	DoCommand(SCI_SETINDICATORCURRENT, INDIC_TAGATTR);
-	DoCommand(SCI_INDICATORCLEARRANGE, startFilePosition, endFilePosition - startFilePosition);
-	DoCommand(SCI_SETINDICATORCURRENT, INDIC_SPELL_CHECKER);
-	DoCommand(SCI_INDICATORCLEARRANGE, startFilePosition, endFilePosition - startFilePosition);
-	DoCommand(SCI_SETINDICATORCURRENT, INDIC_HIGHLIGHT_GENERAL);
-	DoCommand(SCI_INDICATORCLEARRANGE, startFilePosition, endFilePosition - startFilePosition);
-}
-
-void CEditorCtrl::RemoveAnotations()
-{
-	DoCommand(SCI_ANNOTATIONCLEARALL);
-}
-
-void CEditorCtrl::AddIndicators(int startPos, int lengthWord)
-{
-	DoCommand(SCI_INDICATORFILLRANGE, startPos, lengthWord);
 }
 
 int CEditorCtrl::GetTextLength()
@@ -3703,11 +3330,6 @@ void CEditorCtrl::SetSelectionRange(int lStartPos, int lEndPos)
 void CEditorCtrl::SetModEventMask(int eventMask)
 {
 	DoCommand(SCI_SETMODEVENTMASK, eventMask, 0);
-}
-
-int CEditorCtrl::GetLineLength(int curLine)
-{
-	return (int)DoCommand(SCI_LINELENGTH, curLine);
 }
 
 void CEditorCtrl::EnableDisplayWhiteSpace(BOOL bEnable)
@@ -3850,14 +3472,9 @@ void CEditorCtrl::HideLines(int lLineStart, int lLineEnd)
 	DoCommand(SCI_HIDELINES, lLineStart, lLineEnd);
 }
 
-void CEditorCtrl::ShowLines(int lLineStart, int lLineEnd)
-{
-	if (lLineStart < 0 || lLineEnd < 0) return;
-	DoCommand(SCI_SHOWLINES, lLineStart, lLineEnd);
-}
-
 void CEditorCtrl::SetReadOnlyEditor(BOOL bEnable)
 {
+	if (!bEnable && VirtualFile::Is(m_strFilePath)) return;   // an archive entry stays read-only
 	if (m_bIsFileHasROAttribute && !bEnable)
 	{
 		if (IDYES == Msg::Show("File.ReadOnly.AllowEditing", { { L"file", m_strFilePath } }))
@@ -3916,25 +3533,20 @@ CString CEditorCtrl::GetEOLName()
 	switch (currentEOL)
 	{
 	case SC_EOL_CRLF:
-		return _T("Windows(CRLF)");
+		return Loc::T("editor.windows_crlf", L"Windows(CRLF)");
 	case SC_EOL_CR:
-		return _T("MacOS(CR)");
+		return Loc::T("editor.macos_cr", L"MacOS(CR)");
 	case SC_EOL_LF:
-		return _T("Linux(LF)");
+		return Loc::T("editor.linux_lf", L"Linux(LF)");
 	default:
 		break;
 	}
-	return _T("Window(CRLF)");
+	return Loc::T("editor.window_crlf", L"Window(CRLF)");
 }
 
 int CEditorCtrl::GetSelectionNumber()
 {
 	return (int)DoCommand(SCI_GETSELECTIONS);
-}
-
-int CEditorCtrl::GetMainSelection()
-{
-	return (int)DoCommand(SCI_GETMAINSELECTION);
 }
 
 int CEditorCtrl::GetMultiSelectionStart(int nSelectionNumber)
@@ -3952,11 +3564,6 @@ int CEditorCtrl::GetLineFromSelection(int nSelectionNumber)
 	int nSelStart = (int)DoCommand(SCI_GETSELECTIONNEND, nSelectionNumber);
 	int nLineStart = (int)DoCommand(SCI_LINEFROMPOSITION, nSelStart, 0);
 	return nLineStart;
-}
-
-void CEditorCtrl::SetNextMainSelection()
-{
-	DoCommand(SCI_ROTATESELECTION);
 }
 
 int CEditorCtrl::GetSelectionMode()
@@ -3999,11 +3606,6 @@ void CEditorCtrl::SetEOLFile(int eol)
 	DoCommand(SCI_SETEOLMODE, eol);
 }
 
-int CEditorCtrl::GetEditorCodePage()
-{
-	return (int)DoCommand(SCI_GETCODEPAGE);
-}
-
 int CEditorCtrl::GetEncoding()
 {
 	return m_encodingLoading;
@@ -4018,42 +3620,9 @@ void CEditorCtrl::SetSaveEncoding(int encoding, int nBOM)
 	else m_bHasBOMSaving = nBOM != 0;
 }
 
-void CEditorCtrl::SetEditorCodePage(int codePage)
-{
-	DoCommand(SCI_SETCODEPAGE, codePage);
-}
-
-void CEditorCtrl::SetAnnotationText(const CString& strText, int lLine)
-{
-	if (strText.IsEmpty())
-		return;
-
-	if (lLine < 0) return;
-
-	if (lLine == GetLineCount())
-	{
-		lLine = lLine - 1;
-	}
-
-	CT2A stUTF8(strText, TF_UTF8);
-	LPCTSTR szUTF8 = (LPCTSTR)stUTF8.m_psz;
-
-	DoCommand(SCI_ANNOTATIONSETSTYLE, lLine, STYLE_DEFAULT);
-	DoCommand(SCI_ANNOTATIONSETTEXT, lLine, reinterpret_cast<LPARAM>(szUTF8));
-	DoCommand(SCI_ANNOTATIONSETVISIBLE, ANNOTATION_BOXED, 0);
-}
-
 void CEditorCtrl::ClearAllAnnotationText()
 {
 	DoCommand(SCI_ANNOTATIONCLEARALL);
-}
-
-void CEditorCtrl::StartRenderStyleUrl(int lStartStyling, int lLength)
-{
-	DoCommand(SCI_SETHOTSPOTACTIVEFORE, 1, m_AppThemeColorSet._editorTextColor);
-	DoCommand(SCI_SETHOTSPOTACTIVEBACK, 1, AppSettingMgr.m_AppThemeColor);
-	DoCommand(SCI_STARTSTYLING, lStartStyling, 2);
-	DoCommand(SCI_SETSTYLING, lLength, 2);
 }
 
 void CEditorCtrl::EnableShowEOL(BOOL bEnable)
@@ -4193,28 +3762,9 @@ void CEditorCtrl::EnableMultiCursorMode(BOOL bEnable)
 	DoCommand(SCI_AUTOCSETMULTI, SC_MULTIAUTOC_EACH);
 }
 
-void CEditorCtrl::EnableHotpotStyle(BOOL bEnable)
-{
-	if (bEnable)
-	{
-		DoCommand(SCI_STYLESETHOTSPOT, 2, 1);
-		DoCommand(SCI_SETHOTSPOTACTIVEUNDERLINE, 1);
-	}
-	else
-	{
-		DoCommand(SCI_STYLESETHOTSPOT, 2, 0);
-		DoCommand(SCI_SETHOTSPOTACTIVEUNDERLINE, 0);
-	}
-}
-
 BOOL CEditorCtrl::GetMultiSelectionModeState()
 {
 	return (int)DoCommand(SCI_GETMULTIPLESELECTION);
-}
-
-int CEditorCtrl::GetTabSize()
-{
-	return (int)DoCommand(SCI_GETTABWIDTH);
 }
 
 void CEditorCtrl::SetEditorInitiationState(BOOL bState)
@@ -4255,80 +3805,6 @@ void CEditorCtrl::SetLanguageBashFontStyle(int iItem, COLORREF rgb)
 	else
 	{
 		SetColorForStyle(iItem, rgb, AppSettingMgr.m_AppThemeColor);
-	}
-}
-
-void CEditorCtrl::GetFunctionListFromEditor(const TCHAR* pszChars, int lLength, std::vector<CString>& vecFunctionList)
-{
-	if (lLength == 0) return;
-
-	int nIdentBegin = -1;
-	int nPreviousIdent = -1;
-	int I = 0;
-	for (I = 0;; nPreviousIdent = I, I = static_cast<int>(::CharNext(pszChars + I) - pszChars))
-	{
-		if (I == nPreviousIdent)
-		{
-			break;
-		}
-		if (StringHelper::xisalnum(pszChars[I])
-			|| pszChars[I] == '.' && I > 0
-			&& (!StringHelper::xisalpha(pszChars[nPreviousIdent])
-				&& !StringHelper::xisalpha(pszChars[I + 1])))
-		{
-			if (nIdentBegin == -1)
-			{
-				nIdentBegin = I;
-			}
-		}
-		else
-		{
-			if (nIdentBegin >= 0)
-			{
-				for (int j = I; j < lLength; j++)
-				{
-					if (!StringHelper::xisspace(pszChars[j]))
-					{
-						if (pszChars[j] == '(')
-						{
-							CString strFunctionString(pszChars);
-							CString strFunction = strFunctionString.Mid(nIdentBegin, j - nIdentBegin).Trim();
-							if (strFunction != _T("if") &&
-								strFunction != _T("for") &&
-								strFunction != _T("while") &&
-								strFunction != _T("return"))
-							{
-								vecFunctionList.push_back(strFunction);
-							}
-						}
-						break;
-					}
-				}
-				nIdentBegin = -1;
-			}
-		}
-	}
-	if (nIdentBegin >= 0)
-	{
-		for (int j = I; j < lLength; j++)
-		{
-			if (!StringHelper::xisspace(pszChars[j]))
-			{
-				if (pszChars[j] == '(')
-				{
-					CString strFunctionString(pszChars);
-					CString strFunction = strFunctionString.Mid(nIdentBegin, j - nIdentBegin).Trim();
-					if (strFunction != _T("if") &&
-						strFunction != _T("for") &&
-						strFunction != _T("while") &&
-						strFunction != _T("return"))
-					{
-						vecFunctionList.push_back(strFunction);
-					}
-				}
-				break;
-			}
-		}
 	}
 }
 
@@ -4491,47 +3967,9 @@ void CEditorCtrl::DisableUserLexer()
 	m_strLexerName = LEXER_PLAIN_TEXT;
 }
 
-void CEditorCtrl::ShowHideFoldingMargin(int nPosMouseX)
-{
-	if (AppSettingMgr.m_bEnableShowHideFoldingMargin)
-	{
-		if (m_bIsContextMenuPopup)
-		{
-			DoCommand(SCI_SETMARGINMASKN, SC_SETMARGINTYPE_FOLDING, ~SC_MASK_FOLDERS);
-		}
-		else
-		{
-			int nMask = static_cast<int>(DoCommand(SCI_GETMARGINMASKN, SC_SETMARGINTYPE_FOLDING));
-			nMask = nPosMouseX <= 0 || nPosMouseX > VINATEXT_MARGINWIDTH * 2 + GetLineNumberWidth(static_cast<int>(DoCommand(SCI_LINESONSCREEN)) ? (nMask & ~SC_MASK_FOLDERS) : (nMask | SC_MASK_FOLDERS));
-			DoCommand(SCI_SETMARGINMASKN, SC_SETMARGINTYPE_FOLDING, nMask);
-		}
-	}
-	else
-	{
-		DoCommand(SCI_SETMARGINMASKN, SC_SETMARGINTYPE_FOLDING, ~SC_MASK_FOLDERS);
-	}
-}
-
 void CEditorCtrl::SetContextMenuPopupFlag(BOOL bFlag)
 {
 	m_bIsContextMenuPopup = bFlag;
-}
-
-std::string CEditorCtrl::GetWordChars()
-{
-	int len = static_cast<int>(DoCommand(SCI_GETWORDCHARS));
-	auto lineBuffer = std::make_unique<char[]>(len + 1);
-	DoCommand(SCI_GETWORDCHARS, 0, reinterpret_cast<LPARAM>(lineBuffer.get()));
-	lineBuffer[len] = '\0';
-	return lineBuffer.get();
-}
-
-std::string CEditorCtrl::GetWhitespaceChars()
-{
-	int len = static_cast<int>(DoCommand(SCI_GETWHITESPACECHARS));
-	auto lineBuffer = std::make_unique<char[]>(len + 1);
-	DoCommand(SCI_GETWHITESPACECHARS, 0, reinterpret_cast<LPARAM>(lineBuffer.get()));
-	return lineBuffer.get();
 }
 
 TabSpace CEditorCtrl::GetTabSpace()
@@ -4541,105 +3979,6 @@ TabSpace CEditorCtrl::GetTabSpace()
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // text database transaction, actually trantraction will be processed in external dll, below functions are just pre-processing...
-
-void CEditorCtrl::SetIncreaseSelectionMode(BOOL bFlag, BOOL bIsSearchFromStartFile)
-{
-	m_bIncreaseSelectionMode = bFlag;
-	m_bSearchFromStartFile = bIsSearchFromStartFile;
-}
-
-BOOL CEditorCtrl::IsHorizonScrollBarVisible()
-{
-	BOOL bScroll = (GetStyle() & WS_HSCROLL) > 0 ? TRUE : FALSE;
-	return bScroll;
-}
-
-void CEditorCtrl::DoMatchSelectedText()
-{
-	static Sci_PositionCR lastStopPosition = 0;
-	int                  firstLine = static_cast<int>(DoCommand(SCI_GETFIRSTVISIBLELINE));
-	int                  lastLine = firstLine + static_cast<int>(DoCommand(SCI_LINESONSCREEN));
-	int                  startStylePos = static_cast<int>(DoCommand(SCI_POSITIONFROMLINE, firstLine));
-
-	startStylePos = max(startStylePos, 0);
-	int endStylePos = static_cast<int>(DoCommand(SCI_POSITIONFROMLINE, lastLine)) + static_cast<int>(DoCommand(SCI_LINELENGTH, lastLine));
-	if (endStylePos < 0)
-	{
-		endStylePos = static_cast<int>(DoCommand(SCI_GETLENGTH));
-	}
-
-	int len = endStylePos - startStylePos;
-	if (len <= 0)
-	{
-		RePaintUI();
-		return;
-	}
-
-	// reset indicators
-	RemoveIndicatorHightLightRenders();
-	SetIndicatorForHighlightWord();
-	DoCommand(SCI_INDICATORCLEARRANGE, startStylePos, len);
-
-	auto selTextLen = DoCommand(SCI_GETSELTEXT);
-	if (selTextLen <= 1) // Includes zero terminator so 1 means 0.
-	{
-		RePaintUI();
-		return;
-	}
-
-	auto origSelStart = DoCommand(SCI_GETSELECTIONSTART);
-	auto origSelEnd = DoCommand(SCI_GETSELECTIONEND);
-	auto selStartLine = DoCommand(SCI_LINEFROMPOSITION, origSelStart, 0);
-	auto selEndLine = DoCommand(SCI_LINEFROMPOSITION, origSelEnd, 0);
-	if (selStartLine != selEndLine)
-	{
-		RePaintUI();
-		return;
-	}
-
-	auto selStartPos = DoCommand(SCI_GETSELECTIONSTART);
-	auto selTextBuffer = std::make_unique<char[]>(selTextLen + 1);
-	DoCommand(SCI_GETSELTEXT, 0, reinterpret_cast<LPARAM>(selTextBuffer.get()));
-	if (selTextBuffer[0] == 0)
-	{
-		RePaintUI();
-		return;
-	}
-
-	if (GetWordFromPosition(GetCurrentPosition()) != CString(selTextBuffer.get()))
-	{
-		RePaintUI();
-		return;
-	}
-
-	std::string sSelText = selTextBuffer.get();
-	STDStringHelper::trim(sSelText);
-	if (sSelText.empty())
-	{
-		RePaintUI();
-		return;
-	}
-
-	auto textBuffer = std::make_unique<char[]>(len + 1LL);
-	Sci_TextRange textRange{};
-	textRange.lpstrText = textBuffer.get();
-	textRange.chrg.cpMin = startStylePos;
-	textRange.chrg.cpMax = endStylePos;
-	DoCommand(SCI_GETTEXTRANGE, 0, reinterpret_cast<LPARAM>(&textRange));
-
-	const char* startPos = strstr(textBuffer.get(), selTextBuffer.get());
-	while (startPos)
-	{
-		// don't style the selected text itself
-		if (selStartPos != static_cast<sptr_t>(startStylePos + (startPos - textBuffer.get())))
-		{
-			DoCommand(SCI_INDICATORFILLRANGE, startStylePos + (startPos - textBuffer.get()), selTextLen - 1);
-		}
-		startPos = strstr(startPos + 1, selTextBuffer.get());
-	}
-
-	RePaintUI();
-}
 
 BOOL CEditorCtrl::IsVerticalScrollBarVisible()
 {
@@ -4705,16 +4044,6 @@ void CEditorCtrl::EndUndoTransactions()
 	DoCommand(SCI_ENDUNDOACTION);
 }
 
-void CEditorCtrl::StartRecordMacro()
-{
-	DoCommand(SCI_ENDUNDOACTION);
-}
-
-void CEditorCtrl::StopRecordMacro()
-{
-	DoCommand(SCI_ENDUNDOACTION);
-}
-
 BOOL CEditorCtrl::IsAllowUndo()
 {
 	return DoCommand(SCI_CANUNDO) != 0;
@@ -4760,11 +4089,6 @@ void CEditorCtrl::UndoRedoRecordingStop()
 	MultiCaretTransaction(-1, selEmpty, utokenMap);
 	DoCommand(SCI_SETUNDOCOLLECTION, false);
 	DoCommand(SCI_EMPTYUNDOBUFFER);
-}
-
-BOOL CEditorCtrl::InUndoRedoTransaction()
-{
-	return (InterlockedOr(&m_UndoActionToken, 0L) != UNDOREDO_FREE);
 }
 
 void CEditorCtrl::EndUndoAction(int token)
@@ -4822,207 +4146,6 @@ int CEditorCtrl::MultiCaretTransaction(int token, UndoRedoSelection& selection, 
 		m_MapUndoRedoSelection[uiTokenCnt] = selection;
 		uiTokenCnt = (uiTokenCnt < (unsigned int)INT_MAX) ? (uiTokenCnt + 1U) : 0U;  // round robin next
 	}
-	return token;
-}
-
-BOOL CEditorCtrl::RestoreMultiSelection(int token, BOOL bUndo)
-{
-	if (InUndoRedoTransaction())
-	{
-		return FALSE;
-	}
-	UndoRedoSelection undoRedoSelection;
-	unsigned int utokenMap = 0;
-	if (MultiCaretTransaction(token, undoRedoSelection, utokenMap) >= 0 && utokenMap > 0U)
-	{
-		if (!bUndo && undoRedoSelection._curPosRedo.size() > 1) // if redo mode and start multi redo action, we offset min position 1
-		{
-			Sci_Position minCaretPos = *min_element(undoRedoSelection._curPosRedo.begin(), undoRedoSelection._curPosRedo.end());
-			for (size_t i = 0; i < undoRedoSelection._curPosRedo.size(); ++i)
-			{
-				if (undoRedoSelection._curPosRedo[i] == minCaretPos)
-				{
-					undoRedoSelection._curPosRedo[i]++;
-					undoRedoSelection._anchorPosRedo[i]++;
-				}
-			}
-		}
-		// we are inside undo/redo transaction, so do delayed PostMessage() instead of DoCommand()
-		Sci_Position PosAnchor = 0;
-		Sci_Position PosCur = 0;
-		Sci_Position PosAnchorVS = 0;
-		Sci_Position PosCurVS = 0;
-		PosAnchor = bUndo ? GetFront(undoRedoSelection._anchorPosUndo) : GetFront(undoRedoSelection._anchorPosRedo);
-		PosCur = bUndo ? GetFront(undoRedoSelection._CurPosUndo) : GetFront(undoRedoSelection._curPosRedo);
-		PosAnchorVS = bUndo ? GetFront(undoRedoSelection._anchorVSUndo) : GetFront(undoRedoSelection._anchorVSRedo);
-		PosCurVS = bUndo ? GetFront(undoRedoSelection._curVSUndo) : GetFront(undoRedoSelection._curVSRedo);
-
-		if (PosAnchor > 0 && PosCur > 0)
-		{
-			// Ensure that the first and last lines of a selection are always unfolded
-			// This needs to be done _before_ the SCI_SETSEL message
-			Sci_Position const anchorPosLine = GetLineFromPosition(static_cast<int>(PosAnchor));
-			Sci_Position const currPosLine = GetLineFromPosition(static_cast<int>(PosCur));
-			PostMessage(SCI_ENSUREVISIBLE, anchorPosLine, 0);
-			if (anchorPosLine != currPosLine)
-			{
-				PostMessage(SCI_ENSUREVISIBLE, currPosLine, 0);
-			}
-
-			int const selectionMode = (bUndo) ? undoRedoSelection._ModeUndo : undoRedoSelection._ModeRedo;
-
-			PostMessage(SCI_SETSELECTIONMODE, (WPARAM)((selectionMode == SEL_MULTI_MODE) ? SC_SEL_STREAM : selectionMode), 0);
-
-			switch (selectionMode)
-			{
-			case SEL_MULTI_MODE:
-			{
-				unsigned int sel = 0;
-				Sci_PositionU const selCount = bUndo ? UndoRedoBufferSize(undoRedoSelection._anchorPosUndo) : UndoRedoBufferSize(undoRedoSelection._anchorPosRedo);
-				Sci_PositionU const selCountVS = bUndo ? UndoRedoBufferSize(undoRedoSelection._anchorVSUndo) : UndoRedoBufferSize(undoRedoSelection._anchorVSRedo);
-				PostMessage(SCI_SETSELECTION, (WPARAM)(PosCur), (LPARAM)(PosAnchor));
-				if (PosAnchorVS && PosCurVS)
-				{
-					PostMessage(SCI_SETSELECTIONNANCHORVIRTUALSPACE, (WPARAM)0, (LPARAM)(PosAnchorVS));
-					PostMessage(SCI_SETSELECTIONNCARETVIRTUALSPACE, (WPARAM)0, (LPARAM)(PosCurVS));
-				}
-				PostMessage(SCI_CANCEL, 0, 0); // (!) else shift-key selection behavior is kept
-
-				++sel;
-				while (sel < selCount)
-				{
-					PosAnchor = bUndo ? GetAt(undoRedoSelection._anchorPosUndo, sel) : GetAt(undoRedoSelection._anchorPosRedo, sel);
-					PosCur = bUndo ? GetAt(undoRedoSelection._CurPosUndo, sel) : GetAt(undoRedoSelection._curPosRedo, sel);
-					if (PosAnchor && PosCur)
-					{
-						PostMessage(SCI_ADDSELECTION, (WPARAM)(PosCur), (LPARAM)(PosAnchor));
-						if (sel < selCountVS)
-						{
-							PosAnchorVS = bUndo ? GetAt(undoRedoSelection._anchorVSUndo, sel) : GetAt(undoRedoSelection._anchorVSRedo, sel);
-							PosCurVS = bUndo ? GetAt(undoRedoSelection._curVSUndo, sel) : GetAt(undoRedoSelection._curVSRedo, sel);
-							if (PosAnchorVS && PosCurVS)
-							{
-								PostMessage(SCI_SETSELECTIONNANCHORVIRTUALSPACE, (WPARAM)sel, (LPARAM)(PosAnchorVS));
-								PostMessage(SCI_SETSELECTIONNCARETVIRTUALSPACE, (WPARAM)sel, (LPARAM)(PosCurVS));
-							}
-						}
-					}
-					++sel;
-				}
-			}
-			break;
-
-			case SC_SEL_RECTANGLE:
-			case SC_SEL_THIN:
-				PostMessage(SCI_SETRECTANGULARSELECTIONANCHOR, (WPARAM)(PosAnchor), 0);
-				PostMessage(SCI_SETRECTANGULARSELECTIONCARET, (WPARAM)(PosCur), 0);
-				if (PosAnchorVS && PosCurVS)
-				{
-					PostMessage(SCI_SETRECTANGULARSELECTIONANCHORVIRTUALSPACE, (WPARAM)(PosAnchorVS), 0);
-					PostMessage(SCI_SETRECTANGULARSELECTIONCARETVIRTUALSPACE, (WPARAM)(PosCurVS), 0);
-				}
-				PostMessage(SCI_CANCEL, 0, 0); // (!) else shift-key selection behavior is kept
-				break;
-
-			case SC_SEL_LINES:
-			case SC_SEL_STREAM:
-			default:
-				if (PosAnchor && PosCur)
-				{
-					PostMessage(SCI_SETSELECTION, (WPARAM)(PosCur), (LPARAM)(PosAnchor));
-				}
-				PostMessage(SCI_CANCEL, 0, 0); // (!) else shift-key selection behavior is kept
-				break;
-			}
-		}
-		PostMessage(SCI_CHOOSECARETX, 0, 0);
-	}
-	return true;
-}
-
-void CEditorCtrl::RePaintUI()
-{
-	DoCommand(WM_NCPAINT, static_cast<WPARAM>(1), 0);
-}
-
-int CEditorCtrl::SaveUndoMultiSelection()
-{
-	static Sci_PositionU _s_iSelection = 0; // index
-
-	UndoRedoSelection sel;
-
-	int const numOfSel = GetSelectionNumber();
-
-	// each single selection of a multi-selection will call thid method
-	// we are only interested in the first call
-	if (0 == _s_iSelection) {
-		_s_iSelection = numOfSel;
-	}
-	if ((numOfSel - 1) != --_s_iSelection) {
-		return -1;
-	}
-
-	int const selMode = ((numOfSel > 1) && !IsRectangleSelection()) ? SEL_MULTI_MODE : GetSelectionMode();
-
-	sel._ModeUndo = selMode;
-
-	switch (selMode)
-	{
-	case SEL_MULTI_MODE:
-	{
-		for (int i = 0; i < numOfSel; ++i)
-		{
-			int const anchorPos = GetSelectionNumberAnchor(i);
-			AddUndoRedoDataToBuffer(sel._anchorPosUndo, anchorPos);
-			int const curPos = GetSelectionNumberCaret(i);
-			AddUndoRedoDataToBuffer(sel._CurPosUndo, curPos);
-
-			int const anchorVS = GetSelectionNAnchorVirtualSpace(i);
-			AddUndoRedoDataToBuffer(sel._anchorVSUndo, anchorVS);
-			int const curVS = GetSelectionNCaretVirtualSpace(i);
-			AddUndoRedoDataToBuffer(sel._curVSUndo, curVS);
-		}
-	}
-	break;
-
-	case SC_SEL_RECTANGLE:
-	case SC_SEL_THIN:
-	{
-		Sci_Position const anchorPos = GetRectangularSelectionAnchor();
-		AddUndoRedoDataToBuffer(sel._anchorPosUndo, anchorPos);
-		Sci_Position const curPos = GetRectangularSelectionCaret();
-		AddUndoRedoDataToBuffer(sel._CurPosUndo, curPos);
-		Sci_Position const anchorVS = GetRectangularSelectionAnchorVirtualSpace();
-		AddUndoRedoDataToBuffer(sel._anchorVSUndo, anchorVS);
-		Sci_Position const curVS = GetRectangularSelectionCaretVirtualSpace();
-		AddUndoRedoDataToBuffer(sel._curVSUndo, curVS);
-	}
-	break;
-
-	case SC_SEL_LINES:
-	case SC_SEL_STREAM:
-	default:
-	{
-		Sci_Position const anchorPos = GetCurrentAnchor();
-		AddUndoRedoDataToBuffer(sel._anchorPosUndo, anchorPos);
-		Sci_Position const curPos = GetCurrentPosition();
-		AddUndoRedoDataToBuffer(sel._CurPosUndo, curPos);
-		Sci_Position const dummy = (Sci_Position)-1;
-		AddUndoRedoDataToBuffer(sel._anchorVSUndo, dummy);
-		AddUndoRedoDataToBuffer(sel._curVSUndo, dummy);
-	}
-	break;
-	}
-
-	unsigned int utokenMap;
-	int const token = MultiCaretTransaction(-1, sel, utokenMap);
-
-	if (token >= 0)
-	{
-		DoCommand(SCI_ADDUNDOACTION, token, UNDO_NONE);
-	}
-	_s_iSelection = 0; // reset
-
 	return token;
 }
 

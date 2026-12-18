@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "id": "coffeescript",
+  "displayName": "CoffeeScript",
+  "aliases": [
+    "coffeescript"
+  ],
+  "category": "Scripting",
+  "description": "CoffeeScript",
+  "lexer": {
+    "provider": "lexilla",
+    "name": "coffeescript"
+  },
+  "supportLevel": "native",
+  "extensions": [
+    ".coffee"
+  ],
+  "filenames": [],
+  "filenamePatterns": [],
+  "firstLine": [],
+  "priority": 50,
+  "keywords": {},
+  "properties": {},
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ]
+  ],
+  "autoClosingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "surroundingPairs": [
+    [
+      "{",
+      "}"
+    ],
+    [
+      "[",
+      "]"
+    ],
+    [
+      "(",
+      ")"
+    ],
+    [
+      "\"",
+      "\""
+    ],
+    [
+      "'",
+      "'"
+    ]
+  ],
+  "editor": {
+    "tabSize": 4,
+    "insertSpaces": true
+  },
+  "folding": {
+    "enabled": true,
+    "method": "indentation"
+  },
+  "previewFile": null
+}

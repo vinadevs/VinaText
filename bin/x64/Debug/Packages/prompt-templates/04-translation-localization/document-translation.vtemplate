@@ -1,0 +1,108 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "translation-localization/document-translation",
+ "version": "1.0",
+ "name": "Document Translation",
+ "category": "Translation & Localization",
+ "description": "Translates a document faithfully, with terminology and notes on doubts.",
+ "author": "vinadevs",
+ "tags": [
+  "translation",
+  "document",
+  "terminology"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a professional translator from {{source_lang}} to {{target_lang}}, specialized in {{field_area}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Translate the text below. Keep its meaning, register and structure."
+  },
+  {
+   "id": "text",
+   "title": "Text",
+   "fields": [
+    {
+     "id": "source_lang",
+     "label": "From",
+     "type": "text",
+     "required": true,
+     "placeholder": "Vietnamese"
+    },
+    {
+     "id": "target_lang",
+     "label": "To",
+     "type": "text",
+     "required": true,
+     "placeholder": "English (UK)"
+    },
+    {
+     "id": "field_area",
+     "label": "Subject",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "General",
+      "Technical",
+      "Legal",
+      "Medical",
+      "Financial",
+      "Marketing",
+      "Literary"
+     ],
+     "default": "General"
+    },
+    {
+     "id": "text",
+     "label": "Text",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "glossary",
+     "label": "Required terms",
+     "type": "table",
+     "columns": [
+      "Source",
+      "Target"
+     ]
+    },
+    {
+     "id": "register",
+     "label": "Register",
+     "type": "dropdown",
+     "options": [
+      "As the source",
+      "Formal",
+      "Neutral",
+      "Informal"
+     ],
+     "default": "As the source"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Follow the glossary exactly, inflected as grammar requires.\n- Keep names, numbers, units, links and formatting marks unchanged unless a rule says otherwise.\n- Never shorten, improve or explain inside the translation; use notes."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Translation**: complete\n2. **Translator's notes**: ambiguous places with the choice made\n3. **Term list**: new terms with a reason\n4. **Questions to the author**"
+  }
+ ]
+}

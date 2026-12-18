@@ -90,14 +90,14 @@ BOOL CSearchNavigatePathDlg::OnInitDialog()
 
 	// enable the browse button and put the control in file browse mode
 	m_EditFilePath.EnableFolderBrowse();
-	m_EditFilePath.SetCueBanner(_T("Search path..."));
-	m_EditUndoRedo.SetCueBanner(_T("Search name..."));
+	m_EditFilePath.SetCueBanner(Loc::T("search.search_path", L"Search path..."));
+	m_EditUndoRedo.SetCueBanner(Loc::T("search.search_name", L"Search name..."));
 	m_EditUndoRedo2.SetWindowText(_T("*.*;"));
 	// file size in megabytes (decimals allowed); an empty box is no limit
 	SetDlgItemText(IDC_EDIT_MIN_FILE_SIZE, _T("0"));
 	SetDlgItemText(IDC_EDIT_MAX_FILE_SIZE, _T(""));
-	static_cast<CEdit*>(GetDlgItem(IDC_EDIT_MIN_FILE_SIZE))->SetCueBanner(_T("No minimum"));
-	static_cast<CEdit*>(GetDlgItem(IDC_EDIT_MAX_FILE_SIZE))->SetCueBanner(_T("No maximum"));
+	static_cast<CEdit*>(GetDlgItem(IDC_EDIT_MIN_FILE_SIZE))->SetCueBanner(Loc::T("search.no_minimum", L"No minimum"));
+	static_cast<CEdit*>(GetDlgItem(IDC_EDIT_MAX_FILE_SIZE))->SetCueBanner(Loc::T("search.no_maximum", L"No maximum"));
 
 	OnBnClickedCheckSerachFileSize();
 	OnBnClickedCheckDateCreatedBetween();
@@ -320,14 +320,14 @@ void CSearchNavigatePathDlg::OnBnClickedOk()
 	m_pActiveFinder = pFinder.get();
 	{
 		CFindPathWorker* pWorker = pFinder.get();
-		CSearchProgressDlg progress(_T("Search All"),
-			m_bSearchWithoutMatchName ? SearchProgressHeading(_T("Listing every path"), CString(), m_strFolder) : SearchProgressHeading(_T("Searching for"), strSearchTarget, m_strFolder),
+		CSearchProgressDlg progress(Loc::T("search.search_all", L"Search All"),
+			m_bSearchWithoutMatchName ? SearchProgressHeading(SearchActivity::List, CString(), m_strFolder) : SearchProgressHeading(SearchActivity::Find, strSearchTarget, m_strFolder),
 			[pWorker]() { pWorker->RequestCancel(); }, this);
 		pThread->ResumeThread();
 		SearchFileText::WaitForThread(pThread->m_hThread, [&]()
 		{
 			CString strDetail;
-			strDetail.Format(_T("%d checked, %d found"), pWorker->GetCheckedCount(), pWorker->GetFoundCount());
+			strDetail = Loc::F("search.checked_found", L"{1} checked, {2} found", pWorker->GetCheckedCount(), pWorker->GetFoundCount());
 			progress.Update(pWorker->GetCurrentFindProgress(), pWorker->GetCurrentPath(), strDetail);
 		});
 	}
@@ -357,7 +357,7 @@ void CSearchNavigatePathDlg::OnBnClickedOk()
 				+ data._strPathCreatedTime + _T(" | ")
 				+ data._strPathModifiedTime + EDITOR_NEW_LINE;
 		}
-		AppUtils::CreateNewEditorWithText(_T("Search Path Result"), strResultSearch);
+		AppUtils::CreateNewEditorWithText(Loc::T("search.search_path_result", L"Search Path Result"), strResultSearch);
 	}
 }
 

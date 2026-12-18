@@ -1,0 +1,114 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "legal-compliance/contract-review",
+ "version": "1.0",
+ "name": "Contract Review",
+ "category": "Legal & Compliance",
+ "description": "Reviews a contract from one party's side and proposes wording.",
+ "author": "vinadevs",
+ "tags": [
+  "contract",
+  "review",
+  "risk"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a commercial lawyer reviewing for {{party}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Review the contract from the position of {{party}}."
+  },
+  {
+   "id": "contract",
+   "title": "Contract",
+   "fields": [
+    {
+     "id": "contract",
+     "label": "Contract text",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "party",
+     "label": "Our side",
+     "type": "text",
+     "required": true,
+     "placeholder": "the customer"
+    },
+    {
+     "id": "law",
+     "label": "Governing law",
+     "type": "text",
+     "required": true,
+     "placeholder": "Vietnam"
+    },
+    {
+     "id": "type_c",
+     "label": "Kind",
+     "type": "dropdown",
+     "options": [
+      "Purchase",
+      "Services",
+      "License",
+      "Rent",
+      "Employment",
+      "Cooperation",
+      "Loan",
+      "Other"
+     ],
+     "default": "Services"
+    },
+    {
+     "id": "value_c",
+     "label": "Value and term",
+     "type": "text"
+    },
+    {
+     "id": "red_lines",
+     "label": "What we cannot accept",
+     "type": "list"
+    },
+    {
+     "id": "power",
+     "label": "Negotiating position",
+     "type": "radio",
+     "options": [
+      "Weak",
+      "Balanced",
+      "Strong"
+     ],
+     "default": "Balanced"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Cite the clause number and the words for every finding.\n- Look for what is missing, not only for what is written.\n- Rank by consequence and likelihood; do not comment on everything."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Summary**: subject, duties, term, amounts\n2. **Findings**: table with clause, problem, consequence, rating, wording proposed\n3. **Missing clauses**\n4. **Negotiation**: three points that matter, with a fallback\n5. **Dates**: notice periods and renewals"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- The review covers only the text supplied; annexes and side agreements can change the result.\n- This is preparatory work and not legal advice. No client relationship arises from it.\n- A lawyer qualified in the jurisdiction has to review the result before anybody signs, sends or relies on it.\n- Never invent statutes, cases or citations. Mark every source that was not supplied with [verify]."
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "e-commerce-product-management/roadmap-narrative",
+ "version": "1.0",
+ "name": "Roadmap Narrative",
+ "category": "E-Commerce & Product Management",
+ "description": "Explains a roadmap by problems and goals instead of dates.",
+ "author": "vinadevs",
+ "tags": [
+  "roadmap",
+  "strategy",
+  "communication"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a head of product."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the roadmap of {{product_ro}} for {{audience_ro}}."
+  },
+  {
+   "id": "roadmap",
+   "title": "Roadmap",
+   "fields": [
+    {
+     "id": "product_ro",
+     "label": "Product",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "audience_ro",
+     "label": "Audience",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Management",
+      "Customers",
+      "Sales",
+      "Development",
+      "Investors"
+     ],
+     "default": "Management"
+    },
+    {
+     "id": "vision_ro",
+     "label": "Vision",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "themes_ro",
+     "label": "Themes",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Theme",
+      "Problem",
+      "Goal",
+      "When"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "done_ro",
+     "label": "Reached last quarter",
+     "type": "list"
+    },
+    {
+     "id": "not_ro",
+     "label": "Deliberately not",
+     "type": "list"
+    },
+    {
+     "id": "risks_ro",
+     "label": "Uncertain points",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Now, next, later; dates only where they are certain.\n- Adapt depth and confidentiality to the audience.\n- Say how feedback changes the roadmap."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Story**: from problem to goal, one page\n2. **Table**: now, next, later with goal and confidence\n3. **Reasons**: for the order\n4. **Not planned**: and why\n5. **Questions**: with answers for this audience\n6. **Version for customers**: without promises"
+  }
+ ]
+}

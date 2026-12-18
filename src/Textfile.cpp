@@ -1508,32 +1508,6 @@ bool IsExistedInEncodingMap(const char *token, const char *list)
 	return false;
 };
 
-int CEncodingManager::GetEncodingFromIndex(int index) const
-{
-	size_t nbItem = sizeof(map_encodings) / sizeof(EncodingMap);
-	if (index < 0 || (size_t)index >= nbItem)
-		return -1;
-	return map_encodings[index]._codePage;
-}
-
-int CEncodingManager::GetIndexFromEncoding(int encoding) const
-{
-	bool found = false;
-	int nbItem = sizeof(map_encodings) / sizeof(EncodingMap);
-	int i = 0;
-	if (encoding == -1)
-		return -1;
-	for (; i < nbItem; ++i)
-	{
-		if (map_encodings[i]._codePage == encoding)
-		{
-			found = true;
-			break;
-		}
-	}
-	return found ? i : -1;
-}
-
 int CEncodingManager::GetEncodingFromString(const char *encodingAlias) const
 {
 	if (IsExistedInEncodingMap(encodingAlias, "utf-8 utf8"))

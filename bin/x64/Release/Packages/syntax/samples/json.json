@@ -1,0 +1,7 @@
+{
+  "name": "vinatext",
+  "version": 1.16,
+  "enabled": true,
+  "tags": ["editor", null],
+  "nested": { "key": "value" }
+}

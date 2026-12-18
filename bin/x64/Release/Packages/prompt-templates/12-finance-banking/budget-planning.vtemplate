@@ -1,0 +1,115 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "finance-banking/budget-planning",
+ "version": "1.0",
+ "name": "Budget Planning",
+ "category": "Finance & Banking",
+ "description": "Builds a budget with assumptions, scenarios and control points.",
+ "author": "vinadevs",
+ "tags": [
+  "budget",
+  "planning",
+  "controlling"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a controller who prefers honest budgets to pretty ones."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the budget of {{unit_bu}} for {{period_bu}}."
+  },
+  {
+   "id": "budget",
+   "title": "Budget",
+   "fields": [
+    {
+     "id": "unit_bu",
+     "label": "Unit",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "period_bu",
+     "label": "Period",
+     "type": "text",
+     "required": true,
+     "placeholder": "2027"
+    },
+    {
+     "id": "last",
+     "label": "Actual figures of the last period",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Item",
+      "Amount"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "goals_bu",
+     "label": "Goals and changes",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "drivers_bu",
+     "label": "Cost and income drivers",
+     "type": "table",
+     "columns": [
+      "Driver",
+      "Today",
+      "Expected"
+     ]
+    },
+    {
+     "id": "cap",
+     "label": "Upper limit",
+     "type": "number",
+     "min": 0
+    },
+    {
+     "id": "method_bu",
+     "label": "Method",
+     "type": "radio",
+     "options": [
+      "Based on last year",
+      "Zero-based",
+      "Driver-based"
+     ],
+     "default": "Driver-based"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Every figure has an assumption and a person who can influence it.\n- Keep fixed, variable and one-off amounts apart.\n- Include inflation, wages and contracts that end."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Assumptions**: numbered\n2. **Budget**: table by item and quarter\n3. **Scenarios**: cautious, expected, optimistic, with triggers\n4. **Largest uncertainties**: effect of a 10 % change\n5. **Savings**: options with consequences\n6. **Control**: limits for deviations and reporting days"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Tax and accounting treatment must be confirmed by the accounting department.\n- This is an analysis aid and not investment, tax or legal advice. State all assumptions next to the results that depend on them.\n- A qualified financial professional has to verify data, calculations and conclusions before a decision is taken."
+  }
+ ]
+}

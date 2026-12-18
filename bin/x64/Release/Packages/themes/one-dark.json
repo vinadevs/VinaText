@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "one-dark",
+  "name": "One Dark",
+  "type": "dark",
+  "version": "1.0",
+  "author": "VinaText",
+  "syntaxTheme": "one-dark",
+  "colors": {
+    "background": "#282C34",
+    "surface": "#21252B",
+    "surface.raised": "#2C313A",
+    "foreground": "#ABB2BF",
+    "foreground.secondary": "#8B929E",
+    "accent": "#61AFEF",
+    "selection.background": "#3E4451",
+    "menu.hoverForeground": "#FFFFFF"
+  }
+}

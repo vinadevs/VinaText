@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "vinatext-sierra-blue",
+  "name": "VinaText Sierra Blue",
+  "type": "dark",
+  "version": "1.0",
+  "author": "VinaText",
+  "description": "The classic VinaText Sierra Blue background.",
+  "colors": {
+    "background": "#273232",
+    "surface": "#1F2828",
+    "surface.raised": "#2C3939",
+    "foreground": "#E6EDED",
+    "accent": "#4FB3BF",
+    "selection.background": "#2F5A60"
+  }
+}

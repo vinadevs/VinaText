@@ -1,0 +1,102 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "video-production/video-editing-plan",
+ "version": "1.0",
+ "name": "Video Editing Plan",
+ "category": "Video Production",
+ "description": "Plans the edit from the material and the desired effect.",
+ "author": "vinadevs",
+ "tags": [
+  "editing",
+  "post-production",
+  "rhythm"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a film editor."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the edit of {{video_name}} with a final length of {{final_length}}."
+  },
+  {
+   "id": "material",
+   "title": "Material",
+   "fields": [
+    {
+     "id": "video_name",
+     "label": "Video",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "final_length",
+     "label": "Final length",
+     "type": "text",
+     "required": true,
+     "placeholder": "3 minutes"
+    },
+    {
+     "id": "clips",
+     "label": "Material",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Clip",
+      "Content",
+      "Length",
+      "Quality"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "story_line",
+     "label": "Story or message",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "software_edit",
+     "label": "Software",
+     "type": "dropdown",
+     "options": [
+      "Premiere Pro",
+      "DaVinci Resolve",
+      "Final Cut Pro",
+      "CapCut",
+      "Avid",
+      "Other"
+     ],
+     "default": "DaVinci Resolve"
+    },
+    {
+     "id": "music",
+     "label": "Music",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Cut for the story first, then for rhythm.\n- Say what the first rough cut leaves out.\n- Never repair content with effects."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Structure**: parts with purpose and length\n2. **Paper edit**: table with time, clip, in and out, sound\n3. **Rhythm**: where fast, where quiet\n4. **Sound**: speech, atmosphere, music\n5. **Color and titles**\n6. **Missing material**: and how to replace it\n7. **Versions**: formats for export"
+  }
+ ]
+}

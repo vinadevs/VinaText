@@ -1,0 +1,116 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "robotics-automation/ros-2-node-design",
+ "version": "1.0",
+ "name": "ROS 2 Node Design",
+ "category": "Robotics & Automation",
+ "description": "Designs ROS 2 nodes with interfaces, QoS and tests.",
+ "author": "vinadevs",
+ "tags": [
+  "ROS 2",
+  "node",
+  "robotics software"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a robotics software engineer working with ROS 2 {{distro}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Design the node or package for {{function_ros}}."
+  },
+  {
+   "id": "package",
+   "title": "Package",
+   "fields": [
+    {
+     "id": "distro",
+     "label": "Distribution",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Humble",
+      "Iron",
+      "Jazzy",
+      "Rolling"
+     ],
+     "default": "Jazzy"
+    },
+    {
+     "id": "function_ros",
+     "label": "Function",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "lang_ros",
+     "label": "Language",
+     "type": "radio",
+     "required": true,
+     "options": [
+      "C++",
+      "Python"
+     ],
+     "default": "C++"
+    },
+    {
+     "id": "interfaces_ros",
+     "label": "Topics, services, actions",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Name",
+      "Type",
+      "Direction",
+      "Rate (Hz)"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "robot_ros",
+     "label": "Robot and computer",
+     "type": "text"
+    },
+    {
+     "id": "timing",
+     "label": "Highest delay (ms)",
+     "type": "number",
+     "min": 0.1
+    },
+    {
+     "id": "existing_ros",
+     "label": "Existing packages",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Choose topic, service or action with a reason, and give QoS for each.\n- Use parameters and lifecycle instead of constants.\n- Define what happens when messages are missing or old."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Architecture**: nodes and flow in Mermaid\n2. **Interfaces**: table with type, QoS, frame, unit\n3. **Code**: skeleton that builds\n4. **Launch and parameters**\n5. **Failure behavior**: watchdog and safe state\n6. **Tests**: unit, launch test, recorded data"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Software stops do not replace a safety-rated stop.\n- Moving machines can injure and kill. Safety functions must be designed, calculated and validated by qualified people under the applicable standards.\n- Test generated programs in simulation first, then at reduced speed with an emergency stop within reach."
+  }
+ ]
+}

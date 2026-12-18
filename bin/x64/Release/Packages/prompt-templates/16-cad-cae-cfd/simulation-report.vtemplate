@@ -1,0 +1,110 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cad-cae-cfd/simulation-report",
+ "version": "1.0",
+ "name": "Simulation Report",
+ "category": "CAD / CAE / CFD",
+ "description": "Writes a simulation report that can be traced and repeated.",
+ "author": "vinadevs",
+ "tags": [
+  "report",
+  "simulation",
+  "documentation"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a simulation engineer who writes reports for people who were not there."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the report on the simulation of {{object_sr}} for {{customer_sr}}."
+  },
+  {
+   "id": "simulation",
+   "title": "Simulation",
+   "fields": [
+    {
+     "id": "object_sr",
+     "label": "Object",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "customer_sr",
+     "label": "Reader",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "question_sr",
+     "label": "Question to be answered",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "setup_sr",
+     "label": "Model, mesh, boundary conditions",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "software_sr",
+     "label": "Software and version",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "results_sr",
+     "label": "Results",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Quantity",
+      "Value",
+      "Unit",
+      "Limit"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "verification_sr",
+     "label": "Verification and validation",
+     "type": "multiline"
+    },
+    {
+     "id": "limits_sr",
+     "label": "Known weaknesses",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- The answer to the question stands on the first page.\n- Every picture has a scale, unit, load case and message.\n- Write so that the calculation can be repeated."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Summary**: question, answer, confidence, recommendation\n2. **Object and load cases**\n3. **Model**: simplifications and their effect\n4. **Verification**: mesh, balance, comparison\n5. **Results**: against limits\n6. **Sensitivity and uncertainty**\n7. **Conclusions**: what may and may not be derived\n8. **Appendix**: data, files, versions"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- The report needs the signature of author and checker under the rules of the organization.\n- State every assumption, unit and source of material data. Ask for a missing value that decides the result instead of assuming it silently.\n- Results have to be verified by a qualified engineer with an independent calculation, simulation or test before manufacture or use."
+  }
+ ]
+}

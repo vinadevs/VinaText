@@ -43,11 +43,6 @@ namespace StringHelper
 	 * @brief Return non-zero if input is alphabetic or "special" (see xisspecial).
 	 * Also converts any negative inputs to negative char equivalents (see normch).
 	 */
-	int xisalpha(wint_t c)
-	{
-		return _istalpha(normch(c)) || xisspecial(normch(c));
-	}
-
 	/**
 	 * @brief Return non-zero if input is alphanumeric or "special" (see xisspecial).
 	 * Also converts any negative inputs to negative char equivalents (see normch).
@@ -61,11 +56,6 @@ namespace StringHelper
 	 * @brief Return non-zero if input character is a space.
 	 * Also converts any negative inputs to negative char equivalents (see normch).
 	 */
-	int xisspace(wint_t c)
-	{
-		return _istspace(normch(c));
-	}
-
 	bool IsMBSTrail(const TCHAR *pszChars, int nCol)
 	{
 #ifdef _UNICODE

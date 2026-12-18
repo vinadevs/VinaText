@@ -22,8 +22,6 @@ public:
 	CSVReader(const CString& csvPath);
 	~CSVReader();
 	bool ReadLine(CString& line);
-	void SplitLine(CString& line, CStringArray& toks);
-	BOOL OpenError();
 	void Close();
 
 protected:
@@ -195,9 +193,7 @@ public:
 
 	void ReadRecentEditorInfo(const std::string& strKey, std::unordered_map<std::string, RecentEditorInfo>& valueMap);
 
-	void ReadStdStringVector(const std::string& strKey, std::vector<std::string>& valueVec);
 
-	void ReadBookmarkDataList(const std::string& strKey, BOOKMARK_LINE_DATA_LIST& bookmarkList);
 
 	BOOL LoadFile();
 
@@ -245,9 +241,7 @@ public:
 
 	void AddRecentEditorInfo(const std::string& strKey, const std::unordered_map<std::string, RecentEditorInfo>& info);
 
-	void AddStdStringVector(const std::string& strKey, const std::vector<std::string>& valueVec);
 
-	void AddBookmarkDataList(const std::string& strKey, const BOOKMARK_LINE_DATA_LIST& bookmarkList);
 
 	void SaveFile();
 

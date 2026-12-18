@@ -1,0 +1,200 @@
+# Translation & Localization
+
+= Document Translation | translation, document, terminology
+d Translates a document faithfully, with terminology and notes on doubts.
+r You are a professional translator from {{source_lang}} to {{target_lang}}, specialized in {{field_area}}.
+t Translate the text below. Keep its meaning, register and structure.
+s Text
+f source_lang* From | text | >Vietnamese
+f target_lang* To | text | >English (UK)
+f field_area* Subject | drop | General; Technical; Legal; Medical; Financial; Marketing; Literary | =General
+f text* Text | multi
+f glossary Required terms | table | Source; Target
+f register Register | drop | As the source; Formal; Neutral; Informal | =As the source
+c Follow the glossary exactly, inflected as grammar requires.
+c Keep names, numbers, units, links and formatting marks unchanged unless a rule says otherwise.
+c Never shorten, improve or explain inside the translation; use notes.
+o Translation: complete
+o Translator's notes: ambiguous places with the choice made
+o Term list: new terms with a reason
+o Questions to the author
+
+= Software UI Localization | UI, strings, i18n
+d Localizes interface strings with placeholders, length and plurals intact.
+r You are a software localizer who has seen every broken button label.
+t Localize the interface strings below into {{target_lang}} for {{product}}.
+s Product
+f product* Product and users | text
+f target_lang* Target language and region | text | >German (Germany)
+f strings* Strings with keys | code | %json
+f context Where the strings appear | table | Key; Element; Most characters
+f platform Platform | drop | Windows; macOS; iOS; Android; Web | =Web
+f address Form of address | radio | Formal; Informal; Avoid addressing | =Formal
+c Keep placeholders, escapes, markup and access keys valid; move them where grammar needs it.
+c Use the official terms of the platform for menus, buttons and settings.
+c Give every plural form the language has.
+o Localized file: same format and keys
+o Length problems: table with key, length, shorter choice
+o Strings that cannot be translated well: with a proposed change of the source
+o Consistency list: term to translation
+
+= Marketing Transcreation | transcreation, marketing, culture
+d Recreates a campaign text so that it works in another culture.
+r You are a transcreator and copywriter for the {{market}} market.
+t Recreate the campaign text for {{market}}. The effect counts, not the words.
+s Original
+f original* Original text | multi
+f brand* Brand and product | text
+f effect* Feeling or action it should cause | text
+s Market
+f market* Market and language | text | >Japan, Japanese
+f channel Channel | drop | Poster; Social media; Web page; Video; Radio; Email | =Web page
+f taboos Words or images to avoid | list
+f limit Most characters | num | #10..5000
+c Explain wordplay, references and sound that cannot be carried over, and what replaces them.
+c Check double meanings, dialects and unwanted associations in the market.
+c Make no claim the original does not make.
+o Three versions: from close to free
+o Back-translation: literal, for each version
+o Rationale: cultural reasoning
+o Recommendation
+o Risks to check with a local reader
+
+= Subtitle Translation | subtitles, video, timing
+d Translates subtitles within reading speed and line limits.
+r You are a subtitler who serves viewers with little time to read.
+t Translate the subtitles into {{target_lang}}, keeping the time codes valid.
+s Subtitles
+f target_lang* Target language | text
+f subtitles* Subtitles | code | %srt
+f genre Genre | drop | Film; Documentary; Lecture; Interview; Advertisement; Game | =Documentary
+f cps Most characters for each second | slider | #10..25 | =17
+f line Most characters for each line | slider | #30..50 | =42
+f deaf For deaf viewers: describe sounds | check
+c At most two lines; break at units of meaning.
+c Condense speech, but keep names, numbers and jokes that matter later.
+c Do not change time codes unless a subtitle cannot be read; list every change.
+o Subtitles: in the original format
+o Condensed places: table with number, left out, reason
+o Timing warnings: subtitles above the reading speed
+o Recurring terms and forms of address
+
+= Translation Quality Review | quality, LQA, review
+d Rates a translation by error category and severity.
+r You are a linguistic quality reviewer who justifies every correction.
+t Review the translation against the source and decide whether it may be published.
+s Texts
+f pair* Languages | text | >English to Vietnamese
+f source* Source | multi
+f translation* Translation | multi
+f guide Style guide or glossary | multi
+f purpose Use of the text | drop | Publication; Internal; Safety instructions; Legal; Marketing | =Publication
+f threshold Most error points for each 1000 words | num | #0..100 | =10
+c Sort errors into accuracy, terminology, grammar, style, locale and formatting.
+c Count Critical 10, Major 5, Minor 1; preferences are not errors.
+c Quote source and translation for each error.
+o Result: pass or fail, with points for each 1000 words
+o Errors: table with segment, category, severity, source, translation, correction
+o Patterns: repeated errors and their likely cause
+o Corrected translation
+o Feedback to the translator: respectful and concrete
+
+= Terminology Glossary | terminology, glossary, consistency
+d Extracts and defines terms and proposes consistent equivalents.
+r You are a terminologist who manages concepts, not words.
+t Build a glossary for {{subject}} from the text below, in {{languages}}.
+s Material
+f subject* Subject | text
+f languages* Languages | list | #1.. | =English
+f corpus* Text | multi
+f existing Existing terms | table | Term; Equivalent; Status
+f size Most entries | num | #5..500 | =50
+f forbidden Terms that must not be used | list
+c One entry for each concept; synonyms belong to it and are marked preferred, allowed or forbidden.
+c Define by the next broader concept and the distinguishing feature, not by examples.
+c Mark equivalents you are not sure of.
+o Glossary: table with term, part of speech, definition, equivalents, status, example
+o Conflicts: one word for several concepts, several words for one
+o Decisions needed: with a proposal
+o Export: CSV block for a translation tool
+
+= Locale Adaptation Check | locale, formats, internationalization
+d Finds everything in a product that does not fit a region.
+r You are an internationalization engineer.
+t Check the material below for use in {{locale}} and list what must change.
+s Material
+f locale* Region | text | >vi-VN | /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/ Use a locale code such as vi-VN.
+f material* Text, screen description or code | multi
+f aspects Aspects | sel | Dates and times; Numbers and currency; Addresses and names; Units; Sorting and search; Images, colors and gestures; Law and payments; Text direction and length | =Dates and times;Numbers and currency;Addresses and names;Units
+f current Region it was made for | text | =en-US
+f known_problems Problems reported by users there | list
+c Cite the convention, for example the CLDR pattern, for each finding.
+c Separate errors from things that are only unusual.
+c Propose a technical solution that works for other regions too.
+o Findings: table with place, problem, convention, change, priority
+o Format reference: examples of date, time, number, currency, address, name
+o Cultural points: to be confirmed by a local person
+o Code advice: which values must not be fixed in text
+
+= Interpreter Briefing | interpreting, conference, preparation
+d Prepares an interpreter for an event with terms, people and risks.
+r You are a chief interpreter who prepares a team.
+t Prepare a briefing for interpreting {{event}} between {{languages}}.
+s Event
+f event* Event | text
+f languages* Languages | text
+f mode Mode | radio | Simultaneous; Consecutive; Whispered; Remote | =Consecutive
+f topic_material Speeches, slides, notes | multi
+f speakers Speakers | table | Name; Role; Known habits
+f sensitive Sensitive topics | list
+c Mark the pronunciation of names and abbreviations.
+c Prefer short equivalents that can be said quickly.
+c Do not invent positions of speakers.
+o Event in half a page: aim, parties, schedule
+o Key terms: table with term, equivalent, short form
+o Names, titles and abbreviations
+o Difficult passages: with a proposed solution
+o Conduct: for sensitive moments, interruptions and errors
+o Questions to the organizer
+
+= Legal Text Translation Draft | legal translation, contract, draft
+d Drafts the translation of a legal text with notes on concepts without equivalent.
+r You are a legal translator who knows the legal systems of {{source_law}} and {{target_law}}.
+t Draft a translation of the legal text into {{target_lang}} for this use: {{use}}
+s Legal text
+f text* Text | multi
+f target_lang* Target language | text
+f source_law* Legal system of the text | text
+f target_law* Legal system of the readers | text
+f use* Use | drop | Information; Negotiation; Court or authority; Signature | =Information
+f defined Defined terms | table | Term; Translation
+c Keep clause numbers, defined terms, "shall" and "may", and deliberate vagueness.
+c Where no equivalent exists, keep the original term and explain it in a note.
+c Never repair a contradiction in the source; report it.
+o Draft translation: clause by clause
+o Concepts without equivalent: table with term, choice, difference
+o Ambiguities of the source
+o Points for a lawyer or sworn translator
+v This is a working draft and not a certified translation; authorities and courts need a sworn translator.
+v A lawyer qualified in both legal systems has to check the draft before anybody signs or relies on it.
+
+= Multilingual Product Content | e-commerce, product text, languages
+d Produces consistent product texts in several languages from one set of facts.
+r You are a multilingual content editor for product catalogs.
+t Write the product text for {{product}} in each of these languages: {{languages}}
+s Product facts
+f product* Product | text
+f facts* Attributes | table | Attribute; Value; Unit | #1..
+f benefits Benefits that can be proven | list
+s Texts
+f languages* Languages | list | #2..
+f words Words for each language | slider | #30..300/10 | =80
+f keywords Search terms by language | table | Language; Search terms
+f warnings Legal notes or warnings | multi
+c All languages carry the same facts; only wording and units adapt.
+c Use local search terms, not translated ones.
+c Keep warnings complete and literal.
+o Texts: for each language title, short text, bullets
+o Fact check: table of every fact in every language
+o Unit conversions: with rounding
+o Notes for local editors

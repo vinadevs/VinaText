@@ -70,7 +70,7 @@ namespace TextCompare
 	{
 		if (!strPath.IsEmpty()) return ::PathFindFileName(strPath);
 		const CString t = CleanTitle(strTitle);
-		return t.IsEmpty() ? CString(_T("Untitled")) : t;
+		return t.IsEmpty() ? CString(Loc::T("compare.untitled", L"Untitled")) : t;
 	}
 
 	CString Source::Identity() const
@@ -90,7 +90,7 @@ namespace TextCompare
 		s.pDoc = pDoc;
 		s.strPath = pDoc ? pDoc->GetPathName() : CString();
 		s.strTitle = pDoc ? CleanTitle(pDoc->GetTitle()) : CString();
-		if (pDoc && pDoc->IsModified()) s.strLabel = _T("(unsaved changes)");
+		if (pDoc && pDoc->IsModified()) s.strLabel = Loc::T("compare.unsaved_changes", L"(unsaved changes)");
 		return s;
 	}
 
@@ -177,7 +177,7 @@ namespace TextCompare
 		Snapshot snap;
 		CEditorView* pView = pDoc ? pDoc->GetEditorView() : nullptr;
 		CEditorCtrl* pEditor = pView ? pView->GetEditorCtrl() : nullptr;
-		if (!pEditor || !pEditor->GetSafeHwnd()) { snap.strError = _T("The document is not available."); return snap; }
+		if (!pEditor || !pEditor->GetSafeHwnd()) { snap.strError = Loc::T("compare.the_document_is_not_available", L"The document is not available."); return snap; }
 		const auto nLength = pEditor->DoCommand(SCI_GETLENGTH);
 		const char* p = reinterpret_cast<const char*>(pEditor->DoCommand(SCI_GETCHARACTERPOINTER));
 		std::string text;
@@ -201,29 +201,28 @@ namespace TextCompare
 
 	CString CheckFile(const CString& strPath)
 	{
-		if (strPath.IsEmpty()) return _T("Choose a file.");
+		if (strPath.IsEmpty()) return Loc::T("compare.choose_a_file", L"Choose a file.");
 		const DWORD attributes = ::GetFileAttributes(strPath);
-		if (attributes == INVALID_FILE_ATTRIBUTES) return _T("The file does not exist.");
-		if (attributes & FILE_ATTRIBUTE_DIRECTORY) return _T("This is a folder, not a file.");
+		if (attributes == INVALID_FILE_ATTRIBUTES) return Loc::T("compare.the_file_does_not_exist", L"The file does not exist.");
+		if (attributes & FILE_ATTRIBUTE_DIRECTORY) return Loc::T("compare.this_is_a_folder_not_a_file", L"This is a folder, not a file.");
 		HANDLE h = ::CreateFile(strPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-		if (h == INVALID_HANDLE_VALUE) return _T("The file cannot be read (access denied or in use).");
+		if (h == INVALID_HANDLE_VALUE) return Loc::T("compare.the_file_cannot_be_read_access_denied_or_in", L"The file cannot be read (access denied or in use).");
 		LARGE_INTEGER size = {};
 		::GetFileSizeEx(h, &size);
 		unsigned char head[8192];
 		DWORD read = 0;
 		const BOOL bRead = ::ReadFile(h, head, sizeof(head), &read, nullptr);
 		::CloseHandle(h);
-		if (!bRead) return _T("The file cannot be read.");
+		if (!bRead) return Loc::T("compare.the_file_cannot_be_read", L"The file cannot be read.");
 		if (static_cast<ULONGLONG>(size.QuadPart) > MaxFileBytes())
 		{
 			CString s;
-			s.Format(_T("The file is too large to compare (%I64u MB; the limit is %I64u MB, Settings > Text Compare)."),
-				static_cast<ULONGLONG>(size.QuadPart) / (1024 * 1024), MaxFileBytes() / (1024 * 1024));
+			s = Loc::F("compare.the_file_is_too_large_to_compare_mb_the", L"The file is too large to compare ({1} MB; the limit is {2} MB, Settings > Text Compare).", static_cast<ULONGLONG>(size.QuadPart) / (1024 * 1024), MaxFileBytes() / (1024 * 1024));
 			return s;
 		}
 		// a NUL byte in a file without a UTF-16 byte order mark: binary
 		const bool bUtf16 = read >= 2 && ((head[0] == 0xFF && head[1] == 0xFE) || (head[0] == 0xFE && head[1] == 0xFF));
-		if (!bUtf16 && memchr(head, 0, read) != nullptr) return _T("The file is binary: only text files can be compared.");
+		if (!bUtf16 && memchr(head, 0, read) != nullptr) return Loc::T("compare.the_file_is_binary_only_text_files_can_be", L"The file is binary: only text files can be compared.");
 		return CString();
 	}
 
@@ -295,9 +294,9 @@ namespace TextCompare
 		}
 		Source saved = FromFile(pDoc->GetPathName());
 		saved.bSavedVersion = true;
-		saved.strLabel = _T("(saved)");
+		saved.strLabel = Loc::T("compare.saved", L"(saved)");
 		Source working = FromDocument(pDoc);
-		working.strLabel = _T("(working copy)");
+		working.strLabel = Loc::T("compare.working_copy", L"(working copy)");
 		return CompareSources(saved, working);
 	}
 
@@ -311,8 +310,8 @@ namespace TextCompare
 			::PathRemoveFileSpec(strInitial.GetBuffer());
 			strInitial.ReleaseBuffer();
 		}
-		CFileDialog dlg(TRUE, nullptr, nullptr, OFN_FILEMUSTEXIST | OFN_ENABLESIZING | OFN_HIDEREADONLY, _T("All Files (*.*)|*.*||"), AfxGetMainWnd());
-		dlg.m_ofn.lpstrTitle = _T("Compare with File");
+		CFileDialog dlg(TRUE, nullptr, nullptr, OFN_FILEMUSTEXIST | OFN_ENABLESIZING | OFN_HIDEREADONLY, Loc::T("compare.all_files", L"All Files (*.*)|*.*||"), AfxGetMainWnd());
+		dlg.m_ofn.lpstrTitle = Loc::T("compare.compare_with_file", L"Compare with File");
 		if (!strInitial.IsEmpty()) dlg.m_ofn.lpstrInitialDir = strInitial;
 		if (dlg.DoModal() != IDOK) return;
 		CompareSources(FromFile(dlg.GetPathName()), FromDocument(pDoc));

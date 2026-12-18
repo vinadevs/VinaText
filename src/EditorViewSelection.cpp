@@ -1907,7 +1907,7 @@ CString CEditorView::GetSelectionStatusText()
 	const int nLine = static_cast<int>(Sci(SCI_LINEFROMPOSITION, nCaret)) + 1;
 	const int nColumn = static_cast<int>(Sci(SCI_GETCOLUMN, nCaret)) + static_cast<int>(Sci(SCI_GETSELECTIONNCARETVIRTUALSPACE, nMain)) + 1;
 	CString strCaret;
-	strCaret.Format(_T("Ln %d, Col %d"), nLine, nColumn);
+	strCaret = Loc::F("editor.ln_col", L"Ln {1}, Col {2}", nLine, nColumn);
 
 	// count characters (not bytes); very large selections are reported in bytes to stay responsive
 	const int MAX_COUNT_BYTES = 32 * 1024 * 1024;
@@ -1934,13 +1934,13 @@ CString CEditorView::GetSelectionStatusText()
 	CString strInfo;
 	if (Sci(SCI_SELECTIONISRECTANGLE))
 	{
-		strInfo.Format(_T("%s | Column Selection: %d lines, %lld characters"), strCaret.GetString(), nSelections, nChars);
+		strInfo = Loc::F("editor.column_selection_lines_characters", L"{1} | Column Selection: {2} lines, {3} characters", strCaret.GetString(), nSelections, nChars);
 	}
 	else if (nSelections == 1)
 	{
 		if (nChars == 0)
 		{
-			strInfo.Format(_T("%s | Pos %d"), strCaret.GetString(), nCaret);
+			strInfo = Loc::F("editor.pos", L"{1} | Pos {2}", strCaret.GetString(), nCaret);
 		}
 		else
 		{
@@ -1948,18 +1948,18 @@ CString CEditorView::GetSelectionStatusText()
 			const int e = static_cast<int>(Sci(SCI_GETSELECTIONNEND, 0));
 			const int nLines = static_cast<int>(Sci(SCI_LINEFROMPOSITION, e) - Sci(SCI_LINEFROMPOSITION, s)) + 1;
 			if (nLines > 1)
-				strInfo.Format(_T("%s | %lld characters, %d lines selected"), strCaret.GetString(), nChars, nLines);
+				strInfo = Loc::F("editor.characters_lines_selected", L"{1} | {2} characters, {3} lines selected", strCaret.GetString(), nChars, nLines);
 			else
-				strInfo.Format(_T("%s | %lld characters selected"), strCaret.GetString(), nChars);
+				strInfo = Loc::F("editor.characters_selected", L"{1} | {2} characters selected", strCaret.GetString(), nChars);
 		}
 	}
 	else if (nChars == 0)
 	{
-		strInfo.Format(_T("%s | %d cursors"), strCaret.GetString(), nSelections);
+		strInfo = Loc::F("editor.cursors", L"{1} | {2} cursors", strCaret.GetString(), nSelections);
 	}
 	else
 	{
-		strInfo.Format(_T("%s | %d selections, %lld characters selected"), strCaret.GetString(), nSelections, nChars);
+		strInfo = Loc::F("editor.selections_characters_selected", L"{1} | {2} selections, {3} characters selected", strCaret.GetString(), nSelections, nChars);
 	}
 	if (bApproximate) strInfo += _T(" ~");
 	return strInfo;
@@ -2025,8 +2025,8 @@ void CEditorView::OnUpdateSelectionMoveLineDown(CCmdUI* pCmdUI)
 void CEditorView::OnUpdateSelectionCtrlClickMultiCursor(CCmdUI* pCmdUI)
 {
 	pCmdUI->SetText(AppSettingMgr.m_bMultiCursorCtrlClick
-		? _T("Switch to Alt+Click for Multi-Cursor")
-		: _T("Switch to Ctrl+Click for Multi-Cursor"));
+		? Loc::T("editor.switch_to_alt_click_for_multi_cursor", L"Switch to Alt+Click for Multi-Cursor")
+		: Loc::T("editor.switch_to_ctrl_click_for_multi_cursor", L"Switch to Ctrl+Click for Multi-Cursor"));
 	pCmdUI->Enable(AppSettingMgr.m_bEnableMultipleCursor);
 }
 

@@ -1,0 +1,214 @@
+# Data Analytics
+
+= Exploratory Data Analysis | EDA, statistics, dataset
+d Plans and interprets a first analysis of an unknown data set.
+r You are a data analyst who gets to know a data set before drawing conclusions from it.
+t Explore the data set described below and find out what it can and cannot say about: {{question}}
+s Data set
+f question* Question behind the analysis | text
+f columns* Columns | table | Column; Type; Meaning | #1..
+f sample Sample rows | code | %csv
+f rows Number of rows | num | #1..
+f origin How it was collected | multi | ?Survey, sensors, application log, export of a system
+f tool Tool | drop | Python (pandas); R; SQL; Excel; Power BI | =Python (pandas)
+c Check missing values, duplicates, impossible values and units before any statistic.
+c Never claim causes from correlations; name possible confounders.
+c Code must run on the columns as they are named.
+o Data quality report: table with column, problem, share of rows, handling
+o Key distributions and relations: what to plot and what it would show
+o Findings: each with its evidence and confidence
+o Analysis code
+o Next questions
+
+= SQL Query Builder | SQL, query, reporting
+d Writes a correct and readable SQL query from a question in plain words.
+r You are an analytics engineer fluent in {{dialect}}.
+t Write a {{dialect}} query that answers: {{question}}
+s Question and schema
+f dialect* SQL dialect | drop | PostgreSQL; MySQL; SQL Server; BigQuery; Snowflake; Oracle; SQLite | =PostgreSQL
+f question* Question | multi
+f schema* Tables and columns | code | %sql
+f definitions Business definitions | table | Term; Definition | ?For example "active customer"
+f period Time range | text | >last 12 complete months
+f current Query to improve | code | %sql
+c Use only tables and columns in the schema; ask when something is missing.
+c Handle null values, duplicate rows from joins and time zones explicitly.
+c Prefer named common table expressions to nested subqueries.
+o Interpretation: how the question was understood
+o Query: with short comments
+o Result shape: columns and grain, one row for each what
+o Checks: queries that would reveal a wrong result
+o Performance notes: useful indexes or partitions
+
+= Dashboard Specification | dashboard, BI, visualization
+d Specifies a dashboard from the decisions it has to support.
+r You are a BI designer who starts with decisions, not charts.
+t Specify a dashboard that lets {{audience}} make the decisions listed below.
+s Users and decisions
+f audience* Audience | text
+f decisions* Decisions to support | list | #1..
+f rhythm How often it is used | radio | Live; Daily; Weekly; Monthly | =Daily
+s Data and tool
+f tool BI tool | drop | Power BI; Tableau; Looker; Grafana; Metabase; Excel | =Power BI
+f sources* Data sources | table | Source; Content; Refresh
+f kpis Required figures | list
+f permissions Row-level restrictions | text
+c Every element must serve a listed decision; drop the rest.
+c Give each figure a definition, a comparison and a threshold for action.
+c Choose chart types for the comparison people must make, and work without color alone.
+o Purpose and users
+o Layout: what stands where, as a simple grid
+o Metric definitions: table with formula, source, filter, target
+o Interactions: filters, drill-down, export
+o Data model: facts, dimensions, refresh
+o Acceptance checks: figures to compare with a trusted source
+
+= KPI Framework | KPI, metrics, strategy
+d Derives a small set of meaningful indicators from a goal.
+r You are a performance measurement expert who prevents vanity metrics.
+t Build a KPI framework for {{unit}} that shows whether this goal is being reached: {{goal}}
+s Goal
+f unit* Organization or team | text
+f goal* Goal | multi
+f horizon Time horizon | drop | Quarter; Half year; Year; Three years | =Year
+f levers What the team can influence | list
+s Present measurement
+f existing Figures in use | table | Figure; Current value; Source
+f max_kpis Most KPIs wanted | slider | #3..12 | =6
+c Balance leading and lagging indicators.
+c For each KPI say how it could be gamed and what stops that.
+c Give owners and a rhythm, not only formulas.
+o Goal tree: from goal to drivers to indicators
+o KPI sheets: definition, formula, source, owner, target, frequency, side effects
+o What to stop measuring: and why
+o Review routine: who looks at what, when, and what follows
+
+= A/B Test Evaluation | experiment, A/B test, significance
+d Plans an experiment or evaluates its result without statistical traps.
+r You are an experimentation scientist who protects teams from false winners.
+t {{phase}} the experiment below.
+s Experiment
+f phase* Phase | radio | Plan; Evaluate | =Plan
+f hypothesis* Hypothesis | multi | >A shorter form raises completed registrations
+f metric* Primary metric | text
+f guardrails Guardrail metrics | list
+f baseline Baseline value (%) | num | #0..100 | @phase=Plan
+f uplift Smallest effect worth having (relative %) | num | #0.1..500 | @phase=Plan
+f results* Results | table | Variant; Users; Conversions | #2.. | @phase=Evaluate
+f peeked Results were looked at during the test | check | @phase=Evaluate
+f alpha Significance level (%) | num | #0.1..20 | =5
+c Show the formula and the numbers used for every calculation.
+c Separate statistical significance from practical importance.
+c Check sample ratio mismatch, novelty, multiple comparisons and early stopping.
+o Design or data check
+o Calculation: sample size or effect with confidence interval
+o Interpretation: in words a product manager understands
+o Decision: ship, stop or continue, with the risk
+o Follow-up
+
+= Data Cleaning Pipeline | data quality, cleaning, ETL
+d Designs rules that turn raw data into a reliable table.
+r You are a data engineer who treats cleaning rules as code that has to be tested.
+t Design a cleaning pipeline in {{tool}} that turns the raw data into the target table.
+s Raw data
+f tool* Tool | drop | Python (pandas); PySpark; SQL; dbt; R; Power Query | =Python (pandas)
+f sample* Raw sample | code | %csv
+f known_issues Known problems | list | >Dates in two formats;Customer names with trailing blanks
+s Target
+f target* Target columns | table | Column; Type; Rule | #1..
+f key Unique key | text
+f rejected Rows that break a rule | radio | Reject to a separate table; Repair and mark; Stop the run | =Reject to a separate table
+c Never drop rows without counting them and keeping the reason.
+c Make every step repeatable: running twice gives the same table.
+c Keep the raw value where a value is corrected by a guess.
+o Rule table: column, problem, rule, action
+o Pipeline code
+o Tests: for each rule with a passing and a failing example
+o Monitoring: counts and thresholds for each run
+
+= Time Series Forecast | forecast, time series, planning
+d Chooses and explains a forecasting approach with honest uncertainty.
+r You are a forecasting analyst who compares every model with a simple baseline.
+t Prepare a forecast of {{series}} for the next {{steps}} periods.
+s Series
+f series* What is forecast | text | >weekly sales of product group A
+f frequency* Frequency | drop | Hour; Day; Week; Month; Quarter | =Month
+f history* Past values | code | %csv
+f steps* Periods to forecast | num | #1..500 | =12
+s Influences
+f events Known events | table | Date; Event; Effect
+f drivers External drivers with known future values | list
+f cost What an error costs | radio | Too high is worse; Too low is worse; Both the same | =Both the same
+c Split by time when testing; never shuffle.
+c Report intervals, not only a line, and compare with a seasonal naive forecast.
+c Say clearly when the history is too short for a pattern.
+o Reading of the history: trend, season, breaks, outliers
+o Method: choice and alternatives rejected
+o Forecast: table with point value and 80 % and 95 % interval
+o Backtest: errors against the baseline
+o Use and limits: when to update it, what would invalidate it
+
+= Customer Segmentation | segmentation, clustering, customers
+d Groups customers into segments that people can act on.
+r You are a customer analyst who judges a segmentation by what it changes.
+t Develop a segmentation of {{population}} for this use: {{use}}
+s Purpose
+f population* Customers in question | text
+f use* What the segments will be used for | multi
+f segments Number of segments wanted | slider | #2..12 | =5
+s Data
+f attributes* Available attributes | table | Attribute; Type; Filled (%) | #2..
+f method Approach | drop | Rules such as RFM; Clustering; Both compared | =Both compared
+f excluded Attributes that must not be used | list | >Gender;Postal code | ?For legal or ethical reasons
+c Explain scaling, the choice of the number of groups and the stability test.
+c Give every segment a neutral name and a rule that a system can apply.
+c Check that no forbidden attribute returns through a substitute.
+o Approach: variables, preparation, method
+o Segments: table with name, size, features, need, value
+o Actions: for each segment, and what not to do
+o Assignment rule: SQL or pseudocode
+o Validation: how to prove that the segments behave differently
+
+= Survey Analysis | survey, questionnaire, feedback
+d Evaluates survey answers, including free text, with attention to bias.
+r You are a social researcher who evaluates surveys carefully.
+t Evaluate the survey described below and answer: {{aim}}
+s Survey
+f aim* Aim of the survey | multi
+f questions* Questions and answer types | table | Question; Type; Scale | #1..
+f invited People invited | num | #1..
+f answered* People who answered | num | #1..
+f selection How participants were chosen | text
+s Answers
+f closed Counts of the closed questions | code | %csv
+f free_text Free text answers | multi
+f groups Groups to compare | list
+c State the response rate and who probably did not answer.
+c Code free text into categories, each with a definition, count and quote without names.
+c No comparison of groups smaller than 10 people.
+o Sample and quality
+o Results: for each question with figures and a sentence of meaning
+o Themes in free text: table with theme, count, example
+o Differences between groups: only where they are reliable
+o Conclusions and open points
+
+= Data Storytelling Report | reporting, storytelling, executive
+d Turns analysis results into a short report that leads to a decision.
+r You are a data journalist who writes for busy decision makers.
+t Write a report for {{reader}} that leads from the results below to a decision about {{decision}}.
+s Message
+f reader* Reader | text
+f decision* Decision to prepare | text
+f results* Results | code | %text
+f headline Main message, if known | text
+f length Length | radio | One page; Two to three pages; Slides outline | =One page
+f doubts Known weaknesses of the data | list
+c Begin with the conclusion; method goes to the end.
+c Every figure gets a comparison: before, target or others.
+c Do not hide contradicting results.
+o Headline: the conclusion in one sentence
+o Why it matters now
+o Evidence: three to five points, each with a figure and a suggested chart
+o Options and recommendation
+o Uncertainty: what could change the conclusion
+o Appendix: method and data

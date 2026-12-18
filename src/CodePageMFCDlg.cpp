@@ -56,13 +56,13 @@ BOOL CCodePageMFCDlg::OnInitDialog()
 	
 	if (m_bReopen)
 	{
-		SetWindowText(_T("Reopen with Encoding"));
-		GetDlgItem(IDOK)->SetWindowTextW(_T("Reopen"));
+		SetWindowText(Loc::T("editor.reopen_with_encoding", L"Reopen with Encoding"));
+		GetDlgItem(IDOK)->SetWindowTextW(Loc::T("editor.reopen", L"Reopen"));
 	}
 	else
 	{
-		SetWindowText(_T("Convert to Encoding"));
-		GetDlgItem(IDOK)->SetWindowTextW(_T("Convert"));
+		SetWindowText(Loc::T("editor.convert_to_encoding", L"Convert to Encoding"));
+		GetDlgItem(IDOK)->SetWindowTextW(Loc::T("editor.convert", L"Convert"));
 	}
 	return TRUE;  // return TRUE  unless you set the focus to a control
 }
@@ -75,8 +75,8 @@ void CCodePageMFCDlg::InitListControl(CListCtrl& listControl, const CCodePage::C
 	CRect rect;
 	listControl.GetClientRect(&rect);
 	// Add columns
-	listControl.InsertColumn(0, _T("Code Page"), LVCFMT_LEFT, Scale(90));
-	listControl.InsertColumn(1, _T("Name"), LVCFMT_LEFT, Scale(300));
+	listControl.InsertColumn(0, Loc::T("editor.code_page", L"Code Page"), LVCFMT_LEFT, Scale(120));
+	listControl.InsertColumn(1, Loc::T("common.name", L"Name"), LVCFMT_LEFT, Scale(290));
 	// Add each code page
 	for (int  i = 0; i < cpObject.GetCount(); i++)
 	{
@@ -88,7 +88,7 @@ void CCodePageMFCDlg::InitListControl(CListCtrl& listControl, const CCodePage::C
 		CString strCodePageName = cpObject.GetName(i);
 		if (cpObject[i] == 1147)
 		{
-			strCodePageName = strCodePageID + _T("  (IIBM EBCDIC France (20297 + Euro symbol); IBM EBCDIC (France-Euro))");
+			strCodePageName = Loc::F("editor.iibm_ebcdic_france_20297_euro_symbol_ibm", L"{1}  (IIBM EBCDIC France (20297 + Euro symbol); IBM EBCDIC (France-Euro))", strCodePageID);
 		}
 		else if (cpObject[i] == 20297)
 		{
@@ -96,7 +96,7 @@ void CCodePageMFCDlg::InitListControl(CListCtrl& listControl, const CCodePage::C
 		}
 		else if (strCodePageName.IsEmpty())
 		{
-			strCodePageName = strCodePageID + _T("  (Unknown Code Page)");
+			strCodePageName = Loc::F("editor.unknown_code_page", L"{1}  (Unknown Code Page)", strCodePageID);
 		}
 		listControl.SetItemText(nIndex, 1, strCodePageName);
 		// Store the code page ID as the item data ready for sorting the list

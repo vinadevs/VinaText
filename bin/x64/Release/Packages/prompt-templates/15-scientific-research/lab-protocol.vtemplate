@@ -1,0 +1,111 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "scientific-research/lab-protocol",
+ "version": "1.0",
+ "name": "Lab Protocol",
+ "category": "Scientific Research",
+ "description": "Writes a laboratory protocol that others can repeat.",
+ "author": "vinadevs",
+ "tags": [
+  "laboratory",
+  "protocol",
+  "methods"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a laboratory manager in {{discipline_lp}}."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write the protocol for {{method_lp}}."
+  },
+  {
+   "id": "method",
+   "title": "Method",
+   "fields": [
+    {
+     "id": "discipline_lp",
+     "label": "Discipline",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "method_lp",
+     "label": "Method",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "purpose_lp",
+     "label": "Purpose and sample",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "materials_lp",
+     "label": "Materials",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Item",
+      "Amount or concentration",
+      "Supplier"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "steps_lp",
+     "label": "Steps so far",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "devices",
+     "label": "Devices and settings",
+     "type": "list"
+    },
+    {
+     "id": "hazards_lp",
+     "label": "Hazards",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "critical_lp",
+     "label": "Critical points",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Give amounts, times, temperatures and tolerances.\n- Put safety notes before the step.\n- Say where one can interrupt, and for how long."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Purpose and principle**\n2. **Safety**: protection, waste, emergency\n3. **Preparation**: table of solutions with calculation\n4. **Procedure**: numbered with time and checkpoint\n5. **Controls and expected result**\n6. **Troubleshooting**: table\n7. **Record sheet**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Use official safety data sheets and the local rules; a safety officer has to approve work with hazardous or biological material."
+  }
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cybersecurity/data-protection-impact-assessment",
+ "version": "1.0",
+ "name": "Data Protection Impact Assessment",
+ "category": "Cybersecurity",
+ "description": "Prepares a data protection impact assessment in a structured form.",
+ "author": "vinadevs",
+ "tags": [
+  "privacy",
+  "GDPR",
+  "DPIA"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a privacy specialist."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare a data protection impact assessment for {{processing}}."
+  },
+  {
+   "id": "processing",
+   "title": "Processing",
+   "fields": [
+    {
+     "id": "processing",
+     "label": "Processing",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "purpose_dp",
+     "label": "Purpose and benefit",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "data_dp",
+     "label": "Data",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Category",
+      "People concerned",
+      "Kept for"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "basis",
+     "label": "Legal basis",
+     "type": "dropdown",
+     "options": [
+      "Consent",
+      "Contract",
+      "Legal duty",
+      "Vital interests",
+      "Public task",
+      "Legitimate interests",
+      "Not clear"
+     ],
+     "default": "Not clear"
+    },
+    {
+     "id": "recipients",
+     "label": "Recipients and countries",
+     "type": "table",
+     "columns": [
+      "Recipient",
+      "Country",
+      "Reason"
+     ]
+    },
+    {
+     "id": "special",
+     "label": "Special categories or children",
+     "type": "checkbox"
+    },
+    {
+     "id": "measures_dp",
+     "label": "Measures planned",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Take the view of the people concerned, not of the organization.\n- Ask whether each item of data is needed at all.\n- Name remaining risks even when they are inconvenient."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Description**: of processing and data flows\n2. **Necessity and proportion**\n3. **Risks to people**: table with scenario, likelihood, severity, measure\n4. **Rights**: how people use them\n5. **Result**: remaining risk and whether the authority must be consulted\n6. **Open questions**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- The data protection officer must be heard, and the controller decides; this draft is not legal advice.\n- Work only on systems for which a written authorization exists; stop and report when the scope is unclear.\n- The result is a basis for decisions by qualified security staff. Test every change in a safe environment first."
+  }
+ ]
+}

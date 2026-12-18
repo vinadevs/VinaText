@@ -83,7 +83,7 @@ def walk(items, path=()):
 
 def handlers():
     h, u, ranges = collections.defaultdict(list), collections.defaultdict(list), []
-    for f in glob.glob(os.path.join(SRC, '*.cpp')):
+    for f in glob.glob(os.path.join(SRC, '*.cpp')) + glob.glob(os.path.join(SRC, 'PromptStudio', 'UI', '*.cpp')):
         b = os.path.basename(f)
         for n, line in enumerate(read(f).splitlines(), 1):
             if line.strip().startswith('//'):

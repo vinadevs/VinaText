@@ -26,7 +26,7 @@ CDocument* HostManager::HostApplicaton(const HOST_APP_TYPE& appType, const CStri
 	if (appType == HOST_APP_TYPE::TERMINAL_CMD)
 	{
 		return AppUtils::GetVinaTextApp()->CreateNewHostDocument(
-			L"Terminal CMD",
+			Loc::T("host.terminal_cmd", L"Terminal CMD"),
 			strAppPathToHost,
 			strAppArguments,
 			TRUE,
@@ -40,7 +40,7 @@ CDocument* HostManager::HostApplicaton(const HOST_APP_TYPE& appType, const CStri
 	else if (appType == HOST_APP_TYPE::TERMINAL_POWERSHELL)
 	{
 		return AppUtils::GetVinaTextApp()->CreateNewHostDocument(
-			L"Terminal Powershell",
+			Loc::T("host.terminal_powershell", L"Terminal PowerShell"),
 			strAppPathToHost,
 			strAppArguments,
 			TRUE,
@@ -54,7 +54,7 @@ CDocument* HostManager::HostApplicaton(const HOST_APP_TYPE& appType, const CStri
 	else if (appType == HOST_APP_TYPE::TERMINAL_WSL)
 	{
 	return AppUtils::GetVinaTextApp()->CreateNewHostDocument(
-		L"Terminal WSL",
+		Loc::T("host.terminal_wsl", L"Terminal WSL"),
 		strAppPathToHost,
 		strAppArguments,
 		TRUE,

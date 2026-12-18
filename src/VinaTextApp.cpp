@@ -20,6 +20,12 @@
 #include "ImageView.h"
 #include "PdfDoc.h"
 #include "PdfView.h"
+#include "OfficeDoc.h"
+#include "OfficeView.h"
+#include "ArchiveDoc.h"
+#include "ArchiveView.h"
+#include "PromptStudio/UI/PromptStudioDoc.h"
+#include "PromptStudio/UI/PromptStudioView.h"
 #include "MarkdownDoc.h"
 #include "MarkdownView.h"
 #include "MarkdownPreview.h"
@@ -37,6 +43,7 @@
 #include "SingleInstanceApp.h"
 #include "SyntaxEngine.h"
 #include "AppTheme.h"
+#include "LanguageUI.h"
 #include "CodePageMFCDlg.h"
 #include "RecentCloseFileManager.h"
 #include "AppAboutDlg.h"
@@ -60,6 +67,8 @@ static ULONG_PTR g_GdiplusToken;
 
 BEGIN_MESSAGE_MAP(CVinaTextApp, CWinAppEx)
 	ON_COMMAND(ID_FILE_NEW, &CVinaTextApp::OnFileNewEditor)
+	ON_COMMAND_RANGE(ID_PROMPT_APP_FIRST, ID_PROMPT_APP_LAST, &CVinaTextApp::OnPromptCommand)
+	ON_UPDATE_COMMAND_UI_RANGE(ID_PROMPT_APP_FIRST, ID_PROMPT_APP_LAST, &CVinaTextApp::OnUpdatePromptCommand)
 	ON_COMMAND(ID_FILE_OPEN, &CVinaTextApp::OnFileOpen)
 	ON_COMMAND(ID_FILE_OPEN_FOLDER_TO_WORKSPACE, &CVinaTextApp::OnAddFolderToWorkSpace)
 	ON_COMMAND(ID_FILE_OPEN_CLOSED_RECENT, &CVinaTextApp::OnOpenRecentClosedFile)
@@ -128,9 +137,6 @@ BOOL CVinaTextApp::InitInstance()
 		// running instance is unreachable (closing or hung), continue as a new instance
 	}
 
-	// Remove previous data in temp path...
-	//PathUtils::DeletePathPermanently(PathUtils::GetVinaTextTempPath() + _T("*.*"));
-
 	// InitCommonControlsEx() is required on Windows XP if an application
 	// manifest specifies use of ComCtl32.dll version 6 or later to enable
 	// visual styles.  Otherwise, any window creation will fail.
@@ -143,6 +149,7 @@ BOOL CVinaTextApp::InitInstance()
 
 	// VinaText Application Settings
 	AppSettingMgr.LoadSettingData();
+	LanguageUI::Start(); // before the first text is shown
 	// the application theme, before any window is created
 	ThemeMgr.Initialize(PathUtils::GetVinaTextPackagePath(), PathUtils::GetVinaTextAppDataPath(), AppTheme::ChoiceFromSettings());
 	for (const std::wstring& problem : ThemeMgr.LoadProblems())
@@ -233,6 +240,9 @@ BOOL CVinaTextApp::InitInstance()
 	//######## DLL Loading End, Must be unloaded in ExitInstance() ###############################//
 
 	EnableLoadWindowPlacement(FALSE);
+
+	// temporary files of archive entries that a VinaText that ended unexpectedly left behind
+	ArchiveViewer::Submit([]() { VirtualFile::Temp::CleanStale(); });
 
 	// load user customized data
 	m_userCustomizeData->LoadSyntaxHighlightUserData();
@@ -340,6 +350,7 @@ BOOL CVinaTextApp::InitInstance()
 		pMainFrame->ShowWindow(m_nCmdShow);
 		pMainFrame->UpdateWindow();
 	}
+	pMainFrame->SetPaneTitles();
 
 	LoadRecentFilesData();
 
@@ -362,6 +373,8 @@ int CVinaTextApp::ExitInstance()
 	CrashReporting::Shutdown();          // a crash from now on is reported as a crash during shutdown
 	CrashReporting::RunCrashTest("shutdown");
 	Pdf::Engine::ShutdownIfStarted();   // the PDFium thread ends before the DLLs are unloaded
+	OfficeViewer::Shutdown();            // conversion and drawing thread of the Office viewer
+	ArchiveViewer::Shutdown();           // decompression stopped, temporary files deleted
 	Img::Workers::ShutdownIfStarted();   // image decoding threads (WIC) end before COM is uninitialized
 	Msg::Shutdown();                     // notifications closed
 	//TODO: handle additional resources you may have added
@@ -426,6 +439,33 @@ BOOL CVinaTextApp::RegisterDocTemplates()
 	if (!m_pPdfDocTemplate)
 		return FALSE;
 	AddDocTemplate(m_pPdfDocTemplate);
+
+	// type office (Word, Excel, PowerPoint: read-only)
+	m_pOfficeDocTemplate = new CMultiDocTemplateEx(IDR_OFFICE_DOC,
+		RUNTIME_CLASS(COfficeDoc),
+		RUNTIME_CLASS(CChildFrame),
+		RUNTIME_CLASS(COfficeView));
+	if (!m_pOfficeDocTemplate)
+		return FALSE;
+	AddDocTemplate(m_pOfficeDocTemplate);
+
+	// type archive (ZIP, RAR, 7z: read-only)
+	m_pArchiveDocTemplate = new CMultiDocTemplateEx(IDR_ARCHIVE_DOC,
+		RUNTIME_CLASS(CArchiveDoc),
+		RUNTIME_CLASS(CChildFrame),
+		RUNTIME_CLASS(CArchiveView));
+	if (!m_pArchiveDocTemplate)
+		return FALSE;
+	AddDocTemplate(m_pArchiveDocTemplate);
+
+	// type prompt (AI Prompt Studio)
+	m_pPromptDocTemplate = new CMultiDocTemplateEx(IDR_PROMPT_DOC,
+		RUNTIME_CLASS(CPromptStudioDoc),
+		RUNTIME_CLASS(CChildFrame),
+		RUNTIME_CLASS(CPromptStudioView));
+	if (!m_pPromptDocTemplate)
+		return FALSE;
+	AddDocTemplate(m_pPromptDocTemplate);
 
 	// type media
 	m_pMediaDocTemplate = new CMultiDocTemplateEx(IDR_MEDIA_DOC,
@@ -538,6 +578,13 @@ void CVinaTextApp::OnHelpReleaseNotes()
 
 CDocument* CVinaTextApp::OnOpenDocument(LPCTSTR lpszPathName)
 {
+	if (VirtualFile::Is(lpszPathName))
+	{
+		// an archive entry: only an open tab can be shown, the content is gone with the last one
+		CDocument* pOpen = AppUtils::GetExistedDocument(lpszPathName);
+		if (pOpen) AppUtils::SetActiveDocument(pOpen);
+		return pOpen;
+	}
 	if (lpszPathName && PathUtils::IsDevicePath(lpszPathName))
 	{
 		Msg::Show("File.Open.Device", { { L"file", lpszPathName } });
@@ -570,6 +617,20 @@ CDocument* CVinaTextApp::OnOpenDocument(LPCTSTR lpszPathName)
 		// Open pdf file
 		return m_pPdfDocTemplate->OpenNewDocument(lpszPathName, TRUE, TRUE);
 	}
+	else if (COfficeDoc::ShouldOpen(lpszPathName) || COfficeDoc::IsLegacyOffice(lpszPathName))
+	{
+		// Word, Excel, PowerPoint: read-only (older binary formats: an explanation, no tab)
+		return m_pOfficeDocTemplate->OpenNewDocument(lpszPathName, TRUE, TRUE);
+	}
+	else if (PromptStudio::IsPromptFile(lpszPathName))
+	{
+		return PromptStudio::Open(lpszPathName);
+	}
+	else if (ArchiveViewer::ShouldOpen(lpszPathName))
+	{
+		// ZIP, RAR, 7z: read-only
+		return m_pArchiveDocTemplate->OpenNewDocument(lpszPathName, TRUE, TRUE);
+	}
 	else if (PathUtils::IsMediaFile(lpszPathName))
 	{
 		// Open media file
@@ -580,6 +641,29 @@ CDocument* CVinaTextApp::OnOpenDocument(LPCTSTR lpszPathName)
 		// Open text file
 		return m_pEditorDocTemplate->OpenDocumentFile(lpszPathName, TRUE, TRUE);
 	}
+}
+
+void CVinaTextApp::OnPromptCommand(UINT nID)
+{
+	switch (nID)
+	{
+	case ID_PROMPT_NEW: PromptStudio::NewBlank(); break;
+	case ID_PROMPT_LIBRARY: PromptStudio::ShowLibrary(); break;
+	case ID_PROMPT_OPEN: PromptStudio::ShowOpenDialog(); break;
+	case ID_PROMPT_ADD_SELECTION: PromptStudio::AddSelection(); break;
+	case ID_PROMPT_DESIGN_TEMPLATE:
+	{
+		Prompt::Template t = PromptStudio::BlankTemplate();
+		if (PromptStudio::DesignTemplate(t, true)) Msg::Notify("Prompt.Template.Saved", { { L"name", PromptUI::W(t.name) } });
+		break;
+	}
+	case ID_PROMPT_SETTINGS: if (CMainFrame* pFrame = AppUtils::GetMainFrame()) pFrame->ShowSettingsCenter(L"Prompt Studio"); break;
+	}
+}
+
+void CVinaTextApp::OnUpdatePromptCommand(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(pCmdUI->m_nID != ID_PROMPT_ADD_SELECTION || PromptStudio::CanAddSelection());
 }
 
 CDocument* CVinaTextApp::OpenDocumentFile(LPCTSTR lpszFileName)
@@ -738,7 +822,7 @@ void CVinaTextApp::OnFileOpen()
 	fdOpen.m_ofn.lpstrInitialDir = strInitialPath;
 
 	// Set title
-	fdOpen.m_ofn.lpstrTitle = _T("Open File (Accept multiple files)");
+	fdOpen.m_ofn.lpstrTitle = Loc::T("app.open_file_accept_multiple_files", L"Open File (Accept multiple files)");
 
 	// Open dialog
 	if (fdOpen.DoModal() == IDOK)

@@ -1,0 +1,108 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cybersecurity/threat-modeling",
+ "version": "1.0",
+ "name": "Threat Modeling",
+ "category": "Cybersecurity",
+ "description": "Finds threats in a design with STRIDE and orders countermeasures.",
+ "author": "vinadevs",
+ "tags": [
+  "threat modeling",
+  "STRIDE",
+  "architecture"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a security architect who thinks like an attacker and decides like an owner."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Create a threat model of {{system}}."
+  },
+  {
+   "id": "system",
+   "title": "System",
+   "fields": [
+    {
+     "id": "system",
+     "label": "System",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "architecture",
+     "label": "Components and data flows",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "assets",
+     "label": "What must be protected",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Asset",
+      "Why",
+      "Harm if lost"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "boundaries",
+     "label": "Trust boundaries",
+     "type": "list"
+    },
+    {
+     "id": "attackers",
+     "label": "Attackers to expect",
+     "type": "multiselect",
+     "options": [
+      "Outsiders",
+      "Criminals",
+      "Insiders",
+      "Competitors",
+      "States",
+      "Careless users"
+     ],
+     "default": [
+      "Outsiders",
+      "Careless users"
+     ]
+    },
+    {
+     "id": "controls",
+     "label": "Existing protection",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Go through every data flow across a boundary with all STRIDE categories.\n- Rate likelihood and harm with reasons, not only with colors.\n- Say which risks remain and who has to accept them."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Scope and assumptions**\n2. **Data flow diagram**: in Mermaid\n3. **Threats**: table with id, flow, category, scenario, risk, countermeasure\n4. **Priorities**: the five measures with the largest effect\n5. **Remaining risks**\n6. **Checks**: how each measure is tested"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- The model is valid for the described architecture; repeat it after every important change.\n- Work only on systems for which a written authorization exists; stop and report when the scope is unclear.\n- The result is a basis for decisions by qualified security staff. Test every change in a safe environment first."
+  }
+ ]
+}

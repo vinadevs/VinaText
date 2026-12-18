@@ -7,7 +7,7 @@
 Steps:
   0. --set-version X.Y[.Z]: VinaText.rc and VinaTextCrashReporter.rc (FILEVERSION, PRODUCTVERSION and the strings),
      installer/VinaTextInstaller.iss, the download links and version of webpage/index.html and a new
-     doc/release_notes_X.Y.md from the template below (when there is none). Other mentions of the old version are
+     doc/dev/release_notes_X.Y.md from the template below (when there is none). Other mentions of the old version are
      listed for review: they are often prose ("2.0 brings ...") that needs new words, not a new number.
   1. check: the version is the same in the programs, the installer, the website links and the release notes; the
      release notes have no TODO left; Inno Setup 6 is installed; VinaText is not running
@@ -57,7 +57,7 @@ one tabbed workspace. It requires 64-bit Windows 10 (version 1607 or later) or W
 ## Licenses
 
 VinaText is free and open source under the MIT License. The third-party components it includes, and their
-licenses, are listed in [license/THIRD-PARTY-NOTICES.md](../license/THIRD-PARTY-NOTICES.md).
+licenses, are listed in [license/THIRD-PARTY-NOTICES.md](../../license/THIRD-PARTY-NOTICES.md).
 """
 
 
@@ -135,10 +135,10 @@ def set_version(new):
     t = re.sub(r'VinaText-(Portable|Setup-x64)-[\d.]+\.(zip|exe)', lambda m: 'VinaText-%s-%s.%s' % (m.group(1), v, m.group(2)), t)
     t = re.sub(r'"softwareVersion":"[\d.]+"', '"softwareVersion":"%s"' % v, t)
     write(WEB, t, enc); print('  ', os.path.relpath(WEB, ROOT), '(download links, softwareVersion)')
-    notes = os.path.join(ROOT, 'doc', 'release_notes_%s.md' % v)
+    notes = os.path.join(ROOT, 'doc', 'dev', 'release_notes_%s.md' % v)
     if not os.path.exists(notes):
         open(notes, 'w', encoding='utf-8', newline='\n').write(NOTES_TEMPLATE.format(v=v)); print('   new', os.path.relpath(notes, ROOT))
-    # mentions left for a person (prose, the README's release notes link, ...)
+    # mentions left for a person (prose, ...)
     rx = re.compile(r'(?<![\d.])%s(?![\d])' % re.escape(old))
     print('\nmentions of %s to review (not changed):' % old)
     for p in (WEB, os.path.join(ROOT, 'README.md'), os.path.join(ROOT, 'webpage', 'README.md')):
@@ -162,11 +162,12 @@ def check():
         ok = v == ver
         print('   %-4s %-52s %s' % ('ok' if ok else 'DIFF', place, v))
         if not ok: problems.append('%s is %s, not %s' % (place, v, ver))
-    notes = os.path.join(ROOT, 'doc', 'release_notes_%s.md' % ver)
-    if not os.path.exists(notes): problems.append('no release notes: doc/release_notes_%s.md' % ver)
+    notes = os.path.join(ROOT, 'doc', 'dev', 'release_notes_%s.md' % ver)
+    if not os.path.exists(notes): problems.append('no release notes: doc/dev/release_notes_%s.md' % ver)
     elif 'TODO' in open(notes, encoding='utf-8-sig').read(): problems.append('the release notes still have TODO')
     readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8-sig').read()
-    if 'release_notes_%s.md' % ver not in readme: problems.append('README.md does not link doc/release_notes_%s.md' % ver)
+    # the README stays general (no "what is new in X.Y"): it links the releases page, where every version has its notes
+    if 'github.com/vinadevs/VinaText/releases' not in readme: problems.append('README.md does not link the releases page')
     if not iscc(): problems.append('Inno Setup 6 is not installed (winget install JRSoftware.InnoSetup)')
     if not os.path.exists(MSBUILD): problems.append('Visual Studio 2022 MSBuild not found: ' + MSBUILD)
     r = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq VinaText.exe', '/NH'], capture_output=True, text=True)
@@ -222,10 +223,10 @@ def notes(ver, assets, report):
     open(sums, 'w', newline='\n').write('\n'.join(lines) + '\n')
     for a in assets:                                # one checksum file per asset is replaced by SHA256SUMS.txt
         if os.path.exists(a + '.sha256'): os.remove(a + '.sha256')
-    body = open(os.path.join(ROOT, 'doc', 'release_notes_%s.md' % ver), encoding='utf-8-sig').read()
+    body = open(os.path.join(ROOT, 'doc', 'dev', 'release_notes_%s.md' % ver), encoding='utf-8-sig').read()
     body = re.sub(r'^# .*\n+', '', body, count=1)
-    body = body.replace('](../license/', '](https://github.com/vinadevs/VinaText/blob/v%s/license/' % ver)
-    body = re.sub(r'\]\(([a-z_]+\.md)\)', lambda m: '](https://github.com/vinadevs/VinaText/blob/v%s/doc/%s)' % (ver, m.group(1)), body)
+    body = body.replace('](../../license/', '](https://github.com/vinadevs/VinaText/blob/v%s/license/' % ver)
+    body = re.sub(r'\]\(([a-z_]+\.md)\)', lambda m: '](https://github.com/vinadevs/VinaText/blob/v%s/doc/dev/%s)' % (ver, m.group(1)), body)
     dl = ['## Downloads', '',
           '| File | For | SHA-256 |', '|---|---|---|']
     for a in assets:

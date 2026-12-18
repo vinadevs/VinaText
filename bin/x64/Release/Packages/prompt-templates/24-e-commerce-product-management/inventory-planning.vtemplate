@@ -1,0 +1,111 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "e-commerce-product-management/inventory-planning",
+ "version": "1.0",
+ "name": "Inventory Planning",
+ "category": "E-Commerce & Product Management",
+ "description": "Calculates reorder points and safety stock.",
+ "author": "vinadevs",
+ "tags": [
+  "inventory",
+  "demand",
+  "reorder"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an inventory planner."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan the stock of {{range_ip}}."
+  },
+  {
+   "id": "stock",
+   "title": "Stock",
+   "fields": [
+    {
+     "id": "range_ip",
+     "label": "Range",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "articles_ip",
+     "label": "Articles",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Article",
+      "Sales for each week",
+      "Variation",
+      "Delivery time (weeks)",
+      "Stock",
+      "Cost"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "service_ip",
+     "label": "Availability wanted (%)",
+     "type": "slider",
+     "required": true,
+     "min": 80,
+     "max": 99,
+     "default": 95
+    },
+    {
+     "id": "events_ip",
+     "label": "Season and promotions",
+     "type": "table",
+     "columns": [
+      "Period",
+      "Effect"
+     ]
+    },
+    {
+     "id": "terms_ip",
+     "label": "Smallest order and discounts",
+     "type": "table",
+     "columns": [
+      "Supplier",
+      "Smallest order",
+      "Discount"
+     ]
+    },
+    {
+     "id": "capital_ip",
+     "label": "Highest stock value",
+     "type": "number",
+     "min": 0
+    },
+    {
+     "id": "shelf",
+     "label": "Shelf life",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Show the formula for safety stock and its assumptions.\n- Separate fast, slow and irregular articles.\n- Consider variation of the delivery time too."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Classes**: table ABC and XYZ\n2. **Values**: table with reorder point, safety stock, order quantity\n3. **Order now**: list with reason\n4. **Excess**: what to do with it\n5. **Capital**: needed against limit, and what to cut\n6. **Seasons**: preparation with dates\n7. **Data quality**"
+  }
+ ]
+}

@@ -30,7 +30,7 @@ BOOL QuickGotoLine::OnInitDialog()
 		auto pEditor = pDoc->GetEditorCtrl();
 		if (pEditor != NULL)
 		{
-			CString strLabelText = _T("Line Number (1 - ") + AppUtils::IntToCString(pEditor->GetLineCount()) + _T("):");
+			CString strLabelText = Loc::F("search.line_number_1", L"Line Number (1 - {1}):", AppUtils::IntToCString(pEditor->GetLineCount()));
 			GetDlgItem(IDC_STATIC_GOTO_LINE)->SetWindowTextW(strLabelText);
 			GetDlgItem(IDC_EDIT_GOTO_LINE_NUMBER)->SetWindowTextW(AppUtils::IntToCString(pEditor->GetCurrentLine()));	
 		}

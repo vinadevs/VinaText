@@ -9,6 +9,8 @@
 // See ReporterTheme.h. The drawing mirrors src/DialogTheme.cpp (VinaText's dialogs) without MFC.
 
 #include "ReporterTheme.h"
+#include "../Localization.h"
+#include "../ResourceText.h"
 #include "../crash/CrashCore.h"
 
 #include <commctrl.h>
@@ -75,7 +77,7 @@ namespace ReporterTheme
 		Palette Load()
 		{
 			Palette p;
-			if (g_folder.empty() || HighContrast()) return p;
+			if (g_folder.empty()) return p;
 			HANDLE f = ::CreateFileW((g_folder + L"\\" + Crash::kThemeFile).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
 				nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
 			if (f == INVALID_HANDLE_VALUE) return p;
@@ -96,7 +98,9 @@ namespace ReporterTheme
 				line = end;
 				while (*line == '\r' || *line == '\n') ++line;
 			}
-			if (values["version"] != "1" || values["themed"] != "1") return p;
+			if (values["version"] != "1") return p;
+			Loc::SetLanguage(values["language"], nullptr); // English when the line or its file is missing
+			if (HighContrast() || values["themed"] != "1") return p;
 			bool complete = true;
 			auto color = [&](const char* key) -> COLORREF
 			{
@@ -407,7 +411,12 @@ namespace ReporterTheme
 				// another dialog of this process may have reloaded already: reloading again is cheap
 				Reload();
 				Apply(dlg);
-				if (msg == changed) return 0;
+				if (msg == changed)
+				{
+					// another language: the texts of the dialog template, then the dialog's own ones
+					if (ResourceText::Reapply(dlg, "")) ::SendMessageW(dlg, kLanguageChanged, 0, 0);
+					return 0;
+				}
 			}
 			switch (msg)
 			{
@@ -493,11 +502,13 @@ namespace ReporterTheme
 	void SetFolder(const std::wstring& folder)
 	{
 		g_folder = folder;
+		Reload();   // also the language
 	}
 
-	void Attach(HWND dlg, int bannerUntil)
+	void Attach(HWND dlg, unsigned resource, int bannerUntil)
 	{
-		Reload();   // the file as it is now: VinaText may have changed the theme since this process started
+		Reload();   // the file as it is now: VinaText may have changed the theme or the language since this process started
+		ResourceText::ApplyDialog(dlg, resource);
 		if (bannerUntil) ::SetPropW(dlg, kBanner, reinterpret_cast<HANDLE>(static_cast<INT_PTR>(bannerUntil)));
 		// the primary button: the dialog's default button, unless that is Close/Cancel
 		for (HWND h = ::GetWindow(dlg, GW_CHILD); h; h = ::GetWindow(h, GW_HWNDNEXT))

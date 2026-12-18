@@ -7,12 +7,17 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "VirtualFile.h"
 #include "IconManager.h"
 #include "VinaTextApp.h"
 #include "MainFrm.h"
 #include "EditorView.h"
 #include "ImageView.h"
 #include "PdfView.h"
+#include "OfficeDoc.h"
+#include "OfficeView.h"
+#include "ArchiveDoc.h"
+#include "PromptStudio/UI/PromptStudioDoc.h"
 #include "MediaView.h"
 #include "ImageDoc.h"
 #include "PdfDoc.h"
@@ -33,6 +38,7 @@
 IMPLEMENT_DYNCREATE(CChildFrame, CMDIChildWndEx)
 
 BEGIN_MESSAGE_MAP(CChildFrame, CMDIChildWndEx)
+	ON_WM_SETICON()
 	ON_WM_SETFOCUS()
 END_MESSAGE_MAP()
 
@@ -87,33 +93,11 @@ void CChildFrame::OnSetFocus(CWnd* pOldWnd)
 	CMDIChildWndEx::OnSetFocus(pOldWnd);
 }
 
-BOOL CChildFrame::IsEditorFrame()
-{
-	return DYNAMIC_DOWNCAST(CEditorView, GetActiveView()) != NULL;
-}
-
-BOOL CChildFrame::IsPdfFrame()
-{
-	return DYNAMIC_DOWNCAST(CPdfView, GetActiveView()) != NULL;
-}
-
-BOOL CChildFrame::IsImageFrame()
-{
-	return DYNAMIC_DOWNCAST(CImageView, GetActiveView()) != NULL;
-}
-
-BOOL CChildFrame::IsMediaFrame()
-{
-	return DYNAMIC_DOWNCAST(CMediaView, GetActiveView()) != NULL;
-}
-
-BOOL CChildFrame::IsHostFrame()
-{
-	return DYNAMIC_DOWNCAST(CHostView, GetActiveView()) != NULL;
-}
-
 LPCTSTR CChildFrame::GetDocumentName(CObject** pObj)
 {
+	// archive entries are not files: nothing to reopen, and their names do not go into the saved session
+	CView* pView = GetActiveView();
+	if (pView && pView->GetDocument() && VirtualFile::Is(pView->GetDocument()->GetPathName())) return _T("");
 	return CMDIChildWndEx::GetDocumentName(pObj);
 }
 
@@ -140,6 +124,16 @@ void CChildFrame::OnUpdateFrameTitle(BOOL bAddToTitle)
 	UpdateTabIcon();
 }
 
+// MFC gives the tab its new icon but does not draw the tab again: the tab of a file previewed from the File Explorer showed
+// the icon of the file before it. Every icon change of a document tab comes through here
+HICON CChildFrame::OnSetIcon(BOOL bIsLarge, HICON hIcon)
+{
+	HICON hOld = CMDIChildWndEx::OnSetIcon(bIsLarge, hIcon);
+	CMFCTabCtrl* pTabs = bIsLarge ? nullptr : GetRelatedTabGroup();
+	if (pTabs && ::IsWindow(pTabs->GetSafeHwnd())) pTabs->Invalidate();
+	return hOld;
+}
+
 // language / file type icon of the document tab (editor, image, pdf and media documents);
 // read-only editor documents show a lock; other documents keep the icon of their document template
 void CChildFrame::UpdateTabIcon(BOOL bForce)
@@ -156,7 +150,7 @@ void CChildFrame::UpdateTabIcon(BOOL bForce)
 		strKey = _T("*readonly*");
 		if (bForce || strKey != m_strTabIconKey) hIcon = IconMgr.GetIcon("tab.readOnly", px, Icons::CIconManager::ToolbarBackground());
 	}
-	else if (pEditorView || pDoc->IsKindOf(RUNTIME_CLASS(CImageDoc)) || pDoc->IsKindOf(RUNTIME_CLASS(CPdfDoc)) || pDoc->IsKindOf(RUNTIME_CLASS(CMediaDoc)))
+	else if (pEditorView || pDoc->IsKindOf(RUNTIME_CLASS(CImageDoc)) || pDoc->IsKindOf(RUNTIME_CLASS(CPdfDoc)) || pDoc->IsKindOf(RUNTIME_CLASS(CMediaDoc)) || pDoc->IsKindOf(RUNTIME_CLASS(COfficeDoc)) || pDoc->IsKindOf(RUNTIME_CLASS(CArchiveDoc)))
 	{
 		strKey = pDoc->GetPathName().IsEmpty() ? pDoc->GetTitle() : pDoc->GetPathName();
 		if (bForce || strKey != m_strTabIconKey) hIcon = IconMgr.GetFileIcon(strKey, px);
@@ -169,8 +163,8 @@ void CChildFrame::UpdateTabIcon(BOOL bForce)
 	}
 	else
 	{
-		// terminal (hosted console) and Text Compare tabs
-		const char* id = pDoc->IsKindOf(RUNTIME_CLASS(CHostDoc)) ? "tab.terminal" : (pDoc->IsKindOf(RUNTIME_CLASS(CTextCompareDoc)) ? "window.splitVertical" : nullptr);
+		// prompt, terminal (hosted console) and Text Compare tabs
+		const char* id = pDoc->IsKindOf(RUNTIME_CLASS(CPromptStudioDoc)) ? "prompt.new" : pDoc->IsKindOf(RUNTIME_CLASS(CHostDoc)) ? "tab.terminal" : (pDoc->IsKindOf(RUNTIME_CLASS(CTextCompareDoc)) ? "window.splitVertical" : nullptr);
 		if (!id) return;
 		strKey = CString(_T("*")) + CString(id);
 		if (bForce || strKey != m_strTabIconKey) hIcon = IconMgr.GetIcon(id, px, Icons::CIconManager::ToolbarBackground());
@@ -195,6 +189,9 @@ void CChildFrame::RestoreTemplateIcon()
 	if (pEditorView) nIcon = pEditorView->GetEditorCtrl()->IsReadOnlyEditor() ? IDR_EDITOR_DOC_READ_ONLY : IDR_EDITOR_DOC;
 	else if (pDoc->IsKindOf(RUNTIME_CLASS(CImageDoc))) nIcon = IDR_IMAGE_DOC;
 	else if (pDoc->IsKindOf(RUNTIME_CLASS(CPdfDoc))) nIcon = IDR_PDF_DOC;
+	else if (pDoc->IsKindOf(RUNTIME_CLASS(COfficeDoc))) nIcon = IDR_OFFICE_DOC;
+	else if (pDoc->IsKindOf(RUNTIME_CLASS(CArchiveDoc))) nIcon = IDR_ARCHIVE_DOC;
+	else if (pDoc->IsKindOf(RUNTIME_CLASS(CPromptStudioDoc))) nIcon = IDR_PROMPT_DOC;
 	else if (pDoc->IsKindOf(RUNTIME_CLASS(CMediaDoc))) nIcon = IDR_MEDIA_DOC;
 	else if (pDoc->IsKindOf(RUNTIME_CLASS(CHostDoc))) nIcon = IDR_TERMINAL_DOC;
 	else if (pDoc->IsKindOf(RUNTIME_CLASS(CMarkdownDoc))) nIcon = IDR_MARKDOWN_DOC;

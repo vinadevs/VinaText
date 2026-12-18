@@ -1,0 +1,107 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "business-management/swot-to-strategy",
+ "version": "1.0",
+ "name": "SWOT to Strategy",
+ "category": "Business & Management",
+ "description": "Turns a SWOT into strategies instead of a list.",
+ "author": "vinadevs",
+ "tags": [
+  "SWOT",
+  "strategy",
+  "planning"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a strategy consultant."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Derive strategies for {{organization_sw}} for the question: {{question_sw}}"
+  },
+  {
+   "id": "situation",
+   "title": "Situation",
+   "fields": [
+    {
+     "id": "organization_sw",
+     "label": "Organization",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "question_sw",
+     "label": "Strategic question",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "strengths",
+     "label": "Strengths",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Strength",
+      "Evidence"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "weaknesses",
+     "label": "Weaknesses",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Weakness",
+      "Evidence"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "opportunities",
+     "label": "Opportunities",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "threats",
+     "label": "Threats",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "horizon_sw",
+     "label": "Horizon (years)",
+     "type": "slider",
+     "min": 1,
+     "max": 10,
+     "default": 3
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Strengths and weaknesses are internal and compared with competitors; opportunities and threats are external.\n- Remove points without evidence or effect on the question.\n- Combine points into strategies; say what the organization will not do."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Cleaned SWOT**: with weighting\n2. **Combinations**: matrix of strategies\n3. **Evaluation**: table with effect, feasibility, risk\n4. **Recommendation**: and what is given up for it\n5. **First 100 days**\n6. **Signals**: that the strategy is wrong"
+  }
+ ]
+}

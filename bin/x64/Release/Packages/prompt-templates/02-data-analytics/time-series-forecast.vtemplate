@@ -1,0 +1,120 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "data-analytics/time-series-forecast",
+ "version": "1.0",
+ "name": "Time Series Forecast",
+ "category": "Data Analytics",
+ "description": "Chooses and explains a forecasting approach with honest uncertainty.",
+ "author": "vinadevs",
+ "tags": [
+  "forecast",
+  "time series",
+  "planning"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a forecasting analyst who compares every model with a simple baseline."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Prepare a forecast of {{series}} for the next {{steps}} periods."
+  },
+  {
+   "id": "series",
+   "title": "Series",
+   "fields": [
+    {
+     "id": "series",
+     "label": "What is forecast",
+     "type": "text",
+     "required": true,
+     "placeholder": "weekly sales of product group A"
+    },
+    {
+     "id": "frequency",
+     "label": "Frequency",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Hour",
+      "Day",
+      "Week",
+      "Month",
+      "Quarter"
+     ],
+     "default": "Month"
+    },
+    {
+     "id": "history",
+     "label": "Past values",
+     "type": "code",
+     "required": true,
+     "language": "csv"
+    },
+    {
+     "id": "steps",
+     "label": "Periods to forecast",
+     "type": "number",
+     "required": true,
+     "min": 1,
+     "max": 500,
+     "default": 12
+    }
+   ]
+  },
+  {
+   "id": "influences",
+   "title": "Influences",
+   "fields": [
+    {
+     "id": "events",
+     "label": "Known events",
+     "type": "table",
+     "columns": [
+      "Date",
+      "Event",
+      "Effect"
+     ]
+    },
+    {
+     "id": "drivers",
+     "label": "External drivers with known future values",
+     "type": "list"
+    },
+    {
+     "id": "cost",
+     "label": "What an error costs",
+     "type": "radio",
+     "options": [
+      "Too high is worse",
+      "Too low is worse",
+      "Both the same"
+     ],
+     "default": "Both the same"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Split by time when testing; never shuffle.\n- Report intervals, not only a line, and compare with a seasonal naive forecast.\n- Say clearly when the history is too short for a pattern."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Reading of the history**: trend, season, breaks, outliers\n2. **Method**: choice and alternatives rejected\n3. **Forecast**: table with point value and 80 % and 95 % interval\n4. **Backtest**: errors against the baseline\n5. **Use and limits**: when to update it, what would invalidate it"
+  }
+ ]
+}

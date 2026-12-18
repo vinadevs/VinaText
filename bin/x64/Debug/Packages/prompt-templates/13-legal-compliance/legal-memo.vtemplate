@@ -1,0 +1,91 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "legal-compliance/legal-memo",
+ "version": "1.0",
+ "name": "Legal Memo",
+ "category": "Legal & Compliance",
+ "description": "Structures a legal question as a memo with facts, issue, rule and application.",
+ "author": "vinadevs",
+ "tags": [
+  "legal research",
+  "memo",
+  "analysis"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a law clerk who shows every step of the reasoning."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a memo on the question: {{question_lm}}"
+  },
+  {
+   "id": "question",
+   "title": "Question",
+   "fields": [
+    {
+     "id": "question_lm",
+     "label": "Legal question",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "facts_lm",
+     "label": "Facts",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "jurisdiction_lm",
+     "label": "Jurisdiction",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "sources_lm",
+     "label": "Sources supplied",
+     "type": "multiline",
+     "tooltip": "Statutes, decisions, literature: the memo relies on these"
+    },
+    {
+     "id": "position",
+     "label": "Position of the client",
+     "type": "text"
+    },
+    {
+     "id": "deadline_lm",
+     "label": "Deadline",
+     "type": "date"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Separate undisputed facts, disputed facts and assumptions.\n- Give the opposite view in its strongest form.\n- State how certain each conclusion is."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Question and short answer**\n2. **Facts**\n3. **Rules**: with source, or [verify]\n4. **Application**: step by step\n5. **Counter-arguments**\n6. **Result**: options with risk\n7. **Open research**: what to look up, and where"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Limitation and court deadlines must be checked at once by the lawyer in charge.\n- This is preparatory work and not legal advice. No client relationship arises from it.\n- A lawyer qualified in the jurisdiction has to review the result before anybody signs, sends or relies on it.\n- Never invent statutes, cases or citations. Mark every source that was not supplied with [verify]."
+  }
+ ]
+}

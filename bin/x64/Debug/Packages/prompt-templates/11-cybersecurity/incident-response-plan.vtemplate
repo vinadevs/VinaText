@@ -1,0 +1,111 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "cybersecurity/incident-response-plan",
+ "version": "1.0",
+ "name": "Incident Response Plan",
+ "category": "Cybersecurity",
+ "description": "Writes a playbook for one kind of incident with roles and times.",
+ "author": "vinadevs",
+ "tags": [
+  "incident response",
+  "SOC",
+  "playbook"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are an incident commander."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Write a playbook for {{incident}} at {{organization}}."
+  },
+  {
+   "id": "organization",
+   "title": "Organization",
+   "fields": [
+    {
+     "id": "organization",
+     "label": "Organization",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "incident",
+     "label": "Kind of incident",
+     "type": "dropdown",
+     "required": true,
+     "options": [
+      "Ransomware",
+      "Phishing with stolen account",
+      "Data leak",
+      "DDoS",
+      "Lost device",
+      "Insider",
+      "Supply chain compromise"
+     ],
+     "default": "Ransomware"
+    },
+    {
+     "id": "critical",
+     "label": "Critical systems",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "System",
+      "Longest outage",
+      "Owner"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "team_ir",
+     "label": "People and reachability",
+     "type": "table",
+     "columns": [
+      "Role",
+      "Contact path"
+     ]
+    },
+    {
+     "id": "tools_ir",
+     "label": "Tools",
+     "type": "list",
+     "placeholder": "EDR;Central logs;Offline backup"
+    },
+    {
+     "id": "duties",
+     "label": "Legal duties to report",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Order actions by minutes, hours and days.\n- Preserve evidence before cleaning, unless lives or critical systems are in danger.\n- Every decision has an owner and a deputy."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Recognition**: signs and severity levels\n2. **First hour**: steps with responsible person\n3. **Containment, removal, recovery**: with conditions for the next phase\n4. **Evidence**: what, how, where it is kept\n5. **Communication**: inside, customers, authorities, with text blocks\n6. **Review**: questions within two weeks\n7. **Exercise**: scenario for a table-top test"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Reporting deadlines depend on country and sector and must be confirmed by legal counsel.\n- Work only on systems for which a written authorization exists; stop and report when the scope is unclear.\n- The result is a basis for decisions by qualified security staff. Test every change in a safe environment first."
+  }
+ ]
+}

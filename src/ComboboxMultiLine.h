@@ -39,19 +39,11 @@ public:
 	void SetMode(int nMode = CComboboxMultiLine::MODE_STANDARD) { m_nMode = nMode; }
 	void AdjustDroppedWidth(BOOL bAdjustDroppedWidth = TRUE) { m_bAdjustDroppedWidth = bAdjustDroppedWidth; }
 	COLORREF GetAlertColorBkg() const { return m_crAlertBkg; }
-	void SetAlertColorBkg(COLORREF crColor);
 	COLORREF GetAlertColorText() const { return m_crAlertText; }
 	void SetAlertColorText(COLORREF crColor) { m_crAlertText = crColor; }
 	void SetFocusEx();
-	int AddStringWithInfo(LPCTSTR lpszString, LPCTSTR lpszInfo, BOOL bShowItemTooltip = TRUE);
-	int InsertStringWithInfo(int nIndex, LPCTSTR lpszString, LPCTSTR lpszInfo, BOOL bShowItemTooltip = TRUE);
-	void SetLBInfo(int nIndex, LPCTSTR lpszInfo, BOOL bShowItemTooltip = TRUE);
 	void GetLBInfo(int nIndex, CString& rInfo) const;
-	void SetLBShowItemTooltip(int nIndex, BOOL bShow = TRUE);
 	BOOL GetLBShowItemTooltipState(int nIndex) const;
-	int FindInfo(int nStartAfter, LPCTSTR lpszString) const;
-	int FindInfoExact(int nIndexStart, LPCTSTR lpszFind) const;
-	int SelectInfo(int nStartAfter, LPCTSTR lpszString);
 
 	void AlertBkg(BOOL bAlert = TRUE, BOOL bRedraw = FALSE)
 	{

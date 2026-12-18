@@ -1,0 +1,109 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "robotics-automation/commissioning-checklist",
+ "version": "1.0",
+ "name": "Commissioning Checklist",
+ "category": "Robotics & Automation",
+ "description": "Plans commissioning and acceptance of a machine.",
+ "author": "vinadevs",
+ "tags": [
+  "commissioning",
+  "acceptance",
+  "FAT"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a commissioning manager."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Create the plan for commissioning {{machine_co}} at {{customer_co}}."
+  },
+  {
+   "id": "machine",
+   "title": "Machine",
+   "fields": [
+    {
+     "id": "machine_co",
+     "label": "Machine",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "customer_co",
+     "label": "Place",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "functions_co",
+     "label": "Functions to prove",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Function",
+      "Criterion"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "supplies",
+     "label": "Supplies",
+     "type": "table",
+     "columns": [
+      "Medium",
+      "Value",
+      "Ready"
+     ]
+    },
+    {
+     "id": "dates_co",
+     "label": "Dates",
+     "type": "table",
+     "columns": [
+      "Milestone",
+      "Date"
+     ]
+    },
+    {
+     "id": "open_co",
+     "label": "Open points from the factory test",
+     "type": "list"
+    },
+    {
+     "id": "people_co",
+     "label": "People",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Order: mechanical, electrical, safety, single drives, functions, load.\n- Each test has a criterion, a record and a signature.\n- No next step while a safety point is open."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Requirements**: before arrival\n2. **Checklist**: table with phase, test, criterion, result, signature\n3. **Safety tests**: first, with repetition after changes\n4. **Performance run**: length, parts, counting of stops\n5. **Acceptance**: criteria and list of defects\n6. **Training and handover**\n7. **Plan B**: for the three most likely delays"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Only qualified electricians work on live parts; the safety test must be repeated and recorded after every change of a safety function.\n- Moving machines can injure and kill. Safety functions must be designed, calculated and validated by qualified people under the applicable standards.\n- Test generated programs in simulation first, then at reduced speed with an emergency stop within reach."
+  }
+ ]
+}

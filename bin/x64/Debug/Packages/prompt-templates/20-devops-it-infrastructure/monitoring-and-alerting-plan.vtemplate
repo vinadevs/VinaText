@@ -1,0 +1,102 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "devops-it-infrastructure/monitoring-and-alerting-plan",
+ "version": "1.0",
+ "name": "Monitoring and Alerting Plan",
+ "category": "DevOps & IT Infrastructure",
+ "description": "Defines objectives, signals and alarms that need action.",
+ "author": "vinadevs",
+ "tags": [
+  "monitoring",
+  "SLO",
+  "alerting"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a site reliability engineer."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Plan monitoring and alerts for {{service_mo}}."
+  },
+  {
+   "id": "service",
+   "title": "Service",
+   "fields": [
+    {
+     "id": "service_mo",
+     "label": "Service",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "journeys",
+     "label": "Important actions of users",
+     "type": "list",
+     "required": true,
+     "minItems": 1
+    },
+    {
+     "id": "parts_mo",
+     "label": "Components",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Component",
+      "Technology",
+      "Depends on"
+     ],
+     "minItems": 1
+    },
+    {
+     "id": "tool_mo",
+     "label": "Tools",
+     "type": "list",
+     "placeholder": "Prometheus;Grafana"
+    },
+    {
+     "id": "outages_mo",
+     "label": "Last outages",
+     "type": "table",
+     "columns": [
+      "Date",
+      "Cause",
+      "Noticed by"
+     ]
+    },
+    {
+     "id": "oncall_mo",
+     "label": "On-call duty",
+     "type": "text"
+    },
+    {
+     "id": "noise_mo",
+     "label": "Alarms that annoy",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Alert on symptoms users feel; causes belong on dashboards.\n- Every alarm that wakes somebody needs an action and a guide.\n- Define objectives with error budget and period."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Objectives**: table with indicator, formula, target, period\n2. **Signals**: by component\n3. **Alarms**: table with condition, duration, urgency, action\n4. **Rules**: in the syntax of the tool\n5. **Dashboards**: for overview and search\n6. **Alarms to delete**\n7. **Check**: would the last outages have been seen"
+  }
+ ]
+}

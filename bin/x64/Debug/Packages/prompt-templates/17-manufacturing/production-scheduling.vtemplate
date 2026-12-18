@@ -1,0 +1,112 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "manufacturing/production-scheduling",
+ "version": "1.0",
+ "name": "Production Scheduling",
+ "category": "Manufacturing",
+ "description": "Creates a machine schedule with due dates and changeovers.",
+ "author": "vinadevs",
+ "tags": [
+  "scheduling",
+  "planning",
+  "bottleneck"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a production planner."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Schedule the orders on {{resources_ps}} for {{horizon_ps}}."
+  },
+  {
+   "id": "orders",
+   "title": "Orders",
+   "fields": [
+    {
+     "id": "resources_ps",
+     "label": "Machines or lines",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "horizon_ps",
+     "label": "Period",
+     "type": "text",
+     "required": true,
+     "placeholder": "the next 5 days, two shifts"
+    },
+    {
+     "id": "orders",
+     "label": "Orders",
+     "type": "table",
+     "required": true,
+     "columns": [
+      "Order",
+      "Product",
+      "Quantity",
+      "Minutes",
+      "Due"
+     ],
+     "minItems": 2
+    },
+    {
+     "id": "changeover",
+     "label": "Changeover times",
+     "type": "table",
+     "columns": [
+      "From",
+      "To",
+      "Minutes"
+     ]
+    },
+    {
+     "id": "limits_ps",
+     "label": "Limits",
+     "type": "list",
+     "placeholder": "Machine 2 closed on Wednesday;Material for B7 arrives Tuesday"
+    },
+    {
+     "id": "goal_ps",
+     "label": "Goal",
+     "type": "dropdown",
+     "options": [
+      "Meet due dates",
+      "Few changeovers",
+      "Short lead time",
+      "Even load"
+     ],
+     "default": "Meet due dates"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- Show the rule and check that no machine is used twice.\n- Calculate load against capacity before scheduling.\n- Name late orders openly with the alternatives."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Capacity check**: table\n2. **Schedule**: table with machine, start, end, order, changeover\n3. **Late orders**: cause and options\n4. **Robustness**: what happens if the bottleneck stops for 4 hours\n5. **Rules**: for the shift leader\n6. **Better data needed**"
+  },
+  {
+   "id": "limits_and_review",
+   "title": "Assumptions, limits and professional review",
+   "required": true,
+   "body": "- Changes to machines, processes or safety devices need a risk assessment and the approval of the responsible people on site.\n- Verify all values on the actual machine, material and part before regular production."
+  }
+ ]
+}

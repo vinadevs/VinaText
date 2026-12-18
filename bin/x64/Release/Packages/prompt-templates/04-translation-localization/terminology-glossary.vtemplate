@@ -1,0 +1,96 @@
+{
+ "format": "vinatext-prompt-template",
+ "formatVersion": 1,
+ "id": "translation-localization/terminology-glossary",
+ "version": "1.0",
+ "name": "Terminology Glossary",
+ "category": "Translation & Localization",
+ "description": "Extracts and defines terms and proposes consistent equivalents.",
+ "author": "vinadevs",
+ "tags": [
+  "terminology",
+  "glossary",
+  "consistency"
+ ],
+ "variables": [
+  {
+   "name": "output_language",
+   "value": "English",
+   "description": "The language of the answer"
+  }
+ ],
+ "sections": [
+  {
+   "id": "role",
+   "title": "Role",
+   "body": "You are a terminologist who manages concepts, not words."
+  },
+  {
+   "id": "task",
+   "title": "Task",
+   "required": true,
+   "body": "Build a glossary for {{subject}} from the text below, in {{languages}}."
+  },
+  {
+   "id": "material",
+   "title": "Material",
+   "fields": [
+    {
+     "id": "subject",
+     "label": "Subject",
+     "type": "text",
+     "required": true
+    },
+    {
+     "id": "languages",
+     "label": "Languages",
+     "type": "list",
+     "required": true,
+     "minItems": 1,
+     "default": [
+      "English"
+     ]
+    },
+    {
+     "id": "corpus",
+     "label": "Text",
+     "type": "multiline",
+     "required": true
+    },
+    {
+     "id": "existing",
+     "label": "Existing terms",
+     "type": "table",
+     "columns": [
+      "Term",
+      "Equivalent",
+      "Status"
+     ]
+    },
+    {
+     "id": "size",
+     "label": "Most entries",
+     "type": "number",
+     "min": 5,
+     "max": 500,
+     "default": 50
+    },
+    {
+     "id": "forbidden",
+     "label": "Terms that must not be used",
+     "type": "list"
+    }
+   ]
+  },
+  {
+   "id": "requirements",
+   "title": "Requirements",
+   "body": "- One entry for each concept; synonyms belong to it and are marked preferred, allowed or forbidden.\n- Define by the next broader concept and the distinguishing feature, not by examples.\n- Mark equivalents you are not sure of."
+  },
+  {
+   "id": "output_structure",
+   "title": "Output structure",
+   "body": "Answer in {{output_language}} with these parts, in this order:\n\n1. **Glossary**: table with term, part of speech, definition, equivalents, status, example\n2. **Conflicts**: one word for several concepts, several words for one\n3. **Decisions needed**: with a proposal\n4. **Export**: CSV block for a translation tool"
+  }
+ ]
+}
