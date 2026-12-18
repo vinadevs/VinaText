@@ -94,6 +94,11 @@ std::unique_ptr<CEditorCtrl> CFolderTextWorker::CreateHiddenEditor()
 	}
 	pEditor->DoCommand(SCI_SETCODEPAGE, SC_CP_UTF8);
 	pEditor->DoCommand(SCI_SETUNDOCOLLECTION, 0);
+	// nobody sees this editor: without scroll bars and change notifications a new file costs a fraction of the time
+	pEditor->DoCommand(SCI_SETMODEVENTMASK, SC_MOD_NONE);
+	pEditor->DoCommand(SCI_SETCOMMANDEVENTS, 0);
+	pEditor->DoCommand(SCI_SETVSCROLLBAR, 0);
+	pEditor->DoCommand(SCI_SETHSCROLLBAR, 0);
 	return pEditor;
 }
 
@@ -177,7 +182,7 @@ void CFindTextWorker::SearchFile(CEditorCtrl* pEditor, const CString& strFilePat
 		{
 			if (status != SearchFileText::LoadStatus::Binary) // binary files are skipped silently, like other editors
 			{
-				m_listSkippedFiles.push_back({ strFilePath, SearchFileText::Describe(status) + (file.strDetectedCharset.IsEmpty() ? CString() : _T(" (detected: ") + file.strDetectedCharset + _T(")")) });
+				m_listSkippedFiles.push_back({ strFilePath, SearchFileText::Describe(status) + (file.strDetectedCharset.IsEmpty() ? CString() : Loc::F("search.detected", L" (detected: {1})", file.strDetectedCharset)) });
 			}
 			return;
 		}
@@ -271,7 +276,7 @@ void CReplaceTextWorker::ReplaceFile(CEditorCtrl* pEditor, const CString& strFil
 	{
 		if (loadStatus != SearchFileText::LoadStatus::Binary) // never write binary files; skipped silently
 		{
-			m_listSkippedFiles.push_back({ strFilePath, SearchFileText::Describe(loadStatus) + (file.strDetectedCharset.IsEmpty() ? CString() : _T(" (detected: ") + file.strDetectedCharset + _T(")")) });
+			m_listSkippedFiles.push_back({ strFilePath, SearchFileText::Describe(loadStatus) + (file.strDetectedCharset.IsEmpty() ? CString() : Loc::F("search.detected", L" (detected: {1})", file.strDetectedCharset)) });
 		}
 		return;
 	}

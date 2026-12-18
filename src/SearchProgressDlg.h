@@ -44,7 +44,8 @@ private:
 };
 
 // the heading of the progress window: <verb> "<text>" in <folder> (the text on one line, shortened when long)
-CString SearchProgressHeading(LPCTSTR szVerb, const CString& strWhat, const CString& strFolder);
+enum class SearchActivity { Find, Replace, List };
+CString SearchProgressHeading(SearchActivity activity, const CString& strWhat, const CString& strFolder);
 
 class CSearchProgressDlg : public CDlgBase
 {

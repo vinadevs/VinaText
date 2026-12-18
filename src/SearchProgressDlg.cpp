@@ -108,7 +108,7 @@ void CThemedProgressBar::OnPaint()
 // =====================================================================================================================
 // CSearchProgressDlg
 
-CString SearchProgressHeading(LPCTSTR szVerb, const CString& strWhat, const CString& strFolder)
+CString SearchProgressHeading(SearchActivity activity, const CString& strWhat, const CString& strFolder)
 {
 	CString strText = strWhat;
 	// one line: line breaks and tabs become spaces
@@ -117,10 +117,9 @@ CString SearchProgressHeading(LPCTSTR szVerb, const CString& strWhat, const CStr
 		if (strText[i] == _T('\r') || strText[i] == _T('\n') || strText[i] == _T('\t')) strText.SetAt(i, _T(' '));
 	}
 	if (strText.GetLength() > 60) strText = strText.Left(57) + _T("...");
-	CString strHeading;
-	if (strText.IsEmpty()) strHeading.Format(_T("%s in %s"), szVerb, (LPCTSTR)strFolder);
-	else strHeading.Format(_T("%s \"%s\" in %s"), szVerb, (LPCTSTR)strText, (LPCTSTR)strFolder);
-	return strHeading;
+	if (activity == SearchActivity::List) return Loc::F("search.listing_every_path_in", L"Listing every path in {1}", strFolder);
+	if (activity == SearchActivity::Replace) return Loc::F("search.replacing_in", L"Replacing \"{1}\" in {2}", strText, strFolder);
+	return Loc::F("search.searching_for_in", L"Searching for \"{1}\" in {2}", strText, strFolder);
 }
 
 BEGIN_MESSAGE_MAP(CSearchProgressDlg, CDlgBase)
@@ -181,7 +180,7 @@ BOOL CSearchProgressDlg::OnInitDialog()
 	GetDlgItem(IDC_SEARCH_PROGRESS_HEADING)->SetFont(&m_HeadingFont);
 	SetDlgItemText(IDC_SEARCH_PROGRESS_HEADING, m_strHeading);
 	SetDlgItemText(IDC_SEARCH_PROGRESS_PATH, _T(""));
-	SetDlgItemText(IDC_SEARCH_PROGRESS_STATUS, _T("Starting..."));
+	SetDlgItemText(IDC_SEARCH_PROGRESS_STATUS, Loc::T("search.starting", L"Starting..."));
 	m_Bar.SetPercent(-1);
 	return FALSE;   // focus: set when the window is shown
 }
@@ -210,11 +209,11 @@ void CSearchProgressDlg::Update(int nPercent, const CString& strCurrent, const C
 		SetDlgItemText(IDC_SEARCH_PROGRESS_PATH, strCurrent);   // SS_PATHELLIPSIS shortens a long path in the middle
 	}
 	CString strStatus;
-	if (m_bStopRequested) strStatus = _T("Stopping...");
+	if (m_bStopRequested) strStatus = Loc::T("search.stopping", L"Stopping...");
 	else
 	{
-		if (nPercent < 0) strStatus = _T("Working...");
-		else strStatus.Format(_T("%d%% done"), (std::min)(nPercent, 100));
+		if (nPercent < 0) strStatus = Loc::T("search.working", L"Working...");
+		else strStatus = Loc::F("search.percent_done", L"{1}% done", (std::min)(nPercent, 100));
 		if (!strDetail.IsEmpty()) strStatus += _T("  ") + strDetail;
 		strStatus += _T("  ") + ElapsedText();
 	}
@@ -227,7 +226,7 @@ CString CSearchProgressDlg::ElapsedText() const
 {
 	const ULONGLONG seconds = (::GetTickCount64() - m_startTick) / 1000;
 	CString s;
-	s.Format(_T("%llu:%02llu elapsed"), seconds / 60, seconds % 60);
+	s = Loc::F("search.elapsed", L"{1}:{2} elapsed", seconds / 60, (seconds % 60 < 10 ? L"0" : L"") + std::to_wstring(seconds % 60));
 	return s;
 }
 
@@ -237,10 +236,10 @@ void CSearchProgressDlg::RequestStop()
 	m_bStopRequested = true;
 	if (CWnd* pStop = GetDlgItem(IDCANCEL))
 	{
-		pStop->SetWindowText(_T("Stopping..."));
+		pStop->SetWindowText(Loc::T("search.stopping", L"Stopping..."));
 		pStop->EnableWindow(FALSE);
 	}
-	SetDlgItemText(IDC_SEARCH_PROGRESS_STATUS, _T("Stopping..."));
+	SetDlgItemText(IDC_SEARCH_PROGRESS_STATUS, Loc::T("search.stopping", L"Stopping..."));
 	if (m_onStop) m_onStop();
 }
 

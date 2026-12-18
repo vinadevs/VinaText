@@ -673,13 +673,6 @@ DWORD CComboboxMultiLine::GetItemData(int nIndex) const
 	return dwItemData;
 }
 
-void CComboboxMultiLine::SetAlertColorBkg(COLORREF crColor)
-{
-	m_crAlertBkg = crColor;
-	m_BrushAlert.DeleteObject();
-	m_BrushAlert.CreateSolidBrush(m_crAlertBkg);
-}
-
 void CComboboxMultiLine::OnMouseMove(UINT nFlags, CPoint point)
 {
 
@@ -781,35 +774,6 @@ void CComboboxMultiLine::OnTimer(UINT_PTR nIDEvent)
 	}
 }
 
-int CComboboxMultiLine::AddStringWithInfo(LPCTSTR lpszString, LPCTSTR lpszInfo, BOOL bShowItemTooltip/* = TRUE*/)
-{
-	const int nIndex = (int)SendMessage(CB_ADDSTRING, (WPARAM)0, (LPARAM)lpszString);
-	SetLBInfo(nIndex, lpszInfo, bShowItemTooltip);
-
-	return nIndex;
-}
-
-int CComboboxMultiLine::InsertStringWithInfo(int nIndex, LPCTSTR lpszString, LPCTSTR lpszInfo, BOOL bShowItemTooltip/* = TRUE*/)
-{
-	SendMessage(CB_INSERTSTRING, (WPARAM)nIndex, (LPARAM)lpszString);
-	SetLBInfo(nIndex, lpszInfo, bShowItemTooltip);
-
-	return nIndex;
-}
-
-void CComboboxMultiLine::SetLBInfo(int nIndex, LPCTSTR lpszInfo, BOOL bShowItemTooltip/* = TRUE*/)
-{
-	ASSERT(::IsWindow(m_hWnd));
-	ASSERT(nIndex >= 0 && nIndex < GetCount());
-
-	CItemData* pData = (CItemData*)GetItemDataPtr(nIndex);
-	if (NULL != pData)
-	{
-		pData->m_sInfo = lpszInfo;
-		pData->m_bShowItemTooltip = bShowItemTooltip;
-	}
-}
-
 void CComboboxMultiLine::GetLBInfo(int nIndex, CString& rInfo) const
 {
 	ASSERT(::IsWindow(m_hWnd));
@@ -818,16 +782,6 @@ void CComboboxMultiLine::GetLBInfo(int nIndex, CString& rInfo) const
 	CItemData* pData = (CItemData*)GetItemDataPtr(nIndex);
 	if (NULL != pData)
 		rInfo = pData->m_sInfo;
-}
-
-void CComboboxMultiLine::SetLBShowItemTooltip(int nIndex, BOOL bShow/* = TRUE*/)
-{
-	ASSERT(::IsWindow(m_hWnd));
-	ASSERT(nIndex >= 0 && nIndex < GetCount());
-
-	CItemData* pData = (CItemData*)GetItemDataPtr(nIndex);
-	if (NULL != pData)
-		pData->m_bShowItemTooltip = bShow;
 }
 
 BOOL CComboboxMultiLine::GetLBShowItemTooltipState(int nIndex) const
@@ -840,60 +794,4 @@ BOOL CComboboxMultiLine::GetLBShowItemTooltipState(int nIndex) const
 		return pData->m_bShowItemTooltip;
 
 	return FALSE;
-}
-// find an list item by info string
-int CComboboxMultiLine::FindInfo(int nStartAfter, LPCTSTR lpszString) const
-{
-	int nIndex = CB_ERR;
-	CString sString(lpszString), sItem;
-	sString.MakeLower();
-	for (int i = nStartAfter + 1; i < GetCount(); ++i)
-	{
-		GetLBInfo(i, sItem);
-		sItem.MakeLower();
-		if (sItem.Find(sString) >= 0)
-		{
-			nIndex = i;
-			break;
-		}
-	}
-
-	return nIndex;
-}
-// find an list item by info string exact
-int CComboboxMultiLine::FindInfoExact(int nIndexStart, LPCTSTR lpszFind) const
-{
-	CString sItem;
-	int nIndex = CB_ERR;
-	for (int i = nIndexStart + 1; i < GetCount(); ++i)
-	{
-		GetLBInfo(i, sItem);
-		if (0 == sItem.CompareNoCase(lpszFind))
-		{
-			nIndex = i;
-			break;
-		}
-	}
-
-	return nIndex;
-}
-// select an list item by info string
-int CComboboxMultiLine::SelectInfo(int nStartAfter, LPCTSTR lpszString)
-{
-	int nIndex = CB_ERR;
-	CString sString(lpszString), sItem;
-	sString.MakeLower();
-	for (int i = nStartAfter + 1; i < GetCount(); ++i)
-	{
-		GetLBInfo(i, sItem);
-		sItem.MakeLower();
-		if (sItem.Find(sString) >= 0)
-		{
-			nIndex = i;
-			SetCurSel(nIndex);
-			break;
-		}
-	}
-
-	return nIndex;
 }

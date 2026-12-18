@@ -115,13 +115,13 @@ namespace
 
 CString CFindPathWorker::FormatTime(const FILETIME& ft)
 {
-	// the format of the Path Result window (PathUtils::GetFileTimePropertyCString)
+	// the format of the Path Result window
 	SYSTEMTIME utc, local;
 	if (!::FileTimeToSystemTime(&ft, &utc) || !::SystemTimeToTzSpecificLocalTime(nullptr, &utc, &local)) return CString();
 	TCHAR bufTime[256] = {}, bufDate[256] = {};
 	::GetTimeFormat(LOCALE_USER_DEFAULT, 0, &local, nullptr, bufTime, _countof(bufTime));
 	::GetDateFormat(LOCALE_USER_DEFAULT, 0, &local, nullptr, bufDate, _countof(bufDate));
-	return CString(bufTime) + _T(" - Date: ") + bufDate;
+	return Loc::F("search.time_and_date", L"{1} - Date: {2}", bufTime, bufDate);
 }
 
 void CFindPathWorker::SetCurrentPath(const CString& strPath)
@@ -181,9 +181,9 @@ void CFindPathWorker::AddResult(const CString& strFolder, const Entry& entry)
 	PATH_RESULT_DATA data;
 	data._strPathName = entry.strName;
 	data._strLocation = strFolder;
-	data._strPathType = entry.IsFolder() ? _T("Folder") : _T("File");
+	data._strPathType = entry.IsFolder() ? Loc::T("common.folder", L"Folder") : Loc::T("common.file", L"File");
 	if (!entry.IsFolder()) data._strPathSize = SizeText(entry.ullSize);
-	data._strReadOnly = (entry.dwAttributes & FILE_ATTRIBUTE_READONLY) ? _T("Yes") : _T("No");
+	data._strReadOnly = (entry.dwAttributes & FILE_ATTRIBUTE_READONLY) ? Loc::T("common.yes", L"Yes") : _T("No");
 	data._strPathCreatedTime = FormatTime(entry.ftCreated);
 	data._strPathModifiedTime = FormatTime(entry.ftModified);
 	m_pathResultDataList.push_back(std::move(data));
