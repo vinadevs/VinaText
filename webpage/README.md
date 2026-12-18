@@ -6,16 +6,24 @@ Publish the contents of this directory to the existing static host. Keep the rel
 
 ## Product evidence
 
-| Capability | v1.16 | Added in v2.0, or limits |
+| Capability | v1.16 | Added in v2.0 or v2.1, or limits |
 | --- | --- | --- |
 | Text and code | Scintilla-based tabbed editing, syntax highlighting, folding, selection tools, regular-expression and folder search, encodings and line endings | Navigable minimap and newer settings |
 | PDF | Page navigation, zoom, fit and text search | Thumbnail and bookmark sidebar. Scanned PDFs need a text layer for search. |
 | Images | Zoom, rotate, flip, adjustments and JPEG, PNG, BMP, GIF and TIFF saving in tagged ImageView.cpp | WIC decoder and encoder availability, crop, resize and image information |
 | Audio and video | Embedded Windows Media Player with playback and volume controls in tagged MediaView.cpp | Accepted extensions in PathUtil.cpp identify routing. Actual decoding depends on the Windows component, container contents and codecs. |
+| Office documents | None | v2.1: read-only viewer for .docx, .xlsx and .pptx: view, search and copy. Limits are listed in doc/dev/office_viewer.md. |
+| Archives | None | v2.1: read-only viewer for ZIP, RAR 4 and 5, and 7z: browse, search, preview, passwords. No creating, changing or extracting. What was tested is listed in doc/dev/archive_viewer.md. The screenshot shows a synthetic archive. |
+| Nine languages of the application | None | v2.1. Not reviewed by native speakers yet: the page must not claim a review. Described in doc/dev/localization.md. |
+| AI Prompt Studio, new menu bar | None | v2.1. The Prompt Studio works offline and contacts no AI service. Described in doc/dev/prompt_studio.md. |
 | Explorer | Folder browsing, tabs, item creation and renaming, search, properties and Recycle Bin commands | Current file handling additions are documented in the repository. |
 | Appearance and utilities | Existing application appearance and terminal features | Theme Designer, Settings Center, Base64 and hashes documented from current commands and settings. |
 
 The site links to the official release: the installer, the portable ZIP and SHA256SUMS.txt of the tag in the download section, the hero release label and softwareVersion in the structured data. `python tools/release/release.py --set-version X.Y` updates the links and softwareVersion and lists the other mentions of the old version to review; `release.py --check` and `tests/release/package_test.py` check that the links match the release. The format list is a set of common, source-verified examples. Check representative file samples on the intended Windows configuration before adding codec guarantees.
+
+## Introduction videos
+
+`video/` holds the introduction videos of VinaText, Dump Artist Studio and CST Quant: H.264 MP4 files, WebP posters and English subtitles (`.vtt`). The captions of the CST Quant video are part of its picture. They are the same files as on vinasofts.org, whose README has the ffmpeg command that makes them. The VinaText video is made with `tools/promo`. The static host must answer range requests (Netlify does), because Safari needs them to play a video.
 
 ## Screenshot capture checklist
 
@@ -29,4 +37,4 @@ Use an isolated copy of VinaText with clean application data and a demo folder c
 - **Appearance and Settings Center** — capture the same workspace in light and dark themes and show the Theme Designer, Settings Center and a sample utility.
 
 Capture only the app window. Check the path bar, recent files, tabs and menus for private names before exporting. Record the build for each capture. Use optimized WebP with intrinsic dimensions, a meaningful alternative text description, a full-size link and lazy loading for gallery images below the fold.
-| Crash reporting | None | Local crash reports through Crashpad, with no upload. The user reviews a sanitized summary before an optional GitHub issue. See doc/crash_reporting.md. The FAQ privacy answer describes it. |
+| Crash reporting | None | Local crash reports through Crashpad, with no upload. The user reviews a sanitized summary before an optional GitHub issue. See doc/dev/crash_reporting.md. The FAQ privacy answer describes it. |
