@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "LanguageUI.h"
 #include "Messages.h"
 #include "Log.h"
 #include "VinaTextApp.h"
@@ -81,25 +82,18 @@ namespace
 		return out;
 	}
 
-	CString Plural(size_t n, LPCTSTR one, LPCTSTR many)
-	{
-		CString s;
-		s.Format(_T("%Iu %s"), n, n == 1 ? one : many);
-		return s;
-	}
-
 	CString EolName(const Text& t)
 	{
 		const size_t crlf = t.CountCRLF(), lf = t.CountLF(), cr = t.CountCR();
 		const int kinds = (crlf ? 1 : 0) + (lf ? 1 : 0) + (cr ? 1 : 0);
-		if (kinds == 0) return _T("No line endings");
-		if (kinds > 1) return _T("Mixed");
+		if (kinds == 0) return Loc::T("compare.no_line_endings", L"No line endings");
+		if (kinds > 1) return Loc::T("compare.mixed", L"Mixed");
 		return crlf ? _T("CRLF") : (lf ? _T("LF") : _T("CR"));
 	}
 
 	CString EndingName(Span e)
 	{
-		if (e.n == 0) return _T("no line ending");
+		if (e.n == 0) return Loc::T("compare.no_line_ending", L"no line ending");
 		if (e.n == 2) return _T("CRLF");
 		return e.p[0] == '\r' ? _T("CR") : _T("LF");
 	}
@@ -116,29 +110,37 @@ BEGIN_MESSAGE_MAP(CCompareToolbar, CWnd)
 	ON_WM_MOUSELEAVE()
 	ON_WM_LBUTTONUP()
 	ON_WM_SIZE()
+	ON_REGISTERED_MESSAGE(LanguageUI::WM_CHANGED, &CCompareToolbar::OnLanguageChanged)
 END_MESSAGE_MAP()
+
+LRESULT CCompareToolbar::OnLanguageChanged(WPARAM, LPARAM)
+{
+	LanguageUI::RetextItems(m_items);
+	Relayout();
+	return 0;
+}
 
 void CCompareToolbar::Build()
 {
 	m_items =
 	{
-		{ ID_COMPARE_REFRESH, "file.reload", nullptr, _T("Refresh: read the sources and compare again (F5)"), 0 },
-		{ ID_COMPARE_SWAP, nullptr, _T("Swap"), _T("Swap Sides: the original becomes the modified text"), 0 },
+		{ ID_COMPARE_REFRESH, "file.reload", nullptr, Loc::T("compare.refresh_read_the_sources_and_compare_again_f5", L"Refresh: read the sources and compare again (F5)"), 0 },
+		{ ID_COMPARE_SWAP, nullptr, Loc::T("compare.swap", L"Swap"), Loc::T("compare.swap_sides_the_original_becomes_the_modified", L"Swap Sides: the original becomes the modified text"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_COMPARE_FIRST, "nav.first", nullptr, _T("First Difference"), 0 },
-		{ ID_COMPARE_PREVIOUS, "selection.moveLineUp", nullptr, _T("Previous Difference (Shift+F7)"), 0 },
-		{ ID_COMPARE_NEXT, "selection.moveLineDown", nullptr, _T("Next Difference (F7)"), 0 },
-		{ ID_COMPARE_LAST, "nav.last", nullptr, _T("Last Difference"), 0 },
+		{ ID_COMPARE_FIRST, "nav.first", nullptr, Loc::T("compare.first_difference", L"First Difference"), 0 },
+		{ ID_COMPARE_PREVIOUS, "selection.moveLineUp", nullptr, Loc::T("compare.previous_difference_shift_f7", L"Previous Difference (Shift+F7)"), 0 },
+		{ ID_COMPARE_NEXT, "selection.moveLineDown", nullptr, Loc::T("compare.next_difference_f7", L"Next Difference (F7)"), 0 },
+		{ ID_COMPARE_LAST, "nav.last", nullptr, Loc::T("compare.last_difference", L"Last Difference"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_COMPARE_SIDE_BY_SIDE, "window.splitVertical", nullptr, _T("Side by Side"), 0 },
-		{ ID_COMPARE_UNIFIED, "window.splitHorizontal", nullptr, _T("Unified (one pane with - and + lines)"), 0 },
+		{ ID_COMPARE_SIDE_BY_SIDE, "window.splitVertical", nullptr, Loc::T("compare.side_by_side", L"Side by Side"), 0 },
+		{ ID_COMPARE_UNIFIED, "window.splitHorizontal", nullptr, Loc::T("compare.unified_one_pane_with_and_lines", L"Unified (one pane with - and + lines)"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ TB_LINES_MENU, nullptr, nullptr, _T("Unchanged Lines: show all, changes with context or changes only"), 4 },
-		{ ID_COMPARE_OPTIONS, nullptr, nullptr, _T("Comparison Options: what the comparison ignores"), 4 },
+		{ TB_LINES_MENU, nullptr, nullptr, Loc::T("compare.unchanged_lines_show_all_changes_with_context", L"Unchanged Lines: show all, changes with context or changes only"), 4 },
+		{ ID_COMPARE_OPTIONS, nullptr, nullptr, Loc::T("compare.comparison_options_what_the_comparison", L"Comparison Options: what the comparison ignores"), 4 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_COMPARE_FIND, "search.find", nullptr, _T("Find (Ctrl+F)"), 0 },
-		{ ID_COMPARE_OVERVIEW, "view.minimap", nullptr, _T("Difference Ruler"), 0 },
-		{ ID_COMPARE_SUMMARY, "file.info", nullptr, _T("Summary: statistics of the comparison"), 0 },
+		{ ID_COMPARE_FIND, "search.find", nullptr, Loc::T("compare.find_ctrl_f", L"Find (Ctrl+F)"), 0 },
+		{ ID_COMPARE_OVERVIEW, "view.minimap", nullptr, Loc::T("compare.difference_ruler", L"Difference Ruler"), 0 },
+		{ ID_COMPARE_SUMMARY, "file.info", nullptr, Loc::T("compare.summary_statistics_of_the_comparison", L"Summary: statistics of the comparison"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 3 },
 	};
 	m_font.CreatePointFont(90, _T("Segoe UI"));
@@ -154,9 +156,9 @@ CString CCompareToolbar::ItemText(const Item& item) const
 	{
 		switch (m_pView->m_collapse)
 		{
-		case CTextCompareView::Collapse::All: s = _T("All Lines"); break;
-		case CTextCompareView::Collapse::Changes: s = _T("Changes Only"); break;
-		default: s.Format(_T("Context: %d"), m_pView->m_nContext); break;
+		case CTextCompareView::Collapse::All: s = Loc::T("compare.all_lines", L"All Lines"); break;
+		case CTextCompareView::Collapse::Changes: s = Loc::T("compare.changes_only", L"Changes Only"); break;
+		default: s = Loc::F("compare.context", L"Context: {1}", m_pView->m_nContext); break;
 		}
 	}
 	else if (item.nID == ID_COMPARE_OPTIONS && m_pView)
@@ -164,8 +166,8 @@ CString CCompareToolbar::ItemText(const Item& item) const
 		const TextDiff::Options& o = m_pView->m_resultOptions;
 		const int n = (o.ignoreLeadingWhitespace ? 1 : 0) + (o.ignoreTrailingWhitespace ? 1 : 0) + (o.ignoreWhitespaceChanges ? 1 : 0) + (o.ignoreAllWhitespace ? 1 : 0)
 			+ (o.ignoreBlankLines ? 1 : 0) + (o.ignoreCase ? 1 : 0) + (o.ignoreLineEndings ? 1 : 0);
-		if (n) s.Format(_T("Options (%d ignored)"), n);
-		else s = _T("Options: Exact");
+		if (n) s = Loc::F("compare.options_ignored", L"Options ({1} ignored)", n);
+		else s = Loc::T("compare.options_exact", L"Options: Exact");
 	}
 	return s + _T(" \x25BE");
 }
@@ -197,7 +199,7 @@ void CCompareToolbar::Relayout()
 		else if (item.nKind == 4)
 		{
 			// wide enough for every text it can show
-			const CString widest = item.nID == TB_LINES_MENU ? _T("Context: 99 \x25BE") : _T("Options (7 ignored) \x25BE");
+			const CString widest = CString(item.nID == TB_LINES_MENU ? Loc::F("compare.context", L"Context: {1}", 99) : Loc::F("compare.options_ignored", L"Options ({1} ignored)", 7)) + _T(" \x25BE");
 			w = dc.GetTextExtent(widest).cx + static_cast<int>(16 * k);
 		}
 		else if (item.szText) w = dc.GetTextExtent(item.szText).cx + static_cast<int>(16 * k);
@@ -335,17 +337,17 @@ void CCompareFindBar::SetMode(bool bGoTo)
 	m_scope.ResetContent();
 	if (bGoTo)
 	{
-		m_label.SetWindowText(_T("Go to line:"));
-		m_scope.AddString(_T("Original"));
-		m_scope.AddString(_T("Modified"));
+		m_label.SetWindowText(Loc::T("compare.go_to_line", L"Go to line:"));
+		m_scope.AddString(Loc::T("common.original", L"Original"));
+		m_scope.AddString(Loc::T("compare.modified_side", L"Modified"));
 		m_scope.SetCurSel(1);
 	}
 	else
 	{
-		m_label.SetWindowText(_T("Find:"));
-		m_scope.AddString(_T("Both sides"));
-		m_scope.AddString(_T("Original"));
-		m_scope.AddString(_T("Modified"));
+		m_label.SetWindowText(Loc::T("compare.find", L"Find:"));
+		m_scope.AddString(Loc::T("compare.both_sides", L"Both sides"));
+		m_scope.AddString(Loc::T("common.original", L"Original"));
+		m_scope.AddString(Loc::T("compare.modified_side", L"Modified"));
 		m_scope.SetCurSel(0);
 	}
 	const int show = bGoTo ? SW_HIDE : SW_SHOW;
@@ -353,7 +355,7 @@ void CCompareFindBar::SetMode(bool bGoTo)
 	m_case.ShowWindow(show);
 	m_word.ShowWindow(show);
 	m_regex.ShowWindow(show);
-	m_next.SetWindowText(bGoTo ? _T("Go") : _T("\x25BC"));
+	m_next.SetWindowText(bGoTo ? Loc::T("compare.go", L"Go") : _T("\x25BC"));
 	m_status.SetWindowText(_T(""));
 	m_edit.SetWindowText(_T(""));
 	Relayout();
@@ -439,7 +441,7 @@ BOOL CCompareFindBar::OnCommand(WPARAM wParam, LPARAM lParam)
 		if (m_bGoTo)
 		{
 			const int nLine = _ttoi(s);
-			if (nLine <= 0 || !m_pView->GoToLine(nLine, Scope() + 1)) { m_status.SetWindowText(_T("No such line")); return TRUE; }
+			if (nLine <= 0 || !m_pView->GoToLine(nLine, Scope() + 1)) { m_status.SetWindowText(Loc::T("compare.no_such_line", L"No such line")); return TRUE; }
 			m_status.SetWindowText(_T(""));
 			m_pView->ShowFindBar(false);
 		}
@@ -585,7 +587,7 @@ namespace
 		{
 			CString s;
 			if (f.codePage >= 1250 && f.codePage <= 1258) s.Format(_T("Windows-%u"), f.codePage);
-			else s.Format(_T("Code page %u"), f.codePage);
+			else s = Loc::F("compare.code_page", L"Code page {1}", f.codePage);
 			return s;
 		}
 		}
@@ -606,10 +608,10 @@ namespace
 				if (status == SearchFileText::LoadStatus::TooLarge)
 				{
 					CString limit;
-					limit.Format(_T(" (the limit is %I64u MB: Settings > Text Compare)"), job->maxBytes / (1024 * 1024));
+					limit = Loc::F("compare.the_limit_is_mb_settings_text_compare", L" (the limit is {1} MB: Settings > Text Compare)", job->maxBytes / (1024 * 1024));
 					why += limit;
 				}
-				job->error.Format(_T("The %s file \"%s\" cannot be compared: %s"), side, (LPCTSTR)src.strPath, (LPCTSTR)why);
+				job->error = Loc::F("compare.the_file_cannot_be_compared", L"The {1} file \"{2}\" cannot be compared: {3}", side, (LPCTSTR)src.strPath, (LPCTSTR)why);
 				return false;
 			}
 			snap.strEncoding = EncodingName(file);
@@ -675,7 +677,17 @@ BEGIN_MESSAGE_MAP(CTextCompareView, CViewBase)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_EDITOR_MODE, &CTextCompareView::OnUpdateIndicatorMode)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_MATCHEDS, &CTextCompareView::OnUpdateIndicatorEmpty)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_INDENTATION, &CTextCompareView::OnUpdateIndicatorEmpty)
+	ON_REGISTERED_MESSAGE(LanguageUI::WM_CHANGED, &CTextCompareView::OnLanguageChanged)
 END_MESSAGE_MAP()
+
+LRESULT CTextCompareView::OnLanguageChanged(WPARAM, LPARAM)
+{
+	if (!m_left.GetSafeHwnd()) return 0;
+	if (m_result) BuildDisplay(); // the lines that stand for unchanged text
+	m_toolbar.SetStatus(StatusText());
+	RecalcLayout();
+	return 0;
+}
 
 #ifdef _DEBUG
 void CTextCompareView::AssertValid() const { CViewBase::AssertValid(); }
@@ -709,7 +721,7 @@ int CTextCompareView::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	m_findBar.m_pView = this;
 	m_findBar.Create(nullptr, nullptr, WS_CHILD | WS_CLIPCHILDREN, CRect(0, 0, 0, 0), this, IDC_FINDBAR);
 	m_findBar.m_font.CreatePointFont(90, _T("Segoe UI"));
-	m_findBar.m_label.Create(_T("Find:"), WS_CHILD | WS_VISIBLE | SS_RIGHT, CRect(), &m_findBar, IDC_FIND_LABEL);
+	m_findBar.m_label.Create(Loc::T("compare.find", L"Find:"), WS_CHILD | WS_VISIBLE | SS_RIGHT, CRect(), &m_findBar, IDC_FIND_LABEL);
 	m_findBar.m_edit.Create(WS_CHILD | WS_VISIBLE | WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, CRect(), &m_findBar, IDC_FIND_EDIT);
 	m_findBar.m_prev.Create(_T("\x25B2"), WS_CHILD | WS_VISIBLE | WS_TABSTOP, CRect(), &m_findBar, IDC_FIND_PREV);
 	m_findBar.m_next.Create(_T("\x25BC"), WS_CHILD | WS_VISIBLE | WS_TABSTOP, CRect(), &m_findBar, IDC_FIND_NEXT);
@@ -868,13 +880,13 @@ CString CTextCompareView::HeaderText(int nSide) const
 	if (!pDoc) return CString();
 	const TextCompare::Source& src = nSide == 0 ? pDoc->Original() : pDoc->Modified();
 	const TextCompare::Snapshot& snap = nSide == 0 ? m_snapA : m_snapB;
-	CString s = (nSide == 0 ? _T("Original: ") : _T("Modified: ")) + src.DisplayName();
+	CString s = (nSide == 0 ? Loc::T("compare.original", L"Original: ") : Loc::T("compare.modified", L"Modified: ")) + src.DisplayName();
 	if (!src.strLabel.IsEmpty()) s += _T(" ") + src.strLabel;
 	if (snap.text)
 	{
 		CString info;
 		info.Format(_T("   \x00B7   %s   \x00B7   %s   \x00B7   %s"), snap.strEncoding.IsEmpty() ? _T("UTF-8") : (LPCTSTR)snap.strEncoding,
-			(LPCTSTR)EolName(*snap.text), (LPCTSTR)Plural(snap.text->LineCount(), _T("line"), _T("lines")));
+			(LPCTSTR)EolName(*snap.text), (LPCTSTR)Loc::F("compare.line_count", L"{1} {1|line|lines}", snap.text->LineCount()));
 		s += info;
 	}
 	if (!src.strPath.IsEmpty())
@@ -980,7 +992,7 @@ void CTextCompareView::StartJob(bool bReload)
 	prepare(job->srcB, m_snapB, job->snapB);
 	if ((job->srcA.kind == TextCompare::Source::Kind::Document && !job->snapA.text) || (job->srcB.kind == TextCompare::Source::Kind::Document && !job->snapB.text))
 	{
-		m_strError = _T("A document of this comparison is no longer open and its text is not available.");
+		m_strError = Loc::T("compare.a_document_of_this_comparison_is_no_longer", L"A document of this comparison is no longer open and its text is not available.");
 		SetBanner(3, m_strError);
 		return;
 	}
@@ -1034,7 +1046,7 @@ void CTextCompareView::ApplyResult(Job& job)
 	CTextCompareDoc* pDoc = GetCompareDocument();
 	if (!job.error.IsEmpty() || !job.result)
 	{
-		m_strError = job.error.IsEmpty() ? CString(_T("The comparison could not be made.")) : job.error;
+		m_strError = job.error.IsEmpty() ? CString(Loc::T("compare.the_comparison_could_not_be_made", L"The comparison could not be made.")) : job.error;
 		m_result.reset();
 		m_rows.clear();
 		m_display.clear();
@@ -1089,33 +1101,32 @@ void CTextCompareView::ApplyResult(Job& job)
 	if (st.identicalText)
 	{
 		kind = 1;
-		banner = encodingOnly() ? _T("The texts are identical. The files differ only in encoding: ") + m_snapA.strEncoding + _T(" and ") + m_snapB.strEncoding + _T(".")
-			: CString(_T("The texts are identical."));
+		banner = encodingOnly() ? Loc::F("compare.the_texts_are_identical_the_files_differ_only", L"The texts are identical. The files differ only in encoding: {1} and {2}.", m_snapA.strEncoding, m_snapB.strEncoding)
+			: CString(Loc::T("compare.the_texts_are_identical", L"The texts are identical."));
 	}
 	else if (m_result->changes.empty())
 	{
 		kind = 1;
-		banner = _T("No differences under the current options: the texts are equivalent, not identical (Options shows what is ignored).");
+		banner = Loc::T("compare.no_differences_under_the_current_options_the", L"No differences under the current options: the texts are equivalent, not identical (Options shows what is ignored).");
 	}
 	else if (st.onlyLineEndings)
 	{
 		kind = 1;
 		if (EolName(*m_snapA.text) == EolName(*m_snapB.text))
-			banner = _T("Only the newline at the end of the file differs. Options > Ignore Line Endings hides it.");
-		else banner = _T("Only line endings differ (") + EolName(*m_snapA.text) + _T(" and ") + EolName(*m_snapB.text) + _T("). Options > Ignore Line Endings hides them.");
+			banner = Loc::T("compare.only_the_newline_at_the_end_of_the_file", L"Only the newline at the end of the file differs. Options > Ignore Line Endings hides it.");
+		else banner = Loc::F("compare.only_line_endings_differ_and_options_ignore", L"Only line endings differ ({1} and {2}). Options > Ignore Line Endings hides them.", EolName(*m_snapA.text), EolName(*m_snapB.text));
 	}
 	else if (!m_resultOptions.ignoreLineEndings && EolName(*m_snapA.text) != EolName(*m_snapB.text)
 		&& (m_snapA.text->CountCRLF() + m_snapA.text->CountCR()) != (m_snapB.text->CountCRLF() + m_snapB.text->CountCR()))
 	{
 		kind = 1;
-		banner = _T("The files use different line endings (") + EolName(*m_snapA.text) + _T(" and ") + EolName(*m_snapB.text)
-			+ _T("), so lines with the same text are shown as changed. Options > Ignore Line Endings compares the text only.");
+		banner = Loc::F("compare.the_files_use_different_line_endings_and_so", L"The files use different line endings ({1} and {2}), so lines with the same text are shown as changed. Options > Ignore Line Endings compares the text only.", EolName(*m_snapA.text), EolName(*m_snapB.text));
 	}
 	if (st.simplifiedRegions)
 	{
 		kind = 2;
 		CString s;
-		s.Format(_T("%Iu %s too different to align line by line (%Iu lines) are shown as replaced."), st.simplifiedRegions, st.simplifiedRegions == 1 ? _T("region was") : _T("regions were"), st.simplifiedLines);
+		s = Loc::F("compare.simplified", L"{1} {1|region is|regions are} too different to align line by line and {1|is|are} shown as replaced ({2} {2|line|lines}).", st.simplifiedRegions, st.simplifiedLines);
 		banner = banner.IsEmpty() ? s : banner + _T("  ") + s;
 	}
 	if (!m_strSourceNote.IsEmpty()) { kind = (std::max)(kind, 2); banner = banner.IsEmpty() ? m_strSourceNote : m_strSourceNote + _T("  ") + banner; }
@@ -1124,8 +1135,7 @@ void CTextCompareView::ApplyResult(Job& job)
 	m_toolbar.Relayout();
 	Invalidate(FALSE);
 	CString log;
-	log.Format(_T("Text Compare: %Iu + %Iu lines, %Iu differences, read %.0f ms, compared %.0f ms, shown %.0f ms"),
-		st.linesA, st.linesB, st.changes, m_dLoadMs, m_dCompareMs, m_dDisplayMs);
+	log = Loc::F("compare.text_compare_lines_differences_read_ms", L"Text Compare: {1} + {2} lines, {3} differences, read {4} ms, compared {5} ms, shown {6} ms", st.linesA, st.linesB, st.changes, Loc::Decimal(m_dLoadMs, 0), Loc::Decimal(m_dCompareMs, 0), Loc::Decimal(m_dDisplayMs, 0));
 	Log::Write(Log::Level::Debug, Log::Component::Editor, log);
 }
 
@@ -1964,7 +1974,7 @@ bool CTextCompareView::Find(const CString& strText, bool bCase, bool bWord, bool
 				}
 				if (bInvalid) break;
 			}
-			if (bInvalid) { m_matches.clear(); status = _T("Invalid regular expression"); }
+			if (bInvalid) { m_matches.clear(); status = Loc::T("compare.invalid_regular_expression", L"Invalid regular expression"); }
 			// in the order of the rows
 			auto rowOf = [this](const Match& m) { return (m.side == 0 ? m_rowOfA : m_rowOfB)[m.line]; };
 			std::stable_sort(m_matches.begin(), m_matches.end(), [&](const Match& x, const Match& y)
@@ -2020,8 +2030,8 @@ bool CTextCompareView::Find(const CString& strText, bool bCase, bool bWord, bool
 	if (status.IsEmpty())
 	{
 		if (strText.IsEmpty()) status.Empty();
-		else if (m_matches.empty()) status = _T("No results");
-		else status.Format(_T("%d of %Iu%s"), m_nMatch + 1, m_matches.size(), m_matches.size() >= MAX_MATCHES ? _T("+") : _T(""));
+		else if (m_matches.empty()) status = Loc::T("compare.no_results", L"No results");
+		else status = Loc::F("common.of", L"{1} of {2}", m_nMatch + 1, std::to_wstring(m_matches.size()) + (m_matches.size() >= MAX_MATCHES ? L"+" : L""));
 	}
 	if (m_findBar.GetSafeHwnd() && !m_findBar.m_bGoTo) m_findBar.m_status.SetWindowText(status);
 	return !m_matches.empty();
@@ -2237,7 +2247,7 @@ void CTextCompareView::Execute(UINT nID)
 	case ID_COMPARE_CANCEL:
 		CancelJob();
 		m_bCancelled = true;
-		SetBanner(2, _T("The comparison was cancelled. Refresh (F5) compares again."));
+		SetBanner(2, Loc::T("compare.the_comparison_was_cancelled_refresh_f5", L"The comparison was cancelled. Refresh (F5) compares again."));
 		RefreshStatus();
 		break;
 	case ID_COMPARE_SWAP:
@@ -2373,19 +2383,19 @@ void CTextCompareView::ShowOptionsMenu()
 	CMenu menu;
 	menu.CreatePopupMenu();
 	auto add = [&](UINT id, LPCTSTR text) { menu.AppendMenu(MF_STRING | (IsCommandChecked(id) ? MF_CHECKED : 0), id, text); };
-	add(ID_COMPARE_IGNORE_LEADING, _T("Ignore &Leading Whitespace"));
-	add(ID_COMPARE_IGNORE_TRAILING, _T("Ignore &Trailing Whitespace"));
-	add(ID_COMPARE_IGNORE_WS_CHANGES, _T("Ignore &Whitespace Changes"));
-	add(ID_COMPARE_IGNORE_ALL_WS, _T("Ignore &All Whitespace"));
-	add(ID_COMPARE_IGNORE_BLANK, _T("Ignore &Blank Lines"));
-	add(ID_COMPARE_IGNORE_CASE, _T("Ignore &Case"));
-	add(ID_COMPARE_IGNORE_EOL, _T("Ignore Line &Endings"));
+	add(ID_COMPARE_IGNORE_LEADING, Loc::T("compare.ignore_leading_whitespace", L"Ignore &Leading Whitespace"));
+	add(ID_COMPARE_IGNORE_TRAILING, Loc::T("compare.ignore_trailing_whitespace", L"Ignore &Trailing Whitespace"));
+	add(ID_COMPARE_IGNORE_WS_CHANGES, Loc::T("compare.ignore_whitespace_changes", L"Ignore &Whitespace Changes"));
+	add(ID_COMPARE_IGNORE_ALL_WS, Loc::T("compare.ignore_all_whitespace", L"Ignore &All Whitespace"));
+	add(ID_COMPARE_IGNORE_BLANK, Loc::T("compare.ignore_blank_lines", L"Ignore &Blank Lines"));
+	add(ID_COMPARE_IGNORE_CASE, Loc::T("compare.ignore_case", L"Ignore &Case"));
+	add(ID_COMPARE_IGNORE_EOL, Loc::T("compare.ignore_line_endings", L"Ignore Line &Endings"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING | (m_inlineMode == InlineMode::Words ? MF_CHECKED : 0), ID_COMPARE_INLINE_WORDS, _T("Highlight Changed W&ords"));
-	menu.AppendMenu(MF_STRING | (m_inlineMode == InlineMode::Characters ? MF_CHECKED : 0), ID_COMPARE_INLINE_CHARS, _T("Highlight Changed C&haracters"));
-	menu.AppendMenu(MF_STRING | (m_inlineMode == InlineMode::None ? MF_CHECKED : 0), ID_COMPARE_INLINE_NONE, _T("&Whole Lines Only"));
+	menu.AppendMenu(MF_STRING | (m_inlineMode == InlineMode::Words ? MF_CHECKED : 0), ID_COMPARE_INLINE_WORDS, Loc::T("compare.highlight_changed_words", L"Highlight Changed W&ords"));
+	menu.AppendMenu(MF_STRING | (m_inlineMode == InlineMode::Characters ? MF_CHECKED : 0), ID_COMPARE_INLINE_CHARS, Loc::T("compare.highlight_changed_characters", L"Highlight Changed C&haracters"));
+	menu.AppendMenu(MF_STRING | (m_inlineMode == InlineMode::None ? MF_CHECKED : 0), ID_COMPARE_INLINE_NONE, Loc::T("compare.whole_lines_only", L"&Whole Lines Only"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, ID_COMPARE_SETTINGS, _T("Text Compare &Settings..."));
+	menu.AppendMenu(MF_STRING, ID_COMPARE_SETTINGS, Loc::T("compare.text_compare_settings", L"Text Compare &Settings..."));
 	CRect rc = m_toolbar.ItemRect(ID_COMPARE_OPTIONS);
 	m_toolbar.ClientToScreen(&rc);
 	const UINT cmd = menu.TrackPopupMenu(TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RETURNCMD | TPM_NONOTIFY, rc.left, rc.bottom, this);
@@ -2397,14 +2407,14 @@ void CTextCompareView::ShowLinesMenu()
 	CMenu menu;
 	menu.CreatePopupMenu();
 	auto radio = [&](UINT id, LPCTSTR text) { menu.AppendMenu(MF_STRING | (IsCommandChecked(id) ? MF_CHECKED : 0), id, text); };
-	radio(ID_COMPARE_SHOW_ALL, _T("Show &All Lines"));
+	radio(ID_COMPARE_SHOW_ALL, Loc::T("compare.show_all_lines", L"Show &All Lines"));
 	CString context;
-	context.Format(_T("Show Changes with &Context (%d lines)"), m_nContext);
+	context = Loc::F("compare.show_changes_with_context_lines", L"Show Changes with &Context ({1} lines)", m_nContext);
 	radio(ID_COMPARE_SHOW_CONTEXT, context);
-	radio(ID_COMPARE_SHOW_CHANGES, _T("Show Changes &Only"));
+	radio(ID_COMPARE_SHOW_CHANGES, Loc::T("compare.show_changes_only", L"Show Changes &Only"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING | (IsCommandEnabled(ID_COMPARE_EXPAND_ALL) ? 0 : MF_GRAYED), ID_COMPARE_EXPAND_ALL, _T("E&xpand All Sections"));
-	menu.AppendMenu(MF_STRING | (IsCommandEnabled(ID_COMPARE_COLLAPSE_ALL) ? 0 : MF_GRAYED), ID_COMPARE_COLLAPSE_ALL, _T("Co&llapse All Sections"));
+	menu.AppendMenu(MF_STRING | (IsCommandEnabled(ID_COMPARE_EXPAND_ALL) ? 0 : MF_GRAYED), ID_COMPARE_EXPAND_ALL, Loc::T("compare.expand_all_sections", L"E&xpand All Sections"));
+	menu.AppendMenu(MF_STRING | (IsCommandEnabled(ID_COMPARE_COLLAPSE_ALL) ? 0 : MF_GRAYED), ID_COMPARE_COLLAPSE_ALL, Loc::T("compare.collapse_all_sections", L"Co&llapse All Sections"));
 	CRect rc = m_toolbar.ItemRect(TB_LINES_MENU);
 	m_toolbar.ClientToScreen(&rc);
 	const UINT cmd = menu.TrackPopupMenu(TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RETURNCMD | TPM_NONOTIFY, rc.left, rc.bottom, this);
@@ -2429,27 +2439,27 @@ void CTextCompareView::ShowContextMenu(CPoint pt)
 	CMenu menu;
 	menu.CreatePopupMenu();
 	auto item = [&](UINT id, LPCTSTR text) { menu.AppendMenu(MF_STRING | (IsCommandEnabled(id) ? 0 : MF_GRAYED) | (IsCommandChecked(id) ? MF_CHECKED : 0), id, text); };
-	item(ID_COMPARE_COPY, _T("&Copy\tCtrl+C"));
-	item(ID_COMPARE_COPY_LINE, _T("Copy &Line"));
-	item(ID_COMPARE_SELECT_ALL, _T("Select &All\tCtrl+A"));
-	item(ID_COMPARE_COPY_DIFF, _T("Copy &Difference as Unified Diff"));
-	item(ID_COMPARE_COPY_ALL_DIFF, _T("Copy All Differences as &Unified Diff"));
+	item(ID_COMPARE_COPY, Loc::T("compare.copy", L"&Copy\tCtrl+C"));
+	item(ID_COMPARE_COPY_LINE, Loc::T("compare.copy_line", L"Copy &Line"));
+	item(ID_COMPARE_SELECT_ALL, Loc::T("compare.select_all", L"Select &All\tCtrl+A"));
+	item(ID_COMPARE_COPY_DIFF, Loc::T("compare.copy_difference_as_unified_diff", L"Copy &Difference as Unified Diff"));
+	item(ID_COMPARE_COPY_ALL_DIFF, Loc::T("compare.copy_all_differences_as_unified_diff", L"Copy All Differences as &Unified Diff"));
 	menu.AppendMenu(MF_SEPARATOR);
-	item(ID_COMPARE_NEXT, _T("&Next Difference\tF7"));
-	item(ID_COMPARE_PREVIOUS, _T("&Previous Difference\tShift+F7"));
-	if (IsCommandEnabled(ID_COMPARE_EXPAND_SECTION)) item(ID_COMPARE_EXPAND_SECTION, _T("&Expand Section\tEnter"));
-	item(ID_COMPARE_EXPAND_ALL, _T("E&xpand All Sections"));
-	item(ID_COMPARE_COLLAPSE_ALL, _T("C&ollapse All Sections"));
+	item(ID_COMPARE_NEXT, Loc::T("compare.next_difference", L"&Next Difference\tF7"));
+	item(ID_COMPARE_PREVIOUS, Loc::T("compare.previous_difference", L"&Previous Difference\tShift+F7"));
+	if (IsCommandEnabled(ID_COMPARE_EXPAND_SECTION)) item(ID_COMPARE_EXPAND_SECTION, Loc::T("compare.expand_section", L"&Expand Section\tEnter"));
+	item(ID_COMPARE_EXPAND_ALL, Loc::T("compare.expand_all_sections", L"E&xpand All Sections"));
+	item(ID_COMPARE_COLLAPSE_ALL, Loc::T("compare.collapse_all_sections_2", L"C&ollapse All Sections"));
 	menu.AppendMenu(MF_SEPARATOR);
-	item(ID_COMPARE_OPEN_ORIGINAL, _T("Open &Original at This Line"));
-	item(ID_COMPARE_OPEN_MODIFIED, _T("Open &Modified at This Line"));
-	item(ID_COMPARE_COPY_PATH_ORIGINAL, _T("Copy Original Pat&h"));
-	item(ID_COMPARE_COPY_PATH_MODIFIED, _T("Copy Modified Pa&th"));
+	item(ID_COMPARE_OPEN_ORIGINAL, Loc::T("compare.open_original_at_this_line", L"Open &Original at This Line"));
+	item(ID_COMPARE_OPEN_MODIFIED, Loc::T("compare.open_modified_at_this_line", L"Open &Modified at This Line"));
+	item(ID_COMPARE_COPY_PATH_ORIGINAL, Loc::T("compare.copy_original_path", L"Copy Original Pat&h"));
+	item(ID_COMPARE_COPY_PATH_MODIFIED, Loc::T("compare.copy_modified_path", L"Copy Modified Pa&th"));
 	menu.AppendMenu(MF_SEPARATOR);
-	item(ID_COMPARE_FIND, _T("&Find...\tCtrl+F"));
-	item(ID_COMPARE_GOTO_LINE, _T("&Go to Line...\tCtrl+G"));
-	item(ID_COMPARE_REFRESH, _T("&Refresh\tF5"));
-	item(ID_COMPARE_SUMMARY, _T("S&ummary..."));
+	item(ID_COMPARE_FIND, Loc::T("compare.find_2", L"&Find...\tCtrl+F"));
+	item(ID_COMPARE_GOTO_LINE, Loc::T("compare.go_to_line_2", L"&Go to Line...\tCtrl+G"));
+	item(ID_COMPARE_REFRESH, Loc::T("compare.refresh", L"&Refresh\tF5"));
+	item(ID_COMPARE_SUMMARY, Loc::T("compare.summary", L"S&ummary..."));
 	const UINT cmd = menu.TrackPopupMenu(TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RETURNCMD | TPM_NONOTIFY, pt.x, pt.y, this);
 	if (cmd) Execute(cmd);
 }
@@ -2495,35 +2505,33 @@ void CTextCompareView::ShowSummary()
 	auto side = [&](LPCTSTR label, const TextCompare::Source& src, const TextCompare::Snapshot& snap)
 	{
 		CString s;
-		s.Format(_T("%s: %s\n    %s, %s, %Iu lines\n"), label, src.strPath.IsEmpty() ? (LPCTSTR)src.DisplayName() : (LPCTSTR)src.strPath,
-			snap.strEncoding.IsEmpty() ? _T("UTF-8") : (LPCTSTR)snap.strEncoding, (LPCTSTR)EolName(*snap.text), snap.text->LineCount());
+		s = Loc::F("compare.lines", L"{1}: {2}\n    {3}, {4}, {5} lines\n", label, src.strPath.IsEmpty() ? (LPCTSTR)src.DisplayName() : (LPCTSTR)src.strPath, snap.strEncoding.IsEmpty() ? _T("UTF-8") : (LPCTSTR)snap.strEncoding, (LPCTSTR)EolName(*snap.text), snap.text->LineCount());
 		return s;
 	};
-	if (pDoc) details += side(_T("Original"), pDoc->Original(), m_snapA) + side(_T("Modified"), pDoc->Modified(), m_snapB) + _T("\n");
-	line.Format(_T("Differences: %Iu\nDeleted lines: %Iu\nInserted lines: %Iu\nModified lines shown side by side: %Iu pairs\nUnchanged lines: %Iu\n"),
-		st.changes, st.deleted, st.inserted, st.modifiedPairs, st.unchanged);
+	if (pDoc) details += side(Loc::T("common.original", L"Original"), pDoc->Original(), m_snapA) + side(Loc::T("compare.modified_side", L"Modified"), pDoc->Modified(), m_snapB) + _T("\n");
+	line = Loc::F("compare.differences_deleted_lines_inserted_lines", L"Differences: {1}\nDeleted lines: {2}\nInserted lines: {3}\nModified lines shown side by side: {4} pairs\nUnchanged lines: {5}\n", st.changes, st.deleted, st.inserted, st.modifiedPairs, st.unchanged);
 	details += line;
-	if (o.ignoreBlankLines) { line.Format(_T("Blank lines not compared: %Iu original, %Iu modified\n"), st.ignoredA, st.ignoredB); details += line; }
-	details += _T("\nA modified line counts as one deleted and one inserted line (as git counts them); each modified pair is also counted once.\n\n");
+	if (o.ignoreBlankLines) { line = Loc::F("compare.blank_lines_not_compared_original_modified", L"Blank lines not compared: {1} original, {2} modified\n", st.ignoredA, st.ignoredB); details += line; }
+	details += Loc::T("compare.a_modified_line_counts_as_one_deleted_and_one", L"\nA modified line counts as one deleted and one inserted line (as git counts them); each modified pair is also counted once.\n\n");
 	CString options;
 	auto opt = [&](bool b, LPCTSTR s) { if (b) options += options.IsEmpty() ? CString(s) : CString(_T(", ")) + s; };
-	opt(o.ignoreLeadingWhitespace, _T("leading whitespace"));
-	opt(o.ignoreTrailingWhitespace, _T("trailing whitespace"));
-	opt(o.ignoreWhitespaceChanges, _T("whitespace changes"));
-	opt(o.ignoreAllWhitespace, _T("all whitespace"));
-	opt(o.ignoreBlankLines, _T("blank lines"));
+	opt(o.ignoreLeadingWhitespace, Loc::T("compare.leading_whitespace", L"leading whitespace"));
+	opt(o.ignoreTrailingWhitespace, Loc::T("compare.trailing_whitespace", L"trailing whitespace"));
+	opt(o.ignoreWhitespaceChanges, Loc::T("compare.whitespace_changes", L"whitespace changes"));
+	opt(o.ignoreAllWhitespace, Loc::T("compare.all_whitespace", L"all whitespace"));
+	opt(o.ignoreBlankLines, Loc::T("compare.blank_lines", L"blank lines"));
 	opt(o.ignoreCase, _T("case"));
-	opt(o.ignoreLineEndings, _T("line endings"));
-	details += options.IsEmpty() ? CString(_T("Options: exact comparison\n")) : _T("Ignored: ") + options + _T("\n");
-	if (st.simplifiedRegions) { line.Format(_T("Regions shown as replaced (too different to align): %Iu (%Iu lines)\n"), st.simplifiedRegions, st.simplifiedLines); details += line; }
-	if (st.inlineLimited) details += _T("Some modified lines are too long or too different for word highlighting.\n");
-	line.Format(_T("Time: reading %.0f ms, comparing %.0f ms, display %.0f ms"), m_dLoadMs, m_dCompareMs, m_dDisplayMs);
+	opt(o.ignoreLineEndings, Loc::T("compare.line_endings", L"line endings"));
+	details += options.IsEmpty() ? CString(Loc::T("compare.options_exact_comparison", L"Options: exact comparison\n")) : Loc::F("compare.ignored", L"Ignored: {1}\n", options);
+	if (st.simplifiedRegions) { line = Loc::F("compare.regions_shown_as_replaced_too_different_to", L"Regions shown as replaced (too different to align): {1} ({2} lines)\n", st.simplifiedRegions, st.simplifiedLines); details += line; }
+	if (st.inlineLimited) details += Loc::T("compare.some_modified_lines_are_too_long_or_too", L"Some modified lines are too long or too different for word highlighting.\n");
+	line = Loc::F("compare.time_reading_ms_comparing_ms_display_ms", L"Time: reading {1} ms, comparing {2} ms, display {3} ms", Loc::Decimal(m_dLoadMs, 0), Loc::Decimal(m_dCompareMs, 0), Loc::Decimal(m_dDisplayMs, 0));
 	details += line;
 	CString title;
-	if (st.identicalText) title = _T("The texts are identical");
-	else if (m_result->changes.empty()) title = _T("The texts are equivalent under the current options");
-	else if (st.onlyLineEndings) title = _T("Only line endings differ");
-	else title.Format(_T("%Iu %s"), st.changes, st.changes == 1 ? _T("difference") : _T("differences"));
+	if (st.identicalText) title = Loc::T("compare.the_texts_are_identical_2", L"The texts are identical");
+	else if (m_result->changes.empty()) title = Loc::T("compare.the_texts_are_equivalent_under_the_current", L"The texts are equivalent under the current options");
+	else if (st.onlyLineEndings) title = Loc::T("compare.only_line_endings_differ", L"Only line endings differ");
+	else title = Loc::F("compare.difference_count", L"{1} {1|difference|differences}", st.changes);
 	Msg::Show("Compare.Summary", { { L"title", std::wstring(title.GetString()) }, { L"details", std::wstring(details.GetString()) } });
 }
 
@@ -2531,21 +2539,21 @@ void CTextCompareView::ShowSummary()
 
 CString CTextCompareView::StatusText() const
 {
-	if (m_job) return _T("Comparing\x2026");
+	if (m_job) return Loc::T("compare.comparing", L"Comparing\x2026");
 	if (!m_result) return CString();
 	const Stats& st = m_result->stats;
 	CString s;
 	const size_t n = m_result->changes.size();
-	if (n == 0) s = st.identicalText ? _T("Identical") : _T("No differences (options)");
-	else if (m_nCurrent >= 0) s.Format(_T("Difference %d of %Iu"), m_nCurrent + 1, n);
-	else s.Format(_T("%Iu %s"), n, n == 1 ? _T("difference") : _T("differences"));
+	if (n == 0) s = st.identicalText ? Loc::T("compare.identical", L"Identical") : Loc::T("compare.no_differences_options", L"No differences (options)");
+	else if (m_nCurrent >= 0) s = Loc::F("compare.difference_of", L"Difference {1} of {2}", m_nCurrent + 1, n);
+	else s = Loc::F("compare.difference_count", L"{1} {1|difference|differences}", n);
 	if (n)
 	{
 		CString counts;
 		counts.Format(_T("   \x2212%Iu  +%Iu"), st.deleted, st.inserted);
 		s += counts;
 	}
-	if (m_bOutdated) s = _T("Outdated   \x00B7   ") + s;
+	if (m_bOutdated) s = Loc::F("compare.outdated", L"Outdated   \x00B7   {1}", s);
 	return s;
 }
 
@@ -2565,7 +2573,7 @@ void CTextCompareView::OnTimer(UINT_PTR nIDEvent)
 	else if (nIDEvent == TIMER_BUSY)
 	{
 		KillTimer(TIMER_BUSY);
-		if (m_job) SetBanner(1, _T("Comparing\x2026   Esc cancels."));
+		if (m_job) SetBanner(1, Loc::T("compare.comparing_esc_cancels", L"Comparing\x2026   Esc cancels."));
 	}
 	CViewBase::OnTimer(nIDEvent);
 }
@@ -2590,7 +2598,7 @@ void CTextCompareView::CheckSourcesChanged()
 		WIN32_FILE_ATTRIBUTE_DATA data = {};
 		if (!::GetFileAttributesEx(src.strPath, GetFileExInfoStandard, &data))
 		{
-			note.Format(_T("The %s file no longer exists (deleted, renamed or moved). The comparison shows the text it had."), name);
+			note = Loc::F("compare.the_file_no_longer_exists_deleted_renamed_or", L"The {1} file no longer exists (deleted, renamed or moved). The comparison shows the text it had.", name);
 			continue;
 		}
 		const ULONGLONG size = (static_cast<ULONGLONG>(data.nFileSizeHigh) << 32) | data.nFileSizeLow;
@@ -2602,7 +2610,7 @@ void CTextCompareView::CheckSourcesChanged()
 		if (AppSettingMgr.m_bCompareAutoRefresh) SetTimer(TIMER_AUTO_REFRESH, 700, nullptr);
 	}
 	if (!note.IsEmpty()) SetBanner(2, note);
-	else if (m_bOutdated && !AppSettingMgr.m_bCompareAutoRefresh) SetBanner(2, _T("A source changed after this comparison was made. Refresh (F5) compares again."));
+	else if (m_bOutdated && !AppSettingMgr.m_bCompareAutoRefresh) SetBanner(2, Loc::T("compare.a_source_changed_after_this_comparison_was", L"A source changed after this comparison was made. Refresh (F5) compares again."));
 	RefreshStatus();
 }
 
@@ -2626,9 +2634,9 @@ void CTextCompareView::OnSourceClosing(CEditorDoc* pDoc)
 			// the file stays: Refresh reads it
 			src->kind = TextCompare::Source::Kind::File;
 			src->strLabel.Empty();
-			m_strSourceNote = _T("A document of this comparison was closed: the comparison shows its last text, and Refresh reads its saved file.");
+			m_strSourceNote = Loc::T("compare.a_document_of_this_comparison_was_closed_the", L"A document of this comparison was closed: the comparison shows its last text, and Refresh reads its saved file.");
 		}
-		else m_strSourceNote = _T("A document of this comparison was closed: the comparison keeps its last text.");
+		else m_strSourceNote = Loc::T("compare.a_document_of_this_comparison_was_closed_the_2", L"A document of this comparison was closed: the comparison keeps its last text.");
 	}
 	pCompare->UpdateTitle();
 	SetBanner(2, m_strSourceNote);
@@ -2888,15 +2896,15 @@ void CTextCompareView::OnUpdateIndicatorCaret(CCmdUI* pCmdUI)
 	int side; uint32_t line;
 	CString s;
 	if (SourceLineOf(nPane, l, side, line))
-		s.Format(_T("%s  Ln %u, Col %Id"), side == 0 ? _T("Original") : _T("Modified"), line + 1, pane.DoCommand(SCI_GETCOLUMN, pos) + 1);
-	else s = nPane == 0 ? _T("Original") : (nPane == 1 ? _T("Modified") : _T("Unified"));
+		s = Loc::F("compare.ln_col", L"{1}  Ln {2}, Col {3}", side == 0 ? Loc::T("common.original", L"Original") : Loc::T("compare.modified_side", L"Modified"), line + 1, pane.DoCommand(SCI_GETCOLUMN, pos) + 1);
+	else s = nPane == 0 ? Loc::T("common.original", L"Original") : (nPane == 1 ? Loc::T("compare.modified_side", L"Modified") : Loc::T("compare.unified", L"Unified"));
 	pCmdUI->SetText(s);
 }
 
 void CTextCompareView::OnUpdateIndicatorMode(CCmdUI* pCmdUI)
 {
 	pCmdUI->Enable(TRUE);
-	pCmdUI->SetText(_T("Compare  |  Read Only"));
+	pCmdUI->SetText(Loc::T("compare.compare_read_only", L"Compare  |  Read Only"));
 }
 
 void CTextCompareView::OnUpdateIndicatorEmpty(CCmdUI* pCmdUI)
