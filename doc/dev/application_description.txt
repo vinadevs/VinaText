@@ -1,8 +1,8 @@
-VinaText is a free, open-source file editor and viewer for Windows, not only a text editor. It opens text and code, PDFs, images, audio, video and Markdown in one tabbed workspace, with a File Explorer, search tools and terminals.
+VinaText is a free, open-source file editor and viewer for Windows, not only a text editor. It opens text and code, PDFs, images, audio, video, Markdown, Office documents and ZIP, RAR and 7z archives (both read-only) in one tabbed workspace, with a File Explorer, search tools and terminals.
 1 . Tabbed workspace
 Documents open in tabs that can be grouped side by side, vertically or horizontally. Light and dark themes follow the Windows setting, and every setting is in the Settings Center.
 2 . View many file formats
-Open text and code, PDFs, images, audio and video in one program. Markdown documents have a live preview, and Text Compare shows the differences between two files or documents.
+Open text and code, PDFs, images, audio and video in one program, and read Word, Excel and PowerPoint documents (.docx, .xlsx, .pptx) in a read-only viewer. ZIP, RAR and 7z archives can be browsed, searched and previewed without extracting them; they are never changed. Markdown documents have a live preview, and Text Compare shows the differences between two files or documents.
 3 . Images, video and animated GIFs
 - The image viewer uses the Windows Imaging Component and Direct2D: zoom, rotate, flip, adjust, crop and resize, then save as BMP, PNG, JPEG, GIF or TIFF.
 - Animated GIFs play in the viewer.
@@ -25,6 +25,10 @@ Open text and code, PDFs, images, audio and video in one program. Markdown docum
 7 . Developer tools
 - Auto completion of keywords
 - Terminal tabs: CMD, PowerShell and Windows Subsystem for Linux
-8 . Native and lightweight
+8 . AI Prompt Studio
+- Writes complete, structured input files for AI models from 240 templates in 24 categories, forms, and the content of your files.
+- Exports Markdown, JSON or plain text that you give to the model of your choice.
+- Works offline: VinaText contacts no AI service and needs no API key.
+9 . Native and lightweight
 - Written in C++ on the Win32 API, MFC and COM, for a fast start and a small footprint.
 - Crash reports stay on your computer; nothing is uploaded.

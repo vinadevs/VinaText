@@ -47,9 +47,9 @@ The newest report is always kept. You can change the limits in Settings Center.
 
 ## The crash warning
 
-![The crash warning](images/crash_reporting/crash_warning.png)
+![The crash warning](../images/crash_reporting/crash_warning.png)
 
-![The crash warning in a dark theme](images/crash_reporting/crash_warning_dark.png)
+![The crash warning in a dark theme](../images/crash_reporting/crash_warning_dark.png)
 
 The crash reporter's windows use the colors of your VinaText theme: light, dark or any theme you choose in Settings Center > Appearance > Theme. This covers the crash warning, details, GitHub preview and report list, including the title bar, buttons, check boxes and scroll bars. VinaText saves the theme's dialog colors in the crash report folder when it starts and whenever you change the theme. So a crash warning shown after VinaText has closed still matches it, and an open report list changes color at once. In Windows high contrast mode, or before VinaText has saved its colors, the windows use the Windows colors. Questions (for example *Delete this crash report?*) and the folder picker are Windows dialogs and keep the Windows colors.
 
@@ -66,13 +66,11 @@ The warning shows the application version, the Windows version, the exception, t
 | **Restart VinaText** | Starts VinaText again. See [Restart and safe mode](#restart-and-safe-mode). |
 | **Close** | Closes the warning. The report is kept. |
 
-If no dump could be written, the warning still appears with "Crash report: Not generated", based on the exit code. For example, this happens after a fail-fast crash.
+If no dump could be written, the warning still appears with "Crash report: Not generated", based on the exit code. For example, this happens after a fail-fast crash. Exit code 0xCFFFFFFF means that VinaText stopped responding and Windows closed it: the warning then says that it was a freeze. To find the cause of a freeze, create a memory dump file in Task Manager before closing VinaText.
 
-![Report details](images/crash_reporting/crash_details.png)
+![Report details](../images/crash_reporting/crash_details.png)
 
 ## Reporting a crash on GitHub
-
-![The GitHub preview](images/crash_reporting/crash_github_preview.png)
 
 1. Choose **Report on GitHub...** in the crash warning or in the crash report manager.
 2. Read the preview. It shows the issue title and the sanitized diagnostic summary, which are the only things that go into the issue form. You can also include sanitized recent log lines; this is off by default.
@@ -141,6 +139,10 @@ The category also has **Open Crash Report Folder**, **Manage Crash Reports** and
   The summary never contains document text, file names or clipboard contents.
 - **Annotations are limited** to fixed values that VinaText chooses: the product, version, build, configuration, source revision, architecture, component name, phase and a short event list. Only approved characters pass.
 - **The crash dump is raw process memory.** It can contain the text of open documents and other private data. It stays on your computer unless you save it and share it yourself. It is never attached to a GitHub issue.
+  This includes the archive viewer: a dump can contain parts of the files that were open from an archive and, while an
+  archive with a password is open, the password. VinaText clears passwords and decrypted content from memory when they are no
+  longer used, but a dump is never guaranteed to be free of private data. The annotations only say "Archive Viewer":
+  no archive, entry or password is recorded in them or in the log.
 - **Deleting:** use **Delete Report**, the manager, or **Delete All Crash Reports** in Settings Center. Uninstalling VinaText does not delete `%LOCALAPPDATA%\VinaText\CrashReports`; delete that folder yourself if you want.
 
 ## Restart and safe mode

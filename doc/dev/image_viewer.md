@@ -162,7 +162,7 @@ GPU usage, first frame after a DPI change, other monitors.
 
 ## Files
 
-Added: `src/ImageEngine.h/.cpp`, `src/ImageViewParts.cpp`, `src/ImageSettingDlg.h/.cpp`, `doc/image_viewer.md`.
+Added: `src/ImageEngine.h/.cpp`, `src/ImageViewParts.cpp`, `src/ImageSettingDlg.h/.cpp`, `doc/dev/image_viewer.md`.
 Rewritten: `src/ImageView.h/.cpp`, `src/ImageDoc.h/.cpp`.
 Modified: `src/AppSettings.h/.cpp` (image settings), `src/PathUtil.h/.cpp` (image extensions from the installed
 codecs, `IsGifFile` removed), `src/VinaTextApp.cpp` (workers stopped at exit, GDI+ calls qualified),

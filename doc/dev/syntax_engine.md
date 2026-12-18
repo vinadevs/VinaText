@@ -13,7 +13,7 @@ validated. The per-language status is in [language_support_report.md](language_s
 | Language mode picker | `src/LanguageModeDlg.h/.cpp` | Document > Programming Language..., or click the language in the status bar |
 | Configuration dialog | `src/SyntaxConfigDlg.h/.cpp` | Preference > Language & Syntax Configuration... |
 | Migration tool | `tools/syntax/migrate_legacy.py` | Generates the built-in JSON from the legacy C++ tables |
-| Report tool | `tools/syntax/support_report.py` | Generates `doc/language_support_report.md` |
+| Report tool | `tools/syntax/support_report.py` | Generates `doc/dev/language_support_report.md` |
 
 Lexing is done by Lexilla 5.0.1 (`VinaTextLexer.dll`, 129 lexers) through `CreateLexer` and
 `SCI_SETILEXER`. The engine only decides *which* lexer, keywords, properties and colors to use.
@@ -178,7 +178,7 @@ old tables), `RecentLanguages` (language mode picker).
 
 ```
 python tools/syntax/migrate_legacy.py . <legacy_styles_light.json> bin/x64/Release/Packages/syntax bin/x64/Debug/Packages/syntax
-python tools/syntax/support_report.py bin/x64/Release/Packages/syntax doc/language_support_report.md bin/x64/Release/VinaTextLexer.dll
+python tools/syntax/support_report.py bin/x64/Release/Packages/syntax doc/dev/language_support_report.md bin/x64/Release/VinaTextLexer.dll
 ```
 
 `migrate_legacy.py` parses `EditorCommonDef.h`, `EditorLexerDark.cpp`, `EditorColorDark.h`,

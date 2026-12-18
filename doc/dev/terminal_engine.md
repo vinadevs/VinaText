@@ -74,8 +74,8 @@ CHostView (the tab, unchanged in the MDI layout)
 | Ctrl+Shift+C, Ctrl+Insert | Copies (the selection stays) |
 | Ctrl+V, Ctrl+Shift+V, Shift+Insert | Paste |
 | Right click, Shift+F10, the menu key | Menu: Copy, Paste, Select All |
-| Edit > Copy / Paste / Select All, toolbar Copy / Paste | Same as above for the active terminal tab |
-| Edit > Cut | Disabled (output cannot be cut); Ctrl+X goes to the shell (nano, readline) |
+| Document > Edit > Copy / Paste / Select All, toolbar Copy / Paste | Same as above for the active terminal tab |
+| Document > Edit > Cut | Disabled (output cannot be cut); Ctrl+X goes to the shell (nano, readline) |
 | Shift+PgUp/PgDn, wheel, scrollbar | Scroll back (the view stays there while output continues; typing returns to the end) |
 | Ctrl+Shift+Home/End | Top / end of the scrollback |
 | Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+F4, Alt+F4, Alt+Space, Ctrl+Shift+letter/digit (except C, V) | Left to VinaText |

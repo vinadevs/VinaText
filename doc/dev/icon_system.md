@@ -42,7 +42,7 @@ Regenerate the assets (downloads only the referenced files, validates them, writ
 ```
 python -I tools/icons/build_icon_assets.py . <cache dir> bin/x64/Release/Packages/icons bin/x64/Debug/Packages/icons
 python tools/icons/audit_icons.py . <audit.json>
-python tools/icons/build_inventory.py . <audit.json> bin/x64/Release/Packages/icons doc/icon_inventory.md
+python tools/icons/build_inventory.py . <audit.json> bin/x64/Release/Packages/icons doc/dev/icon_inventory.md
 ```
 
 The mapping itself (semantic id, Fluent name, Codicon name, commands, color role) is `tools/icons/icon_map.py`.

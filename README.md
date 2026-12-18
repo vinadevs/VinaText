@@ -2,13 +2,16 @@
 
 A fast, native file editor and viewer for Windows, not only a text editor: edit text and code, read PDFs, view and
 edit images, play audio and video, preview Markdown, compare texts, run terminals and browse folders, all in one tabbed
-workspace. Free and open source.
+workspace. In nine languages. Free and open source.
 
 Website: https://vinatext.dev · Releases: https://github.com/vinadevs/VinaText/releases
 
-**Version 2.0** brings a modern light and dark interface, a Markdown preview, a minimap, Text Compare, a new terminal,
-the Settings Center, restore of unsaved documents, local crash reports and faster search. See the
-[release notes](doc/release_notes_2.0.md).
+**Light on memory, made for the AI era.** For everyday work you no longer need a heavy IDE or tool that takes 1 to 2 GB
+of RAM. VinaText covers the basic operations of a working day (editing, searching, viewing, comparing, terminals) and
+uses little memory, so you can spend your RAM on your AI agents. With eight everyday files open (code, text, Markdown,
+JSON, a PDF and a picture), VinaText and its helper processes used about 220 MB on Windows 11 x64.
+
+What is new in each version is in the [release notes](https://github.com/vinadevs/VinaText/releases).
 
 ![VinaText with the File Explorer, document tabs and the C++ editor with its minimap (dark theme)](doc/images/screenshots/dark-workspace.png)
 
@@ -20,6 +23,8 @@ the Settings Center, restore of unsaved documents, local crash reports and faste
 | ![Image viewer](doc/images/screenshots/image-viewer.png) **Image viewer** | ![Text Compare, side by side](doc/images/screenshots/text-compare.png) **Text Compare** |
 | ![Search in files with the results list](doc/images/screenshots/search.png) **Search in files** | ![Light theme](doc/images/screenshots/light-workspace.png) **Light theme** |
 
+![AI Prompt Studio: sections, form and the finished prompt](doc/images/screenshots/prompt-studio-dark.png)
+
 ![Settings Center](doc/images/screenshots/settings-center.png)
 
 The screenshots show a generated demo project (`tools/screenshots/make_demo.py`), captured from the Release build with
@@ -30,19 +35,30 @@ The screenshots show a generated demo project (`tools/screenshots/make_demo.py`)
 - **Text and code**: Scintilla-based tabs, multiple selections, syntax highlighting configured by files, folding,
   auto completion, encodings and line endings, a minimap, and search and replace in files.
 - **Viewers**: PDF (thumbnails, bookmarks, search, copy), images (zoom, rotate, adjust, crop, resize, save), audio and
-  video, Markdown preview, and Text Compare.
+  video, Markdown preview, and Text Compare. Word, Excel and PowerPoint files (`.docx`, `.xlsx`, `.pptx`) open in a
+  read-only viewer for reading, searching and copying (not a full Office replacement: see
+  [doc/dev/office_viewer.md](doc/dev/office_viewer.md)). ZIP, RAR and 7z archives open in a read-only viewer too:
+  browse, search and preview the files in them without extracting. It does not create, change or extract archives
+  (see [doc/dev/archive_viewer.md](doc/dev/archive_viewer.md)).
+- **AI Prompt Studio**: writes one structured input file for an AI model from 240 templates, forms and the content of your
+  files, and exports it as Markdown, JSON or text. It works offline and contacts no AI service
+  (see [doc/dev/prompt_studio.md](doc/dev/prompt_studio.md)).
 - **Workspace**: File Explorer with search by name, type, size and date; CMD, PowerShell and WSL terminal tabs;
   unsaved documents kept between sessions.
 - **Appearance**: light and dark themes that follow Windows, a Theme Designer, vector icons for every display scale,
   and the Settings Center.
+- **Nine languages**: English, Vietnamese, Simplified Chinese, Japanese, Korean, Spanish, French, German and Russian, for
+  every window, viewer and message. Change it in Settings > Language without a restart. The translations were written with
+  AI assistance and have not been reviewed by native speakers yet: corrections are welcome and need no C++ build
+  (see [doc/dev/localization.md](doc/dev/localization.md)).
 - **Privacy**: crash reports stay on your computer. Nothing is uploaded unless you choose to report a crash on
-  GitHub yourself. See [doc/crash_reporting.md](doc/crash_reporting.md).
+  GitHub yourself. See [doc/dev/crash_reporting.md](doc/dev/crash_reporting.md).
 
 ## Requirements
 
 - 64-bit Windows 10 (version 1607 or later) or Windows 11. Nothing else needs to be installed: the Visual C++ and MFC
   runtime comes with VinaText.
-- The Markdown preview uses the Microsoft Edge WebView2 Runtime (part of Windows 11, installed on most Windows 10
+- The Markdown preview and the Word document view use the Microsoft Edge WebView2 Runtime (part of Windows 11, installed on most Windows 10
   systems).
 - Media playback uses the Windows Media Player component and the codecs installed on the system.
 
@@ -50,9 +66,9 @@ The screenshots show a generated demo project (`tools/screenshots/make_demo.py`)
 
 Download from the [releases page](https://github.com/vinadevs/VinaText/releases):
 
-- **Installer** (`VinaText-Setup-x64-2.0.exe`): installs for you only (no administrator rights) or for everyone, with
+- **Installer** (`VinaText-Setup-x64-2.1.exe`): installs for you only (no administrator rights) or for everyone, with
   a Start menu entry and an uninstaller. Your settings are kept when you uninstall.
-- **Portable ZIP** (`VinaText-Portable-2.0.zip`): extract the whole archive into a writable folder and run
+- **Portable ZIP** (`VinaText-Portable-2.1.zip`): extract the whole archive into a writable folder and run
   `VinaText.exe`. Settings stay in the `AppData` folder next to it. Keep the programs and folders of the archive
   together.
 
@@ -69,10 +85,13 @@ PowerShell).
   msbuild VinaText.sln -p:Configuration=Release -p:Platform=x64 -m
   ```
 
+- Once after cloning, run `python tools/prompts/build_templates.py`: it writes the prompt templates into `Packages`.
 - The output goes to `bin\x64\Release`. The build also produces `VinaTextCrashReporter.exe` and copies
-  `crashpad_handler.exe` and the `license` folder next to `VinaText.exe`. Ship these together.
+  `crashpad_handler.exe`, `VinaTextArchive.dll` (the archive library) and the `license` folder next to `VinaText.exe`. Ship these together.
 - Google Crashpad is linked from `include/crashpad` and `lib/<Configuration>/x64/crashpad`
-  (`tools/crashpad/update_crashpad.py` updates it). See [doc/crash_reporting.md](doc/crash_reporting.md).
+  (`tools/crashpad/update_crashpad.py` updates it). See [doc/dev/crash_reporting.md](doc/dev/crash_reporting.md).
+- `VinaTextArchive.dll` is 7-Zip 26.06 built with decoders only, from `tools/archive`
+  ([how to build it](tools/archive/README.md)).
 
 ## Tests
 
@@ -106,7 +125,7 @@ website download links expect the tag `v<version>` and exactly these file names.
 ## Documentation
 
 Design notes and guides are in [doc/](doc): themes, icons, settings, syntax engine, Markdown preview, minimap, Text
-Compare, terminal, PDF and image viewers, session restore, messages and logging, crash reporting.
+Compare, terminal, PDF, image, Office and archive viewers, AI Prompt Studio, session restore, messages and logging, crash reporting.
 
 ## Source folders
 
