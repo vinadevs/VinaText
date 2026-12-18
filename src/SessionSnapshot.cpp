@@ -265,8 +265,6 @@ namespace SessionSnapshot
 	}
 
 	bool IsOwner() { return g_bOwner && !g_bHandedOver; }
-	bool IsExiting() { return g_bExiting; }
-
 	void Restore()
 	{
 		g_bRestored = true;

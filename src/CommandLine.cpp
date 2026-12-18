@@ -69,11 +69,6 @@ CConsoleHepler::~CConsoleHepler()
 	Close();
 }
 
-void CConsoleHepler::SetOutputToNamedPipe(BOOL bOutToNamedPipe)
-{
-	m_bOutToNamedPipe = bOutToNamedPipe;
-}
-
 BOOL CConsoleHepler::Open()
 {
 	if (m_bConsoleReady ||   // The console is already Open and Ready
@@ -143,17 +138,6 @@ void CConsoleHepler::Write(LPCTSTR szText)
 	}
 }
 
-void CConsoleHepler::WriteLine(LPCTSTR szText)
-{
-	CString stNewLine(szText);
-	stNewLine += _T("\n");
-
-	if (m_bConsoleReady)
-	{
-		Write(stNewLine);
-	}
-}
-
 BOOL CConsoleHepler::RedirectStdOut()
 {
 	int osfh = _open_osfhandle((intptr_t)GetStdHandle(STD_OUTPUT_HANDLE), 8); // 8 = Append mode
@@ -166,11 +150,6 @@ BOOL CConsoleHepler::RedirectStdOut()
 	{
 		return FALSE;
 	}
-}
-
-void CConsoleHepler::SetNamedPipeName(const CString& stPipeName)
-{
-	m_strPipeName = stPipeName;
 }
 
 BOOL CConsoleHepler::WriteNamedPipe(const CString& stMsg)
@@ -188,21 +167,6 @@ BOOL CConsoleHepler::WriteNamedPipe(const CString& stMsg)
 	}
 	::FlushFileBuffers(m_hNamedPipe);
 	return TRUE;
-}
-
-void CConsoleHepler::CloseNamedPipe()
-{
-	if (m_hNamedPipe != INVALID_HANDLE_VALUE)
-	{
-		::DisconnectNamedPipe(m_hNamedPipe);
-		::CloseHandle(m_hNamedPipe);
-		m_hNamedPipe = INVALID_HANDLE_VALUE;
-	}
-}
-
-BOOL CConsoleHepler::IsOutputToNamedPipe()
-{
-	return m_bOutToNamedPipe;
 }
 
 void CConsoleHepler::CreateNamedPipe()

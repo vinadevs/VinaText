@@ -22,6 +22,7 @@ public:
 protected:
 	afx_msg int OnCreate(LPCREATESTRUCT lp);
 	afx_msg void OnSize(UINT nType, int cx, int cy);
+	virtual BOOL OnBeforeShowPaneMenu(CMenu& menu);
 	virtual BOOL OnBeforeFloat(CRect & rectFloat, AFX_DOCK_METHOD dockMethod);
 };
 

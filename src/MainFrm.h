@@ -92,7 +92,6 @@ public:
 	void ResizeQuickSearchDialog();
 	void QuickSearchDialogChangedActiveTab();
 	void CloseQuickSearchDialog();
-	BOOL ActivateTabInGroup(INT_PTR nTabGroupIndex, int nTabItemIndex = -1);
 	CString GetQuickSearchWhat();
 	unsigned int GetQuickSearchOption();
 
@@ -116,6 +115,7 @@ public:
 	void PrepareMDITabContextMenu(CMenu* pPopup, DWORD dwAllowedItems);
 	virtual BOOL OnCloseMiniFrame(CPaneFrameWnd * pWnd);
 	virtual void OnInitMenuPopup(CMenu* pPopupMenu, UINT nIndex, BOOL bSysMenu);
+	afx_msg LRESULT OnUninitMenuPopup(WPARAM wParam, LPARAM lParam);
 
 protected:
 	std::unordered_map<UINT, CString> m_FileRecentIDMap;
@@ -287,6 +287,10 @@ public:
 	afx_msg void OnCompareCommand(UINT nID);
 	afx_msg void OnUpdateCompareCommand(CCmdUI* pCmdUI);
 	afx_msg LRESULT OnApplicationThemeChanged(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnLanguageChanged(WPARAM wParam, LPARAM lParam);
+	virtual void GetMessageString(UINT nID, CString& rMessage) const;
+	void LoadMainMenu();
+	void SetPaneTitles();
 	afx_msg void OnSettingChange(UINT uFlags, LPCTSTR lpszSection);
 	afx_msg void OnSysColorChange();
 
@@ -300,7 +304,6 @@ protected:
 	void UpdateUIByCheckExistFile(CCmdUI * pCmdUI);
 	void UpdateUIForEditorView(CCmdUI * pCmdUI);
 	void UpdateUIForPrinter(CCmdUI * pCmdUI);
-	void UpdateUIByCheckTabGroup(CCmdUI* pCmdUI);
 	void SetDockingPaneIcons(BOOL bBigIcons);
 	BOOL CreateDockingBars();
 };

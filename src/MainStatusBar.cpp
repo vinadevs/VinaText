@@ -30,11 +30,11 @@ namespace
 	{
 		switch (nID)
 		{
-		case ID_INDICATOR_CARET_INFO: return _T("Go to Line (Ctrl+G)");
-		case ID_INDICATOR_INDENTATION: return _T("Indentation: spaces or tabs, tab size");
-		case ID_INDICATOR_ENCODING: return _T("Encoding: reopen or save with another encoding");
-		case ID_INDICATOR_EDITOR_EOL: return _T("Line endings: convert to CR LF, LF or CR");
-		case ID_INDICATOR_CURRENT_LANGUAGE: return _T("Language mode: syntax highlighting of this document");
+		case ID_INDICATOR_CARET_INFO: return Loc::T("main.go_to_line_ctrl_g", L"Go to Line (Ctrl+G)");
+		case ID_INDICATOR_INDENTATION: return Loc::T("main.indentation_spaces_or_tabs_tab_size", L"Indentation: spaces or tabs, tab size");
+		case ID_INDICATOR_ENCODING: return Loc::T("main.encoding_reopen_or_save_with_another_encoding", L"Encoding: reopen or save with another encoding");
+		case ID_INDICATOR_EDITOR_EOL: return Loc::T("main.line_endings_convert_to_cr_lf_lf_or_cr", L"Line endings: convert to CR LF, LF or CR");
+		case ID_INDICATOR_CURRENT_LANGUAGE: return Loc::T("main.language_mode_syntax_highlighting_of_this", L"Language mode: syntax highlighting of this document");
 		default: return _T("");
 		}
 	}

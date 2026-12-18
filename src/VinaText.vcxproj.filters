@@ -108,6 +108,15 @@
     <Filter Include="Component GUI\Markdown Preview">
       <UniqueIdentifier>{6d1f3a52-8b4e-4c2a-9f61-3e7a2d9c5b10}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Component GUI\Prompt Studio">
+      <UniqueIdentifier>{2c0f7e61-5d1b-4a83-8e0f-94b1c6d27a35}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Component GUI\Archive Viewer">
+      <UniqueIdentifier>{6f1d2a54-0c3e-4b77-9a51-3d7be0a4c1f2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Component GUI\Office Viewer">
+      <UniqueIdentifier>{b7c72f4a-f77a-41ed-958a-02d3dc211972}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Component GUI\PDF Viewer">
       <UniqueIdentifier>{fee1ec3a-acf8-4892-8f83-e5261350b89b}</UniqueIdentifier>
     </Filter>
@@ -287,6 +296,15 @@
     <ClInclude Include="SingleInstanceApp.h">
       <Filter>Main Skeleton\Application</Filter>
     </ClInclude>
+    <ClInclude Include="Localization.h">
+      <Filter>Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="ResourceText.h">
+      <Filter>Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="LanguageUI.h">
+      <Filter>Settings</Filter>
+    </ClInclude>
     <ClInclude Include="AppSettings.h">
       <Filter>Settings</Filter>
     </ClInclude>
@@ -364,6 +382,114 @@
     </ClInclude>
     <ClInclude Include="..\include\md4c\entity.h">
       <Filter>Component GUI\Markdown Preview</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Core\ContextBuilder.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Core\PromptComposer.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Core\PromptDocument.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Core\PromptField.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Core\PromptTemplate.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Core\PromptText.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Core\PromptValidator.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Core\SensitiveData.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Core\TokenEstimator.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Core\VariableResolver.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Export\PromptExporter.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Storage\PromptSerializer.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\Storage\TemplateRepository.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\UI\DynamicFormPanel.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\UI\PromptControls.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\UI\PromptPreviewPanel.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\UI\PromptSectionPanel.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\UI\PromptStudioDoc.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\UI\PromptStudioView.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\UI\TemplateBrowser.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="PromptStudio\UI\TemplateDesigner.h">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClInclude>
+    <ClInclude Include="ArchiveCore.h">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="ArchiveSevenZip.h">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="ArchiveReader.h">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="VirtualFile.h">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="ArchiveDoc.h">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="ArchiveView.h">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="OfficeCore.h">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="OfficeWord.h">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="OfficeExcel.h">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="OfficeSlides.h">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="OfficeRender.h">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="OfficeMinizConfig.h">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="OfficeDoc.h">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="OfficeView.h">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="OfficeViewCommon.h">
+      <Filter>Component GUI\Office Viewer</Filter>
     </ClInclude>
     <ClInclude Include="PdfView.h">
       <Filter>Main Skeleton\View</Filter>
@@ -733,6 +859,15 @@
     <ClCompile Include="SingleInstanceApp.cpp">
       <Filter>Main Skeleton\Application</Filter>
     </ClCompile>
+    <ClCompile Include="Localization.cpp">
+      <Filter>Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="ResourceText.cpp">
+      <Filter>Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="LanguageUI.cpp">
+      <Filter>Settings</Filter>
+    </ClCompile>
     <ClCompile Include="AppSettings.cpp">
       <Filter>Settings</Filter>
     </ClCompile>
@@ -831,6 +966,132 @@
     </ClCompile>
     <ClCompile Include="..\include\md4c\entity.c">
       <Filter>Component GUI\Markdown Preview</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\ContextBuilder.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\PromptComposer.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\PromptDocument.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\PromptField.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\PromptTemplate.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\PromptText.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\PromptValidator.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\SensitiveData.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\TokenEstimator.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Core\VariableResolver.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Export\JsonExporter.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Export\MarkdownExporter.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Export\PlainTextExporter.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Storage\PromptSerializer.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\Storage\TemplateRepository.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\UI\DocumentTextExtractor.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\UI\DynamicFormPanel.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\UI\PromptControls.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\UI\PromptPreviewPanel.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\UI\PromptSectionPanel.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\UI\PromptStudioDoc.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\UI\PromptStudioView.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\UI\TemplateBrowser.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="PromptStudio\UI\TemplateDesigner.cpp">
+      <Filter>Component GUI\Prompt Studio</Filter>
+    </ClCompile>
+    <ClCompile Include="ArchiveDoc.cpp">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="ArchiveView.cpp">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="ArchiveViewList.cpp">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="ArchiveViewParts.cpp">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="ArchiveCore.cpp">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="ArchiveReader.cpp">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="VirtualFile.cpp">
+      <Filter>Component GUI\Archive Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="OfficeDoc.cpp">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="OfficeView.cpp">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="OfficeViewWord.cpp">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="OfficeViewExcel.cpp">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="OfficeViewSlides.cpp">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="OfficeCore.cpp">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="OfficeWord.cpp">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="OfficeExcel.cpp">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="OfficeSlides.cpp">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="OfficeRender.cpp">
+      <Filter>Component GUI\Office Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="OfficeMiniz.c">
+      <Filter>Component GUI\Office Viewer</Filter>
     </ClCompile>
     <ClCompile Include="PdfView.cpp">
       <Filter>Main Skeleton\View</Filter>

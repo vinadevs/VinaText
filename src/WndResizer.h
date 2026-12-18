@@ -246,7 +246,6 @@ public:
 	BOOL GetAnchor(UINT panelID, UINT & anchor);
 
 	BOOL GetAutoHandlePaint();
-	BOOL SetAutoHandlePaint(BOOL bHandle);
 
 
 	BOOL SetDock(LPCTSTR panelName, UINT anchor);
@@ -263,11 +262,7 @@ public:
 	BOOL SetFlowDirection(LPCTSTR flowPanelName, short direction);
 	BOOL GetFlowDirection(LPCTSTR flowPanelName, short &direction);
 
-	BOOL SetFlowItemSpacingX(LPCTSTR flowPanelName, int nSpacing);
-	BOOL GetFlowItemSpacingX(LPCTSTR flowPanelName, int &nSpacing);
 
-	BOOL SetFlowItemSpacingY(LPCTSTR flowPanelName, int nSpacing);
-	BOOL GetFlowItemSpacingY(LPCTSTR flowPanelName, int &nSpacing);
 
 	BOOL Draw(CPaintDC * pDC);
 
@@ -291,8 +286,6 @@ public:
 	BOOL GetMaximumSize(LPCTSTR panelName, CSize & size) ;
 	BOOL GetMaximumSize(UINT panelID, CSize & size) ;
 
-	void SetShowResizeGrip(BOOL show = TRUE);
-	BOOL GetShowResizeGrip();
 	BOOL Hook(CWnd * pWnd);
 	BOOL Hook(CWnd * pWnd, CSize & size);
 	BOOL Unhook();
@@ -314,7 +307,6 @@ public:
 	BOOL SetSplitterPosition(LPCTSTR splitContainerName, UINT position);  
 	BOOL GetSplitterPosition(LPCTSTR splitContainerName, UINT & position);  
 
-	BOOL InvokeOnResized();
 
 	CString GetDebugInfo();
 

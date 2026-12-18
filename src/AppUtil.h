@@ -39,39 +39,23 @@ namespace BasicColors
 
 namespace AppUtils
 {
-	CString ColorToRGBCString(COLORREF color);
 	// the clipboard, waiting while another program (clipboard history, a clipboard manager, Remote Desktop) has it
 	// open: OpenClipboardPatiently leaves it open on success (close it), WaitForClipboard only checks it can be opened
 	bool OpenClipboardPatiently(HWND hOwner, DWORD dwTimeoutMs = 500);
 	bool WaitForClipboard(HWND hOwner, DWORD dwTimeoutMs = 500);
 	COLORREF RGBCStringToColor(const CString& strRGBColor);
 	CString IntToCString(int n);
-	CString FloatToCString(float f);
-	CString LongToCString(long l);
-	CString BOOLToCString(BOOL b);
 	int CStringToInt(const CString& str);
-	long CStringToLong(const CString& str);
-	float CStringToFloat(const CString& str);
-	char* CopyCharArray(const char * orig);
 	std::string  CStringToStd(const CString& str);
 	CString      StdToCString(const std::string& str);
 	std::wstring CStringToWStd(const CString& str);
 	CString DecimalToRomanNumerals(int nDecimalNumber);
-	void BufferBYTE2String(BYTE* pBuffer, const unsigned int	pBufferSize, char**	pString);
-	void String2BufferBYTE(const char* pString, BYTE** pBuffer, unsigned int* pBufferSize);
 	CStringW UTF8_TO_UTF16(const CStringA & utf8);
 	CStringA UTF16_TO_UTF8(const CStringW & utf16);
-	std::string UTF8_TO_STD_STRING(const std::string & str);
-	BOOL IsUTF8String(const char * string);
-	const char * WideCharToCharAsCodePage(const wchar_t * wcharStr2Convert, UINT codepage, int lenIn = -1, int *pLenOut = NULL);
 	CString		 WStdToCString(const std::wstring& stdSt);
-	std::wstring StdToWStd(const std::string& stdSt);
-	std::string WStdToStd(const std::wstring& stdSt);
 	CString GetSubCStringBetweenTwoDelimiter(const CString & strTarget, const CString & strDelimitersStart, const CString & strDelimitersStop);
 	void SplitCString(const CString& strFields, const CString& strDelimiters, CStringArray& arFields, BOOL bForceTrim = FALSE);
 	void SplitCString(const CString& strFields, const CString& strDelimiters, std::list<CString>& arFields, BOOL bForceTrim = FALSE);
-	void SplitFileContent(const CString& strFields, const CString& strDelimiters, std::vector<CString>& arFields); // recommend version
-	std::wstring GetUnicodeWString(const std::string & multibyte, bool stopAtNull);
 	void SetCurrentCodePage(unsigned int uiCodePage);
 	unsigned int GetCurrentCodePage();
 	CString ArrayCharToCString(const char * szText);
@@ -80,7 +64,6 @@ namespace AppUtils
 	CFrameWnd* GetActiveFrame();
 	CDocument* GetMDIActiveDocument();
 	CView* GetMDIActiveView();
-	BOOL MDIActiveFrame();
 	BOOL SetActiveDocument(CDocument* pDoc);
 	void CloseAllPreviewDocument(PREVIEW_TYPE type);
 	void CloseAllDocument();
@@ -89,10 +72,8 @@ namespace AppUtils
 	CDocument* GetDocumentFromTitle(const CString & strTitle);
 	CDocument* CreateDocumentFromFile(const CString & strFile);
 	CDocument* CreateNewPreviewDocument(const CString & strFile);
-	CDocument* CreateDocumentCheckFileExistence(const CString & strFile);
 	void CloseMDIDocument(CDocument * pDocTarget);
 	void CloseDocumentByFilePath(CString strFile);
-	void CloseDocumentByTitle(const CString& strTitle);
 	void CloseDeletedDocument(CView * pCloseView, const CString& strFileDeleted);
 	void CloseAllDocumentUnmodified();
 	void CloseAllDocumentLeft(CView * pActiveView);
@@ -104,40 +85,20 @@ namespace AppUtils
 	int GetModifiedDocumentCount();
 	std::vector<CDocument*> GetAllDocuments();
 	std::vector<CDocument*> GetAllDocumentTypes(DOCUMENT_TYPE type);
-	std::vector<CEditorCtrl*> GetAllEditors();
-	void ResizeAllViews();
 	void SyncActionAllEditorDocuments(std::function<void(CEditorDoc* pDoc)> pFunctor, CEditorDoc* pExcludeDoc = NULL);
-	BOOL IsDocumentExisted(const CString& strFile);
 	int GetDocumentTypeCount(DOCUMENT_TYPE type);
 	void CheckLastOpenDocument();
 	void UpdateModifiedDocumentTitle(CDocument * pDoc, BOOL bAddMarker = TRUE);
-	bool IsAlphaNumberString(const std::string & str);
-	void ReplaceAllInStdString(std::string & str, const std::string & from, const std::string & to);
 	void ReplaceAllInWStdString(std::wstring & str, const std::wstring & from, const std::wstring & to);
-	std::wstring RemoveDuplicateWordInString(const std::wstring & str);
-	std::wstring RemoveDuplicateMatchCaseWordInString(const std::wstring & str);
-	void ToLowerCaseStd(std::string & str);
-	CString ConvertDoubleToStringNumeric(double dValue, int uiWidth, int uiPrecision, DOUBLE_NUMERIC_TYPE nTYPE);
-	std::vector<long> GetNumberListFromCString(char * str);
 	BOOL IsXMLWhitespace(int ch);
-	CString GetLanguageStringName(VINATEXT_SUPPORTED_LANGUAGE language);
-	BOOL IsLanguageSupportErrorAnnotation(VINATEXT_SUPPORTED_LANGUAGE language);
 	BOOL IsLanguageSupportLexer(VINATEXT_SUPPORTED_LANGUAGE language);
-	std::vector<std::string> SplitterStdString(const std::string & str, const std::string & delimiter);
-	std::vector<std::wstring> SplitterWStdString(const std::wstring & str, const std::wstring & delimiter);
 	std::vector<CString> SplitterCString(const CString& str, const std::string& delimiter);
 	int ReplaceFirstOf(CString & str, const CString& pszOld, const CString& pszNew);
 	int FindFirstCharacterNotOf(const CString& str, const CString& strDelim);
-	BOOL StringIsDigits(const std::wstring & str);
-	BOOL StringIsInteger(const std::wstring & str);
-	BOOL StringIsFloat(const std::wstring & str);
 	BOOL IsCStringAllDigits(const CString & str);
 	BOOL IsUrlHyperLink(const CString& strString);
 	BOOL IsUrlHyperLink(TCHAR * text, int textLen, int start, int * segmentLen);
 	CString RemoveJunkFromCString(const CString& strString);
-	void ToTitleCase(std::wstring& str);
-	void ToInvertCase(std::wstring& str);
-	void ToRandomCase(std::wstring& str);
 	void CreateNewEditorWithText(const CString & strTitle, const CString & strText);
 	CString GetFileTypeByExtension(const CString& strFileExt);
 	CString GetFileFormatDescription(const CString& strFileExt);

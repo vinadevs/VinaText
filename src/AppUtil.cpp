@@ -31,6 +31,8 @@
 #include "afxtaskdialog.h"
 #include "MarkdownPreview.h"
 #include "TextCompare.h"
+#include "ArchiveDoc.h"
+#include "PromptStudio/UI/PromptStudioDoc.h"
 
 #pragma warning(disable:4996)
 
@@ -54,13 +56,6 @@ bool AppUtils::WaitForClipboard(HWND hOwner, DWORD dwTimeoutMs)
 	if (!OpenClipboardPatiently(hOwner, dwTimeoutMs)) return false;
 	::CloseClipboard();
 	return true;
-}
-
-CString AppUtils::ColorToRGBCString(COLORREF color)
-{
-	CString strColor;
-	strColor.Format(_T("RGB(%d,%d,%d)"), GetRValue(color), GetGValue(color), GetBValue(color));
-	return strColor;
 }
 
 COLORREF AppUtils::RGBCStringToColor(const CString& strRGBColor)
@@ -91,46 +86,9 @@ CString AppUtils::IntToCString(int n)
 	return(str);
 }
 
-CString AppUtils::FloatToCString(float f)
-{
-	CString str;
-	str.Format(_T("%f"), f);
-	return(str);
-}
-
-CString AppUtils::LongToCString(long l)
-{
-	CString str;
-	str.Format(_T("%ld"), l);
-	return(str);
-}
-
-CString AppUtils::BOOLToCString(BOOL b)
-{
-	return b ? _T("True") : _T("False");
-}
-
 int AppUtils::CStringToInt(const CString& str)
 {
 	return _ttoi(str);
-}
-
-long AppUtils::CStringToLong(const CString& str)
-{
-	return _ttol(str);
-}
-
-float AppUtils::CStringToFloat(const CString& str)
-{
-	return static_cast<float>(_ttof(str));
-}
-
-char* AppUtils::CopyCharArray(const char* orig)
-{
-	// IMPORTANT: CALLER NEED TO FREE MEMORY!!!
-	char *res = new char[strlen(orig) + 1];
-	strcpy(res, orig);
-	return res;
 }
 
 std::string AppUtils::CStringToStd(const CString& str)
@@ -186,118 +144,6 @@ CStringA AppUtils::UTF16_TO_UTF8(const CStringW& utf16)
 	return utf8;
 }
 
-std::string AppUtils::UTF8_TO_STD_STRING(const std::string& str)
-{
-	int nwLen = MultiByteToWideChar(CP_UTF8, 0, str.c_str(), -1, NULL, 0);
-	wchar_t* pwBuf = new wchar_t[nwLen + 1];
-	memset(pwBuf, 0, nwLen * 2 + 2);
-	MultiByteToWideChar(CP_UTF8, 0, str.c_str(), (int)str.length(), pwBuf, nwLen);
-	int nLen = WideCharToMultiByte(CP_ACP, 0, pwBuf, -1, NULL, NULL, NULL, NULL);
-	char* pBuf = new char[nLen + 1];
-	memset(pBuf, 0, nLen + 1);
-	WideCharToMultiByte(CP_ACP, 0, pwBuf, nwLen, pBuf, nLen, NULL, NULL);
-	std::string strRet = pBuf;
-	DELETE_POINTER_CPP(pBuf)
-	DELETE_POINTER_CPP(pwBuf)
-	return strRet;
-}
-
-BOOL AppUtils::IsUTF8String(const char* string)
-{
-	if (!string) return FALSE;
-	const unsigned char * bytes = (const unsigned char *)string;
-	while (*bytes)
-	{
-		if ((// ASCII
-			 // use bytes[0] <= 0x7F to allow ASCII control characters
-			bytes[0] == 0x09 ||
-			bytes[0] == 0x0A ||
-			bytes[0] == 0x0D ||
-			(0x20 <= bytes[0] && bytes[0] <= 0x7E)
-			)
-			) {
-			bytes += 1;
-			continue;
-		}
-
-		if ((// non-overlong 2-byte
-			(0xC2 <= bytes[0] && bytes[0] <= 0xDF) &&
-			(0x80 <= bytes[1] && bytes[1] <= 0xBF)
-			)
-			) {
-			bytes += 2;
-			continue;
-		}
-
-		if ((// excluding overlongs
-			bytes[0] == 0xE0 &&
-			(0xA0 <= bytes[1] && bytes[1] <= 0xBF) &&
-			(0x80 <= bytes[2] && bytes[2] <= 0xBF)
-			) ||
-			(// straight 3-byte
-			((0xE1 <= bytes[0] && bytes[0] <= 0xEC) ||
-				bytes[0] == 0xEE ||
-				bytes[0] == 0xEF) &&
-				(0x80 <= bytes[1] && bytes[1] <= 0xBF) &&
-				(0x80 <= bytes[2] && bytes[2] <= 0xBF)
-				) ||
-				(// excluding surrogates
-					bytes[0] == 0xED &&
-					(0x80 <= bytes[1] && bytes[1] <= 0x9F) &&
-					(0x80 <= bytes[2] && bytes[2] <= 0xBF)
-					)
-			) {
-			bytes += 3;
-			continue;
-		}
-
-		if ((// planes 1-3
-			bytes[0] == 0xF0 &&
-			(0x90 <= bytes[1] && bytes[1] <= 0xBF) &&
-			(0x80 <= bytes[2] && bytes[2] <= 0xBF) &&
-			(0x80 <= bytes[3] && bytes[3] <= 0xBF)
-			) ||
-			(// planes 4-15
-			(0xF1 <= bytes[0] && bytes[0] <= 0xF3) &&
-				(0x80 <= bytes[1] && bytes[1] <= 0xBF) &&
-				(0x80 <= bytes[2] && bytes[2] <= 0xBF) &&
-				(0x80 <= bytes[3] && bytes[3] <= 0xBF)
-				) ||
-				(// plane 16
-					bytes[0] == 0xF4 &&
-					(0x80 <= bytes[1] && bytes[1] <= 0x8F) &&
-					(0x80 <= bytes[2] && bytes[2] <= 0xBF) &&
-					(0x80 <= bytes[3] && bytes[3] <= 0xBF)
-					)
-			) {
-			bytes += 4;
-			continue;
-		}
-		return FALSE;
-	}
-	return TRUE;
-}
-
-const char* AppUtils::WideCharToCharAsCodePage(const wchar_t * wcharStr2Convert, UINT codepage, int lenWc, int *pLenMbcs)
-{
-	if (NULL == wcharStr2Convert)
-		return NULL;
-
-	CMultiByteBuffer<char> multiByteStr;
-	int lenMbcs = WideCharToMultiByte(codepage, 0, wcharStr2Convert, lenWc, NULL, 0, NULL, NULL);
-	if (lenMbcs > 0)
-	{
-		multiByteStr.sizeTo(lenMbcs);
-		WideCharToMultiByte(codepage, 0, wcharStr2Convert, lenWc, multiByteStr, lenMbcs, NULL, NULL);
-	}
-	else
-		multiByteStr.empty();
-
-	if (pLenMbcs)
-		*pLenMbcs = lenMbcs;
-	return multiByteStr;
-}
-
 CStringW AppUtils::UTF8_TO_UTF16(const CStringA& utf8)
 {
 	if (utf8.IsEmpty()) return L"";
@@ -321,53 +167,12 @@ int AppUtils::FindFirstCharacterNotOf(const CString& str, const CString& strDeli
 	return int(pos);
 }
 
-BOOL AppUtils::StringIsDigits(const std::wstring &str)
-{
-	for (const auto& i : str)
-	{
-		if (!isdigit(static_cast<unsigned char>(i)))
-		{
-			return FALSE;
-		}
-	}
-	return TRUE;
-}
-
-BOOL AppUtils::StringIsInteger(const std::wstring &str)
-{
-	if (str.empty() || ((!isdigit(str[0])) && (str[0] != '-') && (str[0] != '+'))) return FALSE;
-	wchar_t * p;
-	wcstol(str.c_str(), &p, 10);
-	return (*p == 0);
-};
-
-BOOL AppUtils::StringIsFloat(const std::wstring & str) 
-{
-	std::wistringstream iss(str);
-	float f;
-	iss >> std::noskipws >> f; // noskipws considers leading whitespace invalid
-	// Check the entire string was consumed and if either failbit or badbit is set
-	return iss.eof() && !iss.fail();
-}
+;
 
 CString	AppUtils::WStdToCString(const std::wstring& str)
 {
 	CString cs(str.c_str());
 	return cs;
-}
-
-std::wstring AppUtils::StdToWStd(const std::string& str)
-{
-	std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-	std::wstring wcs = converter.from_bytes(str);
-	return wcs;
-}
-
-std::string AppUtils::WStdToStd(const std::wstring& str)
-{
-	std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-	std::string strStd = converter.to_bytes(str);
-	return strStd;
 }
 
 CString AppUtils::GetSubCStringBetweenTwoDelimiter(const CString & strTarget, const CString & strDelimitersStart, const CString & strDelimitersStop)
@@ -434,41 +239,6 @@ void AppUtils::SplitCString(const CString& strFields, const CString& strDelimite
 				arFields.push_back(strField);
 		} while (nPosition != -1 && nPosition <= strFields.GetLength());
 	}
-}
-
-void AppUtils::SplitFileContent(const CString& strFields, const CString& strDelimiters, std::vector<CString>& arFields)
-{
-	// Start at the beginning
-	int lastPos = 0;
-	// Find position of the first delimiter
-	int pos = strFields.Find(strDelimiters, lastPos);
-	// While we still have string to read
-	while (std::wstring::npos != pos && std::wstring::npos != lastPos)
-	{
-		// Found a token, add it to the vector
-		arFields.push_back(strFields.Mid(lastPos, pos - lastPos));
-		// Look at the next token instead of skipping delimiters
-		lastPos = pos + 1;
-		// Find the position of the next delimiter
-		pos = strFields.Find(strDelimiters, lastPos);
-	}
-	// Push the last token
-	if (pos - lastPos < 0)
-		arFields.push_back(strFields.Mid(lastPos));
-	else
-		arFields.push_back(strFields.Mid(lastPos, pos - lastPos));
-}
-
-std::wstring AppUtils::GetUnicodeWString(const std::string& multibyte, bool stopAtNull)
-{
-	int len = static_cast<int>(multibyte.size());
-	if (len == 0) return std::wstring();
-	int  size = len * 4;
-	auto wide = std::make_unique<wchar_t[]>(size);
-	int  ret = MultiByteToWideChar(CP_UTF8, 0, multibyte.c_str(), len, wide.get(), size - 1);
-	wide[ret] = 0;
-	if (stopAtNull) return std::wstring(wide.get());
-	return std::wstring(wide.get(), ret);
 }
 
 
@@ -615,142 +385,12 @@ BOOL AppUtils::IsUrlHyperLink(TCHAR * text, int textLen, int start, int* segment
 	return false;
 }
 
-void AppUtils::BufferBYTE2String(BYTE * pBuffer, const unsigned int pBufferSize, char ** pString)
-{
-	unsigned int	lOutStringSize = (pBufferSize * 3) + 1;
-
-	// it is the caller that it is on charge to delete this pointer
-	char*			lOutString = new char[lOutStringSize];
-	sprintf(lOutString, "%s", "");
-
-	char lAppString[4];
-	for (unsigned int i = 0; i < pBufferSize; i++)
-	{
-		BYTE b = pBuffer[i];
-
-		// NOTE: 3 chars in out string for each byte in input buffer
-		sprintf(lAppString, "%03u", b);
-		strcat(lOutString, lAppString);
-	}
-
-	*pString = lOutString;
-}
-
-void AppUtils::String2BufferBYTE(const char * pString, BYTE ** pBuffer, unsigned int * pBufferSize)
-{
-	unsigned int	lOutBufferSize = static_cast<unsigned int>(strlen(pString) / 3);
-
-	// it is the caller that it is on charge to delete this pointer
-	BYTE*	lOutBuffer = new BYTE[lOutBufferSize];
-
-	char lAppString[4];
-
-	unsigned int j = 0;
-	unsigned int j1 = 0;
-	unsigned int j2 = 0;
-	unsigned int j3 = 0;
-
-	for (unsigned int i = 0; i < lOutBufferSize; i++)
-	{
-		j1 = j++;
-		j2 = j++;
-		j3 = j++;
-
-		sprintf(
-			lAppString,
-			"%c%c%c",
-			pString[j1],
-			pString[j2],
-			pString[j3]);
-
-		// NOTE: one byte in output buffer for each 3 chars in input string
-		BYTE b = (BYTE)atoi(lAppString);
-
-		lOutBuffer[i] = b;
-	}
-
-	*pBuffer = lOutBuffer;
-	*pBufferSize = lOutBufferSize;
-}
-
 CString AppUtils::RemoveJunkFromCString(const CString & strString)
 {
 	std::wregex reg(L"[^^(\n)\x20-\x7E]");
 	auto wstringret = std::regex_replace(AppUtils::CStringToWStd(strString), reg, L"");
 	CString str = AppUtils::WStdToCString(wstringret);
 	return str;
-}
-
-void AppUtils::ToTitleCase(std::wstring& str)
-{
-	bool active = true;
-
-	for (int i = 0; str[i] != L'\0'; i++)
-	{
-		if (std::isalpha((unsigned char)str[i]))
-		{
-			if (active) 
-			{
-				str[i] = std::toupper(str[i]);
-				active = false;
-			}
-			else 
-			{
-				str[i] = std::tolower(str[i]);
-			}
-		}
-		else if (str[i] == ' ' || str[i] == '\n')
-		{
-			active = true;
-		}
-	}
-}
-
-void AppUtils::ToInvertCase(std::wstring & str)
-{
-	for (int i = 0; str[i] != L'\0'; i++)
-	{
-		wchar_t c = str[i];
-		if (std::isupper(str[i]))
-		{
-			str[i] = std::tolower(str[i]);
-		}
-		else if (std::islower(str[i]))
-		{
-			str[i] = std::toupper(str[i]);
-		}
-	}
-}
-
-void AppUtils::ToRandomCase(std::wstring & str)
-{
-	bool bToggle = rand() % 2 == 0 ? true : false;
-	for (int i = 0; str[i] != L'\0'; i++)
-	{
-		wchar_t c = str[i];
-		if (bToggle)
-		{
-			if (i % 2 == 0)
-			{
-				str[i] = std::tolower(str[i]);
-			}
-			else
-			{
-				str[i] = std::toupper(str[i]);
-			}
-		}
-		else
-		{
-			if (i % 2 == 0)
-			{
-				str[i] = std::toupper(str[i]);
-			}
-			else
-			{
-				str[i] = std::tolower(str[i]);
-			}
-		}
-	}
 }
 
 void AppUtils::CreateNewEditorWithText(const CString & strTitle, const CString & strText)
@@ -788,7 +428,7 @@ CString AppUtils::GetFileTypeByExtension(const CString & strFileExt)
 	}
 	else if (strFileExt.CompareNoCase(_T("rc")) == 0)
 	{
-		return _T("Resource");
+		return Loc::T("app.resource", L"Resource");
 	}
 	else if (strFileExt.CompareNoCase(_T("sln")) == 0)
 	{
@@ -820,7 +460,7 @@ CString AppUtils::GetFileTypeByExtension(const CString & strFileExt)
 	}
 	else if (strFileExt.CompareNoCase(_T("dat")) == 0)
 	{
-		return _T("Raw Data");
+		return Loc::T("app.raw_data", L"Raw Data");
 	}
 	else if (strFileExt.CompareNoCase(_T("pb")) == 0)
 	{
@@ -832,7 +472,7 @@ CString AppUtils::GetFileTypeByExtension(const CString & strFileExt)
 	}
 	else if (strFileExt.CompareNoCase(_T("pem")) == 0 || strFileExt.CompareNoCase(_T("crt")) == 0)
 	{
-		return _T("Certificate");
+		return Loc::T("app.certificate", L"Certificate");
 	}
 	else if (strFileExt.CompareNoCase(_T("hdf")) == 0 || strFileExt.CompareNoCase(_T("hdf5")) == 0)
 	{
@@ -842,15 +482,15 @@ CString AppUtils::GetFileTypeByExtension(const CString & strFileExt)
 		|| strFileExt.CompareNoCase(_T("bmp")) == 0 || strFileExt.CompareNoCase(_T("gif")) == 0
 		|| strFileExt.CompareNoCase(_T("ico")) == 0 || strFileExt.CompareNoCase(_T("jpeg")) == 0)
 	{
-		return _T("Image");
+		return Loc::T("app.image", L"Image");
 	}
 	else if (strFileExt.CompareNoCase(_T("cfg")) == 0 || strFileExt.CompareNoCase(_T("conf")) == 0)
 	{
-		return _T("Config");
+		return Loc::T("app.config", L"Config");
 	}
 	else if (strFileExt.CompareNoCase(_T("key")) == 0)
 	{
-		return _T("Security Key");
+		return Loc::T("app.security_key", L"Security Key");
 	}
 	else if (strFileExt.CompareNoCase(_T("yml")) == 0 || strFileExt.CompareNoCase(_T("lock")) == 0)
 	{
@@ -858,7 +498,7 @@ CString AppUtils::GetFileTypeByExtension(const CString & strFileExt)
 	}
 	else if (strFileExt.CompareNoCase(_T("sh")) == 0)
 	{
-		return _T("Unix Shell");
+		return Loc::T("app.unix_shell", L"Unix Shell");
 	}
 	else if (strFileExt.CompareNoCase(_T("txt")) == 0 || strFileExt.IsEmpty())
 	{
@@ -878,7 +518,7 @@ CString AppUtils::GetFileTypeByExtension(const CString & strFileExt)
 
 CString AppUtils::GetFileFormatDescription(const CString & strFileExt)
 {
-	CString strFileDescription = _T("Normal File");
+	CString strFileDescription = Loc::T("app.normal_file", L"Normal File");
 	if (AppUtils::GetVinaTextApp()->m_FileDescriptionData.IsEmpty())
 	{
 		CString strFilePath = PathUtils::GetVinaTextPackagePath() + _T("data-packages\\file-format-description.dat");
@@ -913,34 +553,6 @@ CString AppUtils::GetFileFormatDescription(const CString & strFileExt)
 		}
 	}
 	return strFileDescription;
-}
-
-std::vector<std::string> AppUtils::SplitterStdString(const std::string & str, const std::string & delimiter)
-{
-	std::vector<std::string> strings;
-	std::string::size_type pos = 0;
-	std::string::size_type prev = 0;
-	while ((pos = str.find(delimiter, prev)) != std::string::npos)
-	{
-		strings.push_back(str.substr(prev, pos - prev));
-		prev = pos + 1;
-	}
-	strings.push_back(str.substr(prev));
-	return strings;
-}
-
-std::vector<std::wstring> AppUtils::SplitterWStdString(const std::wstring & str, const std::wstring & delimiter)
-{
-	std::vector<std::wstring> strings;
-	std::wstring::size_type pos = 0;
-	std::wstring::size_type prev = 0;
-	while ((pos = str.find(delimiter, prev)) != std::wstring::npos)
-	{
-		strings.push_back(str.substr(prev, pos - prev));
-		prev = pos + 1;
-	}
-	strings.push_back(str.substr(prev));
-	return strings;
 }
 
 CFrameWnd* AppUtils::GetActiveFrame()
@@ -982,18 +594,6 @@ CView* AppUtils::GetMDIActiveView()
 		return NULL;
 	}
 	return pView;
-}
-
-BOOL AppUtils::MDIActiveFrame()
-{
-	CView* pView = GetMDIActiveView();
-	if (!pView)
-	{
-		return FALSE;
-	}
-	CMDIChildWnd *pChildFrame = static_cast<CMDIChildWnd*>(pView->GetParent());
-	pChildFrame->MDIActivate();
-	return TRUE;
 }
 
 BOOL AppUtils::SetActiveDocument(CDocument* pDoc)
@@ -1098,7 +698,7 @@ CDocument * AppUtils::GetNextPreviewDocument(PREVIEW_TYPE type)
 
 CDocument* AppUtils::GetExistedDocument(CString strFile)
 {
-	if (PathFileExists(strFile))
+	if (PathFileExists(strFile) || VirtualFile::Is(strFile))   // a file, or an entry opened from an archive
 	{
 		POSITION posTemplate = AfxGetApp()->GetFirstDocTemplatePosition();
 		while (posTemplate)
@@ -1181,29 +781,6 @@ void AppUtils::CloseDocumentByFilePath(CString strFile)
 				strPathName.Replace(_T("\\"), _T("/"));
 				strFile.Replace(_T("\\"), _T("/"));
 				if (strFile.CompareNoCase(strPathName) == 0)
-				{
-					CloseMDIDocument(pDocTarget);
-				}
-			}
-		}
-	}
-}
-
-void AppUtils::CloseDocumentByTitle(const CString& strTitle)
-{
-	POSITION posTemplate = AfxGetApp()->GetFirstDocTemplatePosition();
-	while (posTemplate)
-	{
-		CDocTemplate *doctempl = AfxGetApp()->GetNextDocTemplate(posTemplate);
-		if (!doctempl) return;
-		POSITION posDoc = doctempl->GetFirstDocPosition();
-		while (posDoc)
-		{
-			CDocument* pDocTarget = doctempl->GetNextDoc(posDoc);
-			if (pDocTarget)
-			{
-				CString strTitleName = pDocTarget->GetTitle();
-				if (strTitle.CompareNoCase(strTitleName) == 0)
 				{
 					CloseMDIDocument(pDocTarget);
 				}
@@ -1550,6 +1127,10 @@ BOOL AppUtils::SaveAllModifiedDocuments(BOOL bIsClosingApp/* = FALSE*/)
 						pImageDoc->OnFileSave();
 					}
 				}
+				else if (CPromptStudioDoc* pPromptDoc = dynamic_cast<CPromptStudioDoc*>(pDoc))
+				{
+					pPromptDoc->OnFileSave();
+				}
 			}
 		}
 	}
@@ -1587,65 +1168,6 @@ CDocument * AppUtils::CreateNewPreviewDocument(const CString & strFile)
 		return NULL;
 	}
 	return (CDocument*)pNewPreviewBaseDoc;
-}
-
-CDocument * AppUtils::CreateDocumentCheckFileExistence(const CString & strFile)
-{
-	const int REPLACE_FILE_ID = 201;
-	const int OPEN_FILE_ID = 202;
-	const int CANCEL_ID = 203;
-	auto fTaskReplaceDialog = [&](const CString& strFileName) -> int
-	{
-		const int answer = Msg::Show("File.Create.Exists", { { L"file", strFileName } });
-		return answer == IDYES ? REPLACE_FILE_ID : (answer == IDNO ? OPEN_FILE_ID : CANCEL_ID);
-	};
-
-	if (!PathFileExists(strFile))
-	{
-		//Try to create the new file
-		HANDLE hCreateFile = CreateFile(strFile,    // name of the file
-			GENERIC_READ, // open for writing
-			0,             // sharing mode, none in this case
-			0,             // use default security descriptor
-			CREATE_ALWAYS, // overwrite if exists
-			FILE_ATTRIBUTE_NORMAL,
-			0);
-		if (hCreateFile)
-		{
-			DELETE_WIN32_HANDLE(hCreateFile);
-			return AppUtils::CreateDocumentFromFile(strFile);
-		}
-	}
-	else
-	{
-		int nUserOption = fTaskReplaceDialog(strFile);
-		if (nUserOption == REPLACE_FILE_ID)
-		{
-			auto pDoc = dynamic_cast<CBaseDoc*>(AppUtils::GetExistedDocument(strFile));
-			if (pDoc)
-			{
-				AppUtils::CloseDocumentByFilePath(strFile);
-			}
-			//Try to create the new file
-			HANDLE hCreateFile = CreateFile(strFile,    // name of the file
-				GENERIC_READ, // open for writing
-				0,             // sharing mode, none in this case
-				0,             // use default security descriptor
-				CREATE_ALWAYS, // overwrite if exists
-				FILE_ATTRIBUTE_NORMAL,
-				0);
-			if (hCreateFile)
-			{
-				DELETE_WIN32_HANDLE(hCreateFile);
-				return AppUtils::CreateDocumentFromFile(strFile);
-			}
-		}
-		else if (nUserOption == OPEN_FILE_ID)
-		{
-			return AppUtils::CreateDocumentFromFile(strFile);
-		}
-	}
-	return NULL;
 }
 
 int AppUtils::GetModifiedDocumentCount()
@@ -1734,72 +1256,6 @@ std::vector<CDocument*> AppUtils::GetAllDocumentTypes(DOCUMENT_TYPE type)
 	return vecDocs;
 }
 
-std::vector<CEditorCtrl*> AppUtils::GetAllEditors()
-{
-	std::vector<CEditorCtrl*> vecEditors;
-	POSITION posTemplate = AfxGetApp()->GetFirstDocTemplatePosition();
-	while (posTemplate)
-	{
-		CDocTemplate *doctempl = AfxGetApp()->GetNextDocTemplate(posTemplate);
-		if (doctempl)
-		{
-			POSITION posDoc = doctempl->GetFirstDocPosition();
-			while (posDoc)
-			{
-				CDocument* pDocTarget = doctempl->GetNextDoc(posDoc);
-				if (pDocTarget)
-				{
-					if (pDocTarget->IsKindOf(RUNTIME_CLASS(CEditorDoc)))
-					{
-						CEditorDoc* pEditorDoc = dynamic_cast<CEditorDoc*>(pDocTarget);
-						if (pEditorDoc) {
-							CEditorCtrl* pEditor = pEditorDoc->GetEditorCtrl();
-							if (pEditor) {
-								vecEditors.push_back(pEditor);
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	return vecEditors;
-}
-
-void AppUtils::ResizeAllViews()
-{
-	CMainFrame* pFrame = AppUtils::GetMainFrame();
-	if (pFrame)
-	{
-		const CObList& tabGroups = pFrame->GetMDIClientAreaWnd().GetMDITabGroups();
-		if (tabGroups.GetCount() > 0)
-		{
-			POSITION pos = tabGroups.GetHeadPosition();
-			CMFCTabCtrl* pCrtTabCtrl;
-			while (pos != NULL)
-			{
-				pCrtTabCtrl = DYNAMIC_DOWNCAST(CMFCTabCtrl, tabGroups.GetNext(pos));
-				BOOL bCheckRightTabs = FALSE;
-				int count = pCrtTabCtrl->GetTabsNum();
-				int nCounter = 0;
-				for (int i = 0; i < count; i++)
-				{
-					CWnd* pWnd = pCrtTabCtrl->GetTabWndNoWrapper(i);
-					CMDIChildWnd *pChild = ((CMDIChildWnd*)(pWnd));
-					if (pChild)
-					{
-						CView *pView = pChild->GetActiveView();
-						if (pView && pView->GetParentFrame())
-						{
-							pView->SendMessage(WM_SIZE);
-						}
-					}
-				}
-			}
-		}
-	}
-}
-
 void AppUtils::SyncActionAllEditorDocuments(std::function<void(CEditorDoc* pDoc)> pAction, CEditorDoc* pExcludeDoc)
 {
 	POSITION posTemplate = AfxGetApp()->GetFirstDocTemplatePosition();
@@ -1830,32 +1286,6 @@ void AppUtils::SyncActionAllEditorDocuments(std::function<void(CEditorDoc* pDoc)
 			}
 		}
 	}
-}
-
-BOOL AppUtils::IsDocumentExisted(const CString& strFile)
-{
-	POSITION posTemplate = AfxGetApp()->GetFirstDocTemplatePosition();
-	while (posTemplate)
-	{
-		CDocTemplate *doctempl = AfxGetApp()->GetNextDocTemplate(posTemplate);
-		if (doctempl)
-		{
-			POSITION posDoc = doctempl->GetFirstDocPosition();
-			while (posDoc)
-			{
-				CDocument* pDocTarget = doctempl->GetNextDoc(posDoc);
-				if (pDocTarget)
-				{
-					CString strPathName = pDocTarget->GetPathName();
-					if (strFile.CompareNoCase(strPathName) == 0)
-					{
-						return TRUE;
-					}
-				}
-			}
-		}
-	}
-	return FALSE;
 }
 
 int AppUtils::GetDocumentTypeCount(DOCUMENT_TYPE type)
@@ -1949,22 +1379,6 @@ void AppUtils::UpdateModifiedDocumentTitle(CDocument* pDoc, BOOL bAddMarker/* = 
 	}
 }
 
-bool AppUtils::IsAlphaNumberString(const std::string &str)
-{
-	return find_if(str.begin(), str.end(), [](char c) { return !(isalnum(c)); }) == str.end();
-}
-
-void AppUtils::ReplaceAllInStdString(std::string& str, const std::string& from, const std::string& to)
-{
-	if (from.empty()) return;
-	size_t start_pos = 0;
-	while ((start_pos = str.find(from, start_pos)) != std::string::npos) 
-	{
-		str.replace(start_pos, from.length(), to);
-		start_pos += to.length(); // In case 'to' contains 'from', like replacing 'x' with 'yx'
-	}
-}
-
 void AppUtils::ReplaceAllInWStdString(std::wstring & str, const std::wstring & from, const std::wstring & to)
 {
 	if (from.empty()) return;
@@ -1976,257 +1390,9 @@ void AppUtils::ReplaceAllInWStdString(std::wstring & str, const std::wstring & f
 	}
 }
 
-std::wstring AppUtils::RemoveDuplicateWordInString(const std::wstring& str)
-{
-	// Used to split string around spaces.
-	std::wstringstream ss(str);
-	// To store individual visited words
-	std::unordered_set<std::wstring> hash_tab;
-	// Traverse through all words in the string
-	std::wstring line;
-	do
-	{
-		std::wstring word;
-		ss >> word;
-		// check if current word already exist,if not then insert
-		while (hash_tab.find(word) == hash_tab.end())
-		{
-			line += word + L" ";
-			hash_tab.insert(word);
-		}
-	} while (ss);
-	return line;
-}
-
-std::wstring AppUtils::RemoveDuplicateMatchCaseWordInString(const std::wstring & str)
-{
-	// Used to split string around spaces.
-	std::wstringstream ss(str);
-	// To store individual visited words
-	std::unordered_set<std::wstring> hash_tab;
-	// Traverse through all words in the string
-	std::wstring line;
-	do
-	{
-		std::wstring word;
-		ss >> word;
-		// check if current word already exist,if not then insert
-		std::wstring wordCase = word;
-		boost::to_lower(wordCase);
-		while (hash_tab.find(word) == hash_tab.end() && hash_tab.find(wordCase) == hash_tab.end())
-		{
-			line += word + L" ";
-			hash_tab.insert(word);
-		}
-	} while (ss);
-	return line;
-}
-
-void AppUtils::ToLowerCaseStd(std::string& str)
-{
-	std::transform(str.begin(), str.end(), str.begin(), [](unsigned char c) { return std::tolower(c); });
-}
-
-CString AppUtils::ConvertDoubleToStringNumeric(double dValue, int uiWidth, int uiPrecision, DOUBLE_NUMERIC_TYPE nTYPE)
-{
-	auto IsDefaultDouble = [](double dd, bool bZeroIsDefault = FALSE) -> BOOL
-	{
-		if (bZeroIsDefault)
-		{
-			if (fabs(dd) < 1e3 * DBL_MIN)
-			{
-				return TRUE;
-			}
-		}
-		if (fabs(dd) > (1e-3 * DBL_MAX) || (fabs(dd) < (1e3 * DBL_MIN) && fabs(dd) > 0.0))
-		{
-			return TRUE;
-		}
-		return FALSE;
-	};
-
-	CString strFormat, strValue;
-	CString strFlag = _T("");
-	if (nTYPE == DOUBLE_NUMERIC_TYPE::REAL_TYPE)
-	{
-		strFlag = _T("lf");
-	}
-	else if (nTYPE == DOUBLE_NUMERIC_TYPE::POWER_TYPE)
-	{
-		strFlag = _T("e");
-	}
-	else if (nTYPE == DOUBLE_NUMERIC_TYPE::SCIENTIFIC_NOTATION_TYPE)
-	{
-		strFlag = _T("g");
-	}
-
-	if (IsDefaultDouble(dValue))
-	{
-		strValue.Empty();
-	}
-	else if (fabs(dValue) < pow(10.0, -100))
-	{
-		strFormat.Format(_T("%c-%d.%d%s"), 0x25, uiWidth, uiPrecision, strFlag);
-		strValue.Format(strFormat, 0.0);
-		strValue.Trim();
-	}
-	else if (fabs(dValue) < pow(10.0, -uiPrecision))
-	{
-		strFormat.Format(_T("%c-%d.%d%s"), 0x25, uiWidth, uiPrecision, _T("e"));
-		strValue.Format(strFormat, dValue);
-		strValue.Trim();
-	}
-	else
-	{
-		strFormat.Format(_T("%c-%d.%d%s"), 0x25, uiWidth, uiPrecision, strFlag);
-		strValue.Format(strFormat, dValue);
-		strValue.Trim();
-	}
-	return strValue;
-}
-
-std::vector<long> AppUtils::GetNumberListFromCString(char *str)
-{
-	std::vector<long> vecnumber;
-	char *p = str;
-	while (*p) 
-	{ // While there are more characters to process...
-		if (isdigit(*p) || ((*p == '-' || *p == '+') && isdigit(*(p + 1)))) 
-		{
-			// Found a number
-			long val = strtol(p, &p, 10); // Read number
-			vecnumber.push_back(val);
-		}
-		else 
-		{
-			// Otherwise, move on to the next character.
-			p++;
-		}
-	}
-	return vecnumber;
-}
-
 BOOL AppUtils::IsXMLWhitespace(int ch)
 {
 	return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n';
-}
-
-CString AppUtils::GetLanguageStringName(VINATEXT_SUPPORTED_LANGUAGE language)
-{
-	CString strLanguage;
-	if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_C)
-	{
-		strLanguage = _T("C");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CPP)
-	{
-		strLanguage = _T("C++");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PYTHON)
-	{
-		strLanguage = _T("Python");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_CSHAPE)
-	{
-		strLanguage = _T("C#");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_BATCH)
-	{
-		strLanguage = _T("Batch");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PASCAL)
-	{
-		strLanguage = _T("Pascal");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVA)
-	{
-		strLanguage = _T("Java");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JAVASCRIPT)
-	{
-		strLanguage = _T("Javascript");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PHP)
-	{
-		strLanguage = _T("PHP");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_SQL)
-	{
-		strLanguage = _T("SQL");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_VISUALBASIC)
-	{
-		strLanguage = _T("VisualBasic");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_ASSEMBLY)
-	{
-		strLanguage = _T("Asm");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_INNOSETTUP)
-	{
-		strLanguage = _T("Innosetup");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_PERL)
-	{
-		strLanguage = _T("Perl");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_GOLANG)
-	{
-		strLanguage = _T("GoLang");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_RUST)
-	{
-		strLanguage = _T("Rust");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_RUBY)
-	{
-		strLanguage = _T("Ruby");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_MATLAB)
-	{
-		strLanguage = _T("Matlab");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_TCL)
-	{
-		strLanguage = _T("TCL Script");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_AUTOIT)
-	{
-		strLanguage = _T("AutoIT");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_VERILOG)
-	{
-		strLanguage = _T("Verilog");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_R)
-	{
-		strLanguage = _T("Any");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_POWERSHELL)
-	{
-		strLanguage = _T("PowerShell");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_HTML)
-	{
-		strLanguage = _T("HTML");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_XML)
-	{
-		strLanguage = _T("XML");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_JSON)
-	{
-		strLanguage = _T("Json");
-	}
-	else if (language == VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_FREEBASIC)
-	{
-		strLanguage = _T("FreeBASIC");
-	}
-	else
-	{
-		strLanguage = _T("TEXT");
-	}
-	return strLanguage;
 }
 
 const VINATEXT_SUPPORTED_LANGUAGE arrLangSupportErrorAnnotation[] = {
@@ -2241,18 +1407,6 @@ const VINATEXT_SUPPORTED_LANGUAGE arrLangSupportErrorAnnotation[] = {
 	VINATEXT_SUPPORTED_LANGUAGE::LANGUAGE_RUST,
 	// update more...
 };
-
-BOOL AppUtils::IsLanguageSupportErrorAnnotation(VINATEXT_SUPPORTED_LANGUAGE language)
-{
-	for (int i = 0; i < _countof(arrLangSupportErrorAnnotation); ++i)
-	{
-		if (language == arrLangSupportErrorAnnotation[i])
-		{
-			return TRUE;
-		}
-	}
-	return FALSE;
-}
 
 BOOL AppUtils::IsLanguageSupportLexer(VINATEXT_SUPPORTED_LANGUAGE language)
 {
@@ -2322,6 +1476,8 @@ void AppUtils::UpdatePanesForSettings()
 	DialogTheme::NotifyThemeChanged(); // open dialogs take the new colors
 	MarkdownPreview::OnSettingsChanged(); // Markdown previews: theme, syntax colors, Markdown settings
 	TextCompare::OnSettingsChanged();     // comparisons: theme, syntax colors, Text Compare settings
+	PromptStudio::OnSettingsChanged();    // prompt tabs: theme, preview
+	ArchiveViewer::OnSettingsChanged();   // archive tabs: theme, columns, hidden entries, cache sizes
 	UPDATE_MAIN_FRAME(MAIN_FRAME_UPDATE_MSG::MAIN_FRAME_UPDATE_ALL_DOCKPANE,
 		MAIN_FRAME_UPDATE_HINT::MAIN_FRAME_UPDATE_HINT_SETTING_CHANGED);
 }

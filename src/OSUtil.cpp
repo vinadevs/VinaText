@@ -45,33 +45,6 @@ void OSUtils::CreateProcessAsynchronous(const CString & lpVerb, const CString & 
 	Log::Write(Log::Level::Info, Log::Component::Tools, cmd + CSTRING_SPACE + args);
 }
 
-unsigned long OSUtils::CreateProcessSynchronous(const CString & lpVerb, const CString & cmd, const CString & args, const CString & cDir, BOOL show)
-{
-	SHELLEXECUTEINFO ShExecInfo = { 0 };
-	ShExecInfo.cbSize = sizeof(SHELLEXECUTEINFO);
-	ShExecInfo.fMask = SEE_MASK_NOCLOSEPROCESS;
-	ShExecInfo.hwnd = ::GetDesktopWindow();
-	ShExecInfo.lpVerb = lpVerb;
-	ShExecInfo.lpFile = cmd;
-	ShExecInfo.lpParameters = args;
-	ShExecInfo.lpDirectory = cDir;
-	ShExecInfo.nShow = show;
-	ShExecInfo.hInstApp = NULL;
-
-	ShellExecuteEx(&ShExecInfo);
-	WaitForSingleObject(ShExecInfo.hProcess, INFINITE);
-
-	unsigned long exitCode;
-	if (::GetExitCodeProcess(ShExecInfo.hProcess, &exitCode) == FALSE)
-	{
-		GetLastErrorAsString();
-		return exitCode;
-	}
-
-	Log::Write(Log::Level::Info, Log::Component::Tools, cmd + CSTRING_SPACE + args);
-	return exitCode;
-}
-
 BOOL OSUtils::CreateWin32Process(CString strCmdLine)
 {
 	//	IMPORTANT NOTE: IF WE CREATE A PROCESS THAT RUN IN SILENT MODE, BE CAREFULLY WITH JOB ISSUE.
@@ -116,128 +89,128 @@ CString OSUtils::SystemProgramCommand(const CString& strFileName)
 	return _T("\"") + strPath + _T("\"");
 }
 
-int OSUtils::RunSystemCMD(const CString& strCmdLine)
+CString OSUtils::SystemErrorText(DWORD dwError)
 {
-	int ret = ::_wsystem(AppUtils::CStringToWStd(strCmdLine).c_str());
-	Log::Write(Log::Level::Info, Log::Component::Tools, strCmdLine);
-	return ret;
+	LPTSTR buffer = nullptr;
+	::FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, dwError, 0,
+		reinterpret_cast<LPTSTR>(&buffer), 0, nullptr);
+	CString s = buffer ? buffer : _T("");
+	if (buffer) ::LocalFree(buffer);
+	return s.Trim();
 }
 
-int OSUtils::GetProcessID(const CString& processName, std::vector<DWORD>& vecProcessID)
+CString OSUtils::ScriptInterpreter(const CString& strFile)
 {
-	int iCntProcess = 0;
-	PROCESSENTRY32 processInfo;
-	processInfo.dwSize = sizeof(processInfo);
-
-	HANDLE processesSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, NULL);
-	if (processesSnapshot == INVALID_HANDLE_VALUE)
-		return 0;
-
-	Process32First(processesSnapshot, &processInfo);
-	if (processName.Find(processInfo.szExeFile) != -1)
+	const CString strExt = CString(::PathFindExtension(strFile)).MakeLower();
+	if (strExt == _T(".ps1")) return SystemProgramCommand(_T("powershell.exe")) + _T(" -File ");
+	if (strExt != _T(".py") && strExt != _T(".pyw")) return CString();
+	for (LPCTSTR szProgram : { _T("py.exe"), _T("python.exe") })
 	{
-		vecProcessID.push_back(processInfo.th32ProcessID);
-		iCntProcess++;
+		TCHAR szPath[MAX_PATH] = {};
+		const DWORD n = ::SearchPath(nullptr, szProgram, nullptr, MAX_PATH, szPath, nullptr);
+		if (n > 0 && n < MAX_PATH) return _T("\"") + CString(szPath) + _T("\" ");
 	}
+	return CString();
+}
 
-	while (Process32Next(processesSnapshot, &processInfo))
+bool OSUtils::RunFileInConsole(const CString& strFile, bool bAdmin)
+{
+	// pushd: an elevated console starts in the system folder, and cmd.exe cannot start in a network folder
+	const CString strName = ::PathFindFileName(strFile);
+	const CString strFolder = strFile.Left(strFile.GetLength() - strName.GetLength());
+	const CString strParameters = _T("/s /c \"pushd \"") + strFolder + _T("\" & ") + ScriptInterpreter(strFile) + _T("\"") + strFile + _T("\" & pause\"");
+	CString strShell = SystemProgramCommand(_T("cmd.exe"));
+	strShell.Trim(_T('"'));
+	SHELLEXECUTEINFO info = { sizeof(info) };
+	info.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+	info.hwnd = AfxGetMainWnd()->GetSafeHwnd();
+	info.lpVerb = bAdmin ? _T("runas") : _T("open");
+	info.lpFile = strShell;
+	info.lpParameters = strParameters;
+	info.nShow = SW_SHOWNORMAL;
+	if (::ShellExecuteEx(&info))
 	{
-		if (processName.Find(processInfo.szExeFile) != -1)
+		Log::Write(Log::Level::Info, Log::Component::Tools, (bAdmin ? _T("Ran as administrator: ") : _T("Ran: ")) + strFile);
+		return true;
+	}
+	const DWORD dwError = ::GetLastError();
+	if (dwError != ERROR_CANCELLED) Msg::Show("Tools.Run.Failed", { { L"what", strName }, { L"reason", SystemErrorText(dwError) } }); // cancelled: No in the Windows question
+	return false;
+}
+
+namespace
+{
+	// the first word of a command is a Windows program (not a console program, a script or a command of cmd.exe)
+	bool StartsWindowsProgram(const CString& strCommand)
+	{
+		CString strProgram = strCommand;
+		if (strProgram[0] == _T('"'))
 		{
-			vecProcessID.push_back(processInfo.th32ProcessID);
-			iCntProcess++;
+			const int nEnd = strProgram.Find(_T('"'), 1);
+			strProgram = nEnd == -1 ? strProgram.Mid(1) : strProgram.Mid(1, nEnd - 1);
 		}
-	}
-	CloseHandle(processesSnapshot);
-	return iCntProcess;
-}
-
-
-DWORD OSUtils::GetProcessCount(const std::wstring& processName)
-{
-	DWORD dwCntProcess = 0;
-	PROCESSENTRY32 processInfo;
-	processInfo.dwSize = sizeof(processInfo);
-
-	HANDLE processesSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, NULL);
-	if (processesSnapshot == INVALID_HANDLE_VALUE)
-		return 0;
-
-	Process32First(processesSnapshot, &processInfo);
-	if (!processName.compare(processInfo.szExeFile))
-	{
-		dwCntProcess++;
-	}
-
-	while (Process32Next(processesSnapshot, &processInfo))
-	{
-		if (!processName.compare(processInfo.szExeFile))
+		else
 		{
-			dwCntProcess++;
+			const int nEnd = strProgram.FindOneOf(_T(" \t"));
+			if (nEnd != -1) strProgram = strProgram.Left(nEnd);
 		}
+		TCHAR szPath[MAX_PATH] = {};
+		LPTSTR szFile = nullptr;
+		const DWORD n = ::SearchPath(nullptr, strProgram, _T(".exe"), MAX_PATH, szPath, &szFile);
+		if (n == 0 || n >= MAX_PATH) return false;
+		SHFILEINFO info = {};
+		return HIWORD(::SHGetFileInfo(szPath, 0, &info, sizeof(info), SHGFI_EXETYPE)) != 0;
 	}
-	CloseHandle(processesSnapshot);
-	return dwCntProcess;
-
 }
 
-DWORD OSUtils::GetProcIdFromHWND(HWND hwnd)
+bool OSUtils::RunCommandLines(const CString& strLines, const CString& strFolder)
 {
-	DWORD uiProc;
-	::GetWindowThreadProcessId(hwnd, &uiProc);
-	return uiProc;
-}
-
-HWND OSUtils::GetHWNDFromProcessID(DWORD uiPId)
-{
-	HWND hTmpWnd = ::FindWindow(NULL, NULL);
-
-	while (hTmpWnd != NULL)
+	CString strAll, strLast;
+	int nCommands = 0;
+	bool bContinued = false;
+	for (int nPos = 0; nPos >= 0 && nPos <= strLines.GetLength();)
 	{
-		if (::GetParent(hTmpWnd) == NULL)
-		{
-			if (uiPId == GetProcIdFromHWND(hTmpWnd))
-				return hTmpWnd;
-		}
-		hTmpWnd = ::GetWindow(hTmpWnd, GW_HWNDNEXT);
+		int nEnd = strLines.Find(_T('\n'), nPos);
+		if (nEnd == -1) nEnd = strLines.GetLength();
+		CString strLine = strLines.Mid(nPos, nEnd - nPos);
+		strLine.Trim();
+		nPos = nEnd + 1;
+		if (strLine.IsEmpty()) { bContinued = false; continue; }
+		if (!bContinued) { if (nCommands++) strAll += _T(" & "); }
+		else strAll += _T(' ');
+		bContinued = strLine.Right(1) == _T("^"); // the command goes on in the next line
+		if (bContinued) strLine.Truncate(strLine.GetLength() - 1);
+		strAll += strLine;
 	}
-	return NULL;
-}
+	if (strAll.IsEmpty()) return false;
 
-void OSUtils::KillProcessByID(std::vector<DWORD>& vecProcessID)
-{
-	for (auto const& processId : vecProcessID)
+	TCHAR szUser[MAX_PATH] = {};
+	::GetEnvironmentVariable(_T("USERPROFILE"), szUser, MAX_PATH);
+	const CString strStartIn = strFolder.IsEmpty() ? CString(szUser) : strFolder;
+	const bool bWindowsProgram = nCommands == 1 && strAll.FindOneOf(_T("&|<>%")) == -1 && StartsWindowsProgram(strAll);
+	CString strCommand = bWindowsProgram ? strAll : SystemProgramCommand(_T("cmd.exe")) + _T(" /s /k \"") + strAll + _T("\"");
+	STARTUPINFO si = { sizeof(si) };
+	PROCESS_INFORMATION pi = {};
+	DWORD dwError = ERROR_SUCCESS;
+	if (!bWindowsProgram && strCommand.GetLength() > 8191) dwError = ERROR_FILENAME_EXCED_RANGE; // cmd.exe would cut it off
+	else
 	{
-		const HANDLE hProcess = OpenProcess(PROCESS_TERMINATE, false, processId);
-		TerminateProcess(hProcess, 1);
-		CloseHandle(hProcess);
+		const BOOL bRan = ::CreateProcess(nullptr, strCommand.GetBuffer(), nullptr, nullptr, FALSE, bWindowsProgram ? 0 : CREATE_NEW_CONSOLE,
+			nullptr, strStartIn.IsEmpty() ? nullptr : static_cast<LPCTSTR>(strStartIn), &si, &pi);
+		if (!bRan) dwError = ::GetLastError();
+		strCommand.ReleaseBuffer();
 	}
+	if (dwError != ERROR_SUCCESS)
+	{
+		Msg::Show("Tools.Run.Failed", { { L"what", CString(Loc::T("run.the_selected_text", L"the selected text")) }, { L"reason", SystemErrorText(dwError) } });
+		return false;
+	}
+	::CloseHandle(pi.hThread);
+	::CloseHandle(pi.hProcess);
+	Log::Writef(Log::Level::Info, Log::Component::Tools, _T("Ran the selected text (%d command(s))"), nCommands); // not the text: it can hold a password
+	return true;
 }
 
-int OSUtils::KillProcessByName(const CString& strProcessName)
-{
-	std::string strStopCmd = AppUtils::CStringToStd(AfxCStringFormat(_T("taskkill /F /T /IM %s"), strProcessName));
-	return WinExec(strStopCmd.c_str(), SW_HIDE);
-}
-
-CString OSUtils::GetLastErrorAsString()
-{
-	LPVOID lpMsgBuf;
-	FormatMessage(
-		FORMAT_MESSAGE_ALLOCATE_BUFFER |
-		FORMAT_MESSAGE_FROM_SYSTEM |
-		FORMAT_MESSAGE_IGNORE_INSERTS,
-		NULL,
-		GetLastError(),
-		MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-		(LPTSTR)&lpMsgBuf,
-		0,
-		NULL
-	);
-	CString fmsg = (LPCTSTR)lpMsgBuf;
-	LocalFree(lpMsgBuf);
-	return fmsg;
-}
 
 #define CMD_PATSE_COMMAND 0xfff1
 void OSUtils::PatseClipboardToCMD(HWND hCMD)
@@ -245,23 +218,6 @@ void OSUtils::PatseClipboardToCMD(HWND hCMD)
 	if (hCMD)
 	{
 		SendMessage(hCMD, WM_COMMAND, CMD_PATSE_COMMAND, 0);
-	}
-}
-
-void OSUtils::ChangeIME(HWND hWnd, DWORD dwNewKeybLayout, BOOL bOpen)
-{
-	if (bOpen)
-	{
-		//DWORD dwNewKeybLayout = 0x00000412; // Layout must be already loaded!
-		PostMessage(hWnd, WM_INPUTLANGCHANGEREQUEST, 0, (LPARAM)dwNewKeybLayout);
-		PostMessage(hWnd, WM_INPUTLANGCHANGE, 0, (LPARAM)dwNewKeybLayout);
-		HIMC himc = ImmGetContext(hWnd);
-		ImmSetOpenStatus(himc, TRUE);
-	}
-	else
-	{
-		HIMC himc = ImmGetContext(hWnd);
-		ImmSetOpenStatus(himc, FALSE);
 	}
 }
 
@@ -344,29 +300,12 @@ CString OSUtils::GetGUIDGlobal()
 	return strListID;
 }
 
-tm* OSUtils::AddDays(tm* time, int days)
-{
-	time_t epoch = mktime(time);
-	epoch += (60 * 60 * 24 * days);
-	return localtime(&epoch);
-}
-
 tm* OSUtils::GetCurrentTimeEx()
 {
 	auto now = std::chrono::system_clock::now();
 	std::time_t now_c = std::chrono::system_clock::to_time_t(now);
 	struct tm* currentDate = std::localtime(&now_c);
 	return currentDate;
-}
-
-CString OSUtils::DateToCStringYMD(tm * time)
-{
-	const int BUFFER_SIZE = 256;
-	char* lOutString = new char[BUFFER_SIZE];
-	strftime(lOutString, BUFFER_SIZE, "%Y-%m-%d", time);
-	CString strTime(lOutString);
-	DELETE_POINTER_CPP_ARRAY(lOutString)
-	return strTime;
 }
 
 CString OSUtils::DateToCStringABDHMSY(tm * time, BOOL bDisableSpecialChar)
@@ -384,28 +323,6 @@ CString OSUtils::DateToCStringABDHMSY(tm * time, BOOL bDisableSpecialChar)
 	CString strTime(lOutString);
 	DELETE_POINTER_CPP_ARRAY(lOutString)
 	return strTime;
-}
-
-std::wstring OSUtils::GetCMDConsoleResult(const wchar_t* cmd)
-{
-	wchar_t buffer[128];
-	std::wstring result = L"";
-	FILE* pipe = _wpopen(cmd, L"r");
-	if (!pipe) throw std::runtime_error("_popen() failed!");
-	try
-	{
-		while (fgetws(buffer, sizeof(buffer), pipe) != NULL)
-		{
-			result += buffer;
-		}
-	}
-	catch (...)
-	{
-		_pclose(pipe);
-		throw;
-	}
-	_pclose(pipe);
-	return result;
 }
 
 #define SUCCESS_SHELL_EXEC_RET 32

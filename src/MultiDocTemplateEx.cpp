@@ -15,6 +15,10 @@
 #include "OSUtil.h"
 #include "MultiDocTemplateEx.h"
 #include "HostManager.h"
+#include "OfficeDoc.h"
+#include "ArchiveDoc.h"
+#include "PromptStudio/UI/PromptStudioDoc.h"
+#include "VirtualFile.h"
 
 #ifdef _DEBUG
 #undef THIS_FILE
@@ -39,6 +43,20 @@ CDocument* CMultiDocTemplateEx::OpenDocumentFile(LPCTSTR lpszPathName, BOOL bAdd
 	{
 		// Open pdf file
 		return theApp.m_pPdfDocTemplate->OpenNewDocument(lpszPathName, TRUE, TRUE);
+	}
+	else if (COfficeDoc::ShouldOpen(lpszPathName) || COfficeDoc::IsLegacyOffice(lpszPathName))
+	{
+		// Word, Excel, PowerPoint: read-only
+		return theApp.m_pOfficeDocTemplate->OpenNewDocument(lpszPathName, TRUE, TRUE);
+	}
+	else if (PromptStudio::IsPromptFile(lpszPathName))
+	{
+		return PromptStudio::Open(lpszPathName);
+	}
+	else if (lpszPathName && ArchiveViewer::ShouldOpen(lpszPathName))
+	{
+		// ZIP, RAR, 7z: read-only
+		return theApp.m_pArchiveDocTemplate->OpenNewDocument(lpszPathName, TRUE, TRUE);
 	}
 	else if (PathUtils::IsMediaFile(lpszPathName))
 	{
@@ -76,7 +94,12 @@ CDocument* CMultiDocTemplateEx::OpenDocumentFile(LPCTSTR lpszPathName, BOOL bAdd
 
  CDocument * CMultiDocTemplateEx::OpenNewDocument(LPCTSTR lpszPathName, BOOL bAddToMRU, BOOL bMakeVisible)
 {
-	if (lpszPathName != NULL && !PathFileExists(lpszPathName))
+	if (VirtualFile::Is(lpszPathName))
+	{
+		// an archive entry, decompressed by the archive tab that asked for it
+		if (!VirtualFile::Find(lpszPathName)) return NULL;
+	}
+	else if (lpszPathName != NULL && !PathFileExists(lpszPathName))
 	{
 		if (AppSettingMgr.m_bWarningForFileNotExist)
 		{

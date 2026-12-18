@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "PromptStudio/UI/PromptStudioDoc.h"
 #include "Messages.h"
 #include "afxdialogex.h"
 #include "OpenTabWindows.h"
@@ -92,8 +93,8 @@ void COpenTabWindows::InitiateList()
 	m_listTab.SetExtendedStyle(m_listTab.GetExtendedStyle() | LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
 	if (m_listTab.GetHeaderCtrl()->GetItemCount() == 0) // the list is filled again after a close or save: the columns stay
 	{
-		m_listTab.InsertColumn(0, L"File Name", LVCFMT_LEFT, Scale(180));
-		m_listTab.InsertColumn(1, L"Full Path", LVCFMT_LEFT, Scale(400));
+		m_listTab.InsertColumn(0, Loc::T("app.file_name", L"File Name"), LVCFMT_LEFT, Scale(180));
+		m_listTab.InsertColumn(1, Loc::T("app.full_path", L"Full Path"), LVCFMT_LEFT, Scale(400));
 	}
 	const auto listOpenTabs = AppUtils::GetAllDocuments();
 	int nNumberTabs = (int)listOpenTabs.size();
@@ -106,11 +107,11 @@ void COpenTabWindows::InitiateList()
 		if (PathFileExists(strFilePath))
 			m_listTab.SetItemText(nItem, 1, strFilePath);
 		else
-			m_listTab.SetItemText(nItem, 1, L"N/A");
+			m_listTab.SetItemText(nItem, 1, Loc::T("main.no_file", L"(no file)"));
 	}
 	m_listTab.SetItemState(0, LVIS_SELECTED, LVIS_SELECTED);
 
-	SetWindowText(AfxCStringFormat(_T("Open Documents (%d)"), nNumberTabs));
+	SetWindowText(Loc::F("app.open_documents", L"Open Documents ({1})", nNumberTabs));
 	return;
 }
 
@@ -205,6 +206,10 @@ void COpenTabWindows::OnBnClickedButtonSaveTab()
 				{
 					pImageDoc->OnFileSave();
 				}
+			}
+			else if (CPromptStudioDoc* pPromptDoc = dynamic_cast<CPromptStudioDoc*>(document))
+			{
+				pPromptDoc->OnFileSave();
 			}
 			InitiateList();
 		}

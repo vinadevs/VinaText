@@ -38,6 +38,9 @@ namespace Log
 		constexpr const wchar_t* Image = L"Image Viewer";
 		constexpr const wchar_t* Pdf = L"PDF Viewer";
 		constexpr const wchar_t* Markdown = L"Markdown Preview";
+		constexpr const wchar_t* Office = L"Office Viewer";
+		constexpr const wchar_t* Archive = L"Archive Viewer";
+		constexpr const wchar_t* Prompt = L"Prompt Studio";
 		constexpr const wchar_t* Media = L"Media Player";
 		constexpr const wchar_t* Settings = L"Settings";
 		constexpr const wchar_t* Icons = L"Icon Manager";
@@ -105,7 +108,6 @@ namespace Log
 	Stats GetStats();
 
 	std::wstring Directory();
-	std::wstring CurrentFile();
 	void Flush();
 	void DeleteFiles();                                    // persistent log files (after a confirmation)
 

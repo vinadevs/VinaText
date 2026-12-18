@@ -11,6 +11,7 @@
 #include "AppAboutDlg.h"
 #include "OSUtil.h"
 #include "IconManager.h"
+#include "LanguageUI.h"
 
 #pragma comment(lib, "version.lib")
 
@@ -72,7 +73,7 @@ namespace
 		if (v.dwMajorVersion == 10) name = v.dwBuildNumber >= 22000 ? _T("Windows 11") : _T("Windows 10");
 		else name.Format(_T("Windows %lu.%lu"), v.dwMajorVersion, v.dwMinorVersion);
 		CString s;
-		s.Format(_T("%s, version %lu.%lu.%lu"), name.GetString(), v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber);
+		s = Loc::F("about.version", L"{1}, version {2}.{3}.{4}", name.GetString(), v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber);
 		return s;
 	}
 
@@ -134,33 +135,35 @@ void CAppAboutDlg::FillDetails()
 	const CString bits = _T("32-bit");
 #endif
 #ifdef _DEBUG
-	const CString config = _T("Debug build");
+	const CString config = Loc::T("about.debug_build", L"Debug build");
 #else
-	const CString config = _T("Release build");
+	const CString config = Loc::T("about.release_build", L"Release build");
 #endif
 	const CString date = BuildDate();
 	const CString windows = WindowsVersion();
 
 	CString version = release;
-	if (!build.IsEmpty() && build != release) version += _T("  (build ") + build + _T(")");
+	if (!build.IsEmpty() && build != release) version += _T("  ") + Loc::F("about.build_number", L"(build {1})", build);
 	CString buildText = bits + _T(", ") + config;
 	if (!date.IsEmpty()) buildText += _T(", ") + date;
 
-	SetDlgItemText(IDC_ABOUT_TAGLINE, _T("Free, open-source file editor and viewer for Windows"));
-	SetDlgItemText(IDC_ABOUT_SUMMARY, _T("Version ") + release);
+	SetDlgItemText(IDC_ABOUT_TAGLINE, Loc::T("about.free_open_source_file_editor_and_viewer_for", L"Free, open-source file editor and viewer for Windows"));
+	SetDlgItemText(IDC_ABOUT_SUMMARY, Loc::F("about.version_2", L"Version {1}", release));
 	SetDlgItemText(IDC_ABOUT_VALUE1, version);
 	SetDlgItemText(IDC_ABOUT_VALUE2, buildText);
 	SetDlgItemText(IDC_ABOUT_VALUE3, windows);
-	SetDlgItemText(IDC_ABOUT_VALUE4, _T("MIT (free and open source)"));
-	SetDlgItemText(IDC_ABOUT_COPYRIGHT, _T("© 2023-2026 Vinadevs"));
+	SetDlgItemText(IDC_ABOUT_VALUE4, Loc::T("about.mit_free_and_open_source", L"MIT (free and open source)"));
+	SetDlgItemText(IDC_ABOUT_COPYRIGHT, Loc::T("about.2021_2026_vinadevs", L"\x00A9 2021-2026 Vinadevs"));
 
-	m_strDetails = _T("VinaText ") + version + _T("\r\n") + _T("Build: ") + buildText + _T("\r\n") + _T("Windows: ") + windows + _T("\r\n");
+	m_strDetails = Loc::F("about.vinatext", L"VinaText {1}  {2}\r\n{3}\r\n{4}\r\n", release, build, buildText, windows);
 }
 
 // the positions of everything, in pixels scaled for the display
 void CAppAboutDlg::Layout()
 {
-	const int pad = Scale(24), width = Scale(520), inner = width - 2 * pad;
+	int longest = 0;
+	for (int id : { IDC_ABOUT_WEBSITE, IDC_ABOUT_SOURCE, IDC_ABOUT_RELEASES, IDC_ABOUT_ISSUE }) longest = (std::max)(longest, LanguageUI::ButtonWidth(*GetDlgItem(id)));
+	const int pad = Scale(24), width = (std::max)(Scale(520), longest * 4 + 3 * Scale(8) + 2 * pad), inner = width - 2 * pad;
 	const int iconSize = Scale(64), gap = Scale(16);
 
 	CClientDC dc(this);
@@ -200,13 +203,13 @@ void CAppAboutDlg::Layout()
 	// the links: four buttons of the same width across the dialog
 	const int buttonH = Scale(30), spacing = Scale(8);
 	y = m_card.bottom + Scale(16);
-	const int linkW = (inner - 3 * spacing) / 4;
+	const int linkW = (inner - 3 * spacing) / 4; // the width of the dialog follows its longest button, see above
 	const int links[] = { IDC_ABOUT_WEBSITE, IDC_ABOUT_SOURCE, IDC_ABOUT_RELEASES, IDC_ABOUT_ISSUE };
 	for (int i = 0; i < 4; ++i) place(links[i], pad + i * (linkW + spacing), y, linkW, buttonH);
 	y += buttonH + Scale(20);
 
 	// the bottom row: the copyright on the left, Copy Details and Close on the right
-	const int closeW = Scale(96), copyW = Scale(120);
+	const int closeW = Scale(96), copyW = (std::max)(Scale(120), LanguageUI::ButtonWidth(*GetDlgItem(IDC_ABOUT_COPY)));
 	place(IDOK, pad + inner - closeW, y, closeW, buttonH);
 	place(IDC_ABOUT_COPY, pad + inner - closeW - spacing - copyW, y, copyW, buttonH);
 	place(IDC_ABOUT_COPYRIGHT, pad, y + (buttonH - lineH) / 2, inner - closeW - copyW - 2 * spacing, lineH);
@@ -295,5 +298,5 @@ void CAppAboutDlg::OnCopyDetails()
 		else ::GlobalFree(hData);
 	}
 	::CloseClipboard();
-	SetDlgItemText(IDC_ABOUT_COPY, _T("Copied"));
+	SetDlgItemText(IDC_ABOUT_COPY, Loc::T("about.copied", L"Copied"));
 }

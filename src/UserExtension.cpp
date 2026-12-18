@@ -13,6 +13,8 @@
 #include "Resource.h"
 #include "UserExtension.h"
 #include "AppUtil.h"
+#include "OSUtil.h"
+#include "SyntaxEngine.h"
 #include "PathUtil.h"
 #include "EditorDoc.h"
 #include "EditorView.h"
@@ -31,36 +33,76 @@ namespace
 	std::string ToUtf8(const CString& s) { return std::string(CT2CA(s, CP_UTF8)); }
 	CString FromUtf8(const std::string& s) { return CString(CA2T(s.c_str(), CP_UTF8)); }
 
-	CString SystemErrorText(DWORD code)
+	enum class Target { Program, Console, Folder };
+	typedef std::vector<std::pair<CString, CString>> Values; // token, value
+
+	bool Uses(const CString& text, const Values& values)
 	{
-		LPTSTR buffer = nullptr;
-		::FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code, 0,
-			reinterpret_cast<LPTSTR>(&buffer), 0, nullptr);
-		CString s = buffer ? buffer : _T("");
-		if (buffer) ::LocalFree(buffer);
-		return s.Trim();
+		for (const auto& v : values)
+			if (text.Find(v.first) != -1) return true;
+		return false;
 	}
 
-	bool UsesFileVariables(const CString& text)
+	// One pass over the user's text: what a value holds is never taken for a variable. In a command a value is one argument:
+	// put in quotes, unless the user's text has them open already; quotes and the backslashes before them are escaped as
+	// programs read them. In a console a quote is doubled instead: cmd.exe then still sees the value inside quotes and runs
+	// nothing of it; a line break would end the command there, so it becomes a space.
+	CString Substitute(const CString& text, const Values& values, Target target)
 	{
-		for (const auto& v : UserExtensions::Variables())
-			if (text.Find(v.token) != -1) return true;
-		return text.Find(_T("$(ALL_TEXT)")) != -1;
-	}
-
-	// replaces every token: quoted, unless the user already put it in quotes; quotes inside the value are escaped
-	void ReplaceToken(CString& text, LPCTSTR token, const CString& value, bool quote)
-	{
-		CString escaped = value;
-		if (quote) escaped.Replace(_T("\""), _T("\\\""));
-		const int len = static_cast<int>(_tcslen(token));
-		for (int at = text.Find(token); at != -1; at = text.Find(token, at))
+		CString out;
+		bool open = false;
+		for (int i = 0; i < text.GetLength();)
 		{
-			const bool quoted = !quote || (at > 0 && text[at - 1] == _T('"'));
-			const CString insert = quoted ? escaped : _T("\"") + escaped + _T("\"");
-			text = text.Left(at) + insert + text.Mid(at + len);
-			at += insert.GetLength();
+			const std::pair<CString, CString>* found = nullptr;
+			if (text[i] == _T('$'))
+				for (const auto& v : values)
+					if (_tcsncmp(static_cast<LPCTSTR>(text) + i, v.first, v.first.GetLength()) == 0) { found = &v; break; }
+			if (!found)
+			{
+				if (text[i] == _T('"')) open = !open;
+				out += text[i++];
+				continue;
+			}
+			i += found->first.GetLength();
+			CString value = found->second;
+			if (target == Target::Folder) { out += value; continue; }
+			if (target == Target::Console)
+			{
+				value.Replace(_T("\r\n"), _T(" "));
+				value.Replace(_T('\n'), _T(' '));
+				value.Replace(_T('\r'), _T(' '));
+			}
+			if (!open) out += _T('"');
+			int slashes = 0;
+			for (int k = 0; k < value.GetLength(); ++k)
+			{
+				const TCHAR c = value[k];
+				if (c == _T('"'))
+				{
+					for (; slashes > 0; --slashes) out += _T('\\');
+					out += target == Target::Console ? _T('"') : _T('\\');
+				}
+				slashes = c == _T('\\') ? slashes + 1 : 0;
+				out += c;
+			}
+			const bool quoteFollows = !open || (i < text.GetLength() && text[i] == _T('"'));
+			for (; quoteFollows && slashes > 0; --slashes) out += _T('\\');
+			if (!open) out += _T('"');
 		}
+		return out;
+	}
+
+	CString ProgramOf(const CString& command)
+	{
+		const bool quoted = command[0] == _T('"');
+		int end = quoted ? command.Find(_T('"'), 1) : command.Find(_T(' '));
+		if (end == -1) end = command.GetLength();
+		return command.Mid(quoted ? 1 : 0, quoted ? end - 1 : end);
+	}
+
+	CString Shortened(const CString& text)
+	{
+		return text.GetLength() <= 300 ? text : text.Left(300) + _T("...");
 	}
 
 	CString UserFolder()
@@ -75,14 +117,14 @@ namespace UserExtensions
 	const std::vector<Variable>& Variables()
 	{
 		static const std::vector<Variable> list = {
-			{ _T("$(VAR_FILE_PATH)"), _T("Full path of the file"), false },
-			{ _T("$(VAR_FILE_NAME)"), _T("Name of the file"), false },
-			{ _T("$(VAR_FILE_EXT)"), _T("Extension of the file"), false },
-			{ _T("$(VAR_FILE_DIR)"), _T("Folder of the file"), false },
-			{ _T("$(VAR_EDIT_LINE_NUMBER)"), _T("Line number at the caret"), true },
-			{ _T("$(VAR_EDIT_POSITION)"), _T("Caret position"), true },
-			{ _T("$(VAR_EDIT_SELECTED_TEXT)"), _T("Selected text"), true },
-			{ _T("$(VAR_EDIT_ALL_TEXT)"), _T("All text of the file"), true } };
+			{ _T("$(VAR_FILE_PATH)"), Loc::Item{ "extensions.full_path_of_the_file", L"Full path of the file" }, false },
+			{ _T("$(VAR_FILE_NAME)"), Loc::Item{ "extensions.name_of_the_file", L"Name of the file" }, false },
+			{ _T("$(VAR_FILE_EXT)"), Loc::Item{ "extensions.extension_of_the_file", L"Extension of the file" }, false },
+			{ _T("$(VAR_FILE_DIR)"), Loc::Item{ "extensions.folder_of_the_file", L"Folder of the file" }, false },
+			{ _T("$(VAR_EDIT_LINE_NUMBER)"), Loc::Item{ "extensions.line_number_at_the_caret", L"Line number at the caret" }, true },
+			{ _T("$(VAR_EDIT_POSITION)"), Loc::Item{ "extensions.caret_position", L"Caret position" }, true },
+			{ _T("$(VAR_EDIT_SELECTED_TEXT)"), Loc::Item{ "extensions.selected_text", L"Selected text" }, true },
+			{ _T("$(VAR_EDIT_ALL_TEXT)"), Loc::Item{ "extensions.all_text_of_the_file", L"All text of the file" }, true } };
 		return list;
 	}
 
@@ -94,14 +136,17 @@ namespace UserExtensions
 		const CString path = pDoc ? pDoc->GetPathName() : CString();
 		const bool saved = !path.IsEmpty() && ::PathFileExists(path);
 		if (folder.IsEmpty()) folder = saved ? _T("$(VAR_FILE_DIR)") : UserFolder();
-		if (!UsesFileVariables(command) && !UsesFileVariables(folder)) return true;
-		if (!saved) return false;
-
-		const CString dir = PathUtils::GetContainerPath(path);
-		ReplaceToken(command, _T("$(VAR_FILE_PATH)"), path, true);
-		ReplaceToken(command, _T("$(VAR_FILE_NAME)"), ::PathFindFileName(path), true);
-		ReplaceToken(command, _T("$(VAR_FILE_EXT)"), PathUtils::GetFileExtention(path), true);
-		ReplaceToken(command, _T("$(VAR_FILE_DIR)"), dir, true);
+		// Windows runs a batch file with cmd.exe, so its arguments need the quotes of a console too
+		const CString type = CString(::PathFindExtension(ProgramOf(command))).MakeLower();
+		const Target target = ext.keepConsole || type == _T(".bat") || type == _T(".cmd") ? Target::Console : Target::Program;
+		const CString dir = saved ? PathUtils::GetContainerPath(path) : CString();
+		const Values file = {
+			{ _T("$(VAR_FILE_PATH)"), path },
+			{ _T("$(VAR_FILE_NAME)"), ::PathFindFileName(path) },
+			{ _T("$(VAR_FILE_EXT)"), PathUtils::GetFileExtention(path) },
+			{ _T("$(VAR_FILE_DIR)"), dir } };
+		if (!saved && (Uses(command, file) || Uses(folder, file))) return false;
+		Values values = file;
 		CString line, position, selected, all;
 		auto* pEditorDoc = dynamic_cast<CEditorDoc*>(pDoc);
 		if (CEditorCtrl* pEditor = pEditorDoc ? pEditorDoc->GetEditorCtrl() : nullptr)
@@ -111,14 +156,15 @@ namespace UserExtensions
 			selected = pEditor->GetSelectedText();
 			if (command.Find(_T("$(VAR_EDIT_ALL_TEXT)")) != -1 || command.Find(_T("$(ALL_TEXT)")) != -1) pEditor->GetText(all);
 		}
-		ReplaceToken(command, _T("$(VAR_EDIT_LINE_NUMBER)"), line, true);
-		ReplaceToken(command, _T("$(VAR_EDIT_POSITION)"), position, true);
-		ReplaceToken(command, _T("$(VAR_EDIT_SELECTED_TEXT)"), selected, true);
-		ReplaceToken(command, _T("$(VAR_EDIT_ALL_TEXT)"), all, true);
-		ReplaceToken(command, _T("$(ALL_TEXT)"), all, true); // the name of older versions
-		// the folder is a path, never quoted
-		ReplaceToken(folder, _T("$(VAR_FILE_DIR)"), dir, false);
-		ReplaceToken(folder, _T("$(VAR_FILE_PATH)"), dir, false);
+		values.push_back({ _T("$(VAR_EDIT_LINE_NUMBER)"), line });
+		values.push_back({ _T("$(VAR_EDIT_POSITION)"), position });
+		values.push_back({ _T("$(VAR_EDIT_SELECTED_TEXT)"), selected });
+		values.push_back({ _T("$(VAR_EDIT_ALL_TEXT)"), all });
+		values.push_back({ _T("$(ALL_TEXT)"), all }); // the name of older versions
+		command = Substitute(command, values, target);
+		// the folder is a path, never quoted; the path of the file means its folder
+		const Values places = { { _T("$(VAR_FILE_PATH)"), dir }, file[1], file[2], file[3] };
+		folder = Substitute(folder, places, Target::Folder);
 		return true;
 	}
 
@@ -142,22 +188,26 @@ namespace UserExtensions
 			Msg::Show("Extension.Folder.NotFound", { { L"name", ext.name }, { L"folder", folder } });
 			return false;
 		}
-		CString line = ext.keepConsole ? _T("cmd.exe /s /k \"") + command + _T("\"") : command;
+		command = OSUtils::ScriptInterpreter(ProgramOf(command)) + command; // CreateProcess starts only programs and batch files
+		CString line = ext.keepConsole ? OSUtils::SystemProgramCommand(_T("cmd.exe")) + _T(" /s /k \"") + command + _T("\"") : command;
 		STARTUPINFO si = { sizeof(si) };
 		PROCESS_INFORMATION pi = {};
-		const BOOL ok = ::CreateProcess(nullptr, line.GetBuffer(), nullptr, nullptr, FALSE,
+		// cmd.exe cuts a longer command off; Windows refuses it for programs (32,767)
+		const bool tooLong = ext.keepConsole && line.GetLength() > 8191;
+		const BOOL ok = !tooLong && ::CreateProcess(nullptr, line.GetBuffer(), nullptr, nullptr, FALSE,
 			ext.keepConsole ? CREATE_NEW_CONSOLE : 0, nullptr, folder, &si, &pi);
 		line.ReleaseBuffer();
 		if (!ok)
 		{
-			const DWORD error = ::GetLastError();
-			Log::Write(Log::Level::Error, Log::Component::Extensions, _T("Unable to run the extension \"") + ext.name + _T("\": ") + command);
-			Msg::Show("Extension.Run.Failed", { { L"name", ext.name }, { L"reason", SystemErrorText(error) }, { L"command", command } });
+			const DWORD error = tooLong ? ERROR_FILENAME_EXCED_RANGE : ::GetLastError();
+			// the command with its variables, not their values: they hold text of the document, and messages are logged too
+			Log::Write(Log::Level::Error, Log::Component::Extensions, _T("Unable to run the extension \"") + ext.name + _T("\": ") + ext.command);
+			Msg::Show("Extension.Run.Failed", { { L"name", ext.name }, { L"reason", error == ERROR_FILENAME_EXCED_RANGE ? CString(Loc::T("extensions.the_command_is_too_long_with_the_text_of", L"The command is too long with the text of its variables.")) : OSUtils::SystemErrorText(error) }, { L"command", Shortened(ext.command) } });
 			return false;
 		}
 		::CloseHandle(pi.hThread);
 		::CloseHandle(pi.hProcess);
-		Log::Write(Log::Level::Info, Log::Component::Extensions, _T("Ran the extension \"") + ext.name + _T("\": ") + command);
+		Log::Write(Log::Level::Info, Log::Component::Extensions, _T("Ran the extension \"") + ext.name + _T("\": ") + ext.command);
 		return true;
 	}
 }
@@ -185,7 +235,9 @@ void CUserExtension::Load()
 	const std::string error = picojson::parse(root, text);
 	if (!error.empty() || !root.is<picojson::object>() || !root.get("extensions").is<picojson::array>())
 	{
-		Log::Write(Log::Level::Warning, Log::Component::Extensions, _T("The user extensions could not be read: ") + path);
+		const CString copy = path + _T(".damaged"); // saving new extensions must not lose the old ones
+		::CopyFile(path, copy, FALSE);
+		Log::Write(Log::Level::Warning, Log::Component::Extensions, _T("The user extensions could not be read. The file is kept as ") + copy);
 		return;
 	}
 	for (const picojson::value& v : root.get("extensions").get<picojson::array>())
@@ -220,10 +272,7 @@ bool CUserExtension::Save(const std::vector<Extension>& items)
 	root["version"] = picojson::value(1.0);
 	root["extensions"] = picojson::value(list);
 	const std::string text = picojson::value(root).serialize(true);
-	CFile file;
-	if (!file.Open(FilePath(), CFile::modeCreate | CFile::modeWrite | CFile::typeBinary)) return false;
-	file.Write(text.data(), static_cast<UINT>(text.size()));
-	file.Close();
+	if (!Syntax::WriteTextFileAtomic(FilePath(), text)) return false; // the old file stays when the disk is full
 	m_Items = items;
 	return true;
 }
@@ -258,7 +307,7 @@ bool CUserExtension::ImportLegacy()
 	file.Close();
 	if (!Save(items)) return false;
 	CString note;
-	note.Format(_T("Imported %d user extension(s) from %s into %s."), static_cast<int>(items.size()), legacy.GetString(), FilePath().GetString());
+	note = Loc::F("extensions.imported_user_extension_s_from_into", L"Imported {1} user extension(s) from {2} into {3}.", static_cast<int>(items.size()), legacy.GetString(), FilePath().GetString());
 	Log::Write(Log::Level::Info, Log::Component::Extensions, note);
 	return true;
 }
@@ -274,6 +323,7 @@ void CUserExtension::BuildMenu(CMenu* pExtensionsMenu)
 		if (i == 0) pExtensionsMenu->AppendMenu(MF_SEPARATOR, 0, _T(""));
 		CString text = m_Items[i].name;
 		text.Replace(_T("&"), _T("&&"));
+		text.Replace(_T('\t'), _T(' ')); // a tab starts the shortcut column
 		pExtensionsMenu->AppendMenu(MF_STRING, MENU_IDS[i], text);
 		m_MenuIds.push_back(MENU_IDS[i]);
 	}
