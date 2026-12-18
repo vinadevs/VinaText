@@ -51,6 +51,7 @@ protected:
 	afx_msg void OnLButtonUp(UINT nFlags, CPoint pt);
 	afx_msg void OnSize(UINT nType, int cx, int cy);
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
+	afx_msg LRESULT OnLanguageChanged(WPARAM wParam, LPARAM lParam);
 	DECLARE_MESSAGE_MAP()
 };
 
@@ -248,5 +249,6 @@ protected:
 	afx_msg LRESULT OnKeyCommand(WPARAM wParam, LPARAM lParam);
 	afx_msg LRESULT OnAppKey(WPARAM wParam, LPARAM lParam);
 	afx_msg HBRUSH OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor);
+	afx_msg LRESULT OnLanguageChanged(WPARAM wParam, LPARAM lParam);
 	DECLARE_MESSAGE_MAP()
 };

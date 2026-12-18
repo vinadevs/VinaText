@@ -7,6 +7,7 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "VirtualFile.h"
 #include "Messages.h"
 #include "Log.h"
 #include "VinaTextApp.h"
@@ -82,15 +83,18 @@ void CMediaView::OnInitialUpdate()
 	CString strFileMediaPath = m_pDocument->GetPathName();
 	if (PathUtils::IsMediaFile(strFileMediaPath))
 	{
+		// an archive entry: the player of Windows reads a file itself, so a private temporary file was made for it
+		CString strPlay = strFileMediaPath;
+		if (const VirtualFile::FilePtr virtualFile = VirtualFile::Find(strFileMediaPath)) strPlay = virtualFile->temp ? virtualFile->temp->Path().c_str() : _T("");
 		auto startMeasureTime = OSUtils::StartBenchmark();
-		if (!m_wndMWP.OpenMediaFile(ATL::CComBSTR(strFileMediaPath)))
+		if (!m_wndMWP.OpenMediaFile(ATL::CComBSTR(strPlay)))
 		{
 			Msg::Show("Media.Open.Failed", { { L"file", strFileMediaPath } });
 			return;
 		}
 		if (!TemporarySettings.m_bIsReloadByPreviewMode)
 		{
-			CString strMsg = AfxCStringFormat(_T("Opened %s"), (LPCTSTR)strFileMediaPath);
+			CString strMsg = Loc::F("media.opened", L"Opened {1}", (LPCTSTR)strFileMediaPath);
 			OSUtils::LogStopBenchmark(Log::Component::Media, startMeasureTime, strMsg);
 		}
 		// check last write time point
@@ -118,7 +122,7 @@ int CMediaView::OnCreate(LPCREATESTRUCT lpCreateStruct)
 		return -1;
 	DWORD style = WS_CHILD | WS_VISIBLE;
 	CRect dump(0, 0, 0, 0);
-	if (!m_wndMWP.Create(GetSafeHwnd(), dump, L"WMP Host Container", style, 0, (UINT)0))
+	if (!m_wndMWP.Create(GetSafeHwnd(), dump, Loc::T("media.wmp_host_container", L"WMP Host Container"), style, 0, (UINT)0))
 	{
 		Msg::Show("Media.Player.Unavailable");
 		return -1;
@@ -167,7 +171,7 @@ int CMediaView::WatchFileSystemState()
 
 	WIN32_FILE_ATTRIBUTE_DATA attributes;
 	CString strFile = pDoc->GetPathName();
-	if (strFile.IsEmpty() || (pDoc->IsPreviewMode() && PathFileExists(strFile)))
+	if (strFile.IsEmpty() || pDoc->IsVirtual() || (pDoc->IsPreviewMode() && PathFileExists(strFile)))
 	{
 		m_bIsWatchFileProcessing = FALSE;
 		return nFileState | FILE_SYSTEM_STATE::FILE_UNCHANGED;

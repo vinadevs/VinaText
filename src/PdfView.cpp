@@ -7,6 +7,8 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "ResourceText.h"
+#include "LanguageUI.h"
 #include "Messages.h"
 #include "Log.h"
 #include "VinaTextApp.h"
@@ -124,36 +126,44 @@ BEGIN_MESSAGE_MAP(CPdfToolbar, CWnd)
 	ON_WM_MOUSELEAVE()
 	ON_WM_LBUTTONUP()
 	ON_WM_SIZE()
+	ON_REGISTERED_MESSAGE(LanguageUI::WM_CHANGED, &CPdfToolbar::OnLanguageChanged)
 END_MESSAGE_MAP()
+
+LRESULT CPdfToolbar::OnLanguageChanged(WPARAM, LPARAM)
+{
+	LanguageUI::RetextItems(m_items);
+	Relayout();
+	return 0;
+}
 
 void CPdfToolbar::Build()
 {
 	m_items =
 	{
-		{ ID_PDF_OPEN, "file.open", nullptr, _T("Open File (Ctrl+O)"), 0 },
-		{ ID_PDF_TOGGLE_SIDEBAR, "view.bookmarks", nullptr, _T("Thumbnails and Bookmarks"), 0 },
+		{ ID_PDF_OPEN, "file.open", nullptr, Loc::T("pdf.open_file_ctrl_o", L"Open File (Ctrl+O)"), 0 },
+		{ ID_PDF_TOGGLE_SIDEBAR, "view.bookmarks", nullptr, Loc::T("pdf.thumbnails_and_bookmarks", L"Thumbnails and Bookmarks"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_PDF_FIND_TEXT, "search.find", nullptr, _T("Find Text (Ctrl+F)"), 0 },
-		{ ID_PDF_TOOL_SELECT, nullptr, _T("Select"), _T("Select Text"), 0 },
-		{ ID_PDF_TOOL_HAND, nullptr, _T("Hand"), _T("Hand Tool (drag to pan)"), 0 },
+		{ ID_PDF_FIND_TEXT, "search.find", nullptr, Loc::T("pdf.find_text_ctrl_f", L"Find Text (Ctrl+F)"), 0 },
+		{ ID_PDF_TOOL_SELECT, nullptr, Loc::T("pdf.select", L"Select"), Loc::T("pdf.select_text", L"Select Text"), 0 },
+		{ ID_PDF_TOOL_HAND, nullptr, Loc::T("pdf.hand", L"Hand"), Loc::T("pdf.hand_tool_drag_to_pan", L"Hand Tool (drag to pan)"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_PDF_MINIMUM_DOCUMENT, "nav.first", nullptr, _T("First Page (Ctrl+Home)"), 0 },
-		{ ID_PDF_PAGING_DECREMENT, "media.previous", nullptr, _T("Previous Page"), 0 },
-		{ ID_PDF_PAGE_BOX, nullptr, nullptr, _T("Page Number (Ctrl+G)"), 2 },
+		{ ID_PDF_MINIMUM_DOCUMENT, "nav.first", nullptr, Loc::T("pdf.first_page_ctrl_home", L"First Page (Ctrl+Home)"), 0 },
+		{ ID_PDF_PAGING_DECREMENT, "media.previous", nullptr, Loc::T("pdf.previous_page", L"Previous Page"), 0 },
+		{ ID_PDF_PAGE_BOX, nullptr, nullptr, Loc::T("pdf.page_number_ctrl_g", L"Page Number (Ctrl+G)"), 2 },
 		{ ID_PDF_PAGE_COUNT, nullptr, nullptr, nullptr, 4 },
-		{ ID_PDF_PAGING_INCREMENT, "media.next", nullptr, _T("Next Page"), 0 },
-		{ ID_PDF_MAXIMUM_DOCUMENT, "nav.last", nullptr, _T("Last Page (Ctrl+End)"), 0 },
+		{ ID_PDF_PAGING_INCREMENT, "media.next", nullptr, Loc::T("pdf.next_page", L"Next Page"), 0 },
+		{ ID_PDF_MAXIMUM_DOCUMENT, "nav.last", nullptr, Loc::T("pdf.last_page_ctrl_end", L"Last Page (Ctrl+End)"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_PDF_ZOOM_DECREMENT, "view.zoomOut", nullptr, _T("Zoom Out (Ctrl+Minus)"), 0 },
-		{ ID_PDF_ZOOM_MENU, nullptr, nullptr, _T("Zoom"), 3 },
-		{ ID_PDF_ZOOM_INCREMENT, "view.zoomIn", nullptr, _T("Zoom In (Ctrl+Plus)"), 0 },
-		{ ID_PDF_ZOOM_FIT_PAGE, "view.zoomFit", nullptr, _T("Fit Page"), 0 },
-		{ ID_PDF_ZOOM_FIT_WIDTH, nullptr, _T("Width"), _T("Fit Width"), 0 },
+		{ ID_PDF_ZOOM_DECREMENT, "view.zoomOut", nullptr, Loc::T("pdf.zoom_out_ctrl_minus", L"Zoom Out (Ctrl+Minus)"), 0 },
+		{ ID_PDF_ZOOM_MENU, nullptr, nullptr, Loc::T("pdf.zoom", L"Zoom"), 3 },
+		{ ID_PDF_ZOOM_INCREMENT, "view.zoomIn", nullptr, Loc::T("pdf.zoom_in_ctrl_plus", L"Zoom In (Ctrl+Plus)"), 0 },
+		{ ID_PDF_ZOOM_FIT_PAGE, "view.zoomFit", nullptr, Loc::T("pdf.fit_page", L"Fit Page"), 0 },
+		{ ID_PDF_ZOOM_FIT_WIDTH, nullptr, Loc::T("pdf.width", L"Width"), Loc::T("pdf.fit_width", L"Fit Width"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_PDF_ROTATE_LEFT, "image.rotateLeft", nullptr, _T("Rotate Left"), 0 },
-		{ ID_PDF_ROTATE_RIGHT, "image.rotateRight", nullptr, _T("Rotate Right"), 0 },
+		{ ID_PDF_ROTATE_LEFT, "image.rotateLeft", nullptr, Loc::T("pdf.rotate_left", L"Rotate Left"), 0 },
+		{ ID_PDF_ROTATE_RIGHT, "image.rotateRight", nullptr, Loc::T("pdf.rotate_right", L"Rotate Right"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_PDF_FULLSCREEN, "view.fullScreen", nullptr, _T("Full Screen (F11)"), 0 },
+		{ ID_PDF_FULLSCREEN, "view.fullScreen", nullptr, Loc::T("pdf.full_screen_f11", L"Full Screen (F11)"), 0 },
 	};
 	m_font.CreatePointFont(90, _T("Segoe UI"));
 	m_editPage.Create(WS_CHILD | WS_VISIBLE | WS_BORDER | ES_CENTER | ES_NUMBER | ES_AUTOHSCROLL, CRect(0, 0, 10, 10), this, IDC_PAGE_EDIT);
@@ -559,25 +569,25 @@ void CPdfCanvas::OnContextMenu(CWnd*, CPoint pt)
 {
 	CMenu menu;
 	menu.CreatePopupMenu();
-	menu.AppendMenu(MF_STRING | (m_pView->HasSelection() ? 0 : MF_GRAYED), ID_EDIT_COPY, _T("Copy\tCtrl+C"));
-	menu.AppendMenu(MF_STRING, ID_EDIT_SELECT_ALL, _T("Select All\tCtrl+A"));
+	menu.AppendMenu(MF_STRING | (m_pView->HasSelection() ? 0 : MF_GRAYED), ID_EDIT_COPY, Loc::T("pdf.copy", L"Copy\tCtrl+C"));
+	menu.AppendMenu(MF_STRING, ID_EDIT_SELECT_ALL, Loc::T("pdf.select_all", L"Select All\tCtrl+A"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, ID_PDF_FIND_TEXT, _T("Find...\tCtrl+F"));
+	menu.AppendMenu(MF_STRING, ID_PDF_FIND_TEXT, Loc::T("pdf.find", L"Find...\tCtrl+F"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, ID_PDF_PAGING_DECREMENT, _T("Previous Page"));
-	menu.AppendMenu(MF_STRING, ID_PDF_PAGING_INCREMENT, _T("Next Page"));
-	menu.AppendMenu(MF_STRING, ID_PDF_GOTO_PAGE, _T("Go to Page...\tCtrl+G"));
+	menu.AppendMenu(MF_STRING, ID_PDF_PAGING_DECREMENT, Loc::T("pdf.previous_page", L"Previous Page"));
+	menu.AppendMenu(MF_STRING, ID_PDF_PAGING_INCREMENT, Loc::T("pdf.next_page", L"Next Page"));
+	menu.AppendMenu(MF_STRING, ID_PDF_GOTO_PAGE, Loc::T("pdf.go_to_page", L"Go to Page...\tCtrl+G"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, ID_PDF_ZOOM_INCREMENT, _T("Zoom In\tCtrl+Plus"));
-	menu.AppendMenu(MF_STRING, ID_PDF_ZOOM_DECREMENT, _T("Zoom Out\tCtrl+Minus"));
-	menu.AppendMenu(MF_STRING | (m_pView->m_zoomMode == CPdfView::ZOOM_FIT_PAGE ? MF_CHECKED : 0), ID_PDF_ZOOM_FIT_PAGE, _T("Fit Page"));
-	menu.AppendMenu(MF_STRING | (m_pView->m_zoomMode == CPdfView::ZOOM_FIT_WIDTH ? MF_CHECKED : 0), ID_PDF_ZOOM_FIT_WIDTH, _T("Fit Width"));
+	menu.AppendMenu(MF_STRING, ID_PDF_ZOOM_INCREMENT, Loc::T("pdf.zoom_in", L"Zoom In\tCtrl+Plus"));
+	menu.AppendMenu(MF_STRING, ID_PDF_ZOOM_DECREMENT, Loc::T("pdf.zoom_out", L"Zoom Out\tCtrl+Minus"));
+	menu.AppendMenu(MF_STRING | (m_pView->m_zoomMode == CPdfView::ZOOM_FIT_PAGE ? MF_CHECKED : 0), ID_PDF_ZOOM_FIT_PAGE, Loc::T("pdf.fit_page", L"Fit Page"));
+	menu.AppendMenu(MF_STRING | (m_pView->m_zoomMode == CPdfView::ZOOM_FIT_WIDTH ? MF_CHECKED : 0), ID_PDF_ZOOM_FIT_WIDTH, Loc::T("pdf.fit_width", L"Fit Width"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, ID_PDF_ROTATE_LEFT, _T("Rotate Left"));
-	menu.AppendMenu(MF_STRING, ID_PDF_ROTATE_RIGHT, _T("Rotate Right"));
+	menu.AppendMenu(MF_STRING, ID_PDF_ROTATE_LEFT, Loc::T("pdf.rotate_left", L"Rotate Left"));
+	menu.AppendMenu(MF_STRING, ID_PDF_ROTATE_RIGHT, Loc::T("pdf.rotate_right", L"Rotate Right"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING | (m_pView->m_bHandTool ? 0 : MF_CHECKED), ID_PDF_TOOL_SELECT, _T("Select Text"));
-	menu.AppendMenu(MF_STRING | (m_pView->m_bHandTool ? MF_CHECKED : 0), ID_PDF_TOOL_HAND, _T("Hand Tool"));
+	menu.AppendMenu(MF_STRING | (m_pView->m_bHandTool ? 0 : MF_CHECKED), ID_PDF_TOOL_SELECT, Loc::T("pdf.select_text", L"Select Text"));
+	menu.AppendMenu(MF_STRING | (m_pView->m_bHandTool ? MF_CHECKED : 0), ID_PDF_TOOL_HAND, Loc::T("pdf.hand_tool", L"Hand Tool"));
 	IconMgr.ApplyToMenu(menu.GetSafeHmenu());
 	if (pt.x == -1 && pt.y == -1) { CRect rc; GetWindowRect(&rc); pt = rc.CenterPoint(); }
 	const UINT nCmd = menu.TrackPopupMenu(TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, this);
@@ -679,7 +689,7 @@ void CPdfSidebar::OnPaint()
 	{
 		const CRect& r = t == 0 ? tab1 : tab2;
 		dc.SetTextColor(BarText());
-		dc.DrawText(t == 0 ? _T("Pages") : _T("Bookmarks"), CRect(r), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+		dc.DrawText(t == 0 ? Loc::T("pdf.pages", L"Pages") : Loc::T("pdf.bookmarks", L"Bookmarks"), CRect(r), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
 		if (m_nTab == t) dc.FillSolidRect(r.left + 8, r.bottom - 3, r.Width() - 16, 3, Accent());
 	}
 	dc.FillSolidRect(0, m_nHeaderHeight - 1, rc.Width(), 1, BarLine());
@@ -727,7 +737,7 @@ void CPdfSidebar::OnPaint()
 	else if (m_nTab == 1 && m_tree.GetCount() == 0)
 	{
 		dc.SetTextColor(BarText());
-		dc.DrawText(_T("This document has no bookmarks."), CRect(8, m_nHeaderHeight + 12, rc.Width() - 8, m_nHeaderHeight + 60), DT_WORDBREAK | DT_CENTER);
+		dc.DrawText(Loc::T("pdf.this_document_has_no_bookmarks", L"This document has no bookmarks."), CRect(8, m_nHeaderHeight + 12, rc.Width() - 8, m_nHeaderHeight + 60), DT_WORDBREAK | ResourceText::WrapFlag(Loc::T("pdf.this_document_has_no_bookmarks", L"This document has no bookmarks.")) | DT_CENTER);
 	}
 	dc.SelectObject(pOldFont);
 	paint.BitBlt(0, 0, rc.Width(), rc.Height(), &dc, 0, 0, SRCCOPY);
@@ -917,7 +927,14 @@ BEGIN_MESSAGE_MAP(CPdfView, CViewBase)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_EDITOR_MODE, &CPdfView::OnUpdateIndicatorEmpty)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_INDENTATION, &CPdfView::OnUpdateIndicatorEmpty)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_EDITOR_EOL, &CPdfView::OnUpdateIndicatorEmpty)
+	ON_REGISTERED_MESSAGE(LanguageUI::WM_CHANGED, &CPdfView::OnLanguageChanged)
 END_MESSAGE_MAP()
+
+LRESULT CPdfView::OnLanguageChanged(WPARAM, LPARAM)
+{
+	RecalcLayout();
+	return 0;
+}
 
 #ifdef _DEBUG
 void CPdfView::AssertValid() const { CViewBase::AssertValid(); }
@@ -958,7 +975,7 @@ int CPdfView::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	m_searchBar.Create(AfxRegisterWndClass(0, ::LoadCursor(nullptr, IDC_ARROW)), _T("PdfSearch"), WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, CRect(0, 0, 10, 10), this, 4);
 	m_searchBar.m_font.CreatePointFont(90, _T("Segoe UI"));
 	m_searchBar.m_edit.CreateEx(WS_EX_CLIENTEDGE, _T("EDIT"), _T(""), WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL, CRect(0, 0, 10, 10), &m_searchBar, IDC_SEARCH_EDIT);
-	m_searchBar.m_edit.SetCueBanner(_T("Find in document"));
+	m_searchBar.m_edit.SetCueBanner(Loc::T("pdf.find_in_document", L"Find in document"));
 	m_searchBar.m_status.Create(_T(""), WS_CHILD | WS_VISIBLE | SS_CENTER, CRect(0, 0, 10, 10), &m_searchBar, IDC_SEARCH_STATUS);
 	m_searchBar.m_prev.Create(_T("↑"), WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, CRect(0, 0, 10, 10), &m_searchBar, IDC_SEARCH_PREV);
 	m_searchBar.m_next.Create(_T("↓"), WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, CRect(0, 0, 10, 10), &m_searchBar, IDC_SEARCH_NEXT);
@@ -1106,7 +1123,7 @@ void CPdfView::OnDocumentLoaded()
 		{
 			for (const auto& item : items)
 			{
-				const CString title = item.title.empty() ? CString(_T("(untitled)")) : CString(item.title.c_str());
+				const CString title = item.title.empty() ? CString(Loc::T("pdf.untitled", L"(untitled)")) : CString(item.title.c_str());
 				HTREEITEM h = m_sidebar.m_tree.InsertItem(TVIF_TEXT | TVIF_PARAM, title, 0, 0, 0, 0, static_cast<LPARAM>(item.page), parent, TVI_LAST);
 				add(item.children, h);
 			}
@@ -1987,10 +2004,10 @@ void CPdfView::UpdateSearchStatus()
 	{
 		bool bNoText = true;
 		for (auto& t : m_texts) if (!t.second->text.empty()) { bNoText = false; break; }
-		s = bNoText ? _T("No text layer") : _T("No results");
+		s = bNoText ? Loc::T("pdf.no_text_layer", L"No text layer") : Loc::T("pdf.no_results", L"No results");
 	}
 	else if (!m_bSearchDone) s.Format(_T("%d  (%d%%)"), static_cast<int>(m_matches.size()), m_pdf && m_pdf->PageCount() ? m_nSearchedPages * 100 / m_pdf->PageCount() : 0);
-	else s.Format(_T("%d of %d"), m_nCurrentMatch + 1, static_cast<int>(m_matches.size()));
+	else s = Loc::F("common.of", L"{1} of {2}", m_nCurrentMatch + 1, static_cast<int>(m_matches.size()));
 	CString cur;
 	m_searchBar.m_status.GetWindowText(cur);
 	if (cur != s) m_searchBar.m_status.SetWindowText(s);
@@ -2021,11 +2038,11 @@ void CPdfView::ShowZoomMenu(CPoint ptScreen)
 		menu.AppendMenu(MF_STRING | (bChecked ? MF_CHECKED : 0), ID_PDF_ZOOM_PRESET_FIRST + i, s);
 	}
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, ID_PDF_ZOOM_ONE_TO_ONE, _T("Actual Size\tCtrl+0"));
-	menu.AppendMenu(MF_STRING | (m_zoomMode == ZOOM_FIT_PAGE ? MF_CHECKED : 0), ID_PDF_ZOOM_FIT_PAGE, _T("Fit Page"));
-	menu.AppendMenu(MF_STRING | (m_zoomMode == ZOOM_FIT_WIDTH ? MF_CHECKED : 0), ID_PDF_ZOOM_FIT_WIDTH, _T("Fit Width"));
+	menu.AppendMenu(MF_STRING, ID_PDF_ZOOM_ONE_TO_ONE, Loc::T("pdf.actual_size", L"Actual Size\tCtrl+0"));
+	menu.AppendMenu(MF_STRING | (m_zoomMode == ZOOM_FIT_PAGE ? MF_CHECKED : 0), ID_PDF_ZOOM_FIT_PAGE, Loc::T("pdf.fit_page", L"Fit Page"));
+	menu.AppendMenu(MF_STRING | (m_zoomMode == ZOOM_FIT_WIDTH ? MF_CHECKED : 0), ID_PDF_ZOOM_FIT_WIDTH, Loc::T("pdf.fit_width", L"Fit Width"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING | (m_nRotation ? 0 : MF_GRAYED), ID_PDF_ROTATE_RESET, _T("Reset Rotation"));
+	menu.AppendMenu(MF_STRING | (m_nRotation ? 0 : MF_GRAYED), ID_PDF_ROTATE_RESET, Loc::T("pdf.reset_rotation", L"Reset Rotation"));
 	const UINT nCmd = menu.TrackPopupMenu(TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, ptScreen.x, ptScreen.y, this);
 	if (nCmd) Execute(nCmd);
 }
@@ -2104,12 +2121,12 @@ void CPdfView::OnEditCopy() { CopySelection(); }
 void CPdfView::OnUpdateEditCopy(CCmdUI* pCmdUI) { pCmdUI->Enable(HasSelection()); }
 void CPdfView::OnEditSelectAll() { SelectAll(); }
 
-void CPdfView::OnUpdateIndicatorEncoding(CCmdUI* pCmdUI) { pCmdUI->SetText(_T("PDF (read-only)")); pCmdUI->Enable(TRUE); }
+void CPdfView::OnUpdateIndicatorEncoding(CCmdUI* pCmdUI) { pCmdUI->SetText(Loc::T("pdf.pdf_read_only", L"PDF (read-only)")); pCmdUI->Enable(TRUE); }
 
 void CPdfView::OnUpdateIndicatorLanguage(CCmdUI* pCmdUI)
 {
 	CString s;
-	if (m_pdf) s.Format(_T("Page %d / %d"), m_nCurrentPage + 1, m_pdf->PageCount());
+	if (m_pdf) s = Loc::F("pdf.page", L"Page {1} / {2}", m_nCurrentPage + 1, m_pdf->PageCount());
 	pCmdUI->SetText(s);
 	pCmdUI->Enable(TRUE);
 }
@@ -2120,7 +2137,8 @@ void CPdfView::OnUpdateIndicatorCaret(CCmdUI* pCmdUI)
 	if (m_pdf)
 	{
 		const Pdf::PageSize size = m_pdf->Page(m_nCurrentPage);
-		s.Format(_T("Zoom %d%%   %.0f x %.0f mm%s"), static_cast<int>(m_zoom * 100 + 0.5f), size.width * 25.4 / 72, size.height * 25.4 / 72, m_nRotation ? _T("   rotated") : _T(""));
+		s = Loc::F("pdf.zoom_and_size", L"Zoom {1}%   {2} x {3} mm", static_cast<int>(m_zoom * 100 + 0.5f), Loc::Decimal(size.width * 25.4 / 72, 0), Loc::Decimal(size.height * 25.4 / 72, 0));
+		if (m_nRotation) s += CString(_T("   ")) + Loc::T("pdf.rotated", L"rotated");
 	}
 	pCmdUI->SetText(s);
 	pCmdUI->Enable(TRUE);
@@ -2257,7 +2275,7 @@ int CPdfView::WatchFileSystemState()
 	int nFileState = 0;
 	CBaseDoc* pDoc = GetBaseDocument();
 	const CString strFile = pDoc ? pDoc->GetPathName() : CString();
-	if (!pDoc || strFile.IsEmpty() || (pDoc->IsPreviewMode() && PathFileExists(strFile)))
+	if (!pDoc || strFile.IsEmpty() || pDoc->IsVirtual() || (pDoc->IsPreviewMode() && PathFileExists(strFile)))
 	{
 		m_bIsWatchFileProcessing = FALSE;
 		return FILE_SYSTEM_STATE::FILE_UNCHANGED;
@@ -2309,7 +2327,7 @@ void CPdfView::OnUpdateViewZoom(CCmdUI* pCmdUI)
 	pCmdUI->SetCheck(0);
 }
 
-// toolbar Find and Search > Find: the search bar of the PDF viewer (same as Ctrl+F)
+// toolbar Find and Document > Search > Find: the search bar of the PDF viewer (same as Ctrl+F)
 void CPdfView::OnQuickSearch()
 {
 	OnCommandRange(ID_PDF_FIND_TEXT);

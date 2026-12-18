@@ -7,6 +7,8 @@
 #*******************************************************************************/
 
 #include "stdafx.h"
+#include "ResourceText.h"
+#include "LanguageUI.h"
 #include "Messages.h"
 #include "Log.h"
 #include "VinaTextApp.h"
@@ -157,27 +159,35 @@ BEGIN_MESSAGE_MAP(CMarkdownToolbar, CWnd)
 	ON_WM_MOUSELEAVE()
 	ON_WM_LBUTTONUP()
 	ON_WM_SIZE()
+	ON_REGISTERED_MESSAGE(LanguageUI::WM_CHANGED, &CMarkdownToolbar::OnLanguageChanged)
 END_MESSAGE_MAP()
+
+LRESULT CMarkdownToolbar::OnLanguageChanged(WPARAM, LPARAM)
+{
+	LanguageUI::RetextItems(m_items);
+	Relayout();
+	return 0;
+}
 
 void CMarkdownToolbar::Build()
 {
 	m_items =
 	{
-		{ ID_MARKDOWN_OPEN_SOURCE, "settings.editor", nullptr, _T("Open Source (Ctrl+F12)"), 0 },
-		{ ID_MARKDOWN_REFRESH, "file.reload", nullptr, _T("Refresh (F5)"), 0 },
+		{ ID_MARKDOWN_OPEN_SOURCE, "settings.editor", nullptr, Loc::T("markdown.open_source_ctrl_f12", L"Open Source (Ctrl+F12)"), 0 },
+		{ ID_MARKDOWN_REFRESH, "file.reload", nullptr, Loc::T("markdown.refresh_f5", L"Refresh (F5)"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_MARKDOWN_OUTLINE, "dialog.outline", nullptr, _T("Outline (headings)"), 0 },
-		{ ID_MARKDOWN_FIND, "search.find", nullptr, _T("Find (Ctrl+F)"), 0 },
+		{ ID_MARKDOWN_OUTLINE, "dialog.outline", nullptr, Loc::T("markdown.outline_headings", L"Outline (headings)"), 0 },
+		{ ID_MARKDOWN_FIND, "search.find", nullptr, Loc::T("markdown.find_ctrl_f", L"Find (Ctrl+F)"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_MARKDOWN_ZOOM_OUT, "view.zoomOut", nullptr, _T("Zoom Out (Ctrl+Minus)"), 0 },
-		{ ID_MARKDOWN_ZOOM_RESET, nullptr, nullptr, _T("Actual Size (Ctrl+0)"), 2 },
-		{ ID_MARKDOWN_ZOOM_IN, "view.zoomIn", nullptr, _T("Zoom In (Ctrl+Plus)"), 0 },
+		{ ID_MARKDOWN_ZOOM_OUT, "view.zoomOut", nullptr, Loc::T("markdown.zoom_out_ctrl_minus", L"Zoom Out (Ctrl+Minus)"), 0 },
+		{ ID_MARKDOWN_ZOOM_RESET, nullptr, nullptr, Loc::T("markdown.actual_size_ctrl_0", L"Actual Size (Ctrl+0)"), 2 },
+		{ ID_MARKDOWN_ZOOM_IN, "view.zoomIn", nullptr, Loc::T("markdown.zoom_in_ctrl_plus", L"Zoom In (Ctrl+Plus)"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_MARKDOWN_SYNC_SCROLL, "view.syncScroll", nullptr, _T("Synchronize Scrolling with the Source"), 0 },
+		{ ID_MARKDOWN_SYNC_SCROLL, "view.syncScroll", nullptr, Loc::T("markdown.synchronize_scrolling_with_the_source", L"Synchronize Scrolling with the Source"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 1 },
-		{ ID_MARKDOWN_PRINT, "file.print", nullptr, _T("Print (Ctrl+P)"), 0 },
-		{ ID_MARKDOWN_EXPORT_HTML, nullptr, _T("HTML"), _T("Export as HTML"), 0 },
-		{ ID_MARKDOWN_EXPORT_PDF, nullptr, _T("PDF"), _T("Export as PDF"), 0 },
+		{ ID_MARKDOWN_PRINT, "file.print", nullptr, Loc::T("markdown.print_ctrl_p", L"Print (Ctrl+P)"), 0 },
+		{ ID_MARKDOWN_EXPORT_HTML, nullptr, _T("HTML"), Loc::T("markdown.export_as_html", L"Export as HTML"), 0 },
+		{ ID_MARKDOWN_EXPORT_PDF, nullptr, _T("PDF"), Loc::T("markdown.export_as_pdf", L"Export as PDF"), 0 },
 		{ 0, nullptr, nullptr, nullptr, 3 },
 	};
 	m_font.CreatePointFont(90, _T("Segoe UI"));
@@ -479,7 +489,15 @@ BEGIN_MESSAGE_MAP(CMarkdownView, CViewBase)
 	ON_UPDATE_COMMAND_UI(ID_INDICATOR_EDITOR_EOL, &CMarkdownView::OnUpdateIndicatorEmpty)
 	ON_BN_CLICKED(IDC_RUNTIME_BUTTON, &CMarkdownView::OnRuntimeButton)
 	ON_BN_CLICKED(IDC_RETRY_BUTTON, &CMarkdownView::OnRetryButton)
+	ON_REGISTERED_MESSAGE(LanguageUI::WM_CHANGED, &CMarkdownView::OnLanguageChanged)
 END_MESSAGE_MAP()
+
+LRESULT CMarkdownView::OnLanguageChanged(WPARAM, LPARAM)
+{
+	RefreshStatus();
+	RecalcLayout();
+	return 0;
+}
 
 #ifdef _DEBUG
 void CMarkdownView::AssertValid() const { CViewBase::AssertValid(); }
@@ -515,7 +533,7 @@ int CMarkdownView::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	m_findBar.Create(AfxRegisterWndClass(0, ::LoadCursor(nullptr, IDC_ARROW)), _T("MarkdownFind"), WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, CRect(0, 0, 10, 10), this, 2);
 	m_findBar.m_font.CreatePointFont(90, _T("Segoe UI"));
 	m_findBar.m_edit.CreateEx(WS_EX_CLIENTEDGE, _T("EDIT"), _T(""), WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL, CRect(0, 0, 10, 10), &m_findBar, IDC_FIND_EDIT);
-	m_findBar.m_edit.SetCueBanner(_T("Find in preview"));
+	m_findBar.m_edit.SetCueBanner(Loc::T("markdown.find_in_preview", L"Find in preview"));
 	m_findBar.m_status.Create(_T(""), WS_CHILD | WS_VISIBLE | SS_LEFT, CRect(0, 0, 10, 10), &m_findBar, IDC_FIND_STATUS);
 	m_findBar.m_prev.Create(_T("\x2191"), WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, CRect(0, 0, 10, 10), &m_findBar, IDC_FIND_PREV);
 	m_findBar.m_next.Create(_T("\x2193"), WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, CRect(0, 0, 10, 10), &m_findBar, IDC_FIND_NEXT);
@@ -525,8 +543,8 @@ int CMarkdownView::OnCreate(LPCREATESTRUCT lpCreateStruct)
 		static_cast<CWnd*>(&m_findBar.m_next), static_cast<CWnd*>(&m_findBar.m_case), static_cast<CWnd*>(&m_findBar.m_close) }) pWnd->SetFont(&m_findBar.m_font);
 
 	m_fontPanel.CreatePointFont(100, _T("Segoe UI"));
-	m_btnRuntime.Create(_T("Get the WebView2 Runtime"), WS_CHILD | BS_PUSHBUTTON, CRect(0, 0, 10, 10), this, IDC_RUNTIME_BUTTON);
-	m_btnRetry.Create(_T("Try Again"), WS_CHILD | BS_PUSHBUTTON, CRect(0, 0, 10, 10), this, IDC_RETRY_BUTTON);
+	m_btnRuntime.Create(Loc::T("markdown.get_the_webview2_runtime", L"Get the WebView2 Runtime"), WS_CHILD | BS_PUSHBUTTON, CRect(0, 0, 10, 10), this, IDC_RUNTIME_BUTTON);
+	m_btnRetry.Create(Loc::T("common.try_again", L"Try Again"), WS_CHILD | BS_PUSHBUTTON, CRect(0, 0, 10, 10), this, IDC_RETRY_BUTTON);
 	m_btnRuntime.SetFont(&m_fontPanel);
 	m_btnRetry.SetFont(&m_fontPanel);
 	return 0;
@@ -579,22 +597,19 @@ void CMarkdownView::OnPaint()
 	dc.SetBkMode(TRANSPARENT);
 	dc.SetTextColor(static_cast<COLORREF>(theme.text));
 	CString s;
-	if (m_state == State::Starting) s = _T("Preparing the preview...");
+	if (m_state == State::Starting) s = Loc::T("markdown.preparing_the_preview", L"Preparing the preview...");
 	else
 	{
 		CString strVersion;
 		if (!MarkdownPreview::IsRuntimeInstalled(&strVersion))
-			s = _T("The Markdown preview needs the Microsoft Edge WebView2 Runtime, which is not installed on this computer.\n\n")
-			_T("It is part of Windows 11 and of most Windows 10 installations. Install it from Microsoft, then choose Try Again. ")
-			_T("The Markdown file itself is not affected: it stays open as text.");
+			s = Loc::T("markdown.the_markdown_preview_needs_the_microsoft_edge", L"The Markdown preview needs the Microsoft Edge WebView2 Runtime, which is not installed on this computer.\n\nIt is part of Windows 11 and of most Windows 10 installations. Install it from Microsoft, then choose Try Again. The Markdown file itself is not affected: it stays open as text.");
 		else
-			s.Format(_T("The preview could not be started (WebView2 Runtime %s, error 0x%08X).\n\nChoose Try Again. If the problem stays, restart VinaText. The Markdown file stays open as text."),
-				(LPCTSTR)strVersion, static_cast<unsigned>(m_hrFailure));
+			s = Loc::F("markdown.the_preview_could_not_be_started_webview2", L"The preview could not be started (WebView2 Runtime {1}, error 0x{2}).\n\nChoose Try Again. If the problem stays, restart VinaText. The Markdown file stays open as text.", (LPCTSTR)strVersion, AfxCStringFormat(_T("%08X"), static_cast<unsigned>(m_hrFailure)));
 	}
 	CClientDC measure(this);
 	const float k = measure.GetDeviceCaps(LOGPIXELSX) / 96.0f;
 	CRect rcText(rcBody.left + static_cast<int>(32 * k), rcBody.top + static_cast<int>(32 * k), rcBody.right - static_cast<int>(32 * k), rcBody.bottom);
-	dc.DrawText(s, rcText, DT_WORDBREAK | DT_NOPREFIX | DT_LEFT);
+	dc.DrawText(s, rcText, DT_WORDBREAK | ResourceText::WrapFlag(s) | DT_NOPREFIX | DT_LEFT);
 	dc.SelectObject(pOld);
 }
 
@@ -743,7 +758,7 @@ void CMarkdownView::ApplyRender(std::unique_ptr<MarkdownPreview::RenderOutput> o
 	m_outline = std::move(out->result.outline);
 	m_nBlockedImages = out->result.blockedImages;
 	m_nBlockedLinks = out->result.blockedLinks;
-	if (!out->result.ok) m_strBody = "<p class=\"md-error\">The document could not be shown.</p>";
+	if (!out->result.ok) m_strBody = "<p class=\"md-error\">" + Loc::U("markdown.the_document_could_not_be_shown", L"The document could not be shown.") + "</p>";
 	m_bHaveContent = true;
 	if (m_state == State::Ready)
 	{
@@ -786,12 +801,12 @@ void CMarkdownView::RefreshStatus()
 {
 	CMarkdownDoc* pDoc = GetMarkdownDocument();
 	CString s;
-	if (pDoc && !pDoc->GetSource()) s = pDoc->GetSourcePath().IsEmpty() ? _T("The source was closed") : _T("The source is closed: showing the saved file");
-	else if (m_bStale) s = _T("The source changed: press F5 to update");
+	if (pDoc && !pDoc->GetSource()) s = pDoc->GetSourcePath().IsEmpty() ? Loc::T("markdown.the_source_was_closed", L"The source was closed") : Loc::T("markdown.the_source_is_closed_showing_the_saved_file", L"The source is closed: showing the saved file");
+	else if (m_bStale) s = Loc::T("markdown.the_source_changed_press_f5_to_update", L"The source changed: press F5 to update");
 	if (m_nBlockedImages > 0)
 	{
 		CString t;
-		t.Format(m_nBlockedImages == 1 ? _T("1 image not loaded") : _T("%d images not loaded"), m_nBlockedImages);
+		t = Loc::F("markdown.images_not_loaded", L"{1} {1|image|images} not loaded", m_nBlockedImages);
 		s = s.IsEmpty() ? t : s + _T("   ") + t;
 	}
 	m_toolbar.SetStatus(s);
@@ -1161,7 +1176,7 @@ void CMarkdownView::Respond(ICoreWebView2WebResourceRequestedEventArgs* args, in
 	if (!m_environment || !args) return;
 	ComPtr<IStream> stream;
 	stream.Attach(::SHCreateMemStream(reinterpret_cast<const BYTE*>(data.data()), static_cast<UINT>(data.size())));
-	std::wstring headers = L"Content-Type: " + contentType + L"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer";
+	std::wstring headers = L"Content-Type: " + std::wstring(contentType) + L"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer";
 	if (!extraHeaders.empty()) headers += L"\r\n" + extraHeaders;
 	const wchar_t* reason = nStatus == 200 ? L"OK" : nStatus == 403 ? L"Forbidden" : nStatus == 413 ? L"Too Large" : L"Not Found";
 	ComPtr<ICoreWebView2WebResourceResponse> response;
@@ -1267,7 +1282,7 @@ void CMarkdownView::HandleLink(const std::wstring& uri, bool bUserInitiated)
 		return;
 	}
 	if (DryRun(L"refused " + uri)) return;
-	Msg::Show("Markdown.Link.NotAllowed", { { L"reason", CString(_T("Only web, email and local file links are opened.")) }, { L"link", CString(uri.c_str()) } });
+	Msg::Show("Markdown.Link.NotAllowed", { { L"reason", CString(Loc::T("markdown.only_web_email_and_local_file_links_are", L"Only web, email and local file links are opened.")) }, { L"link", CString(uri.c_str()) } });
 }
 
 void CMarkdownView::OpenLocalLink(const std::string& address)
@@ -1292,13 +1307,13 @@ void CMarkdownView::OpenLocalLink(const std::string& address)
 	if (p.directory)
 	{
 		if (DryRun(L"refused " + Wide(address))) return;
-		Msg::Show("Markdown.Link.NotAllowed", { { L"reason", CString(_T("Folders are not opened from the preview.")) }, { L"link", strLink } });
+		Msg::Show("Markdown.Link.NotAllowed", { { L"reason", CString(Loc::T("markdown.folders_are_not_opened_from_the_preview", L"Folders are not opened from the preview.")) }, { L"link", strLink } });
 		return;
 	}
 	if (IsDangerousFile(p.path))
 	{
 		if (DryRun(L"refused " + Wide(address))) return;
-		Msg::Show("Markdown.Link.NotAllowed", { { L"reason", CString(_T("Programs and shortcuts are not started from the preview.")) }, { L"link", strLink } });
+		Msg::Show("Markdown.Link.NotAllowed", { { L"reason", CString(Loc::T("markdown.programs_and_shortcuts_are_not_started_from", L"Programs and shortcuts are not started from the preview.")) }, { L"link", strLink } });
 		return;
 	}
 	if (!pDoc->GetSourcePath().IsEmpty() && pDoc->GetSourcePath().CompareNoCase(p.path.c_str()) == 0)
@@ -1362,27 +1377,27 @@ void CMarkdownView::ShowContextMenu(ICoreWebView2ContextMenuRequestedEventArgs* 
 	enum { CMD_COPY = 1, CMD_SELECT_ALL, CMD_FIND, CMD_OPEN_LINK, CMD_COPY_LINK, CMD_SHOW_SOURCE, CMD_OPEN_SOURCE, CMD_REFRESH, CMD_ZOOM_IN, CMD_ZOOM_OUT, CMD_ZOOM_RESET, CMD_PRINT, CMD_EXPORT_HTML, CMD_EXPORT_PDF };
 	CMenu menu;
 	menu.CreatePopupMenu();
-	menu.AppendMenu(MF_STRING | (selection.empty() ? MF_GRAYED : 0), CMD_COPY, _T("&Copy\tCtrl+C"));
-	menu.AppendMenu(MF_STRING, CMD_SELECT_ALL, _T("Select &All\tCtrl+A"));
-	menu.AppendMenu(MF_STRING, CMD_FIND, _T("&Find...\tCtrl+F"));
+	menu.AppendMenu(MF_STRING | (selection.empty() ? MF_GRAYED : 0), CMD_COPY, Loc::T("markdown.copy", L"&Copy\tCtrl+C"));
+	menu.AppendMenu(MF_STRING, CMD_SELECT_ALL, Loc::T("markdown.select_all", L"Select &All\tCtrl+A"));
+	menu.AppendMenu(MF_STRING, CMD_FIND, Loc::T("markdown.find", L"&Find...\tCtrl+F"));
 	if (!link.empty())
 	{
 		menu.AppendMenu(MF_SEPARATOR);
-		menu.AppendMenu(MF_STRING, CMD_OPEN_LINK, _T("&Open Link"));
-		menu.AppendMenu(MF_STRING, CMD_COPY_LINK, _T("Copy &Link Address"));
+		menu.AppendMenu(MF_STRING, CMD_OPEN_LINK, Loc::T("markdown.open_link", L"&Open Link"));
+		menu.AppendMenu(MF_STRING, CMD_COPY_LINK, Loc::T("markdown.copy_link_address", L"Copy &Link Address"));
 	}
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING | (IsCommandEnabled(ID_MARKDOWN_SHOW_IN_SOURCE) ? 0 : MF_GRAYED), CMD_SHOW_SOURCE, _T("Show in &Source"));
-	menu.AppendMenu(MF_STRING | (IsCommandEnabled(ID_MARKDOWN_OPEN_SOURCE) ? 0 : MF_GRAYED), CMD_OPEN_SOURCE, _T("Open So&urce\tCtrl+F12"));
-	menu.AppendMenu(MF_STRING, CMD_REFRESH, _T("&Refresh\tF5"));
+	menu.AppendMenu(MF_STRING | (IsCommandEnabled(ID_MARKDOWN_SHOW_IN_SOURCE) ? 0 : MF_GRAYED), CMD_SHOW_SOURCE, Loc::T("markdown.show_in_source", L"Show in &Source"));
+	menu.AppendMenu(MF_STRING | (IsCommandEnabled(ID_MARKDOWN_OPEN_SOURCE) ? 0 : MF_GRAYED), CMD_OPEN_SOURCE, Loc::T("markdown.open_source", L"Open So&urce\tCtrl+F12"));
+	menu.AppendMenu(MF_STRING, CMD_REFRESH, Loc::T("markdown.refresh", L"&Refresh\tF5"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, CMD_ZOOM_IN, _T("Zoom &In\tCtrl+Plus"));
-	menu.AppendMenu(MF_STRING, CMD_ZOOM_OUT, _T("Zoom O&ut\tCtrl+Minus"));
-	menu.AppendMenu(MF_STRING, CMD_ZOOM_RESET, _T("Actual Si&ze\tCtrl+0"));
+	menu.AppendMenu(MF_STRING, CMD_ZOOM_IN, Loc::T("markdown.zoom_in", L"Zoom &In\tCtrl+Plus"));
+	menu.AppendMenu(MF_STRING, CMD_ZOOM_OUT, Loc::T("markdown.zoom_out", L"Zoom O&ut\tCtrl+Minus"));
+	menu.AppendMenu(MF_STRING, CMD_ZOOM_RESET, Loc::T("markdown.actual_size", L"Actual Si&ze\tCtrl+0"));
 	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, CMD_PRINT, _T("&Print...\tCtrl+P"));
-	menu.AppendMenu(MF_STRING, CMD_EXPORT_HTML, _T("Export as &HTML..."));
-	menu.AppendMenu(MF_STRING, CMD_EXPORT_PDF, _T("Export as P&DF..."));
+	menu.AppendMenu(MF_STRING, CMD_PRINT, Loc::T("markdown.print", L"&Print...\tCtrl+P"));
+	menu.AppendMenu(MF_STRING, CMD_EXPORT_HTML, Loc::T("markdown.export_as_html_2", L"Export as &HTML..."));
+	menu.AppendMenu(MF_STRING, CMD_EXPORT_PDF, Loc::T("markdown.export_as_pdf_2", L"Export as P&DF..."));
 	CPoint ptScreen(m_rcBrowser.left + pt.x, m_rcBrowser.top + pt.y);
 	ClientToScreen(&ptScreen);
 	const int cmd = static_cast<int>(menu.TrackPopupMenu(TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_LEFTALIGN, ptScreen.x, ptScreen.y, this));
@@ -1796,10 +1811,10 @@ void CMarkdownView::ShowOutline()
 		text.Replace(_T("&"), _T("&&"));
 		CString item;
 		for (int l = 1; l < h.level; ++l) item += _T("    ");
-		item += text.IsEmpty() ? CString(_T("(empty heading)")) : text;
+		item += text.IsEmpty() ? CString(Loc::T("markdown.empty_heading", L"(empty heading)")) : text;
 		menu.AppendMenu(MF_STRING, static_cast<UINT>(i + 1), item);
 	}
-	if (m_outline.size() > nMax) menu.AppendMenu(MF_STRING | MF_GRAYED, 0, _T("(more headings: use Find)"));
+	if (m_outline.size() > nMax) menu.AppendMenu(MF_STRING | MF_GRAYED, 0, Loc::T("markdown.more_headings_use_find", L"(more headings: use Find)"));
 	CRect rc;
 	for (const auto& item : m_toolbar.m_items) if (item.nID == ID_MARKDOWN_OUTLINE) rc = item.rect;
 	CPoint pt(rc.left, rc.bottom);
@@ -1857,8 +1872,8 @@ void CMarkdownView::Find(const CString& strText, bool bMatchCase, int nDirection
 		m_nMatchCurrent = JsonNumber(json, L"cur");
 		CString s;
 		if (strText.IsEmpty()) s.Empty();
-		else if (m_nMatchCount == 0) s = _T("No results");
-		else s.Format(_T("%d of %d"), m_nMatchCurrent, m_nMatchCount);
+		else if (m_nMatchCount == 0) s = Loc::T("markdown.no_results", L"No results");
+		else s = Loc::F("common.of", L"{1} of {2}", m_nMatchCurrent, m_nMatchCount);
 		if (m_findBar.m_status.GetSafeHwnd()) m_findBar.m_status.SetWindowText(s);
 	});
 }
@@ -1886,7 +1901,7 @@ void CMarkdownView::ExportHtml()
 	::PathRemoveExtension(strName.GetBuffer());
 	strName.ReleaseBuffer();
 	CFileDialog dlg(FALSE, _T("html"), strName + _T(".html"), OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOREADONLYRETURN,
-		_T("HTML files (*.html;*.htm)|*.html;*.htm||"), this);
+		Loc::T("markdown.html_files_html_htm_html_htm", L"HTML files (*.html;*.htm)|*.html;*.htm||"), this);
 	const CString strFolder = pDoc->GetSourceFolder();
 	if (!strFolder.IsEmpty()) dlg.m_ofn.lpstrInitialDir = strFolder;
 	if (dlg.DoModal() != IDOK) return;
@@ -1942,7 +1957,7 @@ void CMarkdownView::ExportPdf()
 	::PathRemoveExtension(strName.GetBuffer());
 	strName.ReleaseBuffer();
 	CFileDialog dlg(FALSE, _T("pdf"), strName + _T(".pdf"), OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_NOREADONLYRETURN,
-		_T("PDF files (*.pdf)|*.pdf||"), this);
+		Loc::T("markdown.pdf_files_pdf_pdf", L"PDF files (*.pdf)|*.pdf||"), this);
 	const CString strFolder = pDoc ? pDoc->GetSourceFolder() : CString();
 	if (!strFolder.IsEmpty()) dlg.m_ofn.lpstrInitialDir = strFolder;
 	if (dlg.DoModal() != IDOK) return;
@@ -1956,7 +1971,7 @@ void CMarkdownView::ExportPdf()
 		else
 		{
 			CString strReason;
-			strReason.Format(_T("The PDF file could not be written (0x%08X)."), static_cast<unsigned>(hr));
+			strReason = Loc::F("markdown.the_pdf_file_could_not_be_written_0x", L"The PDF file could not be written (0x{1}).", AfxCStringFormat(_T("%08X"), static_cast<unsigned>(hr)));
 			Msg::Show("Markdown.Export.Failed", { { L"reason", strReason } });
 		}
 		if (!alive.expired() && m_bFindBar && !m_strFind.IsEmpty()) Find(m_strFind, m_bMatchCase, 2);
@@ -2017,12 +2032,12 @@ BOOL CMarkdownView::OnViewZoom(UINT nID)
 	return TRUE;
 }
 
-void CMarkdownView::OnUpdateIndicatorEncoding(CCmdUI* pCmdUI) { pCmdUI->SetText(_T("Markdown Preview")); pCmdUI->Enable(TRUE); }
+void CMarkdownView::OnUpdateIndicatorEncoding(CCmdUI* pCmdUI) { pCmdUI->SetText(Loc::T("markdown.markdown_preview", L"Markdown Preview")); pCmdUI->Enable(TRUE); }
 
 void CMarkdownView::OnUpdateIndicatorLanguage(CCmdUI* pCmdUI)
 {
 	CString s;
-	if (m_bHaveContent) s.Format(m_outline.size() == 1 ? _T("%d heading") : _T("%d headings"), static_cast<int>(m_outline.size()));
+	if (m_bHaveContent) s = Loc::F("markdown.heading_count", L"{1} {1|heading|headings}", static_cast<int>(m_outline.size()));
 	pCmdUI->SetText(s);
 	pCmdUI->Enable(TRUE);
 }
@@ -2030,11 +2045,11 @@ void CMarkdownView::OnUpdateIndicatorLanguage(CCmdUI* pCmdUI)
 void CMarkdownView::OnUpdateIndicatorCaret(CCmdUI* pCmdUI)
 {
 	CString s;
-	s.Format(_T("Zoom %d%%"), static_cast<int>(m_zoom * 100 + 0.5));
+	s = Loc::F("markdown.zoom", L"Zoom {1}%", static_cast<int>(m_zoom * 100 + 0.5));
 	if (m_bHaveContent)
 	{
 		CString t;
-		t.Format(_T("   Rendered in %.0f ms"), m_dLastRenderMs);
+		t = Loc::F("markdown.rendered_in_ms", L"   Rendered in {1} ms", Loc::Decimal(m_dLastRenderMs, 0));
 		s += t;
 	}
 	pCmdUI->SetText(s);

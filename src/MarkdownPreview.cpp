@@ -253,16 +253,6 @@ namespace MarkdownPreview
 		return nullptr;
 	}
 
-	int PreviewCount()
-	{
-		CMultiDocTemplate* pTemplate = PreviewTemplate();
-		int n = 0;
-		if (!pTemplate) return 0;
-		POSITION pos = pTemplate->GetFirstDocPosition();
-		while (pos) { pTemplate->GetNextDoc(pos); ++n; }
-		return n;
-	}
-
 	CMarkdownDoc* OpenPreview(CEditorDoc* pSource)
 	{
 		CMultiDocTemplateEx* pTemplate = theApp.m_pMarkdownDocTemplate;

@@ -71,7 +71,6 @@ namespace MarkdownPreview
 	std::string SourceText(CEditorDoc* pDoc);          // UTF-8
 	CMarkdownDoc* FindPreview(CDocument* pSource);
 	CMarkdownDoc* OpenPreview(CEditorDoc* pSource);    // the existing preview or a new one, activated
-	int PreviewCount();
 
 	// notifications from editor documents (cheap when the document has no preview)
 	void OnSourceModified(CEditorDoc* pSource);

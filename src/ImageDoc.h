@@ -36,7 +36,7 @@ public:
 	const Img::ImageInfo& Info() const { return m_info; }
 	Img::PixelsPtr Pixels() const { return m_history.empty() ? nullptr : m_history[m_nCurrent].pixels; }
 	bool HasPixels() const { return !m_history.empty() && m_history[m_nCurrent].pixels != nullptr; }
-	bool CanEdit() const { return HasPixels() && !m_info.reduced && !m_info.animated; }
+	bool CanEdit() const { return !IsVirtual() && HasPixels() && !m_info.reduced && !m_info.animated; }
 	bool Probe(const CString& strPath, CString& strError);   // header check (fast)
 	void SetDecoded(const Img::DecodeResult& result);           // first decode of the file, or a reload
 	ULONGLONG FileSize() const { return m_nFileSize; }
