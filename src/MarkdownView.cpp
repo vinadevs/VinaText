@@ -1707,7 +1707,6 @@ bool CMarkdownView::IsCommandEnabled(UINT nID) const
 	case ID_MARKDOWN_ZOOM_RESET: return m_state == State::Ready;
 	case ID_MARKDOWN_EXPORT_HTML: return m_bHaveContent;
 	case ID_MARKDOWN_SYNC_SCROLL: return pDoc && pDoc->GetSource() != nullptr;
-	case ID_MARKDOWN_SETTINGS: return true;
 	default: return false;   // link commands: context menu only
 	}
 }
@@ -1763,9 +1762,6 @@ void CMarkdownView::Execute(UINT nID)
 	case ID_MARKDOWN_COPY: CopySelection(); break;
 	case ID_MARKDOWN_SELECT_ALL: SelectAll(); break;
 	case ID_MARKDOWN_SHOW_IN_SOURCE: OpenSource(m_nSourceLine); break;
-	case ID_MARKDOWN_SETTINGS:
-		if (CMainFrame* pFrame = AppUtils::GetMainFrame()) pFrame->ShowSettingsCenter(L"Markdown");
-		break;
 	}
 	m_toolbar.Invalidate(FALSE);
 }

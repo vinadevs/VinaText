@@ -87,7 +87,7 @@ Old and new location of every menu command. Command IDs are unchanged.
 | ID_DOCUMENT_CLEAR_AC_DATASET | Edit > Autocomplete > Clear All Datasets | Document > Edit > Autocomplete > Clear All Word Lists |  | EditorView.cpp:511 OnClearAutoCompleteDataset |  |
 | ID_EDIT_SPELL_CHECK | (not in this menu) | Document > Edit > Spelling > Check Spelling |  | EditorView.cpp OnOptionsEditSpellChecker | yes |
 | ID_EDIT_SPELL_CHECK_REPLACE | (not in this menu) | Document > Edit > Spelling > Replace Misspelled Word... |  | EditorView.cpp OnOptionsEditMisspelledReplaceWith | yes |
-| ID_EDIT_SPELL_LANGUAGE | (new) | Document > Edit > Spelling > Spelling Language... |  | EditorView.cpp OnSpellLanguage (opens Settings Center > Text Editor) |  |
+| ID_EDIT_SPELL_LANGUAGE | (new) | (removed in 2.2: Settings Center > Text Editor) |  |  |  |
 | ID_EDIT_SELECT_ALL | Selection > Select All | Document > Selection > Select All | Ctrl+A | BookmarkWindow.cpp:825 CBookmarkList::OnEditSelectAll, EditorView.cpp:251 OnOptionsEditSelectAll | yes |
 | ID_SELECTION_EXPAND | Selection > Expand Selection | Document > Selection > Expand Selection | Shift+Alt+Right | EditorView.cpp:479 OnSelectionExpand | yes |
 | ID_SELECTION_SHRINK | Selection > Shrink Selection | Document > Selection > Shrink Selection | Shift+Alt+Left | EditorView.cpp:480 OnSelectionShrink | yes |
@@ -139,8 +139,8 @@ Old and new location of every menu command. Command IDs are unchanged.
 | ID_HIDE_ALL_DOCKWINDOW | View > Hide All Dock Windows | View > Panels > Hide All Panels |  | MainFrm.cpp:114 CMainFrame::OnHideAllWindows |  |
 | ID_CLEAN_UP_ALL_WINDOW | View > Clear All Dock Windows | View > Panels > Clear All Panels |  | MainFrm.cpp:113 CMainFrame::OnCleanUpAllWindows |  |
 | ID_VIEW_STATUS_BAR | View > Bottom Status Bar | View > Status Bar |  | MFC |  |
-| ID_VIEW_MINIMAP | View > Right Tracking Bar | View > Minimap > Show Minimap (minimap menu: Hide Minimap) |  | MainFrm.cpp CMainFrame::OnViewMinimap | yes |
-| ID_VIEW_MINIMAP_SETTINGS | (new) | View > Minimap > Minimap Settings... (also in the minimap menu) |  | MainFrm.cpp CMainFrame::OnViewMinimapSettings |  |
+| ID_VIEW_MINIMAP | View > Right Tracking Bar | View > Show Minimap (minimap menu: Hide Minimap) |  | MainFrm.cpp CMainFrame::OnViewMinimap | yes |
+| ID_VIEW_MINIMAP_SETTINGS | (new) | (removed in 2.2: Settings Center > Text Editor) |  |  |  |
 | ID_OPTIONS_WRAPLINE | Edit > Toggle Render Mode > Word Wrap Mode | View > Word Wrap | Ctrl+Alt+Z | EditorView.cpp:282 OnOptionsWrapLine | yes |
 | ID_OPTIONS_VIEW_LINENUMBERS | Edit > Margin Bar Look > Show Line Number Margin | View > Margins > Line Numbers |  | EditorView.cpp:241 OnOptionsViewLinenumbers | yes |
 | ID_OPTIONS_SELECTION_MARGIN | Edit > Margin Bar Look > Show Bookmark / Breakpoint Margin | View > Margins > Bookmark Margin |  | EditorView.cpp:273 OnOptionsSelectionMargin | yes |
@@ -525,4 +525,3 @@ Built in code (MinimapWnd.cpp, CMinimapWnd::OnContextMenu). The main frame runs 
 | ID_MINIMAP_CHARACTERS | Characters | MainFrm.cpp CMainFrame::OnMinimapOption | yes (radio) |
 | ID_MINIMAP_BLOCKS | Blocks | MainFrm.cpp CMainFrame::OnMinimapOption | yes (radio) |
 | ID_MINIMAP_MOVE_LEFT, ID_MINIMAP_MOVE_RIGHT | Move to Left or Move to Right (only the one that applies) | MainFrm.cpp CMainFrame::OnMinimapOption | yes |
-| ID_VIEW_MINIMAP_SETTINGS | Minimap Settings... | MainFrm.cpp CMainFrame::OnViewMinimapSettings |  |

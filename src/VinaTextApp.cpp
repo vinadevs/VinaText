@@ -657,7 +657,6 @@ void CVinaTextApp::OnPromptCommand(UINT nID)
 		if (PromptStudio::DesignTemplate(t, true)) Msg::Notify("Prompt.Template.Saved", { { L"name", PromptUI::W(t.name) } });
 		break;
 	}
-	case ID_PROMPT_SETTINGS: if (CMainFrame* pFrame = AppUtils::GetMainFrame()) pFrame->ShowSettingsCenter(L"Prompt Studio"); break;
 	}
 }
 

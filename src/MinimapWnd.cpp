@@ -1013,8 +1013,6 @@ void CMinimapWnd::OnContextMenu(CWnd*, CPoint point)
 	menu.AppendMenu(MF_SEPARATOR);
 	if (OnLeftSide()) menu.AppendMenu(MF_STRING, ID_MINIMAP_MOVE_RIGHT, Loc::T("editor.move_to_right", L"Move to &Right"));
 	else menu.AppendMenu(MF_STRING, ID_MINIMAP_MOVE_LEFT, Loc::T("editor.move_to_left", L"Move to &Left"));
-	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, ID_VIEW_MINIMAP_SETTINGS, Loc::T("editor.minimap_settings", L"Minimap &Settings..."));
 	IconMgr.ApplyToMenu(menu.GetSafeHmenu());
 	if (point.x == -1 && point.y == -1) { CRect rc; GetWindowRect(&rc); point = rc.TopLeft(); }
 	// the main frame runs the commands (they change settings of every minimap)

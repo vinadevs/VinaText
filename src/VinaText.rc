@@ -276,11 +276,7 @@ BEGIN
             MENUITEM "&Clear All Panels",           ID_CLEAN_UP_ALL_WINDOW
         END
         MENUITEM "S&tatus Bar",                     ID_VIEW_STATUS_BAR
-        POPUP "Mi&nimap"
-        BEGIN
-            MENUITEM "Show &Minimap",               ID_VIEW_MINIMAP
-            MENUITEM "Minimap &Settings...",        ID_VIEW_MINIMAP_SETTINGS
-        END
+        MENUITEM "Show Mi&nimap",                   ID_VIEW_MINIMAP
         MENUITEM SEPARATOR
         MENUITEM "&Word Wrap\tCtrl+Alt+Z",          ID_OPTIONS_WRAPLINE
         POPUP "&Margins"
@@ -453,8 +449,6 @@ BEGIN
             BEGIN
                 MENUITEM "&Check Spelling",             ID_EDIT_SPELL_CHECK
                 MENUITEM "&Replace Misspelled Word...", ID_EDIT_SPELL_CHECK_REPLACE
-                MENUITEM SEPARATOR
-                MENUITEM "Spelling &Language...",       ID_EDIT_SPELL_LANGUAGE
             END
         END
         POPUP "Selecti&on"
@@ -764,8 +758,6 @@ BEGIN
         MENUITEM "Pr&int...\tCtrl+P",           ID_MARKDOWN_PRINT
         MENUITEM "Export as &HTML...",          ID_MARKDOWN_EXPORT_HTML
         MENUITEM "Export as P&DF...",           ID_MARKDOWN_EXPORT_PDF
-        MENUITEM SEPARATOR
-        MENUITEM "Markdown Se&ttings...",       ID_MARKDOWN_SETTINGS
     END
     POPUP "C&ompare"
     BEGIN
@@ -831,8 +823,6 @@ BEGIN
         MENUITEM "Refres&h\tF5",                    ID_COMPARE_REFRESH
         MENUITEM "S&wap Sides",                     ID_COMPARE_SWAP
         MENUITEM "Summar&y...",                     ID_COMPARE_SUMMARY
-        MENUITEM SEPARATOR
-        MENUITEM "Text Compare Settin&gs...",       ID_COMPARE_SETTINGS
     END
     POPUP "P&rompt"
     BEGIN
@@ -872,7 +862,6 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "Save as Te&mplate...",            ID_PROMPT_SAVE_TEMPLATE
         MENUITEM "Template Desi&gner...",           ID_PROMPT_DESIGN_TEMPLATE
-        MENUITEM "Prompt Studio Sett&ings...",      ID_PROMPT_SETTINGS
     END
     POPUP "&Media"
     BEGIN
@@ -947,8 +936,6 @@ BEGIN
     BEGIN
         MENUITEM "&Settings Center...",             ID_VIEW_APP_SETTINGS
         MENUITEM "&Language && Syntax Configuration...", ID_SYNTAX_CONFIGURATION
-        MENUITEM SEPARATOR
-        MENUITEM "&File Explorer Settings...",     ID_VIEW_EXPLORER_SETTINGS
     END
     POPUP "&Help"
     BEGIN
@@ -2363,7 +2350,6 @@ END
 STRINGTABLE
 BEGIN
     ID_VIEW_MINIMAP         "Shows or hides the minimap next to the text\nMinimap"
-    ID_VIEW_MINIMAP_SETTINGS "Opens the minimap settings\nMinimap Settings"
     ID_MINIMAP_CHARACTERS   "Draws the text in the minimap as tiny characters\nCharacters"
     ID_MINIMAP_BLOCKS       "Draws the text in the minimap as blocks\nBlocks"
     ID_MINIMAP_MOVE_LEFT    "Puts the minimap on the left of the text\nMove to Left"

@@ -782,7 +782,6 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND_RANGE(ID_SPELL_SUGGESTION_FIRST, ID_SPELL_SUGGESTION_LAST, OnSpellSuggestion)
 	ON_COMMAND(ID_SPELL_ADD_TO_DICTIONARY, OnSpellAddToDictionary)
 	ON_COMMAND(ID_SPELL_IGNORE_ALL, OnSpellIgnoreAll)
-	ON_COMMAND(ID_EDIT_SPELL_LANGUAGE, OnSpellLanguage)
 
 	// from Tools menu
 	ON_COMMAND(ID_TOOL_CREATE_GUID, OnToolCreateGUID)
@@ -6026,11 +6025,6 @@ void CEditorView::OnSpellIgnoreAll()
 {
 	m_SpellChecker.IgnoreAll(m_SpellMenuWord);
 	StartSpellChecker();
-}
-
-void CEditorView::OnSpellLanguage()
-{
-	if (CMainFrame* pFrame = AppUtils::GetMainFrame()) pFrame->ShowSettingsCenter(L"Text Editor");
 }
 
 // replaces a word found by the spell checker (one undo step), if the text there did not change

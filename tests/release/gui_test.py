@@ -24,7 +24,7 @@ EXCLUDED = {
 }
 CONTEXT = [  # menu prefix -> tab to activate first
     ('Image >', 'picture.png'), ('PDF >', 'manual.pdf'), ('Markdown >', 'readme.md — Preview'),
-    ('Compare > Navigate', 'COMPARE'), ('Compare > Summary', 'COMPARE'), ('Compare > Text Compare Settings', 'COMPARE'),
+    ('Compare > Navigate', 'COMPARE'), ('Compare > Summary', 'COMPARE'),
     ('Prompt > Add Selection', 'main.cpp'), ('Prompt >', 'review.vprompt'),
     ('', 'main.cpp')]
 NEEDS = {  # commands that do something only in a particular state, or move the focus: nothing opening is accepted
@@ -128,6 +128,10 @@ def run_theme(s, iso, theme):
         if theme == 'dark':
             s.metric('menu items', len(items))
             s.check('every menu item has a name', all(p.split(' > ')[-1].strip() for p, i, raw in items))
+            # 2.2: one place for the settings, Settings > Settings Center... (no "Minimap Settings...", "File Explorer
+            # Settings..." and so on, each opening a page of it)
+            others = [p for p, i, raw in items if 'Settings' in p.split(' > ')[-1] and p != 'Settings > Settings Center...']
+            s.check('the only settings command is Settings > Settings Center...', not others, others)
         dialogs = [(p, i) for p, i, raw in items if p.endswith('...')]
         titles_before = app.titles()
         opened = 0
@@ -159,11 +163,21 @@ def run_theme(s, iso, theme):
             time.sleep(.8)
             h = new[0]
             title = vt.txt(h)
+            if title == 'Settings Center':
+                s.check('[%s] %s: only Settings > Settings Center... opens the Settings Center' % (theme, path),
+                        path == 'Settings > Settings Center...', path)
             if is_windows_dialog(h, app.main):
                 s.skip('[%s] %s: "%s" theme' % (theme, path, title), 'a Windows dialog (Windows app theme)')
             else:
                 img = grab(h)
                 blocks = off_theme_blocks(img, dark)
+                if blocks > 6:
+                    # once more after a repaint: a capture can catch the window while another one is drawn over it;
+                    # a control that is not in the theme stays the same
+                    u.RedrawWindow(vt.H(h), None, None, 0x0001 | 0x0080 | 0x0100 | 0x0400)  # INVALIDATE ALLCHILDREN UPDATENOW FRAME
+                    time.sleep(1.5)
+                    img = grab(h)
+                    blocks = off_theme_blocks(img, dark)
                 ok_theme = blocks <= 6
                 if not ok_theme:
                     os.makedirs(OUT, exist_ok=True)
