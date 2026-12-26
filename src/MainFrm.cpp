@@ -1219,7 +1219,9 @@ void CMainFrame::OnToolsPreviewMode()
 
 void CMainFrame::OnToolsSwitchFocusToActiveTab()
 {
-	GetFileExplorerCtrl().OnSetFocusActiveMDITab();
+	// Workspace > Reveal Active File in Explorer (Ctrl+Shift+Q): the explorer selects the active file, as the tab menu's
+	// Reveal in File Explorer Panel does; in the tree, Ctrl+Shift+Q goes back to the editor (CFileExplorerCtrl::PreTranslateMessage)
+	OnOpenFileExplorer();
 }
 
 void CMainFrame::OnUpdateToolsPreviewMode(CCmdUI * pCmdUI)
