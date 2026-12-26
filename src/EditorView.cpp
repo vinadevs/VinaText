@@ -2345,7 +2345,8 @@ BOOL CEditorView::UnComment(BOOL bBlockComment)
 		int selectionStartMove, selectionEndMove;
 		int flags;
 
-		flags = SCFIND_WORDSTART;
+		// plain search: comment markers are punctuation, and SCFIND_WORDSTART missed one right after other punctuation ("int b;*/")
+		flags = 0;
 		m_EditorCtrl.DoCommand(SCI_SETSEARCHFLAGS, flags);
 
 		posStartCommentBefore[iSelStart] = m_EditorCtrl.SearchTextInRange(start_comment, selectionStart, 0);
