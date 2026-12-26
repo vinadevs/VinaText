@@ -64,11 +64,12 @@ The screenshots show a generated demo project (`tools/screenshots/make_demo.py`)
 
 ## Install
 
-Download from the [releases page](https://github.com/vinadevs/VinaText/releases):
+The current version is 2.2, released on 26 December 2026. Download it from the
+[releases page](https://github.com/vinadevs/VinaText/releases):
 
-- **Installer** (`VinaText-Setup-x64-2.1.exe`): installs for you only (no administrator rights) or for everyone, with
+- **Installer** (`VinaText-Setup-x64-2.2.exe`): installs for you only (no administrator rights) or for everyone, with
   a Start menu entry and an uninstaller. Your settings are kept when you uninstall.
-- **Portable ZIP** (`VinaText-Portable-2.1.zip`): extract the whole archive into a writable folder and run
+- **Portable ZIP** (`VinaText-Portable-2.2.zip`): extract the whole archive into a writable folder and run
   `VinaText.exe`. Settings stay in the `AppData` folder next to it. Keep the programs and folders of the archive
   together.
 
@@ -114,11 +115,11 @@ See [tests/release/README.md](tests/release/README.md). Single areas run on thei
 `tools/release/release.py` prepares a release (needs Visual Studio 2022 and Inno Setup 6):
 
 ```
-python tools/release/release.py --set-version 2.1   # once: the version in the programs, installer and website
+python tools/release/release.py --set-version 2.2   # once: the version in the programs, installer and website
 python tools/release/release.py                     # check, build, test, portable zip, installer, release text
 ```
 
-The files to upload are written to `dist/`: `VinaText-Setup-x64-<version>.exe`, `VinaText-Portable-<version>.zip`,
+The files to upload are written to `dist/<version>/`: `VinaText-Setup-x64-<version>.exe`, `VinaText-Portable-<version>.zip`,
 `SHA256SUMS.txt`, and `release-notes-<version>.md` for the GitHub release. Nothing is published by the tool. The
 website download links expect the tag `v<version>` and exactly these file names.
 

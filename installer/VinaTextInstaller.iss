@@ -1,20 +1,20 @@
 ﻿; VINATEXT INSTALLER (Inno Setup 6)
 ;
-; Packs the portable folder made by tools/release/make_portable.py (dist\VinaText-Portable-<version>), so the
+; Packs the portable folder made by tools/release/make_portable.py (dist\<version>\VinaText-Portable-<version>), so the
 ; installer and the portable zip always hold the same files. Build:
 ;   python tools/release/make_portable.py
 ;   "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\VinaTextInstaller.iss
-; The setup program is written to dist\. tests/release/package_test.py checks this script, and installs and
+; The setup program is written to dist\<version>\. tests/release/package_test.py checks this script, and installs and
 ; uninstalls the setup program in a temporary folder when Inno Setup is installed.
 
 #define MyAppName "VinaText"
 #ifndef MyAppVersion
-  #define MyAppVersion "2.1"
+  #define MyAppVersion "2.2"
 #endif
 #define MyAppPublisher "Vinadevs"
 #define MyAppURL "https://vinatext.dev"
 #ifndef SourceDir
-  #define SourceDir "..\dist\VinaText-Portable-" + MyAppVersion
+  #define SourceDir "..\dist\" + MyAppVersion + "\VinaText-Portable-" + MyAppVersion
 #endif
 
 [Setup]
@@ -39,7 +39,7 @@ MinVersion=10.0.14393
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 LicenseFile=..\license\License-VinaText.txt
-OutputDir=..\dist
+OutputDir=..\dist\{#MyAppVersion}
 OutputBaseFilename=VinaText-Setup-x64-{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
