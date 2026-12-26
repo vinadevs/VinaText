@@ -782,7 +782,6 @@ BEGIN_MESSAGE_MAP(CEditorView, CViewBase)
 	ON_COMMAND_RANGE(ID_SPELL_SUGGESTION_FIRST, ID_SPELL_SUGGESTION_LAST, OnSpellSuggestion)
 	ON_COMMAND(ID_SPELL_ADD_TO_DICTIONARY, OnSpellAddToDictionary)
 	ON_COMMAND(ID_SPELL_IGNORE_ALL, OnSpellIgnoreAll)
-	ON_COMMAND(ID_EDIT_SPELL_LANGUAGE, OnSpellLanguage)
 
 	// from Tools menu
 	ON_COMMAND(ID_TOOL_CREATE_GUID, OnToolCreateGUID)
@@ -2345,7 +2344,8 @@ BOOL CEditorView::UnComment(BOOL bBlockComment)
 		int selectionStartMove, selectionEndMove;
 		int flags;
 
-		flags = SCFIND_WORDSTART;
+		// plain search: comment markers are punctuation, and SCFIND_WORDSTART missed one right after other punctuation ("int b;*/")
+		flags = 0;
 		m_EditorCtrl.DoCommand(SCI_SETSEARCHFLAGS, flags);
 
 		posStartCommentBefore[iSelStart] = m_EditorCtrl.SearchTextInRange(start_comment, selectionStart, 0);
@@ -5015,8 +5015,8 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 		{
 		case SCN_PAINTED:
 		{
-			// update dynamic line number width
-			m_EditorCtrl.SetDisplayLinenumbers(TRUE);
+			// update dynamic line number width (only while line numbers are shown: View > Margins > Line Numbers can hide them)
+			if (m_EditorCtrl.GetDisplayLinenumbers()) m_EditorCtrl.SetDisplayLinenumbers(TRUE);
 			// return previous state
 			if (!m_bAlreadyRestoreState)
 			{
@@ -5297,7 +5297,7 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 		break;
 		case SCN_ZOOM:
 		{
-			m_EditorCtrl.SetDisplayLinenumbers(TRUE);
+			if (m_EditorCtrl.GetDisplayLinenumbers()) m_EditorCtrl.SetDisplayLinenumbers(TRUE);
 		}
 		break;
 		}
@@ -6025,11 +6025,6 @@ void CEditorView::OnSpellIgnoreAll()
 {
 	m_SpellChecker.IgnoreAll(m_SpellMenuWord);
 	StartSpellChecker();
-}
-
-void CEditorView::OnSpellLanguage()
-{
-	if (CMainFrame* pFrame = AppUtils::GetMainFrame()) pFrame->ShowSettingsCenter(L"Text Editor");
 }
 
 // replaces a word found by the spell checker (one undo step), if the text there did not change

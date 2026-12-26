@@ -6,7 +6,7 @@ Publish the contents of this directory to the existing static host. Keep the rel
 
 ## Product evidence
 
-| Capability | v1.16 | Added in v2.0 or v2.1, or limits |
+| Capability | v1.16 | Added in v2.0, v2.1 or v2.2, or limits |
 | --- | --- | --- |
 | Text and code | Scintilla-based tabbed editing, syntax highlighting, folding, selection tools, regular-expression and folder search, encodings and line endings | Navigable minimap and newer settings |
 | PDF | Page navigation, zoom, fit and text search | Thumbnail and bookmark sidebar. Scanned PDFs need a text layer for search. |
@@ -16,7 +16,7 @@ Publish the contents of this directory to the existing static host. Keep the rel
 | Archives | None | v2.1: read-only viewer for ZIP, RAR 4 and 5, and 7z: browse, search, preview, passwords. No creating, changing or extracting. What was tested is listed in doc/dev/archive_viewer.md. The screenshot shows a synthetic archive. |
 | Nine languages of the application | None | v2.1. Not reviewed by native speakers yet: the page must not claim a review. Described in doc/dev/localization.md. |
 | AI Prompt Studio, new menu bar | None | v2.1. The Prompt Studio works offline and contacts no AI service. Described in doc/dev/prompt_studio.md. |
-| Explorer | Folder browsing, tabs, item creation and renaming, search, properties and Recycle Bin commands | Current file handling additions are documented in the repository. |
+| Explorer | Folder browsing, tabs, item creation and renaming, search, properties and Recycle Bin commands | Current file handling additions are documented in the repository. v2.2: the tree follows changes made outside VinaText (it watches only the top folders shown, so folders inside them can still be deleted), and Refresh keeps expanded folders, selection and scroll position. |
 | Appearance and utilities | Existing application appearance and terminal features | Theme Designer, Settings Center, Base64 and hashes documented from current commands and settings. |
 
 The site links to the official release: the installer, the portable ZIP and SHA256SUMS.txt of the tag in the download section, the hero release label and softwareVersion in the structured data. `python tools/release/release.py --set-version X.Y` updates the links and softwareVersion and lists the other mentions of the old version to review; `release.py --check` and `tests/release/package_test.py` check that the links match the release. The format list is a set of common, source-verified examples. Check representative file samples on the intended Windows configuration before adding codec guarantees.

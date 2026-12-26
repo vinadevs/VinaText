@@ -141,7 +141,6 @@ void CBaseDoc::PreprocessSaveFile(LPCTSTR lpszPathName)
 	CString strFileTitle = strFilePath.Mid(nPos + 1);
 	SetTitle(strFileTitle.GetBuffer());
 	strFileTitle.ReleaseBuffer();
-	TemporarySettings.m_bIsSaveDocument = TRUE;
 }
 
 // CBaseDoc diagnostics

@@ -25,7 +25,7 @@ Use the keyboard shortcut [Ctrl + J] to disable editing mode.
 Use Document > Edit > Spelling > Check Spelling to underline misspelled words. In code, only comments and strings are checked.
 Right-click an underlined word to pick a suggestion, add the word to the dictionary, or ignore it in every file.
 Use Document > Edit > Spelling > Replace Misspelled Word... to pick a suggestion or type your own replacement.
-Use Document > Edit > Spelling > Spelling Language... to choose the language (the languages installed in Windows).
+Choose the spelling language in Settings > Settings Center... > Text Editor (the languages installed in Windows).
 Use File Information (Document menu, or right-click in the editor) to see everything about the file: size, dates, attributes, encoding, line and word counts, and checksums.
 In the Search Result Window, the searched word is highlighted in the Text column.
 Use the keyboard shortcut [Ctrl + A] to select the whole document.

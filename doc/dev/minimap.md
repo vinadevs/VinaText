@@ -13,8 +13,8 @@ It replaces the old "tracking bar": red marks at the right edge of the editor fo
   - The mouse wheel over the minimap scrolls the editor.
 - **Line number:** hovering shows the line number a click would go to.
 - **Width:** fixed at 40 pixels at 100 % screen scaling (the smallest size). It can't be resized.
-- **Right-click menu:** Hide Minimap, Characters or Blocks, Move to Left or Right, Minimap Settings.
-- **Settings:** Settings Center > Text Editor, sections "Minimap", "Minimap: Visible area", "Minimap: Markers", "Minimap: Colors" and "Minimap: Large files". View > Minimap > Minimap Settings opens the page there. All settings are listed in [settings_center.md](settings_center.md).
+- **Right-click menu:** Hide Minimap, Characters or Blocks, Move to Left or Right.
+- **Settings:** Settings Center > Text Editor, sections "Minimap", "Minimap: Visible area", "Minimap: Markers", "Minimap: Colors" and "Minimap: Large files". View > Show Minimap turns it on or off. All settings are listed in [settings_center.md](settings_center.md).
 
 ## What it shows
 

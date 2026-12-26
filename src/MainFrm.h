@@ -188,8 +188,6 @@ public:
 	afx_msg void OnVinaTextSettings();
 	afx_msg void OnViewMinimap();
 	afx_msg void OnUpdateViewMinimap(CCmdUI* pCmdUI);
-	afx_msg void OnViewMinimapSettings();
-	afx_msg void OnViewExplorerSettings();
 	afx_msg void OnMinimapOption(UINT nID);
 	afx_msg void OnUpdateMinimapOption(CCmdUI* pCmdUI);
 	afx_msg void OnFileInformation();

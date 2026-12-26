@@ -2342,9 +2342,6 @@ void CTextCompareView::Execute(UINT nID)
 	case ID_COMPARE_OPEN_ORIGINAL: OpenSource(0); break;
 	case ID_COMPARE_OPEN_MODIFIED: OpenSource(1); break;
 	case ID_COMPARE_OVERVIEW: m_bOverview = !m_bOverview; RecalcLayout(); break;
-	case ID_COMPARE_SETTINGS:
-		if (CMainFrame* pFrame = AppUtils::GetMainFrame()) pFrame->ShowSettingsCenter(L"Text Compare");
-		break;
 	}
 	m_toolbar.Invalidate(FALSE);
 }
@@ -2394,8 +2391,6 @@ void CTextCompareView::ShowOptionsMenu()
 	menu.AppendMenu(MF_STRING | (m_inlineMode == InlineMode::Words ? MF_CHECKED : 0), ID_COMPARE_INLINE_WORDS, Loc::T("compare.highlight_changed_words", L"Highlight Changed W&ords"));
 	menu.AppendMenu(MF_STRING | (m_inlineMode == InlineMode::Characters ? MF_CHECKED : 0), ID_COMPARE_INLINE_CHARS, Loc::T("compare.highlight_changed_characters", L"Highlight Changed C&haracters"));
 	menu.AppendMenu(MF_STRING | (m_inlineMode == InlineMode::None ? MF_CHECKED : 0), ID_COMPARE_INLINE_NONE, Loc::T("compare.whole_lines_only", L"&Whole Lines Only"));
-	menu.AppendMenu(MF_SEPARATOR);
-	menu.AppendMenu(MF_STRING, ID_COMPARE_SETTINGS, Loc::T("compare.text_compare_settings", L"Text Compare &Settings..."));
 	CRect rc = m_toolbar.ItemRect(ID_COMPARE_OPTIONS);
 	m_toolbar.ClientToScreen(&rc);
 	const UINT cmd = menu.TrackPopupMenu(TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RETURNCMD | TPM_NONOTIFY, rc.left, rc.bottom, this);

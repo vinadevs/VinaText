@@ -163,8 +163,6 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWndEx)
 	ON_COMMAND(ID_VIEW_APP_SETTINGS, &CMainFrame::OnVinaTextSettings)
 	ON_COMMAND(ID_VIEW_MINIMAP, &CMainFrame::OnViewMinimap)
 	ON_UPDATE_COMMAND_UI(ID_VIEW_MINIMAP, &CMainFrame::OnUpdateViewMinimap)
-	ON_COMMAND(ID_VIEW_MINIMAP_SETTINGS, &CMainFrame::OnViewMinimapSettings)
-	ON_COMMAND(ID_VIEW_EXPLORER_SETTINGS, &CMainFrame::OnViewExplorerSettings)
 	ON_COMMAND_RANGE(ID_MINIMAP_CHARACTERS, ID_MINIMAP_MOVE_RIGHT, &CMainFrame::OnMinimapOption)
 	ON_UPDATE_COMMAND_UI_RANGE(ID_MINIMAP_CHARACTERS, ID_MINIMAP_MOVE_RIGHT, &CMainFrame::OnUpdateMinimapOption)
 	ON_COMMAND(ID_DOCUMENT_FILE_SUMMARY, &CMainFrame::OnFileInformation)
@@ -1219,7 +1217,9 @@ void CMainFrame::OnToolsPreviewMode()
 
 void CMainFrame::OnToolsSwitchFocusToActiveTab()
 {
-	GetFileExplorerCtrl().OnSetFocusActiveMDITab();
+	// Workspace > Reveal Active File in Explorer (Ctrl+Shift+Q): the explorer selects the active file, as the tab menu's
+	// Reveal in File Explorer Panel does; in the tree, Ctrl+Shift+Q goes back to the editor (CFileExplorerCtrl::PreTranslateMessage)
+	OnOpenFileExplorer();
 }
 
 void CMainFrame::OnUpdateToolsPreviewMode(CCmdUI * pCmdUI)
@@ -2485,17 +2485,6 @@ void CMainFrame::OnViewMinimap()
 void CMainFrame::OnUpdateViewMinimap(CCmdUI* pCmdUI)
 {
 	pCmdUI->SetCheck(AppSettingMgr.m_bMinimapEnabled ? 1 : 0);
-}
-
-void CMainFrame::OnViewMinimapSettings()
-{
-	ShowSettingsCenter(L"Text Editor", "MinimapEnabled");
-}
-
-// Settings > File Explorer Settings...: the options that were in the Settings > File Explorer menu
-void CMainFrame::OnViewExplorerSettings()
-{
-	ShowSettingsCenter(L"Workspace", "ExplorerAllowOpen");
 }
 
 void CMainFrame::OnMinimapOption(UINT nID)

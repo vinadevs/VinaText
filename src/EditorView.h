@@ -417,7 +417,6 @@ public:
 	afx_msg void OnSpellSuggestion(UINT nID);
 	afx_msg void OnSpellAddToDictionary();
 	afx_msg void OnSpellIgnoreAll();
-	afx_msg void OnSpellLanguage();
 	void AddSpellingSuggestionsToMenu(CMenu* pMenu, CPoint point);
 	void ReplaceSpellingRange(Sci_Position start, Sci_Position end, const CString& strNew);
 

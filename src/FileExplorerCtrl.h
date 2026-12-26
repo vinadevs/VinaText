@@ -419,7 +419,12 @@ public:
   virtual bool CanDisplayNetworkItem(_In_ CFileExplorerCtrlItemInfo* pItem);
   virtual bool CanHandleChangeNotifications(_In_ const CString& sPath);
   static int CALLBACK CompareByFilenameNoCase(_In_ LPARAM lParam1, _In_ LPARAM lParam2, _In_ LPARAM lParamSort);
-  virtual void CreateMonitoringThread(_In_ const CString& sPath);
+  virtual void CreateMonitoringThread(); // watches the topmost shown folders with their subfolders, see CollectMonitoringPaths
+  std::vector<CString> CollectMonitoringPaths();
+  void UpdateMonitoring(); // restarts the watch when the expanded folders changed
+  void SyncChangedFolders(); // brings the folders the watch reported in line with the disk
+  bool SyncFolder(_In_ HTREEITEM hParent, _In_ const CString& sFolder);
+  void InsertDiskItem(_In_ HTREEITEM hParent, _In_ const CString& sPath, _In_ bool bFolder);
   static UINT _MonitoringThread(_In_ LPVOID pParam);
   virtual UINT MonitoringThread();
   virtual void KillMonitoringThread();
@@ -512,7 +517,12 @@ public:
   bool m_bShowDriveLabels;
   bool m_bShowRootedFolder;
   std::atomic<bool> m_bAutoRefresh;
-  CString m_sMonitoringPath; //The path we are monitoring
+  std::vector<CString> m_vecMonitoringPaths; //The folders we are monitoring
+  CCriticalSection m_csChangedFolders; //Guards m_setChangedFolders and m_vecOverflowFolders, filled by the monitoring thread
+  std::set<CString> m_setChangedFolders; //Folders (upper case) whose content changed, not synced yet
+  std::vector<CString> m_vecOverflowFolders; //Watched folders whose changes were too many to list: all their shown folders are synced
+  std::atomic<bool> m_bChangeMessagePending{ false }; //One WM_TREEUPDATE_CHANGE at a time in the queue
+  bool m_bChangeTimerSet = false; //The sync of the changed folders is planned
   CWinThread* m_pMonitoringThread; //The pointer for the monitor thread
   CEvent m_MonitoringTerminateEvent; //Event using to terminate the thread
   CSystemImageList m_SystemImageList; //The one and only system image list instance

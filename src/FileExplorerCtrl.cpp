@@ -67,6 +67,7 @@
 const UINT WM_TREEUPDATE_CHANGE = ::RegisterWindowMessage(_T("FileExplorerCtrlUpdateChange"));
 constexpr int FILETREECTRL_TIMERID = 1;
 constexpr int FILETREECTRL_HOVER_TIMERID = 2; // the hover card: its delay, then a watch while it is shown
+constexpr int FILETREECTRL_CHANGE_TIMERID = 3; // folders changed outside: synced once the changes settle
 constexpr int FILETREECTRL_TIMERTICK_FOR_EXPANSION = 3;
 
 //Pull in the libs automatically
@@ -1022,7 +1023,6 @@ HTREEITEM CFileExplorerCtrl::CreateFolder(_In_ HTREEITEM hItem, _In_ const CStri
 
 			//Kill the monitoring thread if necessary
 			const bool bMonitoringThread = (m_pMonitoringThread != NULL);
-			CString sMonitoringPath(m_sMonitoringPath);
 			if (bMonitoringThread)
 				KillMonitoringThread();
 
@@ -1073,7 +1073,7 @@ HTREEITEM CFileExplorerCtrl::CreateFolder(_In_ HTREEITEM hItem, _In_ const CStri
 
 			//Recreate the monitoring thread if necessary
 			if (bMonitoringThread)
-				CreateMonitoringThread(m_sMonitoringPath);
+				CreateMonitoringThread();
 		}
 	}
 
@@ -1112,7 +1112,6 @@ HTREEITEM CFileExplorerCtrl::CreateFileWin32(HTREEITEM hItem, const CString & sN
 
 			//Kill the monitoring thread if necessary
 			const bool bMonitoringThread = (m_pMonitoringThread != NULL);
-			CString sMonitoringPath(m_sMonitoringPath);
 			if (bMonitoringThread)
 				KillMonitoringThread();
 
@@ -1125,7 +1124,7 @@ HTREEITEM CFileExplorerCtrl::CreateFileWin32(HTREEITEM hItem, const CString & sN
 				FILE_ATTRIBUTE_NORMAL,
 				0);
 
-			if (hCreateFile)
+			if (hCreateFile != INVALID_HANDLE_VALUE) // CreateFile fails with INVALID_HANDLE_VALUE, not NULL
 			{
 				//Notify the shell that a new folder has been created
 				SHChangeNotify(SHCNE_MKDIR, SHCNF_PATH, sNewFile, NULL);
@@ -1168,7 +1167,7 @@ HTREEITEM CFileExplorerCtrl::CreateFileWin32(HTREEITEM hItem, const CString & sN
 
 			//Recreate the monitoring thread if necessary
 			if (bMonitoringThread)
-				CreateMonitoringThread(m_sMonitoringPath);
+				CreateMonitoringThread();
 		}
 	}
 
@@ -1218,7 +1217,6 @@ HTREEITEM CFileExplorerCtrl::MoveFileWin32(HTREEITEM hItem, BOOL bIsCopy)
 
 			//Kill the monitoring thread if necessary
 			const bool bMonitoringThread = (m_pMonitoringThread != NULL);
-			CString sMonitoringPath(m_sMonitoringPath);
 			if (bMonitoringThread)
 				KillMonitoringThread();
 
@@ -1281,7 +1279,7 @@ HTREEITEM CFileExplorerCtrl::MoveFileWin32(HTREEITEM hItem, BOOL bIsCopy)
 
 			//Recreate the monitoring thread if necessary
 			if (bMonitoringThread)
-				CreateMonitoringThread(m_sMonitoringPath);
+				CreateMonitoringThread();
 		}
 	}
 
@@ -1323,7 +1321,6 @@ bool CFileExplorerCtrl::Delete(_In_ HTREEITEM hItem)
 
 			//Kill the monitoring thread if necessary
 			const bool bMonitoringThread = (m_pMonitoringThread != NULL);
-			CString sMonitoringPath(m_sMonitoringPath);
 			if (bMonitoringThread)
 				KillMonitoringThread();
 
@@ -1356,7 +1353,7 @@ bool CFileExplorerCtrl::Delete(_In_ HTREEITEM hItem)
 
 			//Recreate the monitoring thread if necessary
 			if (bMonitoringThread)
-				CreateMonitoringThread(m_sMonitoringPath);
+				CreateMonitoringThread();
 		}
 	}
 	return bSuccess;
@@ -2034,26 +2031,42 @@ void CFileExplorerCtrl::OnRefresh()
 
 	SetRedraw(FALSE);
 
+	//An item is known again after the rebuild by its path, or by its label for This PC, Network...
+	auto fnKey = [this](HTREEITEM hItem)
+	{
+		CString sKey(ItemToPath(hItem));
+		if (sKey.IsEmpty()) sKey = _T("|") + GetItemText(hItem);
+		sKey.MakeUpper();
+		return sKey;
+	};
+
 	//Get the item which is currently selected
 	HTREEITEM hSelItem = GetSelectedItem();
 	CString sItem;
+	CString sSelKey;
 	bool bExpanded = false;
 	if (hSelItem)
 	{
 		sItem = ItemToPath(hSelItem);
+		sSelKey = fnKey(hSelItem);
 		bExpanded = IsExpanded(hSelItem);
 	}
-	//Get tree status expanded, collapsed
-	std::vector<CString> vecItemExpand;
-	CItemIterator itr(this, GetRootItem());
+	//Get tree status expanded, collapsed: every item of the tree, the added workspace folders too
+	std::set<CString> setExpanded;
+	CItemIterator itr(this);
 	while (itr.HasNext())
 	{
 		HTREEITEM hItemExpanded = itr.GetNext();
-		if (hItemExpanded && hItemExpanded != hSelItem && IsExpanded(hItemExpanded))
-		{
-			vecItemExpand.push_back(ItemToPath(hItemExpanded));
-		}
+		if (hItemExpanded && IsExpanded(hItemExpanded))
+			setExpanded.insert(fnKey(hItemExpanded));
 	}
+	//And the scroll position
+	HTREEITEM hFirstVisible = GetFirstVisibleItem();
+	const CString sFirstVisibleKey = hFirstVisible ? fnKey(hFirstVisible) : CString();
+
+	//The added workspace folders are shown again after the workspace folder
+	std::vector<CString> vecAddedFolders;
+	vecAddedFolders.swap(m_NewAddedFolderData);
 
 	m_SharedEnumerator.Refresh();
 
@@ -2130,16 +2143,58 @@ void CFileExplorerCtrl::OnRefresh()
 		else
 			DisplayPath(m_sRootFolder, m_hRoot, false);
 	}
-	//Reselect the initially expanded item
-	for (auto const &hItem : vecItemExpand)
+	for (const auto& sAddedFolder : vecAddedFolders)
 	{
-		Expand(PathToItem(hItem), TVE_EXPAND);
+		if (PathFileExists(sAddedFolder))
+			AddPath(sAddedFolder, false, false);
 	}
-	//Reselect the initially selected item
-	if (hSelItem) SetSelectedPath(sItem, bExpanded);
+
+	//Expand again what was expanded, parents first: a folder's children are loaded when it is expanded
+	auto fnExpand = [this](HTREEITEM hItem)
+	{
+		if (HasPlusButton(hItem) && GetChildItem(hItem) == NULL)
+			DoExpand(hItem);
+		Expand(hItem, TVE_EXPAND);
+	};
+	std::function<void(HTREEITEM)> fnRestore = [&](HTREEITEM hParent)
+	{
+		for (HTREEITEM hChild = GetChildItem(hParent); hChild; hChild = GetNextSiblingItem(hChild))
+		{
+			if (setExpanded.find(fnKey(hChild)) == setExpanded.end()) continue;
+			fnExpand(hChild);
+			fnRestore(hChild);
+		}
+	};
+	if (!setExpanded.empty())
+		fnRestore(TVI_ROOT);
+
+	//Reselect the initially selected item, and show the part of the tree which was shown
+	HTREEITEM hNewSelItem = NULL;
+	HTREEITEM hNewFirstVisible = NULL;
+	CItemIterator itrNew(this);
+	while (itrNew.HasNext() && (hSelItem || !sFirstVisibleKey.IsEmpty()))
+	{
+		HTREEITEM hItem = itrNew.GetNext();
+		const CString sKey = fnKey(hItem);
+		if (hNewSelItem == NULL && hSelItem && sKey == sSelKey) hNewSelItem = hItem;
+		if (hNewFirstVisible == NULL && !sFirstVisibleKey.IsEmpty() && sKey == sFirstVisibleKey) hNewFirstVisible = hItem;
+		if ((hNewSelItem || !hSelItem) && (hNewFirstVisible || sFirstVisibleKey.IsEmpty())) break;
+	}
+	if (hNewSelItem)
+	{
+		SelectItem(hNewSelItem);
+		if (bExpanded) fnExpand(hNewSelItem);
+	}
+	else if (hSelItem)
+		SetSelectedPath(sItem, bExpanded); // it may be shown again under a folder which was collapsed
+	if (hNewFirstVisible)
+		SelectSetFirstVisible(hNewFirstVisible);
 
 	//Turn back on the redraw flag
 	SetRedraw(TRUE);
+
+	//Watch the folders now shown for changes made outside VinaText
+	CreateMonitoringThread();
 }
 
 void CFileExplorerCtrl::OnJumpToPath()
@@ -3382,13 +3437,6 @@ BOOL CFileExplorerCtrl::OnSelChanged(NMHDR* pNMHDR, LRESULT* pResult)
 		GetSerialNumber(sPath, m_MediaIDs[nDrive]);
 	}
 
-	//Setup notifications if required
-	if (m_bAutoRefresh && CanHandleChangeNotifications(sPath))
-#pragma warning(suppress: 26489)
-		CreateMonitoringThread(pItem->m_sFQPath);
-	else
-		KillMonitoringThread();
-
 	// do preview mode
 	if (AppSettingMgr.m_bEnablePreviewFile)
 	{
@@ -3615,7 +3663,6 @@ BOOL CFileExplorerCtrl::OnEndLabelEdit(NMHDR* pNMHDR, LRESULT* pResult)
 
 		//Kill the monitoring thread if necessary
 		const bool bMonitoringThread = (m_pMonitoringThread != NULL);
-		CString sMonitoringPath(m_sMonitoringPath);
 		if (bMonitoringThread)
 			KillMonitoringThread();
 
@@ -3644,7 +3691,7 @@ BOOL CFileExplorerCtrl::OnEndLabelEdit(NMHDR* pNMHDR, LRESULT* pResult)
 
 		//Recreate the monitoring thread if necessary
 		if (bMonitoringThread)
-			CreateMonitoringThread(m_sMonitoringPath);
+			CreateMonitoringThread();
 
 		Log::Writef(Log::Level::Info, Log::Component::Explorer, _T("Renamed \"%s\" to \"%s\""), sFrom, sTo);
 	}
@@ -3672,6 +3719,13 @@ BOOL CFileExplorerCtrl::PreTranslateMessage(MSG* pMsg)
 		::TranslateMessage(pMsg);
 		::DispatchMessage(pMsg);
 		return TRUE; // DO NOT process further
+	}
+	//A letter without Ctrl or Alt goes to the tree, which selects the next item starting with it (type-ahead): the
+	//shortcut branches below take their letter whatever the modifiers, so B, C, D... never reached the tree
+	if (pMsg->message == WM_KEYDOWN && pMsg->wParam >= 'A' && pMsg->wParam <= 'Z'
+		&& !(GetKeyState(VK_CONTROL) & 0x8000) && !(GetKeyState(VK_MENU) & 0x8000))
+	{
+		return __super::PreTranslateMessage(pMsg);
 	}
 	//Context menu via the keyboard
 	if (pMsg->message == WM_CONTEXTMENU)
@@ -4175,21 +4229,84 @@ void CFileExplorerCtrl::PopulateTree()
 	Refresh();
 }
 
-void CFileExplorerCtrl::CreateMonitoringThread(_In_ const CString& sPath)
+static CString NormalizeFolderPath(const CString& sPath)
+{
+	CString sFolder(sPath);
+	// keep the "\" of a drive root such as C:\, drop it anywhere else
+	while (sFolder.GetLength() > 3 && sFolder.Right(1) == _T("\\"))
+		sFolder.Truncate(sFolder.GetLength() - 1);
+	if (sFolder.GetLength() == 2 && sFolder[1] == _T(':'))
+		sFolder += _T('\\');
+	return sFolder;
+}
+
+static bool IsSameOrSubFolder(const CString& sFolder, const CString& sParent)
+{
+	if (sFolder.CompareNoCase(sParent) == 0) return true;
+	CString sPrefix(sParent);
+	if (sPrefix.Right(1) != _T("\\")) sPrefix += _T('\\');
+	return sFolder.GetLength() > sPrefix.GetLength() && sFolder.Left(sPrefix.GetLength()).CompareNoCase(sPrefix) == 0;
+}
+
+std::vector<CString> CFileExplorerCtrl::CollectMonitoringPaths()
+{
+	std::vector<CString> vecPaths;
+	auto fnAdd = [&](const CString& sPath)
+	{
+		const CString sFolder = NormalizeFolderPath(sPath);
+		for (const auto& sKnown : vecPaths)
+			if (sKnown.CompareNoCase(sFolder) == 0) return;
+		if (CanHandleChangeNotifications(sFolder)) vecPaths.push_back(sFolder);
+	};
+
+	// the workspace folder shows its content at the top of the tree, with no node of its own
+	if (!m_sRootFolder.IsEmpty() && !m_bShowRootedFolder && !IsUNCServerName(m_sRootFolder))
+		fnAdd(m_sRootFolder);
+
+	// every folder whose content is shown in the tree
+	CItemIterator itr(this);
+	while (itr.HasNext())
+	{
+		HTREEITEM hItem = itr.GetNext();
+#pragma warning(suppress: 26490)
+		const auto pItem = reinterpret_cast<CFileExplorerCtrlItemInfo*>(GetItemData(hItem));
+		if (pItem == NULL || pItem->m_sFQPath.IsEmpty() || pItem->m_NodeType == CFileExplorerCtrlItemInfo::NodeType::FileNode) continue;
+		if (GetChildItem(hItem) == NULL && !IsExpanded(hItem)) continue;
+		fnAdd(pItem->m_sFQPath);
+	}
+
+	// only the topmost ones are watched, with their subfolders: a watch keeps its folder open, and a folder which is
+	// open cannot be deleted for good, nor its parents (Explorer then asks for administrator permission)
+	std::sort(vecPaths.begin(), vecPaths.end(), [](const CString& a, const CString& b) { return a.GetLength() < b.GetLength(); });
+	std::vector<CString> vecTopmost;
+	for (const auto& sFolder : vecPaths)
+	{
+		bool bCovered = false;
+		for (const auto& sTop : vecTopmost)
+			if (IsSameOrSubFolder(sFolder, sTop)) { bCovered = true; break; }
+		if (!bCovered) vecTopmost.push_back(sFolder);
+	}
+	// one wait holds MAXIMUM_WAIT_OBJECTS handles, one of them the terminate event
+	if (vecTopmost.size() >= MAXIMUM_WAIT_OBJECTS)
+		vecTopmost.resize(MAXIMUM_WAIT_OBJECTS - 1);
+	return vecTopmost;
+}
+
+void CFileExplorerCtrl::CreateMonitoringThread()
 {
 	//Kill any current notification thread
 	KillMonitoringThread();
 
-	//Setup the monitoring path
-	m_sMonitoringPath = sPath;
-	const int nLength = m_sMonitoringPath.GetLength();
-	ASSERT(nLength);
-	if (nLength && m_sMonitoringPath.GetAt(nLength - 1) != _T('\\'))
-		m_sMonitoringPath += _T('\\');
+	m_vecMonitoringPaths.clear();
+	if (!m_bAutoRefresh || !GetSafeHwnd()) return;
 
-	TRACE(_T("CFileExplorerCtrl::CreateMonitoringThread, Creating monitoring thread for %s\n"), m_sMonitoringPath.GetString());
+	m_vecMonitoringPaths = CollectMonitoringPaths();
+	if (m_vecMonitoringPaths.empty()) return;
+
+	TRACE(_T("CFileExplorerCtrl::CreateMonitoringThread, Creating monitoring thread for %d folders\n"), static_cast<int>(m_vecMonitoringPaths.size()));
 
 	ASSERT(m_pMonitoringThread == NULL);
+	m_MonitoringTerminateEvent.ResetEvent();
 	m_pMonitoringThread = AfxBeginThread(_MonitoringThread, this, THREAD_PRIORITY_IDLE, 0, CREATE_SUSPENDED);
 	if (m_pMonitoringThread != NULL)
 	{
@@ -4199,6 +4316,16 @@ void CFileExplorerCtrl::CreateMonitoringThread(_In_ const CString& sPath)
 		//Resume the thread now that everything is ready to go
 		m_pMonitoringThread->ResumeThread();
 	}
+}
+
+void CFileExplorerCtrl::UpdateMonitoring()
+{
+	if (!m_bAutoRefresh || !GetSafeHwnd()) return;
+	const std::vector<CString> vecPaths = CollectMonitoringPaths();
+	bool bSame = (m_pMonitoringThread != NULL || m_vecMonitoringPaths.empty()) && vecPaths.size() == m_vecMonitoringPaths.size();
+	for (size_t i = 0; bSame && i < vecPaths.size(); ++i)
+		bSame = (vecPaths[i].CompareNoCase(m_vecMonitoringPaths[i]) == 0);
+	if (!bSame) CreateMonitoringThread();
 }
 
 UINT CFileExplorerCtrl::_MonitoringThread(_In_ LPVOID pParam)
@@ -4220,43 +4347,296 @@ UINT CFileExplorerCtrl::MonitoringThread()
 	if (m_bShowFiles)
 		dwNotifyFilter |= FILE_NOTIFY_CHANGE_FILE_NAME;
 
-	//Get a handle to a file change notification object
-	HANDLE hChange = FindFirstChangeNotification(m_sMonitoringPath, FALSE, dwNotifyFilter);
-	if (hChange != INVALID_HANDLE_VALUE)
+	//One watch of each folder and its subfolders, which tells the names that changed
+	struct Watch
 	{
-		//Setup the handles to wait on
-		std::array<HANDLE, 2> handles{ { hChange, m_MonitoringTerminateEvent } };
-
-		//Sleep until a file change notification wakes this thread or m_TerminateEvent becomes
-		//set indicating it's time for the thread to end
-		bool bContinue = true;
-		while (bContinue)
+		CString sFolder;
+		HANDLE hDir = INVALID_HANDLE_VALUE;
+		HANDLE hEvent = NULL;
+		OVERLAPPED overlapped{};
+		std::vector<DWORD> buffer = std::vector<DWORD>(16 * 1024); // 64 KB, the most a network folder can give
+		bool Read(DWORD dwFilter)
 		{
-#pragma warning(suppress: 26472)
-			const DWORD dwWait = WaitForMultipleObjects(static_cast<DWORD>(handles.size()), handles.data(), FALSE, INFINITE);
-			if ((dwWait - WAIT_OBJECT_0) == 0)
+			overlapped = OVERLAPPED{};
+			overlapped.hEvent = hEvent;
+			return ReadDirectoryChangesW(hDir, buffer.data(), static_cast<DWORD>(buffer.size() * sizeof(DWORD)), TRUE, dwFilter, NULL, &overlapped, NULL) != FALSE;
+		}
+		void Close()
+		{
+			if (hDir != INVALID_HANDLE_VALUE)
 			{
-				//Respond to the change notification by posting a user defined message back to the GUI thread
-				if (!m_bAutoRefresh)
-					bContinue = false;
-				else
-					PostMessage(WM_TREEUPDATE_CHANGE);
+				CancelIoEx(hDir, &overlapped);
+				DWORD dwIgnored = 0;
+				GetOverlappedResult(hDir, &overlapped, &dwIgnored, TRUE); // the buffer must outlive the read
+				CloseHandle(hDir);
+				hDir = INVALID_HANDLE_VALUE;
+			}
+			if (hEvent) CloseHandle(hEvent);
+			hEvent = NULL;
+		}
+	};
+	std::vector<std::unique_ptr<Watch>> vecWatches;
+	for (const auto& sFolder : m_vecMonitoringPaths) //the UI thread does not touch the list while we run
+	{
+		auto pWatch = std::make_unique<Watch>();
+		pWatch->sFolder = sFolder;
+		pWatch->hDir = CreateFile(sFolder, FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+			OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED, NULL);
+		pWatch->hEvent = CreateEvent(NULL, TRUE, FALSE, NULL);
+		if (pWatch->hDir == INVALID_HANDLE_VALUE || !pWatch->hEvent || !pWatch->Read(dwNotifyFilter))
+		{
+			if (pWatch->hDir != INVALID_HANDLE_VALUE) { CloseHandle(pWatch->hDir); pWatch->hDir = INVALID_HANDLE_VALUE; }
+			pWatch->Close();
+			continue;
+		}
+		vecWatches.push_back(std::move(pWatch));
+	}
 
-				//Move onto the next notification
-				FindNextChangeNotification(hChange);
+	//Sleep until a change wakes this thread or m_TerminateEvent becomes set indicating it's time for the thread to end
+	while (!vecWatches.empty())
+	{
+		std::vector<HANDLE> vecHandles;
+		for (const auto& pWatch : vecWatches) vecHandles.push_back(pWatch->hEvent);
+		vecHandles.push_back(m_MonitoringTerminateEvent);
+#pragma warning(suppress: 26472)
+		const DWORD dwWait = WaitForMultipleObjects(static_cast<DWORD>(vecHandles.size()), vecHandles.data(), FALSE, INFINITE);
+		const size_t nIndex = dwWait - WAIT_OBJECT_0;
+		if (dwWait < WAIT_OBJECT_0 || nIndex >= vecWatches.size())
+			break; //Kill the thread (or the wait failed)
+		if (!m_bAutoRefresh)
+			break;
+
+		Watch& watch = *vecWatches[nIndex];
+		DWORD dwBytes = 0;
+		const bool bResult = GetOverlappedResult(watch.hDir, &watch.overlapped, &dwBytes, FALSE) != FALSE;
+		ResetEvent(watch.hEvent);
+		if (!bResult && GetLastError() != ERROR_NOTIFY_ENUM_DIR)
+		{
+			//The folder is gone (or no longer readable): no longer watched, its parent's sync removes it from the tree
+			watch.Close();
+			vecWatches.erase(vecWatches.begin() + static_cast<std::ptrdiff_t>(nIndex));
+			continue;
+		}
+
+		//Tell the GUI thread which folders changed: the parent folder of each name; it syncs them a bit later
+		{
+			CSingleLock lock(&m_csChangedFolders, TRUE);
+			if (!bResult || dwBytes == 0)
+			{
+				//Too many changes to list them: every folder shown below this one is synced
+				if (std::none_of(m_vecOverflowFolders.begin(), m_vecOverflowFolders.end(), [&](const CString& s) { return s.CompareNoCase(watch.sFolder) == 0; }))
+					m_vecOverflowFolders.push_back(watch.sFolder);
 			}
 			else
 			{
-				//Kill the thread
-				bContinue = false;
+				const CString sPrefix = watch.sFolder.Right(1) == _T("\\") ? watch.sFolder : watch.sFolder + _T("\\");
+				const BYTE* pData = reinterpret_cast<const BYTE*>(watch.buffer.data());
+				for (;;)
+				{
+#pragma warning(suppress: 26490)
+					const auto pInfo = reinterpret_cast<const FILE_NOTIFY_INFORMATION*>(pData);
+					const CString sName(pInfo->FileName, static_cast<int>(pInfo->FileNameLength / sizeof(WCHAR)));
+					const CString sPath = sPrefix + sName;
+					const int nSlash = sPath.ReverseFind(_T('\\'));
+					CString sParent = NormalizeFolderPath(nSlash >= 0 ? sPath.Left(nSlash) : sPath);
+					sParent.MakeUpper();
+					m_setChangedFolders.insert(sParent);
+					if (pInfo->NextEntryOffset == 0) break;
+					pData += pInfo->NextEntryOffset;
+				}
 			}
 		}
+		if (!m_bChangeMessagePending.exchange(true))
+			PostMessage(WM_TREEUPDATE_CHANGE);
 
-		//Close the handle we have open
-		FindCloseChangeNotification(hChange);
+		//Wait for the next changes
+		if (!watch.Read(dwNotifyFilter))
+		{
+			watch.Close();
+			vecWatches.erase(vecWatches.begin() + static_cast<std::ptrdiff_t>(nIndex));
+		}
 	}
-	TemporarySettings.m_bIsSaveDocument = FALSE;
+
+	for (auto& pWatch : vecWatches)
+		pWatch->Close();
 	return 0;
+}
+
+void CFileExplorerCtrl::InsertDiskItem(_In_ HTREEITEM hParent, _In_ const CString& sPath, _In_ bool bFolder)
+{
+#pragma warning(suppress: 26400 26409)
+	auto pItem = new CFileExplorerCtrlItemInfo;
+	pItem->m_sFQPath = sPath;
+	pItem->m_sRelativePath = ::PathFindFileName(sPath);
+	if (bFolder)
+	{
+		pItem->m_NodeType = CFileExplorerCtrlItemInfo::NodeType::FolderNode;
+#pragma warning(suppress: 26486)
+		InsertFileItem(hParent, pItem, m_bShowSharedUsingDifferentIcon && IsShared(sPath) ? 1 : 0, GetIconIndex(sPath), GetSelIconIndex(sPath), true);
+	}
+	else
+	{
+		pItem->m_NodeType = CFileExplorerCtrlItemInfo::NodeType::FileNode;
+#pragma warning(suppress: 26486)
+		InsertFileItem(hParent, pItem, IsShortcut(sPath) ? 2 : 0, GetIconIndex(sPath), GetSelIconIndex(sPath), true);
+	}
+}
+
+bool CFileExplorerCtrl::SyncFolder(_In_ HTREEITEM hParent, _In_ const CString& sFolder)
+{
+	//What the disk holds, by the same rules as DisplayPath
+	std::map<CString, bool> mapOnDisk; // upper case path -> is a folder
+	std::vector<std::pair<CString, bool>> vecOnDisk;
+	const CString sPrefix = sFolder.Right(1) == _T("\\") ? sFolder : sFolder + _T("\\");
+	{
+		CFileFind find;
+		BOOL bFind = find.FindFile(sPrefix + _T("*.*"));
+		while (bFind)
+		{
+			bFind = find.FindNextFile();
+			if (find.IsDirectory() && CanDisplayFolder(find))
+			{
+				CString sKey(find.GetFilePath());
+				sKey.MakeUpper();
+				if (mapOnDisk.emplace(sKey, true).second) vecOnDisk.emplace_back(find.GetFilePath(), true);
+			}
+		}
+	}
+	for (const auto& sMask : m_FileNameMasks)
+	{
+		CFileFind find;
+		BOOL bFind = find.FindFile(sPrefix + sMask);
+		while (bFind)
+		{
+			bFind = find.FindNextFile();
+			if (!find.IsDirectory() && CanDisplayFile(find))
+			{
+				CString sKey(find.GetFilePath());
+				sKey.MakeUpper();
+				if (mapOnDisk.emplace(sKey, false).second) vecOnDisk.emplace_back(find.GetFilePath(), false);
+			}
+		}
+	}
+
+	//What the tree shows under hParent: only the items of this folder (the top of the tree also holds the added workspace folders)
+	std::map<CString, bool> mapInTree;
+	std::vector<HTREEITEM> vecGone;
+	for (HTREEITEM hChild = GetChildItem(hParent); hChild; hChild = GetNextSiblingItem(hChild))
+	{
+#pragma warning(suppress: 26490)
+		const auto pItem = reinterpret_cast<CFileExplorerCtrlItemInfo*>(GetItemData(hChild));
+		if (pItem == NULL) continue;
+		const bool bFolderNode = pItem->m_NodeType == CFileExplorerCtrlItemInfo::NodeType::FolderNode;
+		if (!bFolderNode && pItem->m_NodeType != CFileExplorerCtrlItemInfo::NodeType::FileNode) continue;
+		const CString& sPath = pItem->m_sFQPath;
+		if (sPath.GetLength() <= sPrefix.GetLength() || sPath.Left(sPrefix.GetLength()).CompareNoCase(sPrefix) != 0 || sPath.Find(_T('\\'), sPrefix.GetLength()) != -1)
+			continue;
+		CString sKey(sPath);
+		sKey.MakeUpper();
+		auto it = mapOnDisk.find(sKey);
+		if (it == mapOnDisk.end() || it->second != bFolderNode)
+			vecGone.push_back(hChild);
+		else
+			mapInTree.emplace(sKey, bFolderNode);
+	}
+
+	const bool bChanged = !vecGone.empty() || mapInTree.size() != mapOnDisk.size();
+	if (!bChanged) return false;
+
+	//Remove what is gone, without letting the tree move the selection onto another file (it would preview it)
+	HTREEITEM hSelected = GetSelectedItem();
+	for (HTREEITEM hGone : vecGone)
+	{
+		for (HTREEITEM h = hSelected; h; h = GetParentItem(h))
+		{
+			if (h == hGone)
+			{
+				SelectItem(hParent == TVI_ROOT ? NULL : hParent);
+				hSelected = GetSelectedItem();
+				break;
+			}
+		}
+		DeleteItem(hGone);
+	}
+
+	//Add what is new
+	for (const auto& entry : vecOnDisk)
+	{
+		CString sKey(entry.first);
+		sKey.MakeUpper();
+		if (mapInTree.find(sKey) == mapInTree.end())
+			InsertDiskItem(hParent, entry.first, entry.second);
+	}
+
+	TVSORTCB tvsortcb{};
+	tvsortcb.hParent = hParent;
+	tvsortcb.lpfnCompare = CompareByFilenameNoCase;
+	tvsortcb.lParam = 0;
+	SortChildrenCB(&tvsortcb);
+
+	if (hParent != TVI_ROOT)
+		SetHasPlusButton(hParent, GetChildItem(hParent) != NULL);
+	return true;
+}
+
+void CFileExplorerCtrl::SyncChangedFolders()
+{
+	std::set<CString> setChanged;
+	std::vector<CString> vecOverflow;
+	{
+		CSingleLock lock(&m_csChangedFolders, TRUE);
+		setChanged.swap(m_setChangedFolders);
+		vecOverflow.swap(m_vecOverflowFolders);
+	}
+	if ((setChanged.empty() && vecOverflow.empty()) || !GetSafeHwnd()) return;
+
+	auto fnIsChanged = [&](const CString& sFolder)
+	{
+		CString sKey(sFolder);
+		sKey.MakeUpper();
+		if (setChanged.find(sKey) != setChanged.end())
+			return true;
+		for (const auto& sOverflow : vecOverflow)
+		{
+			if (IsSameOrSubFolder(sFolder, sOverflow))
+				return true;
+		}
+		return false;
+	};
+
+	//The folders to bring in line with the disk: found before any change, the sync deletes items
+	std::vector<std::pair<HTREEITEM, CString>> vecTargets;
+	if (!m_sRootFolder.IsEmpty() && !m_bShowRootedFolder && !IsUNCServerName(m_sRootFolder))
+	{
+		const CString sRoot = NormalizeFolderPath(m_sRootFolder);
+		if (fnIsChanged(sRoot)) vecTargets.emplace_back(TVI_ROOT, sRoot);
+	}
+	CItemIterator itr(this);
+	while (itr.HasNext())
+	{
+		HTREEITEM hItem = itr.GetNext();
+#pragma warning(suppress: 26490)
+		const auto pItem = reinterpret_cast<CFileExplorerCtrlItemInfo*>(GetItemData(hItem));
+		if (pItem == NULL || pItem->m_sFQPath.IsEmpty() || pItem->m_NodeType == CFileExplorerCtrlItemInfo::NodeType::FileNode) continue;
+		if (GetChildItem(hItem) == NULL && !IsExpanded(hItem)) continue;
+		const CString sFolder = NormalizeFolderPath(pItem->m_sFQPath);
+		if (fnIsChanged(sFolder) && IsFolder(sFolder)) vecTargets.emplace_back(hItem, sFolder);
+	}
+
+	//Deepest folders first: a sync only removes items below its folder, so no folder still to sync is removed before its turn
+	std::stable_sort(vecTargets.begin(), vecTargets.end(), [](const auto& a, const auto& b) { return a.second.GetLength() > b.second.GetLength(); });
+	bool bAnyChange = false;
+	for (const auto& target : vecTargets)
+	{
+		if (SyncFolder(target.first, target.second)) bAnyChange = true;
+	}
+
+	if (bAnyChange)
+	{
+		TRACE(_T("CFileExplorerCtrl::SyncChangedFolders, the tree follows changes made outside\n"));
+		UpdateNavigationPathData();
+		UpdateMonitoring();
+	}
 }
 
 bool CFileExplorerCtrl::GetSerialNumber(_In_ const CString& sDrive, _Out_ DWORD& dwSerialNumber) noexcept
@@ -4943,6 +5323,9 @@ BOOL CFileExplorerCtrl::OnItemExpanding(NMHDR* pNMHDR, LRESULT* pResult)
 
 	UpdateNavigationPathData();
 
+	//An expanded folder is watched, a collapsed one no longer
+	UpdateMonitoring();
+
 	return FALSE; //Allow the message to be reflected again
 }
 
@@ -5562,7 +5945,7 @@ void CFileExplorerCtrl::DeleteMultipleSelectedItems()
 
 	//Recreate the monitoring thread if necessary
 	if (bMonitoringThread)
-		CreateMonitoringThread(m_sMonitoringPath);
+		CreateMonitoringThread();
 }
 
 void CFileExplorerCtrl::EndDragging(_In_ bool bCancel)
@@ -5625,7 +6008,6 @@ void CFileExplorerCtrl::EndDragging(_In_ bool bCancel)
 
 			//Kill the monitoring thread if necessary
 			const bool bMonitoringThread = (m_pMonitoringThread != NULL);
-			CString sMonitoringPath(m_sMonitoringPath);
 			if (bMonitoringThread)
 				KillMonitoringThread();
 
@@ -5634,7 +6016,7 @@ void CFileExplorerCtrl::EndDragging(_In_ bool bCancel)
 
 			//Recreate the monitoring thread if necessary
 			if (bMonitoringThread)
-				CreateMonitoringThread(m_sMonitoringPath);
+				CreateMonitoringThread();
 
 			if (bSuccess)
 			{
@@ -5760,6 +6142,16 @@ void CFileExplorerCtrl::OnTimer(UINT_PTR nIDEvent)
 	if (nIDEvent == FILETREECTRL_HOVER_TIMERID)
 	{
 		OnHoverTimer();
+		return;
+	}
+	if (nIDEvent == FILETREECTRL_CHANGE_TIMERID)
+	{
+		//Never change the tree under a rename or a drag, try again a bit later
+		if (GetEditControl() != NULL || IsDragging())
+			return;
+		KillTimer(FILETREECTRL_CHANGE_TIMERID);
+		m_bChangeTimerSet = false;
+		SyncChangedFolders();
 		return;
 	}
 	if (nIDEvent != m_nTimerID)
@@ -6067,7 +6459,7 @@ void CFileExplorerCtrl::KillMonitoringThread()
 	if (m_pMonitoringThread != NULL)
 	{
 		//Kill all the running file change notification thread
-		TRACE(_T("CFileExplorerCtrl::KillNotificationThread, Killing monitoring thread for %s\n"), m_sMonitoringPath.GetString());
+		TRACE(_T("CFileExplorerCtrl::KillNotificationThread, Killing monitoring thread\n"));
 
 		//Signal the worker thread to exit and wait for it to return
 		m_MonitoringTerminateEvent.SetEvent();
@@ -6096,10 +6488,13 @@ void CFileExplorerCtrl::OnDestroy()
 
 LRESULT CFileExplorerCtrl::OnChange(WPARAM /*wParam*/, LPARAM /*lParam*/)
 {
-	if (m_bAutoRefresh && TemporarySettings.m_bIsSaveDocument == FALSE)
+	//Gather the changes for a short while (a build, a checkout, an unzip make many), then sync them all at once.
+	//The delay is not restarted by each change, so changes which never stop cannot hold the sync back
+	m_bChangeMessagePending = false;
+	if (m_bAutoRefresh && !m_bChangeTimerSet)
 	{
-		//Trace message which is helpful for diagnosing autorefresh
-		TRACE(_T("CFileExplorerCtrl::OnChange, Refreshing %s due to change\n"), m_sMonitoringPath.GetString()), Refresh();
+		SetTimer(FILETREECTRL_CHANGE_TIMERID, 300, nullptr);
+		m_bChangeTimerSet = true;
 	}
 	return 0L;
 }
