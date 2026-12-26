@@ -5015,8 +5015,8 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 		{
 		case SCN_PAINTED:
 		{
-			// update dynamic line number width
-			m_EditorCtrl.SetDisplayLinenumbers(TRUE);
+			// update dynamic line number width (only while line numbers are shown: View > Margins > Line Numbers can hide them)
+			if (m_EditorCtrl.GetDisplayLinenumbers()) m_EditorCtrl.SetDisplayLinenumbers(TRUE);
 			// return previous state
 			if (!m_bAlreadyRestoreState)
 			{
@@ -5297,7 +5297,7 @@ BOOL CEditorView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT * pResult)
 		break;
 		case SCN_ZOOM:
 		{
-			m_EditorCtrl.SetDisplayLinenumbers(TRUE);
+			if (m_EditorCtrl.GetDisplayLinenumbers()) m_EditorCtrl.SetDisplayLinenumbers(TRUE);
 		}
 		break;
 		}
