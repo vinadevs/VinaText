@@ -1,7 +1,7 @@
 """package_test.py: the portable package and the installer of a release.
 
 Portable package (tools/release/make_portable.py; built here when missing or older than the build):
-  1. dist/VinaText-Portable-<version>.zip exists, matches the website's download link and has a .sha256 file
+  1. dist/<version>/VinaText-Portable-<version>.zip exists, matches the website's download link and has a .sha256 file
   2. contents: every program, DLL (with the Visual C++ and MFC runtime), Packages and license; never symbol or build
      files, AppData (settings, sessions, logs, crash reports of the build machine), keys or certificates
   3. every shipped DLL and program is named in license/THIRD-PARTY-NOTICES.md (or is VinaText's own)
@@ -46,7 +46,8 @@ def run_smoke(bin_dir):
 def main():
     ver = make_portable.version()
     name = 'VinaText-Portable-%s' % ver
-    zpath = os.path.join(make_portable.DIST, name + '.zip')
+    dist = make_portable.dist_dir(ver)
+    zpath = os.path.join(dist, name + '.zip')
     exe_time = os.path.getmtime(os.path.join(make_portable.BIN, 'VinaText.exe'))
     if '--rebuild' in sys.argv or not os.path.exists(zpath) or os.path.getmtime(zpath) < exe_time:
         make_portable.build(ver)
@@ -61,8 +62,8 @@ def main():
         # 1
         s.check('portable zip %s exists' % os.path.basename(zpath), os.path.exists(zpath))
         s.check('checksum next to the zip (.sha256, or SHA256SUMS.txt of release.py)',
-                os.path.exists(zpath + '.sha256') or os.path.basename(zpath) in (open(os.path.join(make_portable.DIST, 'SHA256SUMS.txt')).read()
-                                                                               if os.path.exists(os.path.join(make_portable.DIST, 'SHA256SUMS.txt')) else ''))
+                os.path.exists(zpath + '.sha256') or os.path.basename(zpath) in (open(os.path.join(dist, 'SHA256SUMS.txt')).read()
+                                                                               if os.path.exists(os.path.join(dist, 'SHA256SUMS.txt')) else ''))
         html = open(os.path.join(ROOT, 'webpage', 'index.html'), encoding='utf-8-sig').read()
         links = set(re.findall(r'releases/download/(v[\d.]+)/([^"\s]+)"', html))
         want = {('v' + ver, n) for n in (os.path.basename(zpath), 'VinaText-Setup-x64-%s.exe' % ver, 'SHA256SUMS.txt')}
@@ -107,7 +108,7 @@ def main():
         iss = open(os.path.join(ROOT, 'installer', 'VinaTextInstaller.iss'), encoding='utf-8-sig').read()
         m = re.search(r'#define MyAppVersion "([\d.]+)"', iss)
         s.check('installer version is %s' % ver, bool(m) and m.group(1) == ver, m and m.group(1))
-        s.check('installer packs the portable folder (dist\\VinaText-Portable-<version>)', '..\\dist\\VinaText-Portable-' in iss)
+        s.check('installer packs the portable folder (dist\\<version>\\VinaText-Portable-<version>)', '\\VinaText-Portable-" + MyAppVersion' in iss and '..\\dist\\" + MyAppVersion' in iss)
         s.check('installer keeps the AppId', APPID[1:] in iss)
         s.check('installer leaves out symbols and AppData', '*.pdb' in iss and 'AppData\\*' in iss)
         s.check('installer requires Windows 10 1607 x64', 'MinVersion=10.0.14393' in iss and 'ArchitecturesInstallIn64BitMode=x64' in iss)
@@ -119,7 +120,7 @@ def main():
             s.skip('installer build, silent install, smoke test and uninstall', 'Inno Setup 6 is not installed on this machine')
         else:
             out = os.path.join(work, 'setup')
-            r = subprocess.run([compiler, '/Q', '/O' + out, '/DSourceDir=' + os.path.join(make_portable.DIST, name),
+            r = subprocess.run([compiler, '/Q', '/O' + out, '/DSourceDir=' + os.path.join(dist, name),
                                 os.path.join(ROOT, 'installer', 'VinaTextInstaller.iss')], capture_output=True, text=True)
             setups = glob.glob(os.path.join(out, '*.exe'))
             if s.check('installer compiles', r.returncode == 0 and setups, r.stdout[-300:] + r.stderr[-300:]):

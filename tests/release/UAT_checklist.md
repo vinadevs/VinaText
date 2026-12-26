@@ -5,7 +5,7 @@ to `tests/release/reports/UAT-<version>.md` (for example `UAT-2.1.md`), tick eve
 felt wrong, and sign at the end. `run_all.py` reads that file: the release is signed off when every box is ticked and
 it is signed.
 
-Use the **portable zip** (`dist/VinaText-Portable-<version>.zip`) extracted to a new folder, not the build folder, and
+Use the **portable zip** (`dist/<version>/VinaText-Portable-<version>.zip`) extracted to a new folder, not the build folder, and
 your own everyday files (copies of them). Do it once in the Light theme and look at the main points again in the Dark
 theme. If you can, use a second PC that has never had Visual Studio installed.
 

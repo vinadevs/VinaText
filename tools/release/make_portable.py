@@ -1,7 +1,10 @@
 """make_portable.py: builds the portable package of a release from the Release build.
 
-  dist/VinaText-Portable-<version>/       the folder (the installer packs this folder: installer/VinaTextInstaller.iss)
-  dist/VinaText-Portable-<version>.zip    the download (the website links github.com/.../releases/download/v<version>/<this>)
+  dist/<version>/VinaText-Portable-<version>/       the folder (the installer packs this folder: installer/VinaTextInstaller.iss)
+  dist/<version>/VinaText-Portable-<version>.zip    the download (the website links github.com/.../releases/download/v<version>/<this>)
+
+Each release has its own folder in dist/, which also gets the setup program, SHA256SUMS.txt and the release text
+(tools/release/release.py).
 
 Only what a user needs is copied: the programs and DLLs (with the Visual C++ and MFC runtime), Packages, license and
 the icon. Never copied: symbol and build files (*.pdb, *.ilk, *.exp, *.lib, *.iobj, *.ipdb), AppData (settings,
@@ -28,10 +31,15 @@ def version():
     return re.search(r'VALUE "ProductVersion", "([\d.]+)"', text).group(1)
 
 
+def dist_dir(ver):
+    """the folder of one release: dist/<version>"""
+    return os.path.join(DIST, ver)
+
+
 def build(ver=None):
     ver = ver or version()
     name = 'VinaText-Portable-%s' % ver
-    out = os.path.join(DIST, name)
+    out = os.path.join(dist_dir(ver), name)
     if os.path.exists(out): shutil.rmtree(out)
     os.makedirs(out)
     missing = [f for f in TOP_FILES + TOP_DIRS if not os.path.exists(os.path.join(BIN, f))]
@@ -47,7 +55,7 @@ def build(ver=None):
                 if f.lower().endswith(EXCLUDE_EXT): continue
                 shutil.copy2(os.path.join(base, f), os.path.join(out, rel, f))
     shutil.copy2(os.path.join(ROOT, 'res', 'app.ico'), os.path.join(out, 'VinaText.ico'))
-    zpath = os.path.join(DIST, name + '.zip')
+    zpath = os.path.join(dist_dir(ver), name + '.zip')
     if os.path.exists(zpath): os.remove(zpath)
     with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for base, dirs, files in os.walk(out):

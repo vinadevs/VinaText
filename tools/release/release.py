@@ -14,11 +14,11 @@ Steps:
   2. build: MSBuild VinaText.sln Release|x64 (--no-build skips it)
   3. test: tests/release/run_all.py, every category (--tests quick: smoke, regression, package; --tests none: skip,
      for a dry run of the packaging only: such a release is not signed off)
-  4. package: tools/release/make_portable.py -> dist/VinaText-Portable-X.Y.zip
-  5. installer: Inno Setup -> dist/VinaText-Setup-x64-X.Y.exe; optional signing with --sign "<signtool arguments>"
+  4. package: tools/release/make_portable.py -> dist/X.Y/VinaText-Portable-X.Y.zip
+  5. installer: Inno Setup -> dist/X.Y/VinaText-Setup-x64-X.Y.exe; optional signing with --sign "<signtool arguments>"
      (for example --sign "/a /fd SHA256 /tr http://timestamp.digicert.com /td SHA256"): signs VinaText.exe and the
      other programs before packaging, and the setup program
-  6. notes: dist/SHA256SUMS.txt and dist/release-notes-X.Y.md (the release notes with the downloads and checksums:
+  6. notes: dist/X.Y/SHA256SUMS.txt and dist/X.Y/release-notes-X.Y.md (the release notes with the downloads and checksums:
      the text of the GitHub release)
 
 Nothing is published. At the end the commands to tag and publish are printed; run them yourself after reading the
@@ -207,9 +207,9 @@ def tests(mode):
 def installer(ver, folder, sign_args):
     step('5. installer')
     if sign_args: sign([os.path.join(folder, f) for f in ('VinaText.exe', 'VinaTextCrashReporter.exe')], sign_args)
-    out = os.path.join(DIST, 'VinaText-Setup-x64-%s.exe' % ver)
+    out = os.path.join(make_portable.dist_dir(ver), 'VinaText-Setup-x64-%s.exe' % ver)
     if os.path.exists(out): os.remove(out)
-    r = subprocess.run([iscc(), '/Q', '/DMyAppVersion=' + ver, '/DSourceDir=' + folder, '/O' + DIST, ISS])
+    r = subprocess.run([iscc(), '/Q', '/DMyAppVersion=' + ver, '/DSourceDir=' + folder, '/O' + make_portable.dist_dir(ver), ISS])
     if r.returncode or not os.path.exists(out): fail('the installer did not compile')
     if sign_args: sign([out], sign_args)
     print('  ', out, '(%.1f MB)' % (os.path.getsize(out) / 1048576))
@@ -218,7 +218,7 @@ def installer(ver, folder, sign_args):
 
 def notes(ver, assets, report):
     step('6. checksums and release text')
-    sums = os.path.join(DIST, 'SHA256SUMS.txt')
+    sums = os.path.join(make_portable.dist_dir(ver), 'SHA256SUMS.txt')
     lines = ['%s  %s' % (sha256(a), os.path.basename(a)) for a in assets]
     open(sums, 'w', newline='\n').write('\n'.join(lines) + '\n')
     for a in assets:                                # one checksum file per asset is replaced by SHA256SUMS.txt
@@ -235,7 +235,7 @@ def notes(ver, assets, report):
         dl.append('| `%s` (%.1f MB) | %s | `%s` |' % (n, os.path.getsize(a) / 1048576, kind, sha256(a)))
     dl += ['', 'Check a download in PowerShell: `Get-FileHash <file>` (the checksums are also in `SHA256SUMS.txt`).', '']
     text = '\n'.join(dl) + '\n' + body
-    out = os.path.join(DIST, 'release-notes-%s.md' % ver)
+    out = os.path.join(make_portable.dist_dir(ver), 'release-notes-%s.md' % ver)
     open(out, 'w', encoding='utf-8', newline='\n').write(text)
     print('  ', sums); print('  ', out)
     return sums, out
