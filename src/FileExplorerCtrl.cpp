@@ -3720,6 +3720,13 @@ BOOL CFileExplorerCtrl::PreTranslateMessage(MSG* pMsg)
 		::DispatchMessage(pMsg);
 		return TRUE; // DO NOT process further
 	}
+	//A letter without Ctrl or Alt goes to the tree, which selects the next item starting with it (type-ahead): the
+	//shortcut branches below take their letter whatever the modifiers, so B, C, D... never reached the tree
+	if (pMsg->message == WM_KEYDOWN && pMsg->wParam >= 'A' && pMsg->wParam <= 'Z'
+		&& !(GetKeyState(VK_CONTROL) & 0x8000) && !(GetKeyState(VK_MENU) & 0x8000))
+	{
+		return __super::PreTranslateMessage(pMsg);
+	}
 	//Context menu via the keyboard
 	if (pMsg->message == WM_CONTEXTMENU)
 	{
