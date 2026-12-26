@@ -20,7 +20,6 @@ public:
 	BOOL m_bIsStartAppInstance = FALSE;
 	BOOL m_bIsOpenInAdminMode = FALSE;
 	BOOL m_bIsReloadDocument = FALSE;
-	BOOL m_bIsSaveDocument = FALSE;
 	BOOL m_bIsReloadByPreviewMode = FALSE;
 	BOOL m_bIsClosingMainFrame = FALSE;
 	BOOL m_bSafeMode = FALSE;       // started with /safeMode: the previous documents are neither reopened nor replaced
