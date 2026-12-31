@@ -5,6 +5,7 @@ Only window messages to the test instance (its own windows, its own common dialo
 bin/x64/Debug/AppData is backed up before and restored after the run. Refuses to start while VinaText runs.
 Needs the Debug build (the "VinaText.Test.Markdown" query message exists only there)."""
 import ctypes as C, ctypes.wintypes as W, subprocess, time, sys, os, shutil, json, tempfile, struct, zlib
+os.environ.setdefault('VINATEXT_RELEASE_CHECK_URL', 'off')   # no request to GitHub from the tests (tests/releasecheck: a mock server)
 
 u = C.windll.user32; k = C.windll.kernel32; g = C.windll.gdi32; H = C.c_void_p
 try: u.SetProcessDpiAwarenessContext(C.c_void_p(-4))

@@ -123,6 +123,24 @@ Nothing in this section may be ticked from the automated tests. Where it says a 
   Your settings are kept and the program folder is removed.
 - [ ] The download link on the website points to the release's zip file.
 
+## Release check (UAT-RELEASE-001..014)
+Start each with `python tests/releasecheck/uat_server.py ...` (VinaText closed first): a pretend GitHub on this computer,
+your settings are put back afterwards. The window prints every request it gets. Help > Check for Updates is the manual check.
+- [ ] UAT-RELEASE-001 New release (`--tag v9.9`): about 5 s after start, the "Software Update" dialog names installed 2.3 and latest 9.9, the release name and date.
+- [ ] UAT-RELEASE-002 Same version (`--tag v2.3`): no dialog at start-up; Help > Check for Updates says "VinaText is up to date".
+- [ ] UAT-RELEASE-003 Older release (`--tag v1.16`): no dialog at start-up; the manual check says up to date.
+- [ ] UAT-RELEASE-004 View on GitHub (`--tag v9.9`): your browser opens https://github.com/vinadevs/VinaText/releases/tag/v9.9 (GitHub says "not found" for the made-up 9.9: the address is what counts). Nothing is downloaded, no installer starts, VinaText keeps running.
+- [ ] UAT-RELEASE-005 Skip (`--tag v9.9`): choose Skip This Version. Settings Center > General > Software updates > Skipped version says 9.9 is skipped. Type v9.10 + Enter in the helper window, then Help > Check for Updates: 9.10 is offered. (Automatic checks run once a day; that a skipped version stays quiet at the next automatic check is tested by release_check_test C3.)
+- [ ] UAT-RELEASE-006 Offline (`--offline`, or the real VinaText with the network cable out / Wi-Fi off): VinaText starts and works normally, no message at start-up; the manual check says it could not connect.
+- [ ] UAT-RELEASE-007 Automatic checking off: Settings Center > General > Software updates, untick, Apply, restart (`--tag v9.9`): the helper window shows no request; Help > Check for Updates still checks (one request).
+- [ ] UAT-RELEASE-008 Start-up (`--tag v9.9 --delay 20`): the main window is usable at once; typing works before and while the check runs.
+- [ ] UAT-RELEASE-009 Slow GitHub (`--tag v9.9 --delay 20`): during the 20 s, edit a document, open a Markdown preview, an image, the File Explorer: nothing stops or stutters.
+- [ ] UAT-RELEASE-010 Clean-up: after a check, Task Manager > Details > VinaText.exe (add the Threads and Handles columns): the thread count goes back to what it was; repeated checks do not keep raising handles.
+- [ ] UAT-RELEASE-011 Closing during a check (`--mode hang`, then Help > Check for Updates and close VinaText at once): it closes within a second or two, no crash report, no hang.
+- [ ] UAT-RELEASE-012 Languages and themes: the dialog, the failure messages and Settings Center > Software updates look right in Dark and Light and read well in the languages you know.
+- [ ] UAT-RELEASE-013 One request (`--tag v2.3 --delay 10`): right after start-up, choose Check for Updates several times while the check waits: the helper window shows one request; the menu item is greyed while it runs.
+- [ ] UAT-RELEASE-014 Only a notice: in all of the above, no file was downloaded (Downloads folder, %TEMP%), no installer or other program started, VinaText.exe in the install folder is unchanged (same date and size), VinaText never restarted itself.
+
 ## Notes
 
 (Anything that felt wrong, slow or confusing, even if it is not a failure.)

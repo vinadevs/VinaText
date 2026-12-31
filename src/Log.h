@@ -51,6 +51,7 @@ namespace Log
 		constexpr const wchar_t* Extensions = L"Extensions";
 		constexpr const wchar_t* Performance = L"Performance";
 		constexpr const wchar_t* Diagnostics = L"Diagnostics";
+		constexpr const wchar_t* Updates = L"Release Check";
 	}
 
 	struct Record

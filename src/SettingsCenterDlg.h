@@ -24,7 +24,7 @@ using SettingsPalette = DialogPalette; // the colors of every application dialog
 class CSettingsPage : public CWnd
 {
 public:
-	enum Action { ActNone, ActSyntax, ActThemes, ActOpenFolder, ActExport, ActImport, ActResetLayout, ActOpenLogs, ActDeleteLogs, ActOpenCrashFolder, ActManageCrashReports, ActDeleteCrashReports, ActClearArchiveCache };
+	enum Action { ActNone, ActSyntax, ActThemes, ActOpenFolder, ActExport, ActImport, ActResetLayout, ActOpenLogs, ActDeleteLogs, ActOpenCrashFolder, ActManageCrashReports, ActDeleteCrashReports, ActClearArchiveCache, ActCheckUpdates, ActShowSkippedVersion };
 	struct ActionDef { const wchar_t *category, *section, *name, *description, *button, *keywords; Action action;
 		const wchar_t* Text(const char* part) const; };   // "name", "description", "button" in the current language
 	static const std::vector<ActionDef>& Actions();
@@ -43,7 +43,7 @@ public:
 
 protected:
 	enum Kind { KIND_TITLE, KIND_SECTION, KIND_SETTING, KIND_ACTION, KIND_PREVIEW_FONT, KIND_PREVIEW_ICONS, KIND_PREVIEW_THEME, KIND_MESSAGE };
-	enum Part { PART_MAIN, PART_BROWSE, PART_RESET, PART_GOTO, PART_SPIN, PART_SLIDER, PART_COUNT = 8 };
+	enum Part { PART_MAIN, PART_BROWSE, PART_RESET, PART_GOTO, PART_SPIN, PART_SLIDER, PART_SAMPLE, PART_COUNT = 8 };
 	struct Row
 	{
 		Kind kind = KIND_SETTING;
@@ -52,6 +52,7 @@ protected:
 		std::wstring title, text, path;
 		std::unique_ptr<CWnd> part[PART_COUNT];
 		std::vector<std::wstring> choiceValues;
+		std::unique_ptr<CFont> sampleFont;   // font settings: the selected font, for the sample text box under the list
 		CRect card, rcTitle, rcText, rcError;
 	};
 	enum { ID_FIRST = 3000, ID_FILTER = 2900, ID_SHORTCUTS = 2901 };
@@ -62,6 +63,8 @@ protected:
 	void AddAction(const ActionDef& action, bool bShowPath);
 	void CreateControls(size_t index);
 	void FillControl(Row& row);
+	void UpdateSample(Row& row);
+	int SampleHeight() const;
 	void Finish();
 	void Layout();
 	void LayoutShortcuts();
@@ -138,6 +141,7 @@ protected:
 	afx_msg void OnSysColorChange();
 	afx_msg LRESULT OnApplicationThemeChanged(WPARAM wParam, LPARAM lParam);
 	afx_msg LRESULT OnLanguageChanged(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnReleaseCheckChanged(WPARAM wParam, LPARAM lParam);
 	DECLARE_MESSAGE_MAP()
 
 	const std::wstring& Value(const std::string& id) const;

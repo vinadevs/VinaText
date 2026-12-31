@@ -44,6 +44,11 @@ namespace
 		static const std::map<std::string, Binding> bindings = {
 			{ "WarningForFileNotExist", INT(s.m_bWarningForFileNotExist) },
 			{ "NotifyInformation", INT(s.m_bNotifyInformation) },
+			{ "CheckForUpdates", INT(s.m_bCheckForUpdates) },
+			{ "UpdateLastAttempt", TEXT_(s.m_strUpdateLastAttempt) },
+			{ "UpdateLastSuccess", TEXT_(s.m_strUpdateLastSuccess) },
+			{ "UpdateNotBefore", TEXT_(s.m_strUpdateNotBefore) },
+			{ "UpdateSkippedVersion", TEXT_(s.m_strUpdateSkippedVersion) },
 			{ "NotifySuccess", INT(s.m_bNotifySuccess) },
 			{ "NotificationSeconds", INT(s.m_nNotificationSeconds) },
 			{ "NotificationMax", INT(s.m_nNotificationMax) },

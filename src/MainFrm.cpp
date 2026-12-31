@@ -61,6 +61,7 @@
 #include "Log.h"
 #include "SessionSnapshot.h"
 #include "CrashReporting.h"
+#include "ReleaseChecker.h"
 #include <dwmapi.h>
 
 namespace { const UINT_PTR TIMER_SESSION_SNAPSHOT = 0x5E55; } // once a second; SessionSnapshot::Tick applies the interval
@@ -527,6 +528,7 @@ void CMainFrame::OnTimer(UINT_PTR nIDEvent)
 	{
 		SessionSnapshot::Tick();
 		CrashReporting::Tick();
+		ReleaseChecker::Tick();
 		return;
 	}
 	CMDIFrameWndEx::OnTimer(nIDEvent);
@@ -1277,6 +1279,8 @@ void CMainFrame::OnToolsSetRootFolder()
 #pragma warning(suppress: 26434)
 void CMainFrame::OnDestroy()
 {
+	// a running release check is cancelled, nothing is shown from now on (bounded wait, see ReleaseChecker.h)
+	ReleaseChecker::Shutdown();
 	// stop receiving files from other instances
 	CSingleInstanceApp::UnregisterInstanceWindow(GetSafeHwnd());
 	// stop theming the scroll bars of new windows

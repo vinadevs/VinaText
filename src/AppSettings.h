@@ -146,6 +146,9 @@ public:
 	CString m_strSyntaxThemeId; // empty = automatic (VinaText Classic theme matching the application theme)
 	BOOL m_bUseLegacySyntaxEngine = FALSE; // fallback to the legacy hard-coded syntax tables
 	CString m_strRecentLanguages; // "id;id;..." most recent first
+	// release check (ReleaseChecker.cpp): times in seconds since 1970, as text
+	BOOL m_bCheckForUpdates = TRUE;
+	CString m_strUpdateLastAttempt, m_strUpdateLastSuccess, m_strUpdateNotBefore, m_strUpdateSkippedVersion;
 
 	// icons & toolbars (Preferences > Icons & Toolbars)
 	CString m_strIconTheme = _T("fluent-regular"); // fluent-regular | fluent-filled | codicons | classic | custom theme id

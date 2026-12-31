@@ -243,15 +243,24 @@ namespace AppTheme
 		return ::SystemParametersInfo(SPI_GETHIGHCONTRAST, sizeof(hc), &hc, 0) && (hc.dwFlags & HCF_HIGHCONTRASTON);
 	}
 
+	std::string Manager::ThemeOfKind(const std::string& id, bool dark) const
+	{
+		const char* fallback = dark ? "vinatext-dark" : "vinatext-light";
+		if (id.empty()) return fallback;
+		const Definition* def = Find(id);
+		return def && def->dark != dark ? fallback : id;
+	}
+
 	std::string Manager::EffectiveId(const Choice& choice) const
 	{
 		if (WindowsHighContrast()) return "windows-system";
+		// light mode shows a light theme and dark mode a dark one (settings of older versions could pair them otherwise)
 		switch (choice.mode)
 		{
-		case Mode::Dark: return choice.dark.empty() ? "vinatext-dark" : choice.dark;
-		case Mode::FollowWindows: return WindowsUsesLightApps() ? (choice.light.empty() ? "vinatext-light" : choice.light) : (choice.dark.empty() ? "vinatext-dark" : choice.dark);
+		case Mode::Dark: return ThemeOfKind(choice.dark, true);
+		case Mode::FollowWindows: return WindowsUsesLightApps() ? ThemeOfKind(choice.light, false) : ThemeOfKind(choice.dark, true);
 		case Mode::Light:
-		default: return choice.light.empty() ? "vinatext-light" : choice.light;
+		default: return ThemeOfKind(choice.light, false);
 		}
 	}
 

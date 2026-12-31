@@ -117,3 +117,15 @@ Prompts are saved as .vprompt files. Settings Center > Prompt Studio: format, si
 6 . Language
 VinaText has nine languages: English, Vietnamese, Simplified Chinese, Japanese, Korean, Spanish, French, German and Russian.
 Use Settings > Settings Center... > Language to change it. The change is applied at once: open documents, terminals and playback stay as they are.
+
+7 . Software updates
+VinaText automatically checks GitHub for new releases and notifies users when a newer version is available. VinaText does not automatically download or install updates.
+About 5 seconds after VinaText starts, and then once a day while it runs, it asks the official repository (github.com/vinadevs/VinaText) for its latest stable release. Drafts and prereleases are not offered.
+When a newer version is out, the Software Update dialog shows the installed and the new version, the release name and date. It waits until you are not typing or using a menu.
+- View on GitHub opens the official release page in your web browser. Read the release notes there and download the new version yourself if you want it; install it as you installed VinaText (installer or portable folder). Nothing is downloaded, installed or restarted for you.
+- Skip This Version: the automatic check no longer offers that version. A newer one is offered again. Settings Center > General > Software updates > Skipped version > Offer Again undoes it.
+- Close: the version is offered again at a later automatic check.
+Help > Check for Updates... checks at once and always shows the answer: a newer version (also a skipped one), "VinaText is up to date", or why it could not check.
+To turn the automatic check off: Settings > Settings Center... > General > Software updates > untick "Check for new versions automatically". Help > Check for Updates... still works. Settings Center shows the installed version and the time of the last successful check, with a Check Now button.
+Offline: when GitHub cannot be reached, the automatic check gives up quietly (within 10 seconds, in the background) and tries again the next day. VinaText works normally meanwhile. If GitHub asks to wait (too many requests from your network), VinaText waits as long as it asks.
+Privacy: the request is one HTTPS GET of public release information, with the header "User-Agent: VinaText/<version> (release check)". No account, no token, no identifier, no cookie, no information about you, your files or your computer is sent, and nothing is counted or reported. GitHub sees your IP address, as with any web page. The check uses the proxy settings of Windows.

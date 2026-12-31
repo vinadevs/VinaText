@@ -14,6 +14,7 @@ Every test that starts VinaText uses the Release build (or a portable package fo
 A test refuses to start while another VinaText runs (the user's copy is never touched).
 """
 import os, sys, json, time, shutil, tempfile, subprocess, re, datetime, glob
+os.environ.setdefault('VINATEXT_RELEASE_CHECK_URL', 'off')   # no request to GitHub from the tests (tests/releasecheck: a mock server)
 import ctypes as C
 import ctypes.wintypes as W
 

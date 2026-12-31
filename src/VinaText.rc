@@ -940,6 +940,7 @@ BEGIN
     POPUP "&Help"
     BEGIN
         MENUITEM "R&elease Notes",                  ID_VINATEXT_RELEASE_NOTE
+        MENUITEM "Check for &Updates...",           ID_HELP_CHECK_FOR_UPDATES
         MENUITEM SEPARATOR
         MENUITEM "Report a &Bug",                   ID_VINATEXT_REPORT_ISSUE
         MENUITEM "Report a &Crash...",              ID_HELP_REPORT_CRASH
@@ -1900,8 +1901,8 @@ END
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 2,2,0,0
- PRODUCTVERSION 2,2,0,0
+ FILEVERSION 2,3,0,0
+ PRODUCTVERSION 2,3,0,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -1918,12 +1919,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Vinadevs"
             VALUE "FileDescription", "VinaText"
-            VALUE "FileVersion", "2.2.0.0"
+            VALUE "FileVersion", "2.3.0.0"
             VALUE "InternalName", "VinaText.exe"
             VALUE "LegalCopyright", "Copyright (C) 2021-2026 Vinadevs. MIT License."
             VALUE "OriginalFilename", "VinaText.exe"
             VALUE "ProductName", "VinaText"
-            VALUE "ProductVersion", "2.2"
+            VALUE "ProductVersion", "2.3"
         END
     END
     BLOCK "VarFileInfo"

@@ -11,6 +11,7 @@ usage: python tests/crash/vinatext_crash_test.py [--screenshots <folder>]
 import os, sys, json, time, shutil, tempfile, subprocess
 import ctypes as C
 import ctypes.wintypes as W
+os.environ.setdefault('VINATEXT_RELEASE_CHECK_URL', 'off')   # no request to GitHub from the tests (tests/releasecheck: a mock server)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'markdown'))
 import app_test as T
 
@@ -142,7 +143,11 @@ def main():
     if processes('VinaText.exe'): raise SystemExit('another VinaText is running: not started')
     if ours('VinaTextCrashReporter.exe'): raise SystemExit('a VinaText crash reporter is running: not started')
     bak = os.path.join(tempfile.gettempdir(), 'VinaText.Test.Crash.AppData')
-    if os.path.exists(bak): shutil.rmtree(bak)
+    # a backup left here is from a run that was interrupted before it could put the user's data back: that backup is
+    # the user's data, the folder now holds test settings. Put it back first, never throw it away.
+    if os.path.exists(bak):
+        print('restoring the user data saved by an interrupted run (%s)' % bak)
+        shutil.rmtree(AD, ignore_errors=True); shutil.copytree(bak, AD); shutil.rmtree(bak)
     shutil.copytree(AD, bak)
     work = tempfile.mkdtemp(prefix='vt-crash-')
     # the window and workspace state VinaText writes when it closes (restored at the end)

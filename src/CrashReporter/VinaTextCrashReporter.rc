@@ -86,8 +86,8 @@ BEGIN
 END
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 2,2,0,0
- PRODUCTVERSION 2,2,0,0
+ FILEVERSION 2,3,0,0
+ PRODUCTVERSION 2,3,0,0
  FILEFLAGSMASK 0x3fL
  FILEOS 0x40004L
  FILETYPE 0x1L
@@ -98,12 +98,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Vinadevs"
             VALUE "FileDescription", "VinaText Crash Reporter"
-            VALUE "FileVersion", "2.2.0.0"
+            VALUE "FileVersion", "2.3.0.0"
             VALUE "InternalName", "VinaTextCrashReporter.exe"
             VALUE "LegalCopyright", "Copyright (C) 2021-2026 Vinadevs. MIT License."
             VALUE "OriginalFilename", "VinaTextCrashReporter.exe"
             VALUE "ProductName", "VinaText"
-            VALUE "ProductVersion", "2.2"
+            VALUE "ProductVersion", "2.3"
         END
     END
     BLOCK "VarFileInfo"

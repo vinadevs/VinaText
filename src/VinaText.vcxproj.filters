@@ -311,6 +311,12 @@
     <ClInclude Include="SessionSnapshot.h">
       <Filter>Settings</Filter>
     </ClInclude>
+    <ClInclude Include="ReleaseChecker.h">
+      <Filter>Settings</Filter>
+    </ClInclude>
+    <ClInclude Include="ReleaseCheckCore.h">
+      <Filter>Settings</Filter>
+    </ClInclude>
     <ClInclude Include="CrashReporting.h">
       <Filter>Settings</Filter>
     </ClInclude>
@@ -872,6 +878,12 @@
       <Filter>Settings</Filter>
     </ClCompile>
     <ClCompile Include="SessionSnapshot.cpp">
+      <Filter>Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="ReleaseChecker.cpp">
+      <Filter>Settings</Filter>
+    </ClCompile>
+    <ClCompile Include="ReleaseCheckCore.cpp">
       <Filter>Settings</Filter>
     </ClCompile>
     <ClCompile Include="CrashReporting.cpp">

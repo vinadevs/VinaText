@@ -27,6 +27,7 @@
 #include "EditorView.h"
 #include "MainFrm.h"
 #include <uxtheme.h>
+#include "ReleaseChecker.h"
 #include <dwmapi.h>
 #include <oleacc.h>
 #include <initguid.h>
@@ -198,7 +199,6 @@ const std::vector<CSettingsPage::ActionDef>& CSettingsPage::Actions()
 	static const std::vector<ActionDef> actions = {
 		{ L"Appearance", L"Theme", L"Theme manager", L"See every theme with a preview, make your own from a copy, change its colors, import and export.", L"Open...", L"themes designer custom colors import export create", ActThemes },
 		{ L"Languages and Syntax", L"Languages", L"Language and syntax configuration", L"Colors, keywords, file types, comments and indentation of each language, with a preview.", L"Open...", L"lexer theme extension highlighting", ActSyntax },
-		{ L"Workspace", L"File Explorer", L"Allowed actions and hidden items", L"Use the menu Settings > File Explorer. These choices last until VinaText closes.", L"", L"tree filter drives", ActNone },
 		{ L"Advanced", L"Settings storage", L"Settings folder", L"", L"Open Folder", L"location path configuration", ActOpenFolder },
 		{ L"Advanced", L"Settings storage", L"Export settings", L"Saves your settings to a file that you can use on another computer.", L"Export...", L"backup configuration", ActExport },
 		{ L"Advanced", L"Settings storage", L"Import settings", L"Reads settings from a file. You see the changes before they are used.", L"Import...", L"restore configuration", ActImport },
@@ -208,6 +208,8 @@ const std::vector<CSettingsPage::ActionDef>& CSettingsPage::Actions()
 		{ L"Crash Reporting", L"Crash reports", L"Manage crash reports", L"See the reports saved on this computer, review them, report a crash on GitHub, export or delete reports.", L"Open...", L"view list review github export", ActManageCrashReports },
 		{ L"Crash Reporting", L"Crash reports", L"Crash report folder", L"", L"Open Folder", L"location path dumps", ActOpenCrashFolder },
 		{ L"Crash Reporting", L"Crash reports", L"Delete all crash reports", L"Removes every crash report and crash dump of VinaText from this computer.", L"Delete...", L"clear remove", ActDeleteCrashReports },
+		{ L"General", L"Software updates", L"Check for updates", L"", L"Check Now", L"update upgrade release new version github latest", ActCheckUpdates },
+		{ L"General", L"Software updates", L"Skipped version", L"", L"Offer Again", L"update skip ignore release version", ActShowSkippedVersion },
 		{ L"Archive Viewer", L"Temporary data", L"Clear recently opened entries", L"Frees the memory and the temporary files of entries that no tab shows.", L"Clear", L"cache delete temporary", ActClearArchiveCache },
 	};
 	return actions;
@@ -388,6 +390,15 @@ void CSettingsPage::CreateControls(size_t index)
 			auto p = std::make_unique<CComboBox>();
 			p->Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST | (d.type == Settings::Type::Font ? CBS_SORT : 0), CRect(0, 0, 10, S(300)), this, id(PART_MAIN));
 			row.part[PART_MAIN] = std::move(p);
+			if (d.type == Settings::Type::Font)
+			{
+				// under the list: a sample text in the selected font, which can be typed over to try it (not saved)
+				auto sample = std::make_unique<CEdit>();
+				sample->CreateEx(WS_EX_CLIENTEDGE, _T("EDIT"), Loc::T("settings.font_sample_text", L"The quick brown fox jumps over the lazy dog 0123456789"),
+					WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL, rc, this, id(PART_SAMPLE));
+				SetAccessibleName(sample->GetSafeHwnd(), Loc::F("settings.font_sample", L"Sample text: {1}", d.Name()));
+				row.part[PART_SAMPLE] = std::move(sample);
+			}
 			break;
 		}
 		case Settings::Type::Int:
@@ -433,6 +444,33 @@ void CSettingsPage::CreateControls(size_t index)
 	if (row.part[PART_GOTO]) row.part[PART_GOTO]->SetFont(&m_Owner.m_Font, FALSE);
 }
 
+// the sample text box of a font setting shows its text in the selected font, larger than the dialog text
+void CSettingsPage::UpdateSample(Row& row)
+{
+	CWnd* pSample = row.part[PART_SAMPLE].get();
+	if (!pSample || !row.def) return;
+	LOGFONT lf = {};
+	m_Owner.m_Font.GetLogFont(&lf);
+	lf.lfHeight = ::MulDiv(lf.lfHeight, 3, 2);
+	lf.lfWeight = FW_NORMAL;
+	lf.lfCharSet = DEFAULT_CHARSET;
+	lf.lfQuality = CLEARTYPE_QUALITY;
+	_tcsncpy_s(lf.lfFaceName, m_Owner.Value(row.def->id).c_str(), _TRUNCATE);
+	auto font = std::make_unique<CFont>();
+	if (!font->CreateFontIndirect(&lf)) return;
+	pSample->SetFont(font.get(), TRUE);
+	// the same margins whatever the font (an edit box sets them from each new font, differently after another one)
+	pSample->SendMessage(EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELONG(S(6), S(6)));
+	row.sampleFont = std::move(font);   // after SetFont: the box no longer uses the font it replaces
+}
+
+int CSettingsPage::SampleHeight() const
+{
+	LOGFONT lf = {};
+	const_cast<CFont&>(m_Owner.m_Font).GetLogFont(&lf);
+	return ::MulDiv(std::abs(lf.lfHeight), 3, 2) * 3 / 2 + S(12);
+}
+
 void CSettingsPage::FillControl(Row& row)
 {
 	const Settings::Def& d = *row.def;
@@ -473,6 +511,7 @@ void CSettingsPage::FillControl(Row& row)
 		CComboBox& combo = static_cast<CComboBox&>(*pMain);
 		if (combo.GetCount() == 0) for (const auto& f : InstalledFonts()) combo.AddString(f.c_str());
 		combo.SetCurSel(combo.FindStringExact(-1, value.c_str()));
+		UpdateSample(row);
 		break;
 	}
 	case Settings::Type::Color:
@@ -516,7 +555,7 @@ void CSettingsPage::RefreshState()
 		if (pReset && bDefault && GetFocus() == pReset && row->part[PART_MAIN]) row->part[PART_MAIN]->SetFocus();
 		if (pReset) pReset->ShowWindow(bDefault ? SW_HIDE : SW_SHOWNA);
 		const BOOL bEnabled = IsEnabled(*row);
-		for (int i : { PART_MAIN, PART_BROWSE, PART_SPIN, PART_SLIDER })
+		for (int i : { PART_MAIN, PART_BROWSE, PART_SPIN, PART_SLIDER, PART_SAMPLE })
 			if (row->part[i] && row->part[i]->IsWindowEnabled() != bEnabled) row->part[i]->EnableWindow(bEnabled);
 	}
 	Invalidate(FALSE);
@@ -530,6 +569,7 @@ void CSettingsPage::ApplyTheme()
 	{
 		if (row->part[PART_MAIN]) { TCHAR c[16] = {}; ::GetClassName(row->part[PART_MAIN]->GetSafeHwnd(), c, 16); if (_tcsicmp(c, _T("Edit")) == 0) ThemeControl(*row->part[PART_MAIN], dark, L"DarkMode_CFD"); }
 		if (row->part[PART_SPIN]) ThemeControl(*row->part[PART_SPIN], dark, L"DarkMode_Explorer");
+		if (row->part[PART_SAMPLE]) ThemeControl(*row->part[PART_SAMPLE], dark, L"DarkMode_CFD");
 		if (row->def && row->part[PART_MAIN] && (row->def->type == Settings::Type::Enum || row->def->type == Settings::Type::Font))
 			ThemeControl(*row->part[PART_MAIN], dark, L"DarkMode_CFD");
 	}
@@ -557,6 +597,14 @@ int CSettingsPage::TextHeight(CDC& dc, const std::wstring& text, int width, CFon
 std::wstring CSettingsPage::Description(const Row& row) const
 {
 	std::wstring text = row.text;
+	// the state of the release check, as it is now (the window is told when it changes)
+	if (row.action && row.action->action == ActCheckUpdates) return std::wstring(ReleaseChecker::Summary().GetString());
+	if (row.action && row.action->action == ActShowSkippedVersion)
+	{
+		const CString skipped = ReleaseChecker::SkippedVersion();
+		return skipped.IsEmpty() ? std::wstring(Loc::T("update.no_version_is_skipped", L"No version is skipped."))
+			: Loc::W("update.version_is_skipped", L"Version {1} is skipped: automatic checks do not offer it. Checking for updates yourself still shows it.", std::wstring(skipped.GetString()));
+	}
 	if (row.def)
 	{
 		auto add = [&](const std::wstring& s) { if (!text.empty()) text += L" "; text += s; };
@@ -661,6 +709,8 @@ void CSettingsPage::Layout()
 				if (hasControl) bottom = cy + line;
 			}
 			else bottom = (std::max)(bottom, cy + line);
+			const int sampleY = cy + line + S(6), sampleH = SampleHeight();
+			if (row.part[PART_SAMPLE]) bottom = (std::max)(bottom, sampleY + sampleH);
 			const std::wstring error = row.def ? m_Owner.ErrorOf(row.def->id) : std::wstring();
 			if (!error.empty())
 			{
@@ -697,7 +747,10 @@ void CSettingsPage::Layout()
 				case Settings::Type::ColorInt: move(PART_MAIN, cr - S(72), cy, S(72), line); break;
 				case Settings::Type::Double: move(PART_MAIN, cr - S(98), cy, S(98), line); break;
 				case Settings::Type::Enum:
-				case Settings::Type::Font: move(PART_MAIN, cx, cy, cw, S(300)); break;
+				case Settings::Type::Font:
+					move(PART_MAIN, cx, cy, cw, S(300));
+					move(PART_SAMPLE, cx, sampleY, cw, sampleH);
+					break;
 				default: move(PART_MAIN, cx, cy, cw, line); break;
 				}
 			}
@@ -874,6 +927,11 @@ BOOL CSettingsPage::OnCommand(WPARAM wParam, LPARAM lParam)
 		}
 		return TRUE; // the row may be gone
 	}
+	if (part == PART_SAMPLE)
+	{
+		if (code == EN_SETFOCUS) EnsureVisible(*row);
+		return TRUE;   // the sample text is for trying the font: it is not a value
+	}
 	if (part != PART_MAIN || !row->def) return CWnd::OnCommand(wParam, lParam);
 	switch (row->def->type)
 	{
@@ -895,7 +953,7 @@ BOOL CSettingsPage::OnCommand(WPARAM wParam, LPARAM lParam)
 		{
 			CString name;
 			const int sel = static_cast<CComboBox*>(pCtrl)->GetCurSel();
-			if (sel >= 0) { static_cast<CComboBox*>(pCtrl)->GetLBText(sel, name); SetFromControl(*row, std::wstring(name)); }
+			if (sel >= 0) { static_cast<CComboBox*>(pCtrl)->GetLBText(sel, name); SetFromControl(*row, std::wstring(name)); UpdateSample(*row); }
 		}
 		break;
 	case Settings::Type::Color:
@@ -1251,11 +1309,13 @@ void CSettingsPage::LayoutShortcuts()
 namespace
 {
 	const UINT WM_SETTINGS_DIALOG_THEME_CHANGED = DialogTheme::ThemeChangedMessage();
+	const UINT WM_RELEASE_CHECK_CHANGED = ReleaseChecker::ChangedMessage();
 }
 
 BEGIN_MESSAGE_MAP(CSettingsCenterDlg, CDialogEx)
 	ON_REGISTERED_MESSAGE(WM_SETTINGS_DIALOG_THEME_CHANGED, &CSettingsCenterDlg::OnApplicationThemeChanged)
 	ON_REGISTERED_MESSAGE(LanguageUI::WM_CHANGED, &CSettingsCenterDlg::OnLanguageChanged)
+	ON_REGISTERED_MESSAGE(WM_RELEASE_CHECK_CHANGED, &CSettingsCenterDlg::OnReleaseCheckChanged)
 	ON_WM_CLOSE()
 	ON_WM_DESTROY()
 	ON_WM_SIZE()
@@ -1285,10 +1345,14 @@ BOOL CSettingsCenterDlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
 	DialogTheme::Register(m_hWnd); // told when the application theme changes
+	ReleaseChecker::SetListener(m_hWnd); // told when a release check starts or ends (Software updates)
 	SetIcon(AfxGetApp()->LoadIcon(IDR_MAINFRAME), FALSE);
 	SetIcon(AfxGetApp()->LoadIcon(IDR_MAINFRAME), TRUE);
 
 	m_Baseline = m_Pending = AppSettingMgr.GetValues();
+	// a theme of the other kind (settings of older versions): shown as the theme VinaText uses instead
+	for (const char* id : { "LightTheme", "DarkTheme" })
+		m_Baseline[id] = m_Pending[id] = std::wstring(Syntax::FromUtf8(ThemeMgr.ThemeOfKind(Syntax::ToUtf8(m_Baseline[id].c_str()), std::string(id) == "DarkTheme")));
 	// older files keep the spelling language in lower case ("en-us"): use the spelling of Windows ("en-US")
 	for (const auto& l : CSpellChecker::InstalledLanguages())
 		if (_wcsicmp(l.first.c_str(), m_Baseline["LanguageSpellCheck"].c_str()) == 0) m_Baseline["LanguageSpellCheck"] = m_Pending["LanguageSpellCheck"] = l.first;
@@ -1362,6 +1426,7 @@ void CSettingsCenterDlg::RestorePlacement()
 
 void CSettingsCenterDlg::OnDestroy()
 {
+	ReleaseChecker::SetListener(nullptr);
 	WINDOWPLACEMENT wp = { sizeof(wp) };
 	if (m_bReady && GetWindowPlacement(&wp))
 	{
@@ -1399,6 +1464,13 @@ void CSettingsCenterDlg::ApplyTheme()
 }
 
 // this window itself: the list and the page are made again, the values that are not applied yet stay
+LRESULT CSettingsCenterDlg::OnReleaseCheckChanged(WPARAM, LPARAM)
+{
+	// the Software updates rows describe the state of the check: drawn again with it
+	if (m_Page.GetSafeHwnd()) m_Page.UpdateRows();
+	return 0;
+}
+
 LRESULT CSettingsCenterDlg::OnLanguageChanged(WPARAM, LPARAM)
 {
 	SetWindowText(Loc::T("settings.settings_center", L"Settings Center"));
@@ -1714,10 +1786,13 @@ std::vector<Settings::Choice> CSettingsCenterDlg::ChoicesOf(const Settings::Def&
 	}
 	else if (id == "LightTheme" || id == "DarkTheme")
 	{
+		// only the themes of that mode: light themes for light mode, dark themes for dark mode
+		const bool dark = id == "DarkTheme";
 		for (const AppTheme::Definition* t : ThemeMgr.Themes())
 		{
+			if (t->dark != dark) continue;
 			std::wstring label = Syntax::FromUtf8(t->name).GetString();
-			label += t->highContrast ? Loc::W("theme.suffix_high_contrast", L" (high contrast)") : t->dark ? Loc::W("theme.suffix_dark", L" (dark)") : Loc::W("theme.suffix_light", L" (light)");
+			if (t->highContrast) label += Loc::W("theme.suffix_high_contrast", L" (high contrast)");
 			out.push_back({ std::wstring(Syntax::FromUtf8(t->id)), label });
 		}
 	}
@@ -1796,6 +1871,11 @@ bool CSettingsCenterDlg::Apply(bool bQuiet)
 		Changed();
 		return false;
 	}
+	// state the application writes itself (Runtime: the times of the release check) can change while this window is
+	// open: it is kept as it is now, never put back to what it was when the window opened
+	const Settings::Values current = AppSettingMgr.GetValues();
+	for (const auto& d : Settings::Schema())
+		if (d.Is(Settings::Runtime) && current.count(d.id)) canonical[d.id] = m_Baseline[d.id] = current.at(d.id);
 	const std::vector<std::string> ids = Settings::Changed(m_Baseline, canonical);
 	m_Pending = canonical;
 	if (ids.empty()) { Changed(); return true; }
@@ -1841,6 +1921,7 @@ void CSettingsCenterDlg::ApplyToApplication(const std::vector<std::string>& ids)
 		if (theme.count(id)) bTheme = true;
 		if (id == "DisplayLanguage") bLanguage = true;
 		if (id == "SyntaxThemeId" || id == "SyncSyntaxTheme") bSyntax = true;
+		if (id == "CheckForUpdates") ReleaseChecker::SettingsChanged();
 	}
 	if (bSyntax) AppTheme::ApplySyntaxTheme();
 	if (bTheme)
@@ -2027,6 +2108,8 @@ void CSettingsCenterDlg::RunAction(CSettingsPage::Action action)
 		VirtualFile::Cache::Instance().Clear();
 		Msg::Notify("Archive.Cache.Cleared");
 		break;
+	case CSettingsPage::ActCheckUpdates: ReleaseChecker::CheckNow(); break;   // the result comes later (OnReleaseCheckChanged)
+	case CSettingsPage::ActShowSkippedVersion: ReleaseChecker::ShowSkippedVersionAgain(); break;
 	default: break;
 	}
 }

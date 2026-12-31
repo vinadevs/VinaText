@@ -11,6 +11,7 @@ reports go to a temporary folder, every start opens a temporary file, window mes
 usage: python tests/crash/stress_test.py
 """
 import os, sys, time, shutil, tempfile, subprocess
+os.environ.setdefault('VINATEXT_RELEASE_CHECK_URL', 'off')   # no request to GitHub from the tests (tests/releasecheck: a mock server)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.argv = sys.argv[:1]
 import vinatext_crash_test as V
@@ -26,7 +27,11 @@ def main():
     if V.processes('VinaText.exe'): raise SystemExit('another VinaText is running: not started')
     if V.ours('VinaTextCrashReporter.exe'): raise SystemExit('a VinaText crash reporter is running: not started')
     bak = os.path.join(tempfile.gettempdir(), 'VinaText.Test.CrashStress.AppData')
-    if os.path.exists(bak): shutil.rmtree(bak)
+    # a backup left here is from a run that was interrupted before it could put the user's data back: that backup is
+    # the user's data, the folder now holds test settings. Put it back first, never throw it away.
+    if os.path.exists(bak):
+        print('restoring the user data saved by an interrupted run (%s)' % bak)
+        shutil.rmtree(V.AD, ignore_errors=True); shutil.copytree(bak, V.AD); shutil.rmtree(bak)
     shutil.copytree(V.AD, bak)
     work = tempfile.mkdtemp(prefix='vt-crash-stress-')
     regbak = os.path.join(work, 'registry.reg')
