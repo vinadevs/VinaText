@@ -10,6 +10,8 @@ are run by run_all.py; this file holds the cases they do not cover.
   R5  Search Files and Folders, dark theme: the date fields are dark (2.0: they stayed white)
   R6  version resources: VinaText.exe and VinaTextCrashReporter.exe are 2.0, FileDescription "VinaText" (2.0)
   R7  saving keeps encoding, BOM and line endings (1.x: UTF-16 files could lose their BOM) - see functional_test
+  R8  Markdown preview: the toolbar draws Print and Export as PDF enabled once the page is loaded, not only after the
+      mouse passes over it (2.2)
 
 usage: python tests/release/regression_test.py
 """
@@ -25,6 +27,9 @@ u = vt.u
 def grab_rect(top, rect):
     from PIL import ImageGrab
     u.SetWindowPos(vt.H(top), vt.H(-1), 0, 0, 0, 0, 0x13)
+    # the screen shows the window on top only after a while: wait until it is the window at the middle of the rectangle
+    mid = W.POINT((rect[0] + rect[2]) // 2, (rect[1] + rect[3]) // 2)
+    vt.wait(lambda: u.GetAncestor(u.WindowFromPoint(mid), 2) == top, 3, .1)   # GA_ROOT
     time.sleep(.8)
     img = ImageGrab.grab(bbox=rect, all_screens=True)
     u.SetWindowPos(vt.H(top), vt.H(-2), 0, 0, 0, 0, 0x13)
@@ -62,6 +67,36 @@ def main():
             app.append_text(b'edited\n')
             s.check('R1 the editor follows: it can be edited', vt.wait(lambda: app.get_text() == b'locked\nedited\n', 5), app.get_text())
             app.sci(vt.SCI_UNDO)
+            # R8 the toolbar as drawn after the page loads, with no repaint asked for, is the toolbar a repaint draws
+            md = iso.file('toolbar.md', '# Title\n\nSome *text* and a [link](https://example.com).\n')
+            app.open_files([md]); vt.wait(lambda: app.activate('toolbar.md'), 20); time.sleep(.5)
+            old = set(app.frames())
+            # on top before the preview opens and while its page loads: bringing the window up later would repaint the
+            # toolbar, and that repaint is what this check must not depend on
+            u.SetWindowPos(vt.H(app.main), vt.H(-1), 0, 0, 0, 0, 0x13); time.sleep(1)
+            app.post_cmd(vt.R['ID_MARKDOWN_OPEN_PREVIEW'])
+            new = vt.wait(lambda: [h for h in app.frames() if h not in old], 15) or []
+            bars = []
+            if new:
+                bars = vt.wait(lambda: [c for c in vt.kids(new[0]) if vt.txt(c) == 'MarkdownToolbar' and vt.visible(c)], 10) or []
+            if s.check('R8 the Markdown preview opens with its toolbar', bool(bars)):
+                time.sleep(6)   # the page is loaded
+                r = W.RECT(); u.GetWindowRect(vt.H(bars[0]), C.byref(r)); box = (r.left, r.top, r.right, r.bottom)
+                drawn = grab_rect(app.main, box).convert('RGB')
+                u.RedrawWindow(vt.H(bars[0]), None, None, 0x0001 | 0x0100)   # INVALIDATE UPDATENOW: what a hover does
+                time.sleep(.5)
+                repainted = grab_rect(app.main, box).convert('RGB')
+                a, b = drawn.load(), repainted.load()
+                diff = sum(1 for x in range(drawn.size[0]) for y in range(drawn.size[1]) if max(abs(a[x, y][i] - b[x, y][i]) for i in range(3)) > 24)
+                s.check('R8 Print and Export as PDF are drawn enabled without a hover', diff < 20, '%d pixels change on repaint' % diff)
+            u.SetWindowPos(vt.H(app.main), vt.H(-2), 0, 0, 0, 0, 0x13)   # no longer on top
+                    look = lambda: grab_rect(dlg, er).convert('L')
+                    look()      # the first capture can come before the box is drawn on top: only the next ones are compared
+                    a = look()
+                    other = 0 if first != 0 else 1
+                    choose(other)
+                    b = look()
+                    diff = sum(1 for x, y in zip(a.getdata(), b.getdata()) if abs(x - y) > 40)
             # R2
             before = set(app.tops())
             vt.post(app.main, vt.WM_COMMAND, vt.ID_APP_ABOUT)

@@ -1047,6 +1047,7 @@ void CMarkdownView::OnControllerReady(HRESULT hr, ICoreWebView2Controller* pCont
 		args->get_IsSuccess(&bSuccess);
 		m_bNavigating = false;
 		m_bLoaded = bSuccess != FALSE;
+		m_toolbar.Invalidate(FALSE);   // Print, Export as PDF, Find... are enabled once the page is loaded: draw them so now, not at the next hover
 		if (!m_bLoaded)
 		{
 			COREWEBVIEW2_WEB_ERROR_STATUS status = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
@@ -1152,6 +1153,7 @@ void CMarkdownView::OnControllerReady(HRESULT hr, ICoreWebView2Controller* pCont
 	m_controller->put_IsVisible(TRUE);
 	m_state = State::Ready;
 	RecalcLayout();
+	m_toolbar.Invalidate(FALSE);   // the zoom buttons are enabled from now on
 	if (m_bHaveContent) Navigate();
 	if (::GetFocus() == m_hWnd) m_controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
 }
@@ -1162,6 +1164,7 @@ void CMarkdownView::Navigate()
 	m_strServedPage = BuildPage();
 	m_bLoaded = false;
 	m_bNavigating = true;
+	if (m_toolbar.GetSafeHwnd()) m_toolbar.Invalidate(FALSE);   // the page commands are off until it is loaded again
 	m_webview->Navigate(m_strPageUri.c_str());
 }
 
