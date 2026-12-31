@@ -12,6 +12,8 @@ are run by run_all.py; this file holds the cases they do not cover.
   R7  saving keeps encoding, BOM and line endings (1.x: UTF-16 files could lose their BOM) - see functional_test
   R8  Markdown preview: the toolbar draws Print and Export as PDF enabled once the page is loaded, not only after the
       mouse passes over it (2.2)
+  R9  Settings Center: a sample text box under each font list shows the selected font; typing in it changes no
+      setting (2.2)
 
 usage: python tests/release/regression_test.py
 """
@@ -90,6 +92,33 @@ def main():
                 diff = sum(1 for x in range(drawn.size[0]) for y in range(drawn.size[1]) if max(abs(a[x, y][i] - b[x, y][i]) for i in range(3)) > 24)
                 s.check('R8 Print and Export as PDF are drawn enabled without a hover', diff < 20, '%d pixels change on repaint' % diff)
             u.SetWindowPos(vt.H(app.main), vt.H(-2), 0, 0, 0, 0, 0x13)   # no longer on top
+            # R9 the sample text box under the font lists
+            app.post_cmd(vt.R['ID_VIEW_APP_SETTINGS'])
+            sc = vt.wait(lambda: [h for h in app.tops() if vt.txt(h) == 'Settings Center'], 10) or []
+            if s.check('R9 Settings Center opens', bool(sc)):
+                dlg = sc[0]; time.sleep(1)
+                search = [c for c in vt.kids(dlg) if u.GetDlgCtrlID(vt.H(c)) == 0x7d2]
+                apply_btn = [c for c in vt.kids(dlg) if u.GetDlgCtrlID(vt.H(c)) == 0x7d5]
+                vt.settext(search[0], 'font'); time.sleep(1.5)
+                rect = lambda c: (lambda r: (u.GetWindowRect(vt.H(c), C.byref(r)), (r.left, r.top, r.right, r.bottom))[1])(W.RECT())
+                sample_text = 'The quick brown fox jumps over the lazy dog 0123456789'
+                combos = [c for c in vt.kids(dlg) if vt.cls(c) == 'ComboBox' and vt.visible(c)]
+                samples = [c for c in vt.kids(dlg) if vt.cls(c) == 'Edit' and vt.visible(c) and vt.gettext(c) == sample_text]
+                s.check('R9 a sample text box for each font setting (Font family, Text font, Code font)', len(samples) == 3, len(samples))
+                under = []
+                for e in samples:
+                    er = rect(e)
+                    above = [c for c in combos if abs(rect(c)[0] - er[0]) <= 2 and 0 <= er[1] - rect(c)[3] <= 30]
+                    under.append(bool(above))
+                s.check('R9 each sample box is right under its font list', samples and all(under), under)
+                if samples and all(under):
+                    e = samples[0]; er = rect(e)
+                    combo = [c for c in combos if abs(rect(c)[0] - er[0]) <= 2 and 0 <= er[1] - rect(c)[3] <= 30][0]
+                    page = u.GetParent(vt.H(combo)); cid = u.GetDlgCtrlID(vt.H(combo))
+                    first = vt.send(combo, 0x147)   # CB_GETCURSEL
+                    def choose(i):
+                        vt.send(combo, 0x14E, i)     # CB_SETCURSEL, then the notification the list sends
+                        vt.send(page, 0x111, (1 << 16) | cid, combo); time.sleep(.6)   # WM_COMMAND CBN_SELCHANGE
                     look = lambda: grab_rect(dlg, er).convert('L')
                     look()      # the first capture can come before the box is drawn on top: only the next ones are compared
                     a = look()
@@ -97,6 +126,18 @@ def main():
                     choose(other)
                     b = look()
                     diff = sum(1 for x, y in zip(a.getdata(), b.getdata()) if abs(x - y) > 40)
+                    s.check('R9 the sample text is drawn in the font chosen in the list', diff > 50, '%d pixels changed' % diff)
+                    choose(first)
+                    c2 = look()
+                    back = sum(1 for x, y in zip(a.getdata(), c2.getdata()) if abs(x - y) > 40)
+                    s.check('R9 the font chosen again draws the sample as before', back < 20, '%d pixels changed' % back)
+                    enabled_before = bool(u.IsWindowEnabled(vt.H(apply_btn[0])))
+                    vt.settext(e, 'Typed 0O il1'); time.sleep(.5)
+                    s.check('R9 typing in the sample box changes no setting (Apply stays as it was)',
+                            bool(u.IsWindowEnabled(vt.H(apply_btn[0]))) == enabled_before and vt.gettext(e) == 'Typed 0O il1', enabled_before)
+                vt.post(dlg, 0x111, 2)   # Cancel
+                gone = vt.wait(lambda: not u.IsWindow(vt.H(dlg)), 5)
+                s.check('R9 Settings Center closes with Cancel', gone, [vt.txt(h) for h in app.dialogs()])
             # R2
             before = set(app.tops())
             vt.post(app.main, vt.WM_COMMAND, vt.ID_APP_ABOUT)

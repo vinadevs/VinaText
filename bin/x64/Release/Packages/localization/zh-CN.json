@@ -4125,6 +4125,8 @@
   "settings.file_icons_none": "文件图标：无",
   "settings.file_icons_windows_system_icons": "文件图标：Windows 系统图标",
   "settings.filter_commands_or_shortcuts": "筛选命令或快捷键",
+  "settings.font_sample": "示例文本：{1}",
+  "settings.font_sample_text": "敏捷的棕色狐狸跳过了懒狗 0123456789",
   "settings.found": "找到 {1} 项设置。",
   "settings.ignored": "已忽略：{1}\n",
   "settings.keyboard_shortcuts": "键盘快捷键",

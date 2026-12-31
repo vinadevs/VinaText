@@ -4125,6 +4125,8 @@
   "settings.file_icons_none": "ファイルのアイコン: なし",
   "settings.file_icons_windows_system_icons": "ファイルのアイコン: Windows のシステム アイコン",
   "settings.filter_commands_or_shortcuts": "コマンドまたはショートカットを絞り込む",
+  "settings.font_sample": "サンプル テキスト: {1}",
+  "settings.font_sample_text": "いろはにほへと ちりぬるを わかよたれそ 0123456789",
   "settings.found": "{1} 件の設定が見つかりました。",
   "settings.ignored": "無視: {1}\n",
   "settings.keyboard_shortcuts": "キーボード ショートカット",

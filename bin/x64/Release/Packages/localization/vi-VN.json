@@ -4125,6 +4125,8 @@
   "settings.file_icons_none": "Biểu tượng tệp: không có",
   "settings.file_icons_windows_system_icons": "Biểu tượng tệp: biểu tượng hệ thống Windows",
   "settings.filter_commands_or_shortcuts": "Lọc lệnh hoặc phím tắt",
+  "settings.font_sample": "Văn bản mẫu: {1}",
+  "settings.font_sample_text": "Con cáo nâu nhanh nhẹn nhảy qua chú chó lười 0123456789",
   "settings.found": "Tìm thấy {1} cài đặt.",
   "settings.ignored": "Bỏ qua: {1}\n",
   "settings.keyboard_shortcuts": "Phím tắt",

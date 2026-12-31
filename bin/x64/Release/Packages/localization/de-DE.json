@@ -4125,6 +4125,8 @@
   "settings.file_icons_none": "Dateisymbole: keine",
   "settings.file_icons_windows_system_icons": "Dateisymbole: Windows-Systemsymbole",
   "settings.filter_commands_or_shortcuts": "Befehle oder Tastenkombinationen filtern",
+  "settings.font_sample": "Beispieltext: {1}",
+  "settings.font_sample_text": "Franz jagt im komplett verwahrlosten Taxi quer durch Bayern 0123456789",
   "settings.found": "{1} {1|Einstellung|Einstellungen} gefunden.",
   "settings.ignored": "Ignoriert: {1}\n",
   "settings.keyboard_shortcuts": "Tastenkombinationen",

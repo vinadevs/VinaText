@@ -4125,6 +4125,8 @@
   "settings.file_icons_none": "파일 아이콘: 없음",
   "settings.file_icons_windows_system_icons": "파일 아이콘: Windows 시스템 아이콘",
   "settings.filter_commands_or_shortcuts": "명령 또는 바로 가기 키 필터링",
+  "settings.font_sample": "샘플 텍스트: {1}",
+  "settings.font_sample_text": "다람쥐 헌 쳇바퀴에 타고파 0123456789",
   "settings.found": "설정 {1}개를 찾았습니다.",
   "settings.ignored": "무시됨: {1}\n",
   "settings.keyboard_shortcuts": "바로 가기 키",

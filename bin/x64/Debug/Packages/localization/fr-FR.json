@@ -4125,6 +4125,8 @@
   "settings.file_icons_none": "Icônes de fichiers : aucune",
   "settings.file_icons_windows_system_icons": "Icônes de fichiers : icônes système de Windows",
   "settings.filter_commands_or_shortcuts": "Filtrer les commandes ou raccourcis",
+  "settings.font_sample": "Texte d'exemple : {1}",
+  "settings.font_sample_text": "Portez ce vieux whisky au juge blond qui fume 0123456789",
   "settings.found": "{1} {1|paramètre trouvé|paramètres trouvés}.",
   "settings.ignored": "Ignoré : {1}\n",
   "settings.keyboard_shortcuts": "Raccourcis clavier",

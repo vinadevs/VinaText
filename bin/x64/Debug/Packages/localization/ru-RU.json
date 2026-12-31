@@ -4125,6 +4125,8 @@
   "settings.file_icons_none": "Значки файлов: нет",
   "settings.file_icons_windows_system_icons": "Значки файлов: системные значки Windows",
   "settings.filter_commands_or_shortcuts": "Фильтр команд или сочетаний клавиш",
+  "settings.font_sample": "Образец текста: {1}",
+  "settings.font_sample_text": "Съешь же ещё этих мягких французских булок 0123456789",
   "settings.found": "Найдено настроек: {1}.",
   "settings.ignored": "Пропущено: {1}\n",
   "settings.keyboard_shortcuts": "Сочетания клавиш",

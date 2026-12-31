@@ -4125,6 +4125,8 @@
   "settings.file_icons_none": "Iconos de archivo: ninguno",
   "settings.file_icons_windows_system_icons": "Iconos de archivo: iconos del sistema de Windows",
   "settings.filter_commands_or_shortcuts": "Filtrar comandos o atajos",
+  "settings.font_sample": "Texto de ejemplo: {1}",
+  "settings.font_sample_text": "El veloz murciélago hindú comía feliz cardillo y kiwi 0123456789",
   "settings.found": "{1} {1|opción encontrada|opciones encontradas}.",
   "settings.ignored": "Omitido: {1}\n",
   "settings.keyboard_shortcuts": "Atajos de teclado",

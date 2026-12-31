@@ -391,6 +391,15 @@ void CSettingsPage::CreateControls(size_t index)
 			auto p = std::make_unique<CComboBox>();
 			p->Create(WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST | (d.type == Settings::Type::Font ? CBS_SORT : 0), CRect(0, 0, 10, S(300)), this, id(PART_MAIN));
 			row.part[PART_MAIN] = std::move(p);
+			if (d.type == Settings::Type::Font)
+			{
+				// under the list: a sample text in the selected font, which can be typed over to try it (not saved)
+				auto sample = std::make_unique<CEdit>();
+				sample->CreateEx(WS_EX_CLIENTEDGE, _T("EDIT"), Loc::T("settings.font_sample_text", L"The quick brown fox jumps over the lazy dog 0123456789"),
+					WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL, rc, this, id(PART_SAMPLE));
+				SetAccessibleName(sample->GetSafeHwnd(), Loc::F("settings.font_sample", L"Sample text: {1}", d.Name()));
+				row.part[PART_SAMPLE] = std::move(sample);
+			}
 			break;
 		}
 		case Settings::Type::Int:
@@ -436,6 +445,33 @@ void CSettingsPage::CreateControls(size_t index)
 	if (row.part[PART_GOTO]) row.part[PART_GOTO]->SetFont(&m_Owner.m_Font, FALSE);
 }
 
+// the sample text box of a font setting shows its text in the selected font, larger than the dialog text
+void CSettingsPage::UpdateSample(Row& row)
+{
+	CWnd* pSample = row.part[PART_SAMPLE].get();
+	if (!pSample || !row.def) return;
+	LOGFONT lf = {};
+	m_Owner.m_Font.GetLogFont(&lf);
+	lf.lfHeight = ::MulDiv(lf.lfHeight, 3, 2);
+	lf.lfWeight = FW_NORMAL;
+	lf.lfCharSet = DEFAULT_CHARSET;
+	lf.lfQuality = CLEARTYPE_QUALITY;
+	_tcsncpy_s(lf.lfFaceName, m_Owner.Value(row.def->id).c_str(), _TRUNCATE);
+	auto font = std::make_unique<CFont>();
+	if (!font->CreateFontIndirect(&lf)) return;
+	pSample->SetFont(font.get(), TRUE);
+	// the same margins whatever the font (an edit box sets them from each new font, differently after another one)
+	pSample->SendMessage(EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELONG(S(6), S(6)));
+	row.sampleFont = std::move(font);   // after SetFont: the box no longer uses the font it replaces
+}
+
+int CSettingsPage::SampleHeight() const
+{
+	LOGFONT lf = {};
+	const_cast<CFont&>(m_Owner.m_Font).GetLogFont(&lf);
+	return ::MulDiv(std::abs(lf.lfHeight), 3, 2) * 3 / 2 + S(12);
+}
+
 void CSettingsPage::FillControl(Row& row)
 {
 	const Settings::Def& d = *row.def;
@@ -476,6 +512,7 @@ void CSettingsPage::FillControl(Row& row)
 		CComboBox& combo = static_cast<CComboBox&>(*pMain);
 		if (combo.GetCount() == 0) for (const auto& f : InstalledFonts()) combo.AddString(f.c_str());
 		combo.SetCurSel(combo.FindStringExact(-1, value.c_str()));
+		UpdateSample(row);
 		break;
 	}
 	case Settings::Type::Color:
@@ -519,7 +556,7 @@ void CSettingsPage::RefreshState()
 		if (pReset && bDefault && GetFocus() == pReset && row->part[PART_MAIN]) row->part[PART_MAIN]->SetFocus();
 		if (pReset) pReset->ShowWindow(bDefault ? SW_HIDE : SW_SHOWNA);
 		const BOOL bEnabled = IsEnabled(*row);
-		for (int i : { PART_MAIN, PART_BROWSE, PART_SPIN, PART_SLIDER })
+		for (int i : { PART_MAIN, PART_BROWSE, PART_SPIN, PART_SLIDER, PART_SAMPLE })
 			if (row->part[i] && row->part[i]->IsWindowEnabled() != bEnabled) row->part[i]->EnableWindow(bEnabled);
 	}
 	Invalidate(FALSE);
@@ -533,6 +570,7 @@ void CSettingsPage::ApplyTheme()
 	{
 		if (row->part[PART_MAIN]) { TCHAR c[16] = {}; ::GetClassName(row->part[PART_MAIN]->GetSafeHwnd(), c, 16); if (_tcsicmp(c, _T("Edit")) == 0) ThemeControl(*row->part[PART_MAIN], dark, L"DarkMode_CFD"); }
 		if (row->part[PART_SPIN]) ThemeControl(*row->part[PART_SPIN], dark, L"DarkMode_Explorer");
+		if (row->part[PART_SAMPLE]) ThemeControl(*row->part[PART_SAMPLE], dark, L"DarkMode_CFD");
 		if (row->def && row->part[PART_MAIN] && (row->def->type == Settings::Type::Enum || row->def->type == Settings::Type::Font))
 			ThemeControl(*row->part[PART_MAIN], dark, L"DarkMode_CFD");
 	}
@@ -672,6 +710,8 @@ void CSettingsPage::Layout()
 				if (hasControl) bottom = cy + line;
 			}
 			else bottom = (std::max)(bottom, cy + line);
+			const int sampleY = cy + line + S(6), sampleH = SampleHeight();
+			if (row.part[PART_SAMPLE]) bottom = (std::max)(bottom, sampleY + sampleH);
 			const std::wstring error = row.def ? m_Owner.ErrorOf(row.def->id) : std::wstring();
 			if (!error.empty())
 			{
@@ -708,7 +748,10 @@ void CSettingsPage::Layout()
 				case Settings::Type::ColorInt: move(PART_MAIN, cr - S(72), cy, S(72), line); break;
 				case Settings::Type::Double: move(PART_MAIN, cr - S(98), cy, S(98), line); break;
 				case Settings::Type::Enum:
-				case Settings::Type::Font: move(PART_MAIN, cx, cy, cw, S(300)); break;
+				case Settings::Type::Font:
+					move(PART_MAIN, cx, cy, cw, S(300));
+					move(PART_SAMPLE, cx, sampleY, cw, sampleH);
+					break;
 				default: move(PART_MAIN, cx, cy, cw, line); break;
 				}
 			}
@@ -885,6 +928,11 @@ BOOL CSettingsPage::OnCommand(WPARAM wParam, LPARAM lParam)
 		}
 		return TRUE; // the row may be gone
 	}
+	if (part == PART_SAMPLE)
+	{
+		if (code == EN_SETFOCUS) EnsureVisible(*row);
+		return TRUE;   // the sample text is for trying the font: it is not a value
+	}
 	if (part != PART_MAIN || !row->def) return CWnd::OnCommand(wParam, lParam);
 	switch (row->def->type)
 	{
@@ -906,7 +954,7 @@ BOOL CSettingsPage::OnCommand(WPARAM wParam, LPARAM lParam)
 		{
 			CString name;
 			const int sel = static_cast<CComboBox*>(pCtrl)->GetCurSel();
-			if (sel >= 0) { static_cast<CComboBox*>(pCtrl)->GetLBText(sel, name); SetFromControl(*row, std::wstring(name)); }
+			if (sel >= 0) { static_cast<CComboBox*>(pCtrl)->GetLBText(sel, name); SetFromControl(*row, std::wstring(name)); UpdateSample(*row); }
 		}
 		break;
 	case Settings::Type::Color:

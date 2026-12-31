@@ -4125,6 +4125,8 @@
   "settings.file_icons_none": "File icons: none",
   "settings.file_icons_windows_system_icons": "File icons: Windows system icons",
   "settings.filter_commands_or_shortcuts": "Filter commands or shortcuts",
+  "settings.font_sample": "Sample text: {1}",
+  "settings.font_sample_text": "The quick brown fox jumps over the lazy dog 0123456789",
   "settings.found": "{1} {1|setting|settings} found.",
   "settings.ignored": "Ignored: {1}\n",
   "settings.keyboard_shortcuts": "Keyboard shortcuts",
