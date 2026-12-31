@@ -12,6 +12,8 @@ are run by run_all.py; this file holds the cases they do not cover.
   R7  saving keeps encoding, BOM and line endings (1.x: UTF-16 files could lose their BOM) - see functional_test
   R8  Markdown preview: the toolbar draws Print and Export as PDF enabled once the page is loaded, not only after the
       mouse passes over it (2.2)
+  R10 Settings Center: the Light theme list has light themes only, the Dark theme list dark ones; a dark theme saved
+      as the light theme (older versions) is not used
   R9  Settings Center: a sample text box under each font list shows the selected font; typing in it changes no
       setting (2.2)
 
@@ -178,6 +180,56 @@ def main():
         s.check('no crash report', not iso.crash_reports())
         s.check('R4 no log written to %APPDATA%\\VinaText\\logs', vt.tree_listing(os.path.join(vt.USER_AD, 'logs')) == user_logs_before)
     s.check('user AppData\\VinaText unchanged', not iso.user_ad_changed)
+
+    # R10 the Light theme list holds light themes only, the Dark theme list dark ones; a pair of the wrong kind saved by
+    # an older version (a dark theme as the light theme) is not used: light mode stays light
+    import json, glob
+    kinds = {}
+    for f_ in glob.glob(os.path.join(vt.B, 'Packages', 'themes', '*.json')):
+        d_ = json.load(open(f_, encoding='utf-8-sig')); kinds[d_['name']] = d_.get('type')
+    with vt.Isolation(settings={'ThemeMode': 0, 'LightTheme': 'dracula', 'DarkTheme': 'github-light'}) as iso:
+        app = vt.App([iso.file('a.txt', 'theme lists\n')])
+        try:
+            vt.wait(lambda: app.editor(), 10); time.sleep(1)
+            dark = C.c_int(-1)
+            C.windll.dwmapi.DwmGetWindowAttribute(vt.H(app.main), 20, C.byref(dark), 4)   # DWMWA_USE_IMMERSIVE_DARK_MODE
+            s.check('R10 light mode with a dark theme saved as its theme: the window is light', dark.value == 0, dark.value)
+            app.post_cmd(vt.R['ID_VIEW_APP_SETTINGS'])
+            sc = vt.wait(lambda: [h for h in app.tops() if vt.txt(h) == 'Settings Center'], 10) or []
+            if s.check('R10 Settings Center opens', bool(sc)):
+                dlg = sc[0]; time.sleep(1)
+                search = [c for c in vt.kids(dlg) if u.GetDlgCtrlID(vt.H(c)) == 0x7d2]
+                apply_btn = [c for c in vt.kids(dlg) if u.GetDlgCtrlID(vt.H(c)) == 0x7d5]
+                vt.settext(search[0], 'theme of'); time.sleep(1.5)
+
+                def items(c):
+                    out = []
+                    for i in range(vt.send(c, 0x146) or 0):   # CB_GETCOUNT
+                        n_ = vt.send(c, 0x149, i) or 0          # CB_GETLBTEXTLEN
+                        b_ = C.create_unicode_buffer(n_ + 2)
+                        vt.send(c, 0x148, i, C.cast(b_, C.c_void_p).value)   # CB_GETLBTEXT
+                        out.append(b_.value)
+                    return out
+                lists = [(c, items(c)) for c in vt.kids(dlg) if vt.cls(c) == 'ComboBox' and vt.visible(c)]
+                light = [x for x in lists if 'VinaText Light' in x[1]]
+                darkl = [x for x in lists if 'VinaText Dark' in x[1]]
+                if s.check('R10 the Light theme and Dark theme lists are shown', len(light) == 1 and len(darkl) == 1, [x[1] for x in lists]):
+                    li, di = light[0][1], darkl[0][1]
+                    base = lambda t: t.replace(' (high contrast)', '')
+                    s.check('R10 the Light theme list: light themes only', all(kinds.get(base(t), 'light') == 'light' for t in li), li)
+                    s.check('R10 the Dark theme list: dark themes only', all(kinds.get(base(t), 'dark') == 'dark' for t in di), di)
+                    s.check('R10 every theme is in one list, once', sorted(map(base, li + di)) == sorted(set(map(base, li + di)))
+                            and set(kinds) <= set(map(base, li + di)), sorted(set(kinds) - set(map(base, li + di))))
+                    s.check('R10 no "(dark)" or "(light)" after the names', not [t for t in li + di if t.endswith(('(dark)', '(light)'))])
+                    sel = lambda x: x[1][vt.send(x[0], 0x147)] if (vt.send(x[0], 0x147) or 0) >= 0 and x[1] else None   # CB_GETCURSEL
+                    s.check('R10 the dark theme saved as the light theme shows as VinaText Light, the theme in use', sel(light[0]) == 'VinaText Light', sel(light[0]))
+                    s.check('R10 the light theme saved as the dark theme shows as VinaText Dark', sel(darkl[0]) == 'VinaText Dark', sel(darkl[0]))
+                    s.check('R10 opening Settings Center changes nothing (Apply is off)', apply_btn and not u.IsWindowEnabled(vt.H(apply_btn[0])))
+                vt.post(dlg, 0x111, 2)   # Cancel
+                vt.wait(lambda: not u.IsWindow(vt.H(dlg)), 5)
+        finally:
+            s.check('R10 closes normally', app.close() == 0)
+        s.check('R10 no crash report', not iso.crash_reports())
     s.finish()
 
 

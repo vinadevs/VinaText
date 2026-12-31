@@ -156,6 +156,9 @@ namespace AppTheme
 		// the themes (built-in first, then the user's, each sorted by name)
 		std::vector<const Definition*> Themes() const;
 		const Definition* Find(const std::string& id) const;
+		// the theme of light (dark = false) or dark mode: id, unless it is an installed theme of the other kind (then
+		// VinaText Light or VinaText Dark). A theme that is not installed is left as it is (it falls back when applied).
+		std::string ThemeOfKind(const std::string& id, bool dark) const;
 
 		// the active theme
 		const Palette& Active() const { return m_Active; }

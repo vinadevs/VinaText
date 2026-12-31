@@ -1351,6 +1351,9 @@ BOOL CSettingsCenterDlg::OnInitDialog()
 	SetIcon(AfxGetApp()->LoadIcon(IDR_MAINFRAME), TRUE);
 
 	m_Baseline = m_Pending = AppSettingMgr.GetValues();
+	// a theme of the other kind (settings of older versions): shown as the theme VinaText uses instead
+	for (const char* id : { "LightTheme", "DarkTheme" })
+		m_Baseline[id] = m_Pending[id] = std::wstring(Syntax::FromUtf8(ThemeMgr.ThemeOfKind(Syntax::ToUtf8(m_Baseline[id].c_str()), std::string(id) == "DarkTheme")));
 	// older files keep the spelling language in lower case ("en-us"): use the spelling of Windows ("en-US")
 	for (const auto& l : CSpellChecker::InstalledLanguages())
 		if (_wcsicmp(l.first.c_str(), m_Baseline["LanguageSpellCheck"].c_str()) == 0) m_Baseline["LanguageSpellCheck"] = m_Pending["LanguageSpellCheck"] = l.first;
@@ -1784,10 +1787,13 @@ std::vector<Settings::Choice> CSettingsCenterDlg::ChoicesOf(const Settings::Def&
 	}
 	else if (id == "LightTheme" || id == "DarkTheme")
 	{
+		// only the themes of that mode: light themes for light mode, dark themes for dark mode
+		const bool dark = id == "DarkTheme";
 		for (const AppTheme::Definition* t : ThemeMgr.Themes())
 		{
+			if (t->dark != dark) continue;
 			std::wstring label = Syntax::FromUtf8(t->name).GetString();
-			label += t->highContrast ? Loc::W("theme.suffix_high_contrast", L" (high contrast)") : t->dark ? Loc::W("theme.suffix_dark", L" (dark)") : Loc::W("theme.suffix_light", L" (light)");
+			if (t->highContrast) label += Loc::W("theme.suffix_high_contrast", L" (high contrast)");
 			out.push_back({ std::wstring(Syntax::FromUtf8(t->id)), label });
 		}
 	}
