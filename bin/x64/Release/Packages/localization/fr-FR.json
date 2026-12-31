@@ -4029,8 +4029,6 @@
   "setting.WarningForFileNotExist.description": "Affiche un message lorsque vous ouvrez un fichier introuvable.",
   "setting.WarningForFileNotExist.name": "Avertir quand un fichier n'existe pas",
   "settings.a_path_cannot_contain_or_quotation_marks": "Un chemin ne peut pas contenir < > | ? * ni de guillemets.",
-  "settings.action.allowed_actions_and_hidden_items.description": "Utilisez le menu Paramètres > Explorateur de fichiers. Ces choix durent jusqu'à la fermeture de VinaText.",
-  "settings.action.allowed_actions_and_hidden_items.name": "Actions autorisées et éléments masqués",
   "settings.action.check_for_updates.button": "Rechercher maintenant",
   "settings.action.check_for_updates.name": "Rechercher des mises à jour",
   "settings.action.clear_recently_opened_entries.button": "Effacer",

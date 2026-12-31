@@ -4029,8 +4029,6 @@
   "setting.WarningForFileNotExist.description": "Muestra un mensaje al abrir un archivo que no se encuentra.",
   "setting.WarningForFileNotExist.name": "Advertir cuando un archivo no existe",
   "settings.a_path_cannot_contain_or_quotation_marks": "Una ruta no puede contener < > | ? * ni comillas.",
-  "settings.action.allowed_actions_and_hidden_items.description": "Use el menú Configuración > Explorador de archivos. Estas opciones duran hasta que se cierra VinaText.",
-  "settings.action.allowed_actions_and_hidden_items.name": "Acciones permitidas y elementos ocultos",
   "settings.action.check_for_updates.button": "Buscar ahora",
   "settings.action.check_for_updates.name": "Buscar actualizaciones",
   "settings.action.clear_recently_opened_entries.button": "Borrar",

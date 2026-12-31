@@ -4029,8 +4029,6 @@
   "setting.WarningForFileNotExist.description": "Zeigt eine Meldung, wenn Sie eine nicht auffindbare Datei öffnen.",
   "setting.WarningForFileNotExist.name": "Warnen, wenn eine Datei nicht vorhanden ist",
   "settings.a_path_cannot_contain_or_quotation_marks": "Ein Pfad darf < > | ? * und Anführungszeichen nicht enthalten.",
-  "settings.action.allowed_actions_and_hidden_items.description": "Verwenden Sie das Menü Einstellungen > Datei-Explorer. Diese Auswahl gilt, bis VinaText geschlossen wird.",
-  "settings.action.allowed_actions_and_hidden_items.name": "Erlaubte Aktionen und ausgeblendete Elemente",
   "settings.action.check_for_updates.button": "Jetzt suchen",
   "settings.action.check_for_updates.name": "Nach Updates suchen",
   "settings.action.clear_recently_opened_entries.button": "Leeren",

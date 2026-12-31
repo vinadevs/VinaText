@@ -4029,8 +4029,6 @@
   "setting.WarningForFileNotExist.description": "Hiện thông báo khi bạn mở tệp không tìm thấy.",
   "setting.WarningForFileNotExist.name": "Cảnh báo khi tệp không tồn tại",
   "settings.a_path_cannot_contain_or_quotation_marks": "Đường dẫn không được chứa < > | ? * hoặc dấu ngoặc kép.",
-  "settings.action.allowed_actions_and_hidden_items.description": "Dùng menu Cài đặt > Trình duyệt tệp. Các lựa chọn này có tác dụng đến khi đóng VinaText.",
-  "settings.action.allowed_actions_and_hidden_items.name": "Thao tác được phép và mục bị ẩn",
   "settings.action.check_for_updates.button": "Kiểm tra ngay",
   "settings.action.check_for_updates.name": "Kiểm tra cập nhật",
   "settings.action.clear_recently_opened_entries.button": "Xóa",

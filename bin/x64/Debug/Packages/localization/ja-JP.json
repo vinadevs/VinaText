@@ -4029,8 +4029,6 @@
   "setting.WarningForFileNotExist.description": "見つからないファイルを開こうとしたときにメッセージを表示します。",
   "setting.WarningForFileNotExist.name": "ファイルが存在しないときに警告",
   "settings.a_path_cannot_contain_or_quotation_marks": "パスに < > | ? * や引用符を含めることはできません。",
-  "settings.action.allowed_actions_and_hidden_items.description": "メニューの 設定 > ファイル エクスプローラー を使ってください。この選択は VinaText を閉じるまで有効です。",
-  "settings.action.allowed_actions_and_hidden_items.name": "許可する操作と非表示の項目",
   "settings.action.check_for_updates.button": "今すぐ確認",
   "settings.action.check_for_updates.name": "更新の確認",
   "settings.action.clear_recently_opened_entries.button": "クリア",

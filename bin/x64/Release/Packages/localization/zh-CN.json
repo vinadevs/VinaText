@@ -4029,8 +4029,6 @@
   "setting.WarningForFileNotExist.description": "打开找不到的文件时显示消息。",
   "setting.WarningForFileNotExist.name": "文件不存在时警告",
   "settings.a_path_cannot_contain_or_quotation_marks": "路径不能包含 < > | ? * 或引号。",
-  "settings.action.allowed_actions_and_hidden_items.description": "使用菜单“设置 > 文件资源管理器”。这些选择在 VinaText 关闭前有效。",
-  "settings.action.allowed_actions_and_hidden_items.name": "允许的操作和隐藏的项目",
   "settings.action.check_for_updates.button": "立即检查",
   "settings.action.check_for_updates.name": "检查更新",
   "settings.action.clear_recently_opened_entries.button": "清除",

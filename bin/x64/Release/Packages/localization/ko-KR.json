@@ -4029,8 +4029,6 @@
   "setting.WarningForFileNotExist.description": "찾을 수 없는 파일을 열면 메시지를 표시합니다.",
   "setting.WarningForFileNotExist.name": "파일이 없으면 경고",
   "settings.a_path_cannot_contain_or_quotation_marks": "경로에는 < > | ? * 또는 따옴표를 사용할 수 없습니다.",
-  "settings.action.allowed_actions_and_hidden_items.description": "메뉴 설정 > 파일 탐색기를 사용하세요. 이 선택은 VinaText를 닫을 때까지 유지됩니다.",
-  "settings.action.allowed_actions_and_hidden_items.name": "허용된 작업 및 숨긴 항목",
   "settings.action.check_for_updates.button": "지금 확인",
   "settings.action.check_for_updates.name": "업데이트 확인",
   "settings.action.clear_recently_opened_entries.button": "지우기",

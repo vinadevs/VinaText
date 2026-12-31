@@ -199,7 +199,6 @@ const std::vector<CSettingsPage::ActionDef>& CSettingsPage::Actions()
 	static const std::vector<ActionDef> actions = {
 		{ L"Appearance", L"Theme", L"Theme manager", L"See every theme with a preview, make your own from a copy, change its colors, import and export.", L"Open...", L"themes designer custom colors import export create", ActThemes },
 		{ L"Languages and Syntax", L"Languages", L"Language and syntax configuration", L"Colors, keywords, file types, comments and indentation of each language, with a preview.", L"Open...", L"lexer theme extension highlighting", ActSyntax },
-		{ L"Workspace", L"File Explorer", L"Allowed actions and hidden items", L"Use the menu Settings > File Explorer. These choices last until VinaText closes.", L"", L"tree filter drives", ActNone },
 		{ L"Advanced", L"Settings storage", L"Settings folder", L"", L"Open Folder", L"location path configuration", ActOpenFolder },
 		{ L"Advanced", L"Settings storage", L"Export settings", L"Saves your settings to a file that you can use on another computer.", L"Export...", L"backup configuration", ActExport },
 		{ L"Advanced", L"Settings storage", L"Import settings", L"Reads settings from a file. You see the changes before they are used.", L"Import...", L"restore configuration", ActImport },

@@ -4029,8 +4029,6 @@
   "setting.WarningForFileNotExist.description": "Показывает сообщение, если открываемый файл не найден.",
   "setting.WarningForFileNotExist.name": "Предупреждать, если файл не существует",
   "settings.a_path_cannot_contain_or_quotation_marks": "Путь не может содержать < > | ? * и кавычки.",
-  "settings.action.allowed_actions_and_hidden_items.description": "Используйте меню «Настройки > Проводник». Выбор действует до закрытия VinaText.",
-  "settings.action.allowed_actions_and_hidden_items.name": "Разрешенные действия и скрытые элементы",
   "settings.action.check_for_updates.button": "Проверить сейчас",
   "settings.action.check_for_updates.name": "Проверка обновлений",
   "settings.action.clear_recently_opened_entries.button": "Очистить",

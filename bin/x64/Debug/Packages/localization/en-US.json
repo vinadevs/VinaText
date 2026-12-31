@@ -4029,8 +4029,6 @@
   "setting.WarningForFileNotExist.description": "Shows a message when you open a file that cannot be found.",
   "setting.WarningForFileNotExist.name": "Warn when a file does not exist",
   "settings.a_path_cannot_contain_or_quotation_marks": "A path cannot contain < > | ? * or quotation marks.",
-  "settings.action.allowed_actions_and_hidden_items.description": "Use the menu Settings > File Explorer. These choices last until VinaText closes.",
-  "settings.action.allowed_actions_and_hidden_items.name": "Allowed actions and hidden items",
   "settings.action.check_for_updates.button": "Check Now",
   "settings.action.check_for_updates.name": "Check for updates",
   "settings.action.clear_recently_opened_entries.button": "Clear",
