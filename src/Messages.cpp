@@ -149,7 +149,7 @@ namespace Msg
 				{ "Media.", Log::Component::Media }, { "Settings.", Log::Component::Settings }, { "Bookmark.", Log::Component::Bookmarks },
 				{ "Syntax.", Log::Component::Syntax }, { "Security.", Log::Component::Security }, { "Tools.", Log::Component::Tools },
 				{ "Extension.", Log::Component::Extensions }, { "Output.", Log::Component::Diagnostics }, { "Workspace.", Log::Component::Workspace },
-				{ "Backup.", Log::Component::Backup }, { "Clipboard.", Log::Component::Editor },
+				{ "Backup.", Log::Component::Backup }, { "Clipboard.", Log::Component::Editor }, { "Update.", Log::Component::Updates },
 			};
 			for (const auto& m : map) if (strncmp(id, m.prefix, strlen(m.prefix)) == 0) return m.component;
 			return Log::Component::Application;

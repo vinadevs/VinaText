@@ -11,6 +11,7 @@ usage: python tests/crash/vinatext_crash_test.py [--screenshots <folder>]
 import os, sys, json, time, shutil, tempfile, subprocess
 import ctypes as C
 import ctypes.wintypes as W
+os.environ.setdefault('VINATEXT_RELEASE_CHECK_URL', 'off')   # no request to GitHub from the tests (tests/releasecheck: a mock server)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'markdown'))
 import app_test as T
 

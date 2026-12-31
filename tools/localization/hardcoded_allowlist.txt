@@ -528,3 +528,19 @@ src/UserExtension.cpp | Yes
 src/ViewBase.cpp | Edit
 src/VinaTextApp.cpp | Prompt Studio
 src/WndResizer.cpp | Name(%s), Type(%s), Anchor(%d), Size(w:%d, h:%d), Area(l:%d, t:%d, r:%d, b:%d), MinSize(w:%d, h:%d), MaxSize(w:%d, h:%d), Parent(%s), ChildrenCount(%d)
+src/Log.h | Release Check
+src/ReleaseCheckCore.cpp | X-GitHub-Api-Version: 2022-11-28\n
+src/ReleaseChecker.cpp |  (release check)
+src/ReleaseChecker.cpp | , HTTP %d
+src/ReleaseChecker.cpp | , WinHTTP error %lu
+src/ReleaseChecker.cpp | , error %lu
+src/ReleaseChecker.cpp | , latest 
+src/ReleaseChecker.cpp | Release check (%s): %S
+src/ReleaseChecker.cpp | VinaText release check
+src/ReleaseChecker.cpp | d MMMM yyyy
+src/SettingsCenterDlg.cpp | update skip ignore release version
+src/SettingsCenterDlg.cpp | update upgrade release new version github latest
+src/SettingsSchema.cpp | Last check attempt
+src/SettingsSchema.cpp | Last successful check
+src/SettingsSchema.cpp | Next check allowed by GitHub
+src/SettingsSchema.cpp | update upgrade release github version new notify

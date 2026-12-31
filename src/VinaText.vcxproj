@@ -363,6 +363,8 @@
     <ClInclude Include="MainStatusBar.h" />
     <ClInclude Include="TextDiff.h" />
     <ClInclude Include="SessionSnapshot.h" />
+    <ClInclude Include="ReleaseChecker.h" />
+    <ClInclude Include="ReleaseCheckCore.h" />
     <ClInclude Include="SearchProgressDlg.h" />
     <ClInclude Include="CrashReporting.h" />
     <ClInclude Include="crash\CrashCore.h" />
@@ -648,6 +650,10 @@
     </ClCompile>
     <ClCompile Include="TextCompare.cpp" />
     <ClCompile Include="SessionSnapshot.cpp" />
+    <ClCompile Include="ReleaseChecker.cpp" />
+    <ClCompile Include="ReleaseCheckCore.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="SearchProgressDlg.cpp" />
     <ClCompile Include="CrashReporting.cpp" />
     <ClCompile Include="crash\CrashCore.cpp">

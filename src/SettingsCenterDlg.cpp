@@ -27,6 +27,7 @@
 #include "EditorView.h"
 #include "MainFrm.h"
 #include <uxtheme.h>
+#include "ReleaseChecker.h"
 #include <dwmapi.h>
 #include <oleacc.h>
 #include <initguid.h>
@@ -208,6 +209,8 @@ const std::vector<CSettingsPage::ActionDef>& CSettingsPage::Actions()
 		{ L"Crash Reporting", L"Crash reports", L"Manage crash reports", L"See the reports saved on this computer, review them, report a crash on GitHub, export or delete reports.", L"Open...", L"view list review github export", ActManageCrashReports },
 		{ L"Crash Reporting", L"Crash reports", L"Crash report folder", L"", L"Open Folder", L"location path dumps", ActOpenCrashFolder },
 		{ L"Crash Reporting", L"Crash reports", L"Delete all crash reports", L"Removes every crash report and crash dump of VinaText from this computer.", L"Delete...", L"clear remove", ActDeleteCrashReports },
+		{ L"General", L"Software updates", L"Check for updates", L"", L"Check Now", L"update upgrade release new version github latest", ActCheckUpdates },
+		{ L"General", L"Software updates", L"Skipped version", L"", L"Offer Again", L"update skip ignore release version", ActShowSkippedVersion },
 		{ L"Archive Viewer", L"Temporary data", L"Clear recently opened entries", L"Frees the memory and the temporary files of entries that no tab shows.", L"Clear", L"cache delete temporary", ActClearArchiveCache },
 	};
 	return actions;
@@ -557,6 +560,14 @@ int CSettingsPage::TextHeight(CDC& dc, const std::wstring& text, int width, CFon
 std::wstring CSettingsPage::Description(const Row& row) const
 {
 	std::wstring text = row.text;
+	// the state of the release check, as it is now (the window is told when it changes)
+	if (row.action && row.action->action == ActCheckUpdates) return std::wstring(ReleaseChecker::Summary().GetString());
+	if (row.action && row.action->action == ActShowSkippedVersion)
+	{
+		const CString skipped = ReleaseChecker::SkippedVersion();
+		return skipped.IsEmpty() ? std::wstring(Loc::T("update.no_version_is_skipped", L"No version is skipped."))
+			: Loc::W("update.version_is_skipped", L"Version {1} is skipped: automatic checks do not offer it. Checking for updates yourself still shows it.", std::wstring(skipped.GetString()));
+	}
 	if (row.def)
 	{
 		auto add = [&](const std::wstring& s) { if (!text.empty()) text += L" "; text += s; };
@@ -1251,11 +1262,13 @@ void CSettingsPage::LayoutShortcuts()
 namespace
 {
 	const UINT WM_SETTINGS_DIALOG_THEME_CHANGED = DialogTheme::ThemeChangedMessage();
+	const UINT WM_RELEASE_CHECK_CHANGED = ReleaseChecker::ChangedMessage();
 }
 
 BEGIN_MESSAGE_MAP(CSettingsCenterDlg, CDialogEx)
 	ON_REGISTERED_MESSAGE(WM_SETTINGS_DIALOG_THEME_CHANGED, &CSettingsCenterDlg::OnApplicationThemeChanged)
 	ON_REGISTERED_MESSAGE(LanguageUI::WM_CHANGED, &CSettingsCenterDlg::OnLanguageChanged)
+	ON_REGISTERED_MESSAGE(WM_RELEASE_CHECK_CHANGED, &CSettingsCenterDlg::OnReleaseCheckChanged)
 	ON_WM_CLOSE()
 	ON_WM_DESTROY()
 	ON_WM_SIZE()
@@ -1285,6 +1298,7 @@ BOOL CSettingsCenterDlg::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
 	DialogTheme::Register(m_hWnd); // told when the application theme changes
+	ReleaseChecker::SetListener(m_hWnd); // told when a release check starts or ends (Software updates)
 	SetIcon(AfxGetApp()->LoadIcon(IDR_MAINFRAME), FALSE);
 	SetIcon(AfxGetApp()->LoadIcon(IDR_MAINFRAME), TRUE);
 
@@ -1362,6 +1376,7 @@ void CSettingsCenterDlg::RestorePlacement()
 
 void CSettingsCenterDlg::OnDestroy()
 {
+	ReleaseChecker::SetListener(nullptr);
 	WINDOWPLACEMENT wp = { sizeof(wp) };
 	if (m_bReady && GetWindowPlacement(&wp))
 	{
@@ -1399,6 +1414,13 @@ void CSettingsCenterDlg::ApplyTheme()
 }
 
 // this window itself: the list and the page are made again, the values that are not applied yet stay
+LRESULT CSettingsCenterDlg::OnReleaseCheckChanged(WPARAM, LPARAM)
+{
+	// the Software updates rows describe the state of the check: drawn again with it
+	if (m_Page.GetSafeHwnd()) m_Page.UpdateRows();
+	return 0;
+}
+
 LRESULT CSettingsCenterDlg::OnLanguageChanged(WPARAM, LPARAM)
 {
 	SetWindowText(Loc::T("settings.settings_center", L"Settings Center"));
@@ -1796,6 +1818,11 @@ bool CSettingsCenterDlg::Apply(bool bQuiet)
 		Changed();
 		return false;
 	}
+	// state the application writes itself (Runtime: the times of the release check) can change while this window is
+	// open: it is kept as it is now, never put back to what it was when the window opened
+	const Settings::Values current = AppSettingMgr.GetValues();
+	for (const auto& d : Settings::Schema())
+		if (d.Is(Settings::Runtime) && current.count(d.id)) canonical[d.id] = m_Baseline[d.id] = current.at(d.id);
 	const std::vector<std::string> ids = Settings::Changed(m_Baseline, canonical);
 	m_Pending = canonical;
 	if (ids.empty()) { Changed(); return true; }
@@ -1841,6 +1868,7 @@ void CSettingsCenterDlg::ApplyToApplication(const std::vector<std::string>& ids)
 		if (theme.count(id)) bTheme = true;
 		if (id == "DisplayLanguage") bLanguage = true;
 		if (id == "SyntaxThemeId" || id == "SyncSyntaxTheme") bSyntax = true;
+		if (id == "CheckForUpdates") ReleaseChecker::SettingsChanged();
 	}
 	if (bSyntax) AppTheme::ApplySyntaxTheme();
 	if (bTheme)
@@ -2027,6 +2055,8 @@ void CSettingsCenterDlg::RunAction(CSettingsPage::Action action)
 		VirtualFile::Cache::Instance().Clear();
 		Msg::Notify("Archive.Cache.Cleared");
 		break;
+	case CSettingsPage::ActCheckUpdates: ReleaseChecker::CheckNow(); break;   // the result comes later (OnReleaseCheckChanged)
+	case CSettingsPage::ActShowSkippedVersion: ReleaseChecker::ShowSkippedVersionAgain(); break;
 	default: break;
 	}
 }

@@ -57,6 +57,7 @@
 #include "IconManager.h"
 #include "SessionSnapshot.h"
 #include "CrashReporting.h"
+#include "ReleaseChecker.h"
 
 // ATL module: CComObject (the media player event sink) locks it
 static ATL::CAtlMfcModule _AtlModule;
@@ -80,6 +81,8 @@ BEGIN_MESSAGE_MAP(CVinaTextApp, CWinAppEx)
 	ON_COMMAND(ID_VINATEXT_REPORT_ISSUE, &CVinaTextApp::OnHelpReportIssue)
 	ON_COMMAND(ID_VINATEXT_RELEASE_NOTE, &CVinaTextApp::OnHelpReleaseNotes)
 	ON_COMMAND(ID_HELP_REPORT_CRASH, &CVinaTextApp::OnHelpReportCrash)
+	ON_COMMAND(ID_HELP_CHECK_FOR_UPDATES, &CVinaTextApp::OnHelpCheckForUpdates)
+	ON_UPDATE_COMMAND_UI(ID_HELP_CHECK_FOR_UPDATES, &CVinaTextApp::OnUpdateHelpCheckForUpdates)
 	ON_COMMAND(ID_APP_ABOUT, &CVinaTextApp::OnHelpAppAbout)
 
 END_MESSAGE_MAP()
@@ -360,6 +363,7 @@ BOOL CVinaTextApp::InitInstance()
 	g_SingleInstanceVinaText.NotifyInstanceReady(pMainFrame->GetSafeHwnd());
 
 	CrashReporting::StartupFinished();
+	ReleaseChecker::StartupFinished();   // the first automatic check comes 5 s later, from the main window's timer
 	if (TemporarySettings.m_bSafeMode)
 	{
 		Msg::Notify("Application.SafeMode");
@@ -562,6 +566,16 @@ void CVinaTextApp::OnHelpAppAbout()
 void CVinaTextApp::OnHelpReportIssue()
 {
 	CrashReporting::OpenBugReportPage();
+}
+
+void CVinaTextApp::OnHelpCheckForUpdates()
+{
+	ReleaseChecker::CheckNow();
+}
+
+void CVinaTextApp::OnUpdateHelpCheckForUpdates(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable(!ReleaseChecker::IsChecking());   // one check at a time
 }
 
 void CVinaTextApp::OnHelpReportCrash()

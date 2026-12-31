@@ -940,6 +940,7 @@ BEGIN
     POPUP "&Help"
     BEGIN
         MENUITEM "R&elease Notes",                  ID_VINATEXT_RELEASE_NOTE
+        MENUITEM "Check for &Updates...",           ID_HELP_CHECK_FOR_UPDATES
         MENUITEM SEPARATOR
         MENUITEM "Report a &Bug",                   ID_VINATEXT_REPORT_ISSUE
         MENUITEM "Report a &Crash...",              ID_HELP_REPORT_CRASH

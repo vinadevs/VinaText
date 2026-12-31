@@ -60,6 +60,8 @@ public:
 	afx_msg void OnHelpReportIssue();
 	afx_msg void OnHelpReleaseNotes();
 	afx_msg void OnHelpReportCrash();
+	afx_msg void OnHelpCheckForUpdates();
+	afx_msg void OnUpdateHelpCheckForUpdates(CCmdUI* pCmdUI);
 
 	// prompt studio
 	afx_msg void OnPromptCommand(UINT nID);

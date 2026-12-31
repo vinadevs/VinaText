@@ -24,7 +24,7 @@ using SettingsPalette = DialogPalette; // the colors of every application dialog
 class CSettingsPage : public CWnd
 {
 public:
-	enum Action { ActNone, ActSyntax, ActThemes, ActOpenFolder, ActExport, ActImport, ActResetLayout, ActOpenLogs, ActDeleteLogs, ActOpenCrashFolder, ActManageCrashReports, ActDeleteCrashReports, ActClearArchiveCache };
+	enum Action { ActNone, ActSyntax, ActThemes, ActOpenFolder, ActExport, ActImport, ActResetLayout, ActOpenLogs, ActDeleteLogs, ActOpenCrashFolder, ActManageCrashReports, ActDeleteCrashReports, ActClearArchiveCache, ActCheckUpdates, ActShowSkippedVersion };
 	struct ActionDef { const wchar_t *category, *section, *name, *description, *button, *keywords; Action action;
 		const wchar_t* Text(const char* part) const; };   // "name", "description", "button" in the current language
 	static const std::vector<ActionDef>& Actions();
@@ -138,6 +138,7 @@ protected:
 	afx_msg void OnSysColorChange();
 	afx_msg LRESULT OnApplicationThemeChanged(WPARAM wParam, LPARAM lParam);
 	afx_msg LRESULT OnLanguageChanged(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnReleaseCheckChanged(WPARAM wParam, LPARAM lParam);
 	DECLARE_MESSAGE_MAP()
 
 	const std::wstring& Value(const std::string& id) const;

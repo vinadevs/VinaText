@@ -11,6 +11,7 @@ reports go to a temporary folder, every start opens a temporary file, window mes
 usage: python tests/crash/stress_test.py
 """
 import os, sys, time, shutil, tempfile, subprocess
+os.environ.setdefault('VINATEXT_RELEASE_CHECK_URL', 'off')   # no request to GitHub from the tests (tests/releasecheck: a mock server)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.argv = sys.argv[:1]
 import vinatext_crash_test as V
