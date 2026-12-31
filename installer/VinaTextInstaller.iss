@@ -9,7 +9,7 @@
 
 #define MyAppName "VinaText"
 #ifndef MyAppVersion
-  #define MyAppVersion "2.2"
+  #define MyAppVersion "2.3"
 #endif
 #define MyAppPublisher "Vinadevs"
 #define MyAppURL "https://vinatext.dev"

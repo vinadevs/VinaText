@@ -6,7 +6,7 @@ Publish the contents of this directory to the existing static host. Keep the rel
 
 ## Product evidence
 
-| Capability | v1.16 | Added in v2.0, v2.1 or v2.2, or limits |
+| Capability | v1.16 | Added in v2.0 to v2.3, or limits |
 | --- | --- | --- |
 | Text and code | Scintilla-based tabbed editing, syntax highlighting, folding, selection tools, regular-expression and folder search, encodings and line endings | Navigable minimap and newer settings |
 | PDF | Page navigation, zoom, fit and text search | Thumbnail and bookmark sidebar. Scanned PDFs need a text layer for search. |
@@ -18,6 +18,7 @@ Publish the contents of this directory to the existing static host. Keep the rel
 | AI Prompt Studio, new menu bar | None | v2.1. The Prompt Studio works offline and contacts no AI service. Described in doc/dev/prompt_studio.md. |
 | Explorer | Folder browsing, tabs, item creation and renaming, search, properties and Recycle Bin commands | Current file handling additions are documented in the repository. v2.2: the tree follows changes made outside VinaText (it watches only the top folders shown, so folders inside them can still be deleted), and Refresh keeps expanded folders, selection and scroll position. |
 | Appearance and utilities | Existing application appearance and terminal features | Theme Designer, Settings Center, Base64 and hashes documented from current commands and settings. |
+| Software updates | None | v2.3: once a day, a notice when GitHub has a newer stable release, with a link to its page. It never downloads or installs anything; it can be turned off. Described in doc/dev/release_checker.md. |
 
 The site links to the official release: the installer, the portable ZIP and SHA256SUMS.txt of the tag in the download section, the hero release label and softwareVersion in the structured data. `python tools/release/release.py --set-version X.Y` updates the links and softwareVersion and lists the other mentions of the old version to review; `release.py --check` and `tests/release/package_test.py` check that the links match the release. The format list is a set of common, source-verified examples. Check representative file samples on the intended Windows configuration before adding codec guarantees.
 

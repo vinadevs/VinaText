@@ -53,6 +53,10 @@ The screenshots show a generated demo project (`tools/screenshots/make_demo.py`)
   (see [doc/dev/localization.md](doc/dev/localization.md)).
 - **Privacy**: crash reports stay on your computer. Nothing is uploaded unless you choose to report a crash on
   GitHub yourself. See [doc/dev/crash_reporting.md](doc/dev/crash_reporting.md).
+- **Software updates**: VinaText automatically checks GitHub for new releases and notifies users when a newer version
+  is available. VinaText does not automatically download or install updates. Once a day it asks GitHub for the latest
+  release (no identifier, no statistics); turn it off in Settings Center > General > Software updates. See
+  [doc/dev/release_checker.md](doc/dev/release_checker.md).
 
 ## Requirements
 
@@ -64,12 +68,12 @@ The screenshots show a generated demo project (`tools/screenshots/make_demo.py`)
 
 ## Install
 
-The current version is 2.2, released on 26 December 2026. Download it from the
+The current version is 2.3, released on 29 December 2026. Download it from the
 [releases page](https://github.com/vinadevs/VinaText/releases):
 
-- **Installer** (`VinaText-Setup-x64-2.2.exe`): installs for you only (no administrator rights) or for everyone, with
+- **Installer** (`VinaText-Setup-x64-2.3.exe`): installs for you only (no administrator rights) or for everyone, with
   a Start menu entry and an uninstaller. Your settings are kept when you uninstall.
-- **Portable ZIP** (`VinaText-Portable-2.2.zip`): extract the whole archive into a writable folder and run
+- **Portable ZIP** (`VinaText-Portable-2.3.zip`): extract the whole archive into a writable folder and run
   `VinaText.exe`. Settings stay in the `AppData` folder next to it. Keep the programs and folders of the archive
   together.
 
@@ -115,7 +119,7 @@ See [tests/release/README.md](tests/release/README.md). Single areas run on thei
 `tools/release/release.py` prepares a release (needs Visual Studio 2022 and Inno Setup 6):
 
 ```
-python tools/release/release.py --set-version 2.2   # once: the version in the programs, installer and website
+python tools/release/release.py --set-version 2.3   # once: the version in the programs, installer and website
 python tools/release/release.py                     # check, build, test, portable zip, installer, release text
 ```
 

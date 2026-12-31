@@ -3,13 +3,13 @@ and a VinaText (Release build) that asks it instead of api.github.com. Your sett
 when VinaText closes (the isolation of the release tests). View on GitHub opens your browser as usual.
 
     python tests/releasecheck/uat_server.py --tag v9.9             a newer release           (UAT-RELEASE-001, 004, 005)
-    python tests/releasecheck/uat_server.py --tag v2.2             the same version          (002)
+    python tests/releasecheck/uat_server.py --tag v2.3             the same version          (002)
     python tests/releasecheck/uat_server.py --tag v1.16            an older release          (003)
     python tests/releasecheck/uat_server.py --tag v9.9 --delay 20  GitHub answers in 20 s     (009, 011, 013)
     python tests/releasecheck/uat_server.py --mode hang            GitHub never answers       (011)
     python tests/releasecheck/uat_server.py --offline              nothing listens: offline   (006)
 
-While it runs, type a new tag (v9.10, v2.2...) and Enter to change what the pretend GitHub answers; empty line: keep.
+While it runs, type a new tag (v9.10, v2.3...) and Enter to change what the pretend GitHub answers; empty line: keep.
 Every request it receives is printed. Close VinaText to end.
 Close your own VinaText first (a second one would hand its file to yours)."""
 import os, sys, time, threading, argparse
